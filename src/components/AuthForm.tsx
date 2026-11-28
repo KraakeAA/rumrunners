@@ -1,4 +1,3 @@
-
 "use client";
 
 import { FormEvent, useState } from "react";
@@ -106,6 +105,12 @@ export default function AuthForm({
               ? "Sign in"
               : "Create account"}
         </button>
+
+        {mode === "register" && (
+          <p className="auth-switch">
+            Read how we use your information in our <Link href="/privacy">Privacy Policy</Link>.
+          </p>
+        )}
 
         <p className="auth-switch">
           {mode === "login"
