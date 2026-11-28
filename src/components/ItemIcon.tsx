@@ -11,12 +11,14 @@ const GUN_ART: Record<string, string> = {
   mauser: "mauser-c96",
   greener: "greener-police-shotgun",
   lee_enfield: "short-magazine-lee-enfield",
-  thompson: "thompson-submachine-gun"
+  thompson: "thompson-submachine-gun",
+  browning: "browning-automatic-rifle",
+  hit_squad: "the-hit-squad"
 };
 
 const PROTECTION_ART: Record<string, string> = {
   guard_dog: "guard-dog",
-  steel_hat: "steel-lined-bowler-hat",
+  leather_coat: "padded-leather-coat",
   plated_jacket: "steel-plated-jacket",
   iron_door: "reinforced-front-door",
   bodyguard: "hired-heavy",
