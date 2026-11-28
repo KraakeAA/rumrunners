@@ -48,6 +48,8 @@ model Player {
   bullets      Float      @default(0)
   health       Int      @default(100)
   protection   Int      @default(0)
+  // Condition of the worn protection, 0 to 100. Shots that don't kill wear it down; the Store repairs it.
+  protectionHealth Int  @default(100)
   // What the player is wearing or carrying: slot name -> store item key (e.g. {"hat":"protection:steel_hat"}).
   equipped     Json?
   // New-player protection from attack, set at sign-up and again after each rebirth.
