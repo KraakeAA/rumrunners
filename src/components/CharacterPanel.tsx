@@ -327,7 +327,7 @@ const LOOK_FILE: Record<string, string> = {
   "protection:vest": "vest"
 };
 const BEHIND_FILE: Record<string, string> = {
-  "protection:iron_door": "iron_door",
+  "protection:iron_door": "iron_door_soft",
   "protection:limousine": "limousine"
 };
 const SIDE_FILE: Record<string, string> = {
@@ -405,6 +405,8 @@ function CharacterArt({
       {side && <Layer src={`/images/scene/${side}.webp`} />}
       {/* The guard dog stands beside him even with the Hit Squad behind. */}
       {weapon === "gun:hit_squad" && protection === "protection:guard_dog" && <Layer src="/images/scene/guard_dog.webp" />}
+      {/* The hired heavy stands in front on his right, smaller, when the Hit Squad is behind. */}
+      {weapon === "gun:hit_squad" && protection === "protection:bodyguard" && <Layer src="/images/scene/bodyguard_small.webp" />}
     </div>
   );
 }
