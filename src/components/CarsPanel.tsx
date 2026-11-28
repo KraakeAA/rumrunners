@@ -227,8 +227,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
   });
   const dropKey = picked.join(",");
   const armed = dropArm !== "" && dropArm === dropKey;
-
-  return (
+    return (
     <div style={{ padding: 8 }}>
       <div style={{ textAlign: "center", fontWeight: 700, fontSize: 14, paddingBottom: 6, borderBottom: "1px solid #4a4a44" }}>
         Cars
@@ -368,10 +367,12 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
                             background: "#1b2a38",
                             color: "#9fc4e4",
                             fontSize: 10,
-                            lineHeight: "14px",
+                            lineHeight: "11px",
+                            padding: "1px 0",
                             whiteSpace: "nowrap"
                           }}
                         >
+                          <span style={{ display: "block", fontSize: 8, color: "#7fa2c2" }}>{`>${short(c.city)}`}</span>
                           {clock(transit)}
                         </span>
                       ) : (
