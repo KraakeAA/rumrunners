@@ -91,6 +91,7 @@ async function view(playerId: string) {
     agilityLevel: levelOf(player.agilityPts),
     firepower: stats.firepower,
     protection: stats.protection,
+    protectionHealth: player.protectionHealth,
     slots: SLOTS.map((s) => {
       const typeKey = equipped[s.key];
       const item = typeKey ? findByType(typeKey) : undefined;
