@@ -224,15 +224,21 @@ export async function POST(req: Request) {
 
         // Let them heal first. The volley is judged against what it takes to kill him as he is now.
         const healed = regenHealth(target.health, target.healthAt, now.getTime());
+        const armourKey = cleanEquipped(target.equipped).protection;
         const armourLevel = equipmentStats(cleanEquipped(target.equipped)).protection;
+        // The condition belongs to the particular protection he is wearing.
+        const armourRow = armourKey
+          ? await tx.inventoryItem.findUnique({ where: { playerId_itemType: { playerId: target.id, itemType: armourKey } } })
+          : null;
+        const armourCondition = armourRow ? armourRow.condition : 0;
         // Broken protection (0%) stops helping until it is repaired.
-        const armourNow = target.protectionHealth > 0 ? armourLevel : 0;
+        const armourNow = armourCondition > 0 ? armourLevel : 0;
         const needed = bulletsToKill(me.rankLevel, target.rankLevel, stats.firepower, armourNow, healed.health);
         const power = (bulletsUsed * rollLuck()) / needed;
         const killed = power >= 1;
         const damage = killed ? healed.health : Math.round(healed.health * power);
         // Protection is hit first. Only what it cannot soak up reaches his health.
-        const worn = armourLevel > 0 ? target.protectionHealth : 0;
+        const worn = armourLevel > 0 ? armourCondition : 0;
         const soaked = killed ? 0 : Math.min(worn, damage);
         const left = killed ? 0 : Math.max(1, healed.health - (damage - soaked));
 
@@ -242,10 +248,12 @@ export async function POST(req: Request) {
             ? { health: 0, healthAt: null, diedAt: now, killedBy: me.username }
             : {
                 health: left,
-                healthAt: now,
-                protectionHealth: armourLevel > 0 ? worn - soaked : target.protectionHealth
+                healthAt: now
               }
         });
+        if (!killed && armourRow && soaked > 0) {
+          await tx.inventoryItem.update({ where: { id: armourRow.id }, data: { condition: worn - soaked } });
+        }
         // One chance only: a miss costs you the detective.
         await tx.hunt.update({
           where: { id: hunt.id },
