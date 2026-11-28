@@ -258,7 +258,7 @@ function SlotCard({
         background: item ? "linear-gradient(180deg, #3a372f, #1d1c19)" : "linear-gradient(180deg, #232320, #120d09)",
         boxShadow: "inset 0 1px 3px rgba(0,0,0,0.7), 0 2px 6px rgba(0,0,0,0.5)",
         color: "#f1e8d3",
-        cursor: "pointer",
+                cursor: "pointer",
         fontFamily: "inherit"
       }}
     >
@@ -308,6 +308,7 @@ function wornFor(slots: Slot[]): Record<string, string | undefined> {
   }
   return out;
 }
+
 // The picture stage is built in layers, every layer the same size so the man never moves:
 // background street, then the door or limousine behind him, then the man (his weapon and his
 // protection decide which picture), then the dog, heavy or hit squad beside him.
@@ -366,7 +367,7 @@ function CharacterArt({
 }) {
   const folder = (weapon && WEAPON_FOLDER[weapon]) || "unarmed";
   const look = (protection && LOOK_FILE[protection]) || "plain";
-  const manSrc = `/images/characters/${folder}/${look}.webp`;
+  const manSrc = `/images/characters/${folder}-${look}.webp`;
   const behind = protection ? BEHIND_FILE[protection] : undefined;
   // The Hit Squad stands on both sides, so it takes the place of the dog or the heavy.
   const side = weapon === "gun:hit_squad" ? "hit_squad" : protection ? SIDE_FILE[protection] : undefined;
@@ -394,10 +395,10 @@ function CharacterArt({
       }}
     >
       <Layer src="/images/scene/background.webp" />
-      {behind && <Layer src={`/images/scene/behind/${behind}.webp`} />}
+      {behind && <Layer src={`/images/scene/${behind}.webp`} />}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img key={manSrc} src={manSrc} alt="" draggable={false} onError={() => setManFailed(manSrc)} style={layerStyle} />
-      {side && <Layer src={`/images/scene/side/${side}.webp`} />}
+      {side && <Layer src={`/images/scene/${side}.webp`} />}
     </div>
   );
 }
@@ -517,7 +518,7 @@ export default function CharacterPanel({
       if (!res.ok) {
         setError(d.error ?? "Your character could not be loaded.");
         return;
-      }
+              }
       setData(d);
     } catch {
       setError("Your character could not be loaded.");
@@ -527,7 +528,8 @@ export default function CharacterPanel({
   useEffect(() => {
     load();
   }, [load]);
-    async function act(action: "equip" | "unequip", type: string) {
+
+  async function act(action: "equip" | "unequip", type: string) {
     setBusy(true);
     setError("");
     setMessage("");
@@ -766,7 +768,8 @@ export default function CharacterPanel({
 
             </>
             )}
-                        {tab === "cars" && <CarsPanel />}
+
+            {tab === "cars" && <CarsPanel />}
 
             {tab === "stats" && (
               <div style={{ padding: 8, display: "grid", gap: 4 }}>
@@ -775,7 +778,7 @@ export default function CharacterPanel({
                   ["Crimes committed", data.life.crimes],
                   ["Cars stolen", data.life.thefts],
                   ["Thefts failed", data.life.theftFails],
-                  ["Players killed", data.life.kills],
+                                  ["Players killed", data.life.kills],
                   ["Prisoners broken out", data.life.busts],
                   ["Organised crimes done", data.life.ocsDone],
                   ["Crates of booze sold", data.life.cratesSold]
