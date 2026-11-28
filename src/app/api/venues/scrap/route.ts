@@ -35,6 +35,7 @@ export async function POST(req: Request) {
       const car = await tx.car.findFirst({ where: { id: carId, ownerId: player.id, escrowId: null } });
       const model = car ? carModel(car.model) : undefined;
       if (!car || !model) throw new Error("NO_CAR");
+      if (car.shipArrivesAt && car.shipArrivesAt.getTime() > Date.now()) throw new Error("IN_TRANSIT");
 
       // Deleting first means two quick taps cannot melt the same car twice.
       const gone = await tx.car.deleteMany({ where: { id: car.id, ownerId: player.id } });
@@ -61,6 +62,9 @@ export async function POST(req: Request) {
     }
     if (m === "OWN_FACTORY") {
       return NextResponse.json({ error: "You can't melt cars at your own factory." }, { status: 400 });
+    }
+    if (m === "IN_TRANSIT") {
+      return NextResponse.json({ error: "That car is still on a train. Wait for it to arrive." }, { status: 400 });
     }
     if (m === "NO_CAR") {
       return NextResponse.json({ error: "You do not own that car." }, { status: 400 });
