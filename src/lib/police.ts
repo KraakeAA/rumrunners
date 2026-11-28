@@ -37,10 +37,15 @@ export async function policeSweep(tx: Db, userId: string, now = new Date()): Pro
   let jailed = jailRemaining(player.jailUntil, now) > 0;
 
   for (const car of cars) {
+    // A car on a train can't be found until it arrives, and the journey doesn't count as sweeps.
+    if (car.shipArrivesAt && car.shipArrivesAt.getTime() > t) continue;
+
     if (!car.sweptAt) {
       await tx.car.update({ where: { id: car.id }, data: { sweptAt: now } });
       continue;
     }
+    const sweptFrom =
+      car.shipArrivesAt && car.shipArrivesAt.getTime() > car.sweptAt.getTime() ? car.shipArrivesAt : car.sweptAt;
 
     const model = carModel(car.model);
     const name = model?.name ?? "stolen car";
@@ -56,9 +61,9 @@ export async function policeSweep(tx: Db, userId: string, now = new Date()): Pro
     if (exposed) {
       found = `Police spotted your ${name} [${car.plate}] still wearing its stolen plates.`;
     } else {
-      const sweeps = Math.min(MAX_SWEEPS, Math.floor((t - car.sweptAt.getTime()) / step));
+      const sweeps = Math.min(MAX_SWEEPS, Math.floor((t - sweptFrom.getTime()) / step));
       for (let i = 1; i <= sweeps && !found; i++) {
-        const at = car.sweptAt.getTime() + i * step;
+        const at = sweptFrom.getTime() + i * step;
         const heat = currentHeat(car.heat, car.heatAt, at);
         if (Math.random() < sweepChance(heat, shipped)) {
           found = `A patrol found your ${name} [${car.plate}] in ${car.city}.`;
@@ -67,7 +72,7 @@ export async function policeSweep(tx: Db, userId: string, now = new Date()): Pro
       if (!found && sweeps > 0) {
         await tx.car.update({
           where: { id: car.id },
-          data: { sweptAt: new Date(Math.max(car.sweptAt.getTime() + sweeps * step, t - step)) }
+          data: { sweptAt: new Date(Math.max(sweptFrom.getTime() + sweeps * step, t - step)) }
         });
       }
     }
