@@ -42,6 +42,7 @@ type Data = {
   agilityLevel: number;
   firepower: number;
   protection: number;
+  protectionHealth: number;
   slots: Slot[];
   kit: Kit[];
 };
@@ -597,7 +598,7 @@ export default function CharacterPanel({
                 <SlotCard
                   label="Protection"
                   item={slotCol("left")[0]?.item ?? null}
-                  rating={`Level ${data.protection}`}
+                  rating={data.protectionHealth <= 0 ? "Broken" : `Level ${data.protection}`}
                   colour="#8ad0f5"
                   onClick={() => {
                     setPicked(slotCol("left")[0]?.item?.type ?? "");
@@ -663,9 +664,9 @@ export default function CharacterPanel({
                     </span>
                   </div>
                   <div style={{ position: "relative", height: 13, marginTop: 4, background: "#120d09", border: "1px solid #3d3b34", borderRadius: 3, overflow: "hidden" }}>
-                    <div style={{ width: `${Math.max(0, Math.min(100, (data.protection / 7) * 100))}%`, height: "100%", background: "linear-gradient(180deg, #8ad0f5, #3a86bf)" }} />
+                    <div style={{ width: `${Math.max(0, Math.min(100, data.protectionHealth))}%`, height: "100%", background: "linear-gradient(180deg, #8ad0f5, #3a86bf)" }} />
                     <span style={{ position: "absolute", inset: 0, fontSize: 9, lineHeight: "12px", fontWeight: 700, color: "#fff", textShadow: "0 1px 1px #000" }}>
-                      Level {data.protection} / 7
+                      {data.protectionHealth} / 100
                     </span>
                   </div>
                 </div>
