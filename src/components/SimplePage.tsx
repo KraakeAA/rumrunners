@@ -1,5 +1,5 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
+import BackLink from "@/components/BackLink";
 
 // A small page in the game's brass-and-green look, for the links on the login screen.
 export default function SimplePage({ title, children }: { title: string; children: ReactNode }) {
@@ -34,9 +34,7 @@ export default function SimplePage({ title, children }: { title: string; childre
           {children}
         </div>
         <p style={{ textAlign: "center", marginTop: 14 }}>
-          <Link href="/login" style={{ color: "#e4c04d" }}>
-            ← Back to login
-          </Link>
+          <BackLink />
         </p>
       </div>
     </main>
