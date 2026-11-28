@@ -42,8 +42,8 @@ export const PROTECTION: StoreItem[] = [
   { key: "iron_door", kind: "protection", name: "Reinforced Front Door", note: "Oak and iron. Nobody kicks this in.", price: 1_000, value: 3 },
   { key: "bodyguard", kind: "protection", name: "Hired Heavy", note: "A former boxer who works for beer and wages.", price: 2_500, value: 4 },
   { key: "plated_jacket", kind: "protection", name: "Steel-plated Jacket", note: "Heavy, hot and worth it.", price: 6_000, value: 5 },
-  { key: "limousine", kind: "protection", name: "Armoured Limousine", note: "A bank van in a dinner jacket.", price: 0, gold: 50, value: 6 },
-  { key: "vest", kind: "protection", name: "Experimental Bulletproof Vest", note: "Silk and steel. Heavy, but it works.", price: 0, gold: 100, value: 7 }
+  { key: "limousine", kind: "protection", name: "Armoured Limousine", note: "A bank van in a dinner jacket.", price: 0, gold: 100, value: 6 },
+  { key: "vest", kind: "protection", name: "Experimental Bulletproof Vest", note: "Silk and steel. Heavy, but it works.", price: 0, gold: 200, value: 7 }
 ];
 
 export const GARAGES: StoreItem[] = [
@@ -96,13 +96,14 @@ export function findByType(typeKey: string): StoreItem | undefined {
 }
 
 // What the Store charges to repair protection that is down to `health` percent (0 to 100).
-// A full repair costs half the item's price; gold items count 500 pounds to the gold coin.
-export function repairCost(typeKey: string, health: number): number {
+// Every percent missing costs one hundredth of the item's price. Items bought with gold repair
+// with gold (100 and 200 gold, so a percent is a whole 1 or 2 gold); the rest repair with cash.
+export function repairCost(typeKey: string, health: number): { cash: number; gold: number } {
   const item = findByType(typeKey);
-  if (!item) return 0;
-  const base = item.price > 0 ? item.price : (item.gold ?? 0) * 500;
+  if (!item) return { cash: 0, gold: 0 };
   const missing = Math.max(0, Math.min(100, 100 - health));
-  return Math.ceil((base * 0.5 * missing) / 100);
+  if (item.gold) return { cash: 0, gold: Math.ceil((item.gold * missing) / 100) };
+  return { cash: Math.ceil((item.price * missing) / 100), gold: 0 };
 }
 
 export type Equipped = Partial<Record<SlotKey, string>>;
