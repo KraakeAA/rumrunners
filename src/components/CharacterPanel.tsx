@@ -518,15 +518,14 @@ export default function CharacterPanel({
     setBusy(false);
   }
   const [tab, setTab] = useState<"character" | "kit" | "cars" | "stats" | "settings">("character");
-
-  const load = useCallback(async () => {
+    const load = useCallback(async () => {
     try {
       const res = await fetch("/api/character", { cache: "no-store" });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(d.error ?? "Your character could not be loaded.");
         return;
-              }
+      }
       setData(d);
     } catch {
       setError("Your character could not be loaded.");
@@ -778,15 +777,14 @@ export default function CharacterPanel({
             )}
 
             {tab === "cars" && <CarsPanel />}
-
-            {tab === "stats" && (
+                        {tab === "stats" && (
               <div style={{ padding: 8, display: "grid", gap: 4 }}>
                 {([
                   ["Days in this life", data.life.days],
                   ["Crimes committed", data.life.crimes],
                   ["Cars stolen", data.life.thefts],
                   ["Thefts failed", data.life.theftFails],
-                                  ["Players killed", data.life.kills],
+                  ["Players killed", data.life.kills],
                   ["Prisoners broken out", data.life.busts],
                   ["Organised crimes done", data.life.ocsDone],
                   ["Crates of booze sold", data.life.cratesSold]
@@ -829,6 +827,9 @@ export default function CharacterPanel({
 
                 <a href="/termsofservice" style={{ ...smallBtn, textDecoration: "none", display: "block" }}>
                   Terms of service
+                </a>
+                <a href="/privacy" style={{ ...smallBtn, textDecoration: "none", display: "block" }}>
+                  Privacy policy
                 </a>
                 <a href="/helpdesk" style={{ ...smallBtn, textDecoration: "none", display: "block" }}>
                   Help desk and reports
