@@ -56,7 +56,7 @@ export async function GET() {
       feePercent: Math.round(TRANSFER_FEE * 100),
       maxItems: MAX_ITEMS_PER_SIDE,
       cars: carRows
-        .filter((c) => !busyCars.has(c.id))
+        .filter((c) => !busyCars.has(c.id) && !(c.shipArrivesAt && c.shipArrivesAt.getTime() > Date.now()))
         .flatMap((c) => {
           const m = carModel(c.model);
           return m ? [{ id: c.id, name: m.name, plate: c.plate, city: c.city }] : [];
@@ -167,7 +167,6 @@ async function complete(tx: Tx, escrowId: string) {
     data: { status: "completed", completedAt: new Date() }
   });
 }
-
 // ---------- actions ----------
 
 export async function POST(req: Request) {
@@ -298,6 +297,9 @@ export async function POST(req: Request) {
           const car = await tx.car.findFirst({ where: { id: carId, ownerId: me.id, escrowId: null } });
           const model = car ? carModel(car.model) : undefined;
           if (!car || !model) throw new Refuse("Choose one of your cars.");
+          if (car.shipArrivesAt && car.shipArrivesAt.getTime() > Date.now()) {
+            throw new Refuse("That car is still on a train. Wait for it to arrive.");
+          }
           const inOc = await tx.ocSlot.count({ where: { carId: car.id } });
           if (inOc > 0) throw new Refuse("That car is committed to an organised crime.");
 
