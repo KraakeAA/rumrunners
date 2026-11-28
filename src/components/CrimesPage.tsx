@@ -53,14 +53,12 @@ function CrimeBanner({
   crimeId,
   slot,
   name,
-  locked,
-  lockedText
+  locked
 }: {
   crimeId: string;
   slot: string;
   name: string;
   locked: boolean;
-  lockedText: string;
 }) {
   const [attempt, setAttempt] = useState(0);
   const files = [`${crimeId}.webp`, `${crimeId}.jpg`, `${crimeId}.png`];
@@ -116,20 +114,6 @@ function CrimeBanner({
         >
           {name}
         </span>
-        {locked && (
-          <span
-            style={{
-              flexShrink: 0,
-              fontSize: 10,
-              color: "#e0a24f",
-              textShadow: "0 1px 2px #000",
-              textAlign: "right",
-              paddingRight: 4
-            }}
-          >
-            {lockedText}
-          </span>
-        )}
       </div>
     </div>
   );
@@ -253,7 +237,7 @@ export default function CrimesPage() {
                 cursor: "pointer"
               }}
             >
-              {tabRanks[i].from}–{tabRanks[i].to}
+              Tier {i + 1}
               {!open && <span style={{ fontSize: 11 }}> 🔒</span>}
             </button>
           );
@@ -262,8 +246,8 @@ export default function CrimesPage() {
 
       <div style={{ margin: "2px 0 4px", fontSize: 11, color: "#b7ad93", textAlign: "center" }}>
         {crimeTiers[activeTier][0].minRankLevel <= g.rankLevel
-          ? `Ranks ${tabRanks[activeTier].from}–${tabRanks[activeTier].to} · the more you do a crime, the better you get`
-          : `Unlocks at ${rankForLevel(crimeTiers[activeTier][0].minRankLevel)}`}
+          ? `Tier ${activeTier + 1} · ranks ${tabRanks[activeTier].from}–${tabRanks[activeTier].to} · practice makes you better`
+          : `Tier ${activeTier + 1} · unlocked at ${rankForLevel(crimeTiers[activeTier][0].minRankLevel)}`}
       </div>
 
       <div style={{ background: "#1f2a25", border: "1px solid #6b5d3a", color: "#f1e8d3", fontSize: 12, marginBottom: 6 }}>
@@ -279,13 +263,12 @@ export default function CrimesPage() {
           const label = jailed ? "Jailed" : wait > 0 ? clock(wait) : needsEnergy ? "Tired" : "Commit!";
 
           return (
-            <div key={crime.id} style={{ borderBottom: "1px solid #3d4a40" }}>
+            <div key={crime.id} style={{ position: "relative", borderBottom: "1px solid #3d4a40" }}>
               <CrimeBanner
                 crimeId={crime.id}
                 slot={slot}
                 name={crime.name}
                 locked={locked}
-                lockedText={`Unlocks at ${rankForLevel(crime.minRankLevel)}`}
               />
               <div style={{ padding: "5px 8px 6px", opacity: locked ? 0.5 : 1 }}>
                 <div style={{ fontSize: 10, lineHeight: 1.25, color: "#a89f86", marginBottom: 5 }}>{crime.description}</div>
@@ -315,6 +298,27 @@ export default function CrimesPage() {
                   </button>
                 </div>
               </div>
+              {locked && (
+                <div
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    padding: "0 8px",
+                    textAlign: "center",
+                    background: "rgba(0, 0, 0, 0.88)",
+                    fontFamily: "Georgia, serif",
+                    fontSize: 15,
+                    letterSpacing: 0.5,
+                    color: "#e8dcc0",
+                    textShadow: "0 2px 4px #000"
+                  }}
+                >
+                  Unlocked at {rankForLevel(crime.minRankLevel)}
+                </div>
+              )}
             </div>
           );
         })}
