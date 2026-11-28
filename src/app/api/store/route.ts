@@ -26,7 +26,7 @@ async function view(playerId: string) {
   const adminView = player ? await isAdminUser(player.userId) : false;
 
   const wornKey = cleanEquipped(player?.equipped).protection ?? "";
-  const wornHealth = player?.protectionHealth ?? 100;
+  const wornHealth = owned.find((o) => o.itemType === wornKey)?.condition ?? 100;
 
   return {
     money: player?.money ?? 0,
@@ -34,7 +34,8 @@ async function view(playerId: string) {
     garageSlots: player?.garageSlots ?? 5,
     protection: equipmentStats(cleanEquipped(player?.equipped)).protection,
     protectionHealth: wornHealth,
-    repairCost: wornKey ? repairCost(wornKey, wornHealth) : 0,
+    repairCost: wornKey ? repairCost(wornKey, wornHealth).cash : 0,
+    repairGold: wornKey ? repairCost(wornKey, wornHealth).gold : 0,
     strengthLevel: adminView ? 30 : levelOf(player?.strengthPts ?? 0),
     protectionCap: PROTECTION_CAP,
     garageCap: GARAGE_CAP,
@@ -72,21 +73,35 @@ export async function POST(req: Request) {
         if (!admin && jailRemaining(me.jailUntil, new Date()) > 0) throw new Error("JAILED");
         const worn = cleanEquipped(me.equipped).protection;
         if (!worn) throw new Error("NOTHING_WORN");
-        if (me.protectionHealth >= 100) throw new Error("NOT_DAMAGED");
-        const cost = repairCost(worn, me.protectionHealth);
-        if (cost > 0 && !admin) {
+        const row = await tx.inventoryItem.findUnique({ where: { playerId_itemType: { playerId: me.id, itemType: worn } } });
+        if (!row) throw new Error("NOTHING_WORN");
+        if (row.condition >= 100) throw new Error("NOT_DAMAGED");
+        const cost = repairCost(worn, row.condition);
+        if (cost.gold > 0 && !admin) {
+          const paidGold = await tx.player.updateMany({
+            where: { id: me.id, gold: { gte: cost.gold } },
+            data: { gold: { decrement: cost.gold } }
+          });
+          if (paidGold.count !== 1) throw new Error("INSUFFICIENT_GOLD");
+        }
+        if (cost.cash > 0 && !admin) {
           const paid = await tx.player.updateMany({
-            where: { id: me.id, money: { gte: cost } },
-            data: { money: { decrement: cost } }
+            where: { id: me.id, money: { gte: cost.cash } },
+            data: { money: { decrement: cost.cash } }
           });
           if (paid.count !== 1) throw new Error("INSUFFICIENT_FUNDS");
         }
-        await tx.player.update({ where: { id: me.id }, data: { protectionHealth: 100 } });
-        return { id: me.id, cost: admin ? 0 : cost };
+        await tx.inventoryItem.update({ where: { id: row.id }, data: { condition: 100 } });
+        return { id: me.id, cash: admin ? 0 : cost.cash, gold: admin ? 0 : cost.gold };
       });
       return NextResponse.json({
         ok: true,
-        message: out.cost > 0 ? `Your protection is as good as new. That cost £${out.cost.toLocaleString("en-GB")}.` : "Your protection is as good as new.",
+        message:
+          out.gold > 0
+            ? `Your protection is as good as new. That cost ${out.gold.toLocaleString("en-GB")} gold.`
+            : out.cash > 0
+              ? `Your protection is as good as new. That cost £${out.cash.toLocaleString("en-GB")}.`
+              : "Your protection is as good as new.",
         ...(await view(out.id))
       });
     } catch (error) {
@@ -96,7 +111,8 @@ export async function POST(req: Request) {
         JAILED: ["The shops are closed to men in prison.", 403],
         NOTHING_WORN: ["You are not wearing any protection.", 400],
         NOT_DAMAGED: ["Your protection is not damaged.", 400],
-        INSUFFICIENT_FUNDS: ["You do not have enough cash.", 400]
+        INSUFFICIENT_FUNDS: ["You do not have enough cash.", 400],
+        INSUFFICIENT_GOLD: ["You do not have enough gold.", 400]
       };
       if (map[m]) return NextResponse.json({ error: map[m][0] }, { status: map[m][1] });
       console.error("Store repair failed:", error);
@@ -140,8 +156,8 @@ export async function POST(req: Request) {
 
       await tx.inventoryItem.upsert({
         where: { playerId_itemType: { playerId: me.id, itemType: type } },
-        create: { playerId: me.id, itemType: type, quantity: 1 },
-        update: { quantity: 1 }
+        create: { playerId: me.id, itemType: type, quantity: 1, condition: 100 },
+        update: { quantity: 1, condition: 100 }
       });
 
       if (item.kind === "garage") {
@@ -158,11 +174,7 @@ export async function POST(req: Request) {
           equipped[slot] = type;
           await tx.player.update({
             where: { id: me.id },
-            data: {
-              equipped: JSON.parse(JSON.stringify(equipped)),
-              protection: equipmentStats(equipped, strong).protection,
-              ...(item.kind === "protection" ? { protectionHealth: 100 } : {})
-            }
+            data: { equipped: JSON.parse(JSON.stringify(equipped)), protection: equipmentStats(equipped, strong).protection }
           });
         }
       }
