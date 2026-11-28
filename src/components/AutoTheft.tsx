@@ -180,7 +180,6 @@ function TheftPopup({ result, onClose }: { result: TheftResult; onClose: () => v
     </div>
   );
 }
-
 // How long a level makes you wait, in plain words.
 function waitWords(secs: number) {
   if (secs >= 3600) return `${Math.round(secs / 3600)} hr`;
@@ -325,6 +324,8 @@ export default function AutoTheftSection({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<TheftResult | null>(null);
+  // A failed job shows a small message on the page; only a stolen car gets the full-screen pop-up.
+  const [failed, setFailed] = useState<TheftResult | null>(null);
 
   // Load the car pictures quietly in the background, so they appear at once when you win.
   useEffect(() => {
@@ -351,6 +352,7 @@ export default function AutoTheftSection({
   async function steal(level: number) {
     setBusy(true);
     setError("");
+    setFailed(null);
     try {
       const response = await fetch("/api/game/autotheft", {
         method: "POST",
@@ -368,7 +370,12 @@ export default function AutoTheftSection({
         );
         return;
       }
-      setResult(data as TheftResult);
+      if ((data as TheftResult).success) {
+        setResult(data as TheftResult);
+      } else {
+        setResult(null);
+        setFailed(data as TheftResult);
+      }
       if (data.practice && typeof data.practice === "object") setPractice(data.practice);
       if (Array.isArray(data.notices) && data.notices.length > 0) setNotices(data.notices);
       onActed();
@@ -389,6 +396,22 @@ export default function AutoTheftSection({
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       {result && <TheftPopup result={result} onClose={() => setResult(null)} />}
+
+      {failed && (
+        <div
+          role="alert"
+          onClick={() => setFailed(null)}
+          style={{ ...panel, padding: "6px 8px", color: "#e8dcc0", border: "1px solid #a0443c", borderLeft: "3px solid #c8584c", cursor: "pointer" }}
+        >
+          <div style={{ fontSize: 13, fontWeight: 700, color: "#e08f7f" }}>Caught!</div>
+          <div style={{ marginTop: 2, fontSize: 12, lineHeight: 1.35 }}>
+            A constable spotted you trying to steal a car at {failed.place}.
+            {failed.jailSeconds
+              ? ` Locked up for ${failed.jailSeconds >= 60 ? `${Math.ceil(failed.jailSeconds / 60)} minutes` : `${failed.jailSeconds} seconds`}.`
+              : ""}
+          </div>
+        </div>
+      )}
 
       {notices.length > 0 && (
         <div style={{ ...panel, padding: 8, color: "#e08f7f", border: "1px solid #a0443c" }}>
