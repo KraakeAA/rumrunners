@@ -310,7 +310,7 @@ function wornFor(slots: Slot[]): Record<string, string | undefined> {
 }
 
 // The picture stage is built in layers, every layer the same size so the man never moves:
-// background street, then the door or limousine behind him, then the man (his weapon and his
+// a soft glow on the dark panel, then the door or limousine behind him, then the man (his weapon and his
 // protection decide which picture), then the dog, heavy or hit squad beside him.
 const WEAPON_FOLDER: Record<string, string> = {
   "gun:webley": "webley",
@@ -391,10 +391,14 @@ function CharacterArt({
         margin: "0 auto",
         aspectRatio: "3 / 2",
         overflow: "hidden",
-        background: "#0b0b0a"
+        // A soft glow behind the man, and the edges fade into the panel so there is no visible box.
+        background: "radial-gradient(ellipse at 50% 62%, #34301f 0%, #1f1d17 45%, #141311 80%)",
+        WebkitMaskImage: FADE,
+        WebkitMaskComposite: "source-in",
+        maskImage: FADE,
+        maskComposite: "intersect"
       }}
     >
-      <Layer src="/images/scene/background.webp" />
       {behind && <Layer src={`/images/scene/${behind}.webp`} />}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img key={manSrc} src={manSrc} alt="" draggable={false} onError={() => setManFailed(manSrc)} style={layerStyle} />
