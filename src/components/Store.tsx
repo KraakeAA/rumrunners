@@ -14,6 +14,7 @@ type Data = {
   protection: number;
   protectionHealth: number;
   repairCost: number;
+  repairGold: number;
   protectionCap: number;
   garageCap: number;
   items: Item[];
@@ -191,11 +192,11 @@ export default function StoreSection({ onCash }: { onCash: (money: number) => vo
             ) : (
               <button
                 className="button"
-                style={{ padding: "5px 10px", fontSize: 12, opacity: busy || data.money < data.repairCost ? 0.55 : 1 }}
-                disabled={busy || data.money < data.repairCost}
+                style={{ padding: "5px 10px", fontSize: 12, opacity: busy || data.money < data.repairCost || data.gold < data.repairGold ? 0.55 : 1 }}
+                disabled={busy || data.money < data.repairCost || data.gold < data.repairGold}
                 onClick={repair}
               >
-                Repair for {gbp(data.repairCost)}
+                Repair for {data.repairGold > 0 ? `${data.repairGold} gold` : gbp(data.repairCost)}
               </button>
             )}
           </div>
