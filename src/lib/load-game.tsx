@@ -10,6 +10,7 @@ import { settleInterest } from "@/lib/interest";
 import { levelsOf } from "@/lib/training";
 import { expireEscrowsFor } from "@/lib/escrow";
 import { staffLevel } from "@/lib/staff";
+import { cleanEquipped, equipmentStats } from "@/lib/store";
 
 export type GameShellProps = Omit<ComponentProps<typeof GameShell>, "children">;
 
@@ -189,7 +190,7 @@ export async function loadGame(): Promise<GameLoad> {
         gold: player.gold,
         bullets: player.bullets,
         health: player.health,
-        protection: player.protection,
+        protection: equipmentStats(cleanEquipped(player.equipped)).protection,
         energy: player.energy,
         maxEnergy: maxEnergyFor(player.rankLevel),
         experience: player.experience,
