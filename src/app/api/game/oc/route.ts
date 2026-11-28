@@ -80,7 +80,13 @@ export async function GET() {
   const usedIds = used.map((u) => u.carId as string);
 
   const carRows = await prisma.car.findMany({
-    where: { ownerId: me.id, damage: 0, escrowId: null, id: { notIn: usedIds } },
+    where: {
+      ownerId: me.id,
+      damage: 0,
+      escrowId: null,
+      id: { notIn: usedIds },
+      OR: [{ shipArrivesAt: null }, { shipArrivesAt: { lte: new Date() } }]
+    },
     orderBy: { createdAt: "asc" }
   });
 
@@ -156,7 +162,6 @@ async function mail(
 ) {
   await tx.message.create({ data: { toId, fromName, subject, body, ocId } });
 }
-
 export async function POST(req: Request) {
   const __dead = await denyIfDead();
   if (__dead) return __dead;
@@ -275,6 +280,7 @@ export async function POST(req: Request) {
           const model = car ? carModel(car.model) : undefined;
           if (!car || !model) throw new Error("NO_CAR");
           if (car.damage > 0) throw new Error("CAR_DAMAGED");
+          if (car.shipArrivesAt && car.shipArrivesAt.getTime() > Date.now()) throw new Error("CAR_IN_TRANSIT");
 
           const taken = await tx.ocSlot.findFirst({
             where: { carId: car.id, NOT: { id: joined.id } }
@@ -324,8 +330,7 @@ export async function POST(req: Request) {
         }
         return "You have left the crew.";
       }
-
-      // Everything below belongs to the leader.
+            // Everything below belongs to the leader.
       if (!led) throw new Error("NOT_LEADER");
 
       // ---------- COMMIT ----------
@@ -365,7 +370,7 @@ export async function POST(req: Request) {
           ? await tx.car.findFirst({ where: { id: driver.carId, ownerId: driver.playerId as string } })
           : null;
         const carInfo = car ? carModel(car.model) : undefined;
-        if (!car || !carInfo || car.damage > 0) {
+        if (!car || !carInfo || car.damage > 0 || (car.shipArrivesAt && car.shipArrivesAt.getTime() > Date.now())) {
           throw new Error("DRIVER_CAR_BAD");
         }
 
@@ -577,6 +582,7 @@ export async function POST(req: Request) {
       NO_CAR: ["You do not own that car.", 400],
       CAR_TAKEN: ["That car is already committed to a crew.", 400],
       BAD_CHOICE: ["Pick one of the three options.", 400],
+      CAR_IN_TRANSIT: ["That car is still on a train. Wait for it to arrive.", 400],
       CAR_DAMAGED: ["That car is damaged. Only cars at 0% damage can be driven on a job.", 400],
       NOT_READY: ["Everyone has to be ready before you can commit.", 400],
       SHARES_UNSET: ["Set a share for every crew member first.", 400],
