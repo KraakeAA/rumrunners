@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties } from "react";
-import SiteMenuBar from "@/components/SiteMenuBar";
 
 type Data = {
   username: string;
@@ -104,26 +103,14 @@ export default function ProfileEditor() {
 
   if (!d) {
     return (
-      <main style={{ minHeight: "100vh", background: "#0b0f0d", color: "#f1e8d3", padding: 8 }}>
-        <SiteMenuBar />
-        Loading…
-      </main>
+      <div style={{ padding: 8, color: "#b7ad93" }}>Loading…</div>
     );
   }
 
   const flip = (key: keyof Data) => setD({ ...d, [key]: !d[key] } as Data);
 
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        background: "#0b0f0d",
-        color: "#f1e8d3",
-        padding: 8,
-        fontFamily: '"DejaVu Sans", Verdana, Arial, sans-serif'
-      }}
-    >
-      <SiteMenuBar />
+    <div style={{ fontSize: 13 }}>
       <div style={{ maxWidth: 560, margin: "0 auto", display: "grid", gap: 10 }}>
         {msg && (
           <div style={{ ...cell, textAlign: "center", color: good ? "#7fe08f" : "#f09a8c" }}>{msg}</div>
@@ -239,6 +226,6 @@ export default function ProfileEditor() {
         </section>
       </div>
 
-    </main>
+    </div>
   );
 }
