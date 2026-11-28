@@ -26,8 +26,9 @@ async function view(playerId: string) {
 
   return {
     money: player?.money ?? 0,
+    gold: player?.gold ?? 0,
     garageSlots: player?.garageSlots ?? 5,
-    protection: player?.protection ?? 0,
+    protection: equipmentStats(cleanEquipped(player?.equipped)).protection,
     strengthLevel: adminView ? 30 : levelOf(player?.strengthPts ?? 0),
     protectionCap: PROTECTION_CAP,
     garageCap: GARAGE_CAP,
@@ -73,11 +74,19 @@ export async function POST(req: Request) {
       if (item.kind === "garage" && me.garageSlots >= GARAGE_CAP) throw new Error("GARAGE_MAX");
       if (!admin && item.kind === "gun" && levelOf(me.strengthPts) < (item.strength ?? 0)) throw new Error("TOO_WEAK");
 
-      const paid = await tx.player.updateMany({
-        where: { id: me.id, money: { gte: item.price } },
-        data: { money: { decrement: item.price } }
-      });
-      if (paid.count !== 1) throw new Error("INSUFFICIENT_FUNDS");
+      if (item.gold) {
+        const paidGold = await tx.player.updateMany({
+          where: { id: me.id, gold: { gte: item.gold } },
+          data: { gold: { decrement: item.gold } }
+        });
+        if (paidGold.count !== 1) throw new Error("INSUFFICIENT_GOLD");
+      } else {
+        const paid = await tx.player.updateMany({
+          where: { id: me.id, money: { gte: item.price } },
+          data: { money: { decrement: item.price } }
+        });
+        if (paid.count !== 1) throw new Error("INSUFFICIENT_FUNDS");
+      }
 
       await tx.inventoryItem.upsert({
         where: { playerId_itemType: { playerId: me.id, itemType: type } },
@@ -116,7 +125,8 @@ export async function POST(req: Request) {
       OWNED: ["You already have that.", 400],
       TOO_WEAK: [`You need Strength ${item.strength ?? 0} to buy that. Train at the Gymnasium.`, 400],
       GARAGE_MAX: ["Your garage can't get any bigger.", 400],
-      INSUFFICIENT_FUNDS: ["You do not have enough cash.", 400]
+      INSUFFICIENT_FUNDS: ["You do not have enough cash.", 400],
+      INSUFFICIENT_GOLD: ["You do not have enough gold.", 400]
     };
     if (map[m]) return NextResponse.json({ error: map[m][0] }, { status: map[m][1] });
     console.error("Store purchase failed:", error);
