@@ -95,6 +95,16 @@ export function findByType(typeKey: string): StoreItem | undefined {
   return CATALOGUE.find((i) => itemKey(i) === typeKey);
 }
 
+// What the Store charges to repair protection that is down to `health` percent (0 to 100).
+// A full repair costs half the item's price; gold items count 500 pounds to the gold coin.
+export function repairCost(typeKey: string, health: number): number {
+  const item = findByType(typeKey);
+  if (!item) return 0;
+  const base = item.price > 0 ? item.price : (item.gold ?? 0) * 500;
+  const missing = Math.max(0, Math.min(100, 100 - health));
+  return Math.ceil((base * 0.5 * missing) / 100);
+}
+
 export type Equipped = Partial<Record<SlotKey, string>>;
 
 // Firepower = the guns in hand. Protection = the level of the one protection worn.
