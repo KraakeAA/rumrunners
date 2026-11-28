@@ -277,12 +277,13 @@ model BulletFactory {
 
   @@index([ownerId])
 }
-
 model InventoryItem {
   id       String @id @default(cuid())
   playerId String
   itemType String
   quantity Int    @default(1)
+  // Condition of this item, 0 to 100. Protection wears down when its owner is shot; the Store repairs it.
+  condition Int   @default(100)
 
   player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
 
@@ -313,6 +314,7 @@ model CasinoLog {
 
   @@index([playerId, createdAt])
 }
+
 model ForumTopic {
   id        String   @id @default(cuid())
   category  String
