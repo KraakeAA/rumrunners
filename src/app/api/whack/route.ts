@@ -224,17 +224,27 @@ export async function POST(req: Request) {
 
         // Let them heal first. The volley is judged against what it takes to kill him as he is now.
         const healed = regenHealth(target.health, target.healthAt, now.getTime());
-        const needed = bulletsToKill(me.rankLevel, target.rankLevel, stats.firepower, equipmentStats(cleanEquipped(target.equipped)).protection, healed.health);
+        const armourLevel = equipmentStats(cleanEquipped(target.equipped)).protection;
+        // Broken protection (0%) stops helping until it is repaired.
+        const armourNow = target.protectionHealth > 0 ? armourLevel : 0;
+        const needed = bulletsToKill(me.rankLevel, target.rankLevel, stats.firepower, armourNow, healed.health);
         const power = (bulletsUsed * rollLuck()) / needed;
         const killed = power >= 1;
         const damage = killed ? healed.health : Math.round(healed.health * power);
-        const left = killed ? 0 : Math.max(1, healed.health - damage);
+        // Protection is hit first. Only what it cannot soak up reaches his health.
+        const worn = armourLevel > 0 ? target.protectionHealth : 0;
+        const soaked = killed ? 0 : Math.min(worn, damage);
+        const left = killed ? 0 : Math.max(1, healed.health - (damage - soaked));
 
         await tx.player.update({
           where: { id: target.id },
           data: killed
             ? { health: 0, healthAt: null, diedAt: now, killedBy: me.username }
-            : { health: left, healthAt: now }
+            : {
+                health: left,
+                healthAt: now,
+                protectionHealth: armourLevel > 0 ? worn - soaked : target.protectionHealth
+              }
         });
         // One chance only: a miss costs you the detective.
         await tx.hunt.update({
@@ -249,7 +259,7 @@ export async function POST(req: Request) {
             subject: killed ? "You were shot dead" : "You were shot",
             body: killed
               ? `${userTag(me.username)} found you in ${hunt.foundCity} and shot you dead.`
-              : `${userTag(me.username)} found you in ${hunt.foundCity} and shot at you, but you survived. Your health is down to ${left}%.`
+              : `${userTag(me.username)} found you in ${hunt.foundCity} and shot at you, but you survived. ${soaked > 0 ? `Your protection took ${soaked}% of it${worn - soaked <= 0 ? " and is now broken" : ""}. ` : ""}Your health is ${left}%.`
           }
         });
 
