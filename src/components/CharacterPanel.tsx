@@ -16,6 +16,7 @@ type Kit = {
   detail: string | null;
   strength?: number;
   canWield?: boolean;
+  condition?: number | null;
   equipped: boolean;
 };
 type Data = {
@@ -246,12 +247,12 @@ function SlotCard({
       style={{
         width: "100%",
         boxSizing: "border-box",
-        padding: "6px 4px 7px",
+        padding: "5px 6px",
         display: "flex",
-        flexDirection: "column",
+        flexDirection: "row",
         alignItems: "center",
-        gap: 4,
-        textAlign: "center",
+        gap: 7,
+        textAlign: "left",
         border: "1px solid #6b5d3a",
         borderRadius: 5,
         background: item ? "linear-gradient(180deg, #3a372f, #1d1c19)" : "linear-gradient(180deg, #232320, #120d09)",
@@ -261,11 +262,11 @@ function SlotCard({
         fontFamily: "inherit"
       }}
     >
-      <span style={{ fontSize: 8, letterSpacing: 1.6, textTransform: "uppercase", color: "#c69a48" }}>{label}</span>
       <span
         style={{
-          width: 54,
-          height: 54,
+          width: 42,
+          height: 42,
+          flexShrink: 0,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -275,13 +276,16 @@ function SlotCard({
         }}
       >
         {item ? (
-          <ItemIcon typeKey={item.type} size={48} fallback={<strong style={slotName}>{item.name}</strong>} />
+          <ItemIcon typeKey={item.type} size={38} fallback={<strong style={slotName}>{item.name}</strong>} />
         ) : (
-          <span style={{ fontSize: 18, color: "#4a4638" }}>+</span>
+          <span style={{ fontSize: 16, color: "#4a4638" }}>+</span>
         )}
       </span>
-      <span style={{ ...slotName, fontSize: 10, color: item ? "#e8dcc0" : "#77746a" }}>{item ? item.name : "Nothing"}</span>
-      <span style={{ fontSize: 11, fontWeight: 700, color: item ? colour : "#4a4638" }}>{item ? rating : "—"}</span>
+      <span style={{ display: "flex", flexDirection: "column", gap: 1, minWidth: 0 }}>
+        <span style={{ fontSize: 8, letterSpacing: 1.6, textTransform: "uppercase", color: "#c69a48" }}>{label}</span>
+        <span style={{ ...slotName, fontSize: 10, color: item ? "#e8dcc0" : "#77746a" }}>{item ? item.name : "Nothing"}</span>
+        <span style={{ fontSize: 11, fontWeight: 700, color: item ? colour : "#4a4638" }}>{item ? rating : "—"}</span>
+      </span>
     </button>
   );
 }
@@ -304,7 +308,101 @@ function wornFor(slots: Slot[]): Record<string, string | undefined> {
   }
   return out;
 }
-function CharacterArt({ worn }: { worn: Record<string, string | undefined> }) {
+// The picture stage is built in layers, every layer the same size so the man never moves:
+// background street, then the door or limousine behind him, then the man (his weapon and his
+// protection decide which picture), then the dog, heavy or hit squad beside him.
+const WEAPON_FOLDER: Record<string, string> = {
+  "gun:webley": "webley",
+  "gun:colt": "colt",
+  "gun:greener": "greener",
+  "gun:lee_enfield": "lee-enfield",
+  "gun:thompson": "thompson",
+  "gun:browning": "browning",
+  "gun:hit_squad": "thompson"
+};
+const LOOK_FILE: Record<string, string> = {
+  "protection:leather_coat": "leather-coat",
+  "protection:plated_jacket": "plated-jacket",
+  "protection:vest": "vest"
+};
+const BEHIND_FILE: Record<string, string> = {
+  "protection:iron_door": "iron_door",
+  "protection:limousine": "limousine"
+};
+const SIDE_FILE: Record<string, string> = {
+  "protection:guard_dog": "guard_dog",
+  "protection:bodyguard": "bodyguard"
+};
+
+const layerStyle: CSSProperties = {
+  position: "absolute",
+  top: 0,
+  left: 0,
+  width: "100%",
+  height: "100%",
+  objectFit: "fill",
+  display: "block",
+  pointerEvents: "none"
+};
+
+// One layer of the stage. If its picture is missing it simply is not drawn.
+function Layer({ src }: { src: string }) {
+  const [failed, setFailed] = useState("");
+  if (failed === src) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt="" draggable={false} onError={() => setFailed(src)} style={layerStyle} />
+  );
+}
+
+function CharacterArt({
+  worn,
+  weapon,
+  protection
+}: {
+  worn: Record<string, string | undefined>;
+  weapon?: string;
+  protection?: string;
+}) {
+  const folder = (weapon && WEAPON_FOLDER[weapon]) || "unarmed";
+  const look = (protection && LOOK_FILE[protection]) || "plain";
+  const manSrc = `/images/characters/${folder}/${look}.webp`;
+  const behind = protection ? BEHIND_FILE[protection] : undefined;
+  // The Hit Squad stands on both sides, so it takes the place of the dog or the heavy.
+  const side = weapon === "gun:hit_squad" ? "hit_squad" : protection ? SIDE_FILE[protection] : undefined;
+  const [manFailed, setManFailed] = useState("");
+
+  // No picture for the man: use the older single picture, or the drawn figure.
+  if (manFailed === manSrc) {
+    return (
+      <div style={{ display: "flex", justifyContent: "center", padding: "10px 8px" }}>
+        <LegacyArt worn={worn} />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      style={{
+        position: "relative",
+        width: "100%",
+        maxWidth: 620,
+        margin: "0 auto",
+        aspectRatio: "3 / 2",
+        overflow: "hidden",
+        background: "#0b0b0a"
+      }}
+    >
+      <Layer src="/images/scene/background.webp" />
+      {behind && <Layer src={`/images/scene/behind/${behind}.webp`} />}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img key={manSrc} src={manSrc} alt="" draggable={false} onError={() => setManFailed(manSrc)} style={layerStyle} />
+      {side && <Layer src={`/images/scene/side/${side}.webp`} />}
+    </div>
+  );
+}
+
+function LegacyArt({ worn }: { worn: Record<string, string | undefined> }) {
   const paths = artPaths(worn.primary);
   const key = paths[0];
   const [state, setState] = useState({ key, attempt: 0 });
@@ -429,8 +527,7 @@ export default function CharacterPanel({
   useEffect(() => {
     load();
   }, [load]);
-
-  async function act(action: "equip" | "unequip", type: string) {
+    async function act(action: "equip" | "unequip", type: string) {
     setBusy(true);
     setError("");
     setMessage("");
@@ -578,21 +675,19 @@ export default function CharacterPanel({
 
             {tab === "character" && (
             <>
-            {/* STAGE: SLOTS AROUND THE FIGURE */}
-            <div
-              style={{
-                // One dark backdrop across the whole stage, deepest behind the figure, so the portrait blends in.
-                background: "radial-gradient(ellipse 62% 56% at 50% 46%, #0b0b0a 0%, #121211 42%, #1b1b19 78%, #1f1f1d 100%)",
-                borderBottom: "1px solid #3a372f"
-              }}
-            >
+            {/* STAGE: THE PICTURE, THEN THE TWO SLOTS IN A ROW UNDER IT */}
+            <div style={{ background: "#0b0b0a", borderBottom: "1px solid #3a372f" }}>
+              <CharacterArt
+                worn={wornFor(data.slots)}
+                weapon={slotCol("right")[0]?.item?.type}
+                protection={slotCol("left")[0]?.item?.type}
+              />
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "84px 1fr 84px",
+                  gridTemplateColumns: "1fr 1fr",
                   gap: 6,
-                  alignItems: "center",
-                  padding: "10px 8px"
+                  padding: "6px 8px 8px"
                 }}
               >
                 <SlotCard
@@ -605,10 +700,6 @@ export default function CharacterPanel({
                     setTab("kit");
                   }}
                 />
-
-                <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minWidth: 0 }}>
-                  <CharacterArt worn={wornFor(data.slots)} />
-                </div>
 
                 <SlotCard
                   label="Weapon"
@@ -675,9 +766,9 @@ export default function CharacterPanel({
 
             </>
             )}
+                        {tab === "cars" && <CarsPanel />}
 
-            {tab === "cars" && <CarsPanel />}
-                        {tab === "stats" && (
+            {tab === "stats" && (
               <div style={{ padding: 8, display: "grid", gap: 4 }}>
                 {([
                   ["Days in this life", data.life.days],
@@ -738,7 +829,7 @@ export default function CharacterPanel({
                 <div style={{ marginTop: 10, border: "1px solid #6a2a22", background: "#1d1210", padding: 8 }}>
                   <strong style={{ fontFamily: "Georgia, serif", color: "#e08a7a" }}>Retire character</strong>
                   <p style={{ margin: "4px 0 8px", fontSize: 11, color: "#b7ad93" }}>
-                    Retire this character and start again. You lose your rank, cash, cars and items. Only your gold survives.
+                    Retire this character, then revive this username or choose a new name. Everything is lost except your gold.
                     {data.retireInHours > 0 && (
                       <span style={{ display: "block", marginTop: 4, color: "#f0c2b8" }}>
                         Your account must be 24 hours old first. {data.retireInHours} hour(s) to go.
@@ -854,6 +945,11 @@ export default function CharacterPanel({
                         </span>
                       )}
                     </div>
+                    {kitItem.kind === "protection" && typeof kitItem.condition === "number" && (
+                      <div style={{ marginTop: 4, color: kitItem.condition <= 0 ? "#e08a7a" : "#8ad0f5" }}>
+                        Protection health {kitItem.condition}%{kitItem.condition <= 0 ? " · broken, repair it in the Store" : ""}
+                      </div>
+                    )}
                     {kitItem.equipped && <div style={{ marginTop: 4, color: "#9be39f" }}>Currently worn</div>}
                   </div>
                   <div style={{ marginTop: 8 }}>
