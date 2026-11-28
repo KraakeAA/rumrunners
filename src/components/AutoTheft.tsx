@@ -405,31 +405,31 @@ export default function AutoTheftSection({
       {result && <TheftPopup result={result} onClose={() => setResult(null)} />}
 
       {failed && (
-        <div
-          role="alert"
-          onClick={() => setFailed(null)}
-          style={{
-            position: "fixed",
-            left: 0,
-            right: 0,
-            top: "42%",
-            zIndex: 300,
-            padding: "14px 12px",
-            fontSize: 14,
-            lineHeight: 1.35,
-            textAlign: "center",
-            borderTop: "1px solid #6b3a33",
-            borderBottom: "1px solid #6b3a33",
-            background: "rgba(46, 29, 26, 0.96)",
-            color: "#f09a8c",
-            boxShadow: "0 0 24px rgba(0, 0, 0, 0.6)",
-            cursor: "pointer"
-          }}
-        >
-          Caught! A constable spotted you trying to steal a car at {failed.place}.
-          {failed.jailSeconds
-            ? ` Locked up for ${failed.jailSeconds >= 60 ? `${Math.ceil(failed.jailSeconds / 60)} minutes` : `${failed.jailSeconds} seconds`}.`
-            : ""}
+        // Sits over the page at the same width as the Auto Theft panel below it.
+        <div style={{ position: "fixed", left: 0, right: 0, top: "42%", zIndex: 300, padding: "0 8px", pointerEvents: "none" }}>
+          <div
+            role="alert"
+            onClick={() => setFailed(null)}
+            style={{
+              maxWidth: 560,
+              margin: "0 auto",
+              padding: "14px 12px",
+              fontSize: 14,
+              lineHeight: 1.35,
+              textAlign: "center",
+              border: "1px solid #6b3a33",
+              background: "rgba(46, 29, 26, 0.97)",
+              color: "#f09a8c",
+              boxShadow: "0 0 24px rgba(0, 0, 0, 0.6)",
+              cursor: "pointer",
+              pointerEvents: "auto"
+            }}
+          >
+            Caught! A constable spotted you trying to steal a car at {failed.place}.
+            {failed.jailSeconds
+              ? ` Locked up for ${failed.jailSeconds >= 60 ? `${Math.ceil(failed.jailSeconds / 60)} minutes` : `${failed.jailSeconds} seconds`}.`
+              : ""}
+          </div>
         </div>
       )}
 
