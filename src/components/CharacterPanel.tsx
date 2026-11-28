@@ -403,6 +403,8 @@ function CharacterArt({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img key={manSrc} src={manSrc} alt="" draggable={false} onError={() => setManFailed(manSrc)} style={layerStyle} />
       {side && <Layer src={`/images/scene/${side}.webp`} />}
+      {/* The guard dog stands beside him even with the Hit Squad behind. */}
+      {weapon === "gun:hit_squad" && protection === "protection:guard_dog" && <Layer src="/images/scene/guard_dog.webp" />}
     </div>
   );
 }
@@ -957,7 +959,9 @@ export default function CharacterPanel({
                         Protection health {kitItem.condition}%{kitItem.condition <= 0 ? " · broken, repair it in the Store" : ""}
                       </div>
                     )}
-                    {kitItem.equipped && <div style={{ marginTop: 4, color: "#9be39f" }}>Currently worn</div>}
+                    {kitItem.equipped && (
+                      <div style={{ marginTop: 6, fontSize: 9, letterSpacing: 1.6, textTransform: "uppercase", color: "#c69a48" }}>Equipped</div>
+                    )}
                   </div>
                   <div style={{ marginTop: 8 }}>
                     {kitItem.equipped ? (
@@ -979,7 +983,11 @@ export default function CharacterPanel({
               ) : (
                 <p style={{ margin: 0, textAlign: "center", color: "#6f6a58" }}>Select an item</p>
               )}
-              {message && <p style={{ margin: "6px 0 0", color: "#9be39f", fontSize: 12 }}>{message}</p>}
+              {message && (
+                <p style={{ margin: "8px 0 0", padding: "5px 8px", borderLeft: "2px solid #c69a48", background: "#232321", color: "#e8dcc0", fontSize: 11, lineHeight: 1.35 }}>
+                  {message}
+                </p>
+              )}
             </div>
 
             {/* WHAT YOU OWN: SMALL BOXES */}
