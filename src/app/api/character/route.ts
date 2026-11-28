@@ -86,7 +86,7 @@ async function view(playerId: string) {
       cratesSold: player.boozeSold,
       days: Math.max(1, Math.floor((Date.now() - player.bornAt.getTime()) / 86_400_000) + 1)
     },
-    strengthLevel: adminView ? 30 : strength,
+    strengthLevel: levelOf(player.strengthPts),
     staminaLevel: levelOf(player.staminaPts),
     agilityLevel: levelOf(player.agilityPts),
     firepower: stats.firepower,
