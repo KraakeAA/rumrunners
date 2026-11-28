@@ -126,6 +126,8 @@ export async function POST(req: Request) {
         data: { playerId: null, state: "empty", percent: null, choice: null, carId: null }
       });
       await tx.message.deleteMany({ where: { toId: me.id } });
+      // Witness statements are part of the old life's belongings.
+      await tx.statement.deleteMany({ where: { ownerId: me.id } });
       // A crew leader's crew ends with them; a member simply leaves.
       await tx.crewApplication.deleteMany({ where: { playerId: me.id } });
       await tx.crew.deleteMany({ where: { leaderId: me.id } });
@@ -177,6 +179,7 @@ export async function POST(req: Request) {
           lastCrimeAt: null,
           lastTheftAt: null,
           theftTimes: Prisma.DbNull,
+          theftPractice: Prisma.DbNull,
           jailUntil: null,
           jailReason: null,
           jailSecurity: 1,
