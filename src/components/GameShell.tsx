@@ -298,6 +298,7 @@ function StatTable({
     </div>
   );
 }
+
 // Anything that acts on the game world is shut while you are in jail.
 // Pages that get a wide picture across the top. The picture file is
 // public/images/banners/<page-name>.jpg, for example banners/local-bank.jpg
@@ -307,11 +308,6 @@ const BANNER_PAGES = new Set([
   "Marketplace", "Railway", "Garage", "Bullet Factory", "Escrow", "Jail",
   "Hospital", "Graveyard", "Store", "Lottery", "Gold",
   "Pawn Shop", "Stock Market", "Brothel", "Crew", "Find Player", "Cities"
-]);
-
-// Campaign pages get a slimmer picture across the top.
-const SLIM_BANNER_PAGES = new Set([
-  "Bootlegging", "Organised Crime", "Whack", "Rackets", "Graveyard", "Crew", "Hitlist"
 ]);
 
 const JAIL_BLOCKED = new Set([
@@ -864,7 +860,8 @@ export default function GameShell({
     const sortedCrimes = [...crimeByType].sort((a, b) =>
       a.crimeType.localeCompare(b.crimeType)
     );
-        return (
+
+    return (
       <div style={{ width: "100%", minWidth: 0 }}>
         <style>{`
           .stat-scroll .stat-row:nth-of-type(odd) { background: #1c2621; }
@@ -944,7 +941,7 @@ export default function GameShell({
               <StatRow label="Level progress" value={`${xpProgress}%`} />
               <StatRow label="Energy" value={`${energy} / ${status.maxEnergy}`} />
               <StatRow label="Health" value={`${player.health}%`} />
-              <StatRow label="Protection" value={`${player.protection}%`} />
+              <StatRow label="Protection" value={player.protection > 0 ? `Level ${player.protection}` : "None"} />
               <StatRow label="Bullets" value={bullets.toLocaleString("en-GB")} />
               <StatRow label="Kills" value={stats.kills.toLocaleString("en-GB")} />
               <StatRow label="Location" value={currentCity} />
@@ -1349,7 +1346,8 @@ export default function GameShell({
             )}
           </div>
         </div>
-                {/* MESSAGES, JAIL AND MENU — TOP RIGHT */}
+
+        {/* MESSAGES, JAIL AND MENU — TOP RIGHT */}
         <nav
           aria-label="Game shortcuts"
           style={{
@@ -1502,8 +1500,7 @@ export default function GameShell({
           </button>
         </nav>
       </header>
-
-      {characterOpen && <CharacterPanel onClose={() => setCharacterOpen(false)} />}
+            {characterOpen && <CharacterPanel onClose={() => setCharacterOpen(false)} />}
 
       {/* Shown over whatever page you are on, so a failed job that sends you to
           jail still tells you what happened, and never turns up late. */}
@@ -1583,7 +1580,8 @@ export default function GameShell({
         </div>
         </>
       )}
-                  <div className="game-layout">
+
+      <div className="game-layout">
         <main className="main-content">
           {/* MENU SCREEN */}
           {menuOpen && (
