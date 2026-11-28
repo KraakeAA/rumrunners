@@ -327,6 +327,13 @@ export default function AutoTheftSection({
   // A failed job shows a small message on the page; only a stolen car gets the full-screen pop-up.
   const [failed, setFailed] = useState<TheftResult | null>(null);
 
+  // The red bar clears itself after a few seconds.
+  useEffect(() => {
+    if (!failed) return;
+    const t = window.setTimeout(() => setFailed(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [failed]);
+
   // Load the car pictures quietly in the background, so they appear at once when you win.
   useEffect(() => {
     CARS.forEach((c) => {
@@ -401,15 +408,28 @@ export default function AutoTheftSection({
         <div
           role="alert"
           onClick={() => setFailed(null)}
-          style={{ ...panel, padding: "6px 8px", color: "#e8dcc0", border: "1px solid #a0443c", borderLeft: "3px solid #c8584c", cursor: "pointer" }}
+          style={{
+            position: "fixed",
+            left: 0,
+            right: 0,
+            top: "42%",
+            zIndex: 300,
+            padding: "14px 12px",
+            fontSize: 14,
+            lineHeight: 1.35,
+            textAlign: "center",
+            borderTop: "1px solid #6b3a33",
+            borderBottom: "1px solid #6b3a33",
+            background: "rgba(46, 29, 26, 0.96)",
+            color: "#f09a8c",
+            boxShadow: "0 0 24px rgba(0, 0, 0, 0.6)",
+            cursor: "pointer"
+          }}
         >
-          <div style={{ fontSize: 13, fontWeight: 700, color: "#e08f7f" }}>Caught!</div>
-          <div style={{ marginTop: 2, fontSize: 12, lineHeight: 1.35 }}>
-            A constable spotted you trying to steal a car at {failed.place}.
-            {failed.jailSeconds
-              ? ` Locked up for ${failed.jailSeconds >= 60 ? `${Math.ceil(failed.jailSeconds / 60)} minutes` : `${failed.jailSeconds} seconds`}.`
-              : ""}
-          </div>
+          Caught! A constable spotted you trying to steal a car at {failed.place}.
+          {failed.jailSeconds
+            ? ` Locked up for ${failed.jailSeconds >= 60 ? `${Math.ceil(failed.jailSeconds / 60)} minutes` : `${failed.jailSeconds} seconds`}.`
+            : ""}
         </div>
       )}
 
