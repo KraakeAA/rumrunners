@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { userTag } from "@/lib/mailtext";
 import { SHIELD_BREAK_WEALTH } from "@/lib/wealth";
+import { protectionMultiplier } from "@/lib/store";
 
 export type DetectiveKey = "slow" | "medium" | "fast";
 
@@ -33,9 +34,8 @@ export function rollFindMinutes(d: { minMinutes: number; maxMinutes: number }, r
 // Bullets it takes to kill a target on full health. One volley, one chance.
 // Every rank the target has climbed multiplies the cost, and every rank a shooter is below his
 // target multiplies it again, so a Scum going for the top man needs about a million bullets.
-// A bigger gun and a lower-armoured target both bring it down.
+// A bigger gun brings it down; the target's protection level (0 to 7) multiplies it by 1 + level.
 //   Scum, Webley v Scum: 100 · Scum, Webley v Legendary Crime Baron, no armour: 1,000,000
-//   Gangster, Tommy gun v Gangster, 40% armour: about 1,200 · Legendary, Tommy gun v Legendary, 75% armour: about 16,000
 export const BULLET_BASE = 100;
 const RANK_GROWTH = 1.5; // per rank of the target
 const GAP_GROWTH = 1.436; // per rank the shooter is below the target
@@ -43,8 +43,8 @@ export function bulletsForFullHealth(shooterRank: number, targetRank: number, fi
   const rank = Math.pow(RANK_GROWTH, Math.max(1, targetRank) - 1);
   const gap = targetRank > shooterRank ? Math.pow(GAP_GROWTH, targetRank - shooterRank) : Math.max(0.4, Math.pow(0.95, shooterRank - targetRank));
   const gun = Math.sqrt(Math.max(firepower, 1) / 5);
-  const armour = 1 - Math.min(90, Math.max(0, protection)) / 100;
-  return Math.max(1, Math.ceil((BULLET_BASE * rank * gap) / gun / armour));
+  const armour = protectionMultiplier(protection);
+  return Math.max(1, Math.ceil((BULLET_BASE * rank * gap * armour) / gun));
 }
 
 // Bullets to finish a target on the health he has now (health is a percentage).
@@ -88,7 +88,7 @@ export function regenHealth(health: number, healthAt: Date | null, now = Date.no
 // Health taken by one volley: firepower, a bit of luck, less what protection soaks up.
 export function rollDamage(firepower: number, protection: number, rng: () => number = Math.random) {
   const luck = 0.6 + rng() * 0.6;
-  return Math.max(1, Math.round(firepower * luck * (1 - Math.min(100, protection) / 100)));
+  return Math.max(1, Math.round((firepower * luck) / protectionMultiplier(protection)));
 }
 
 const when = (d: Date) =>
