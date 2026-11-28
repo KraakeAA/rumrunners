@@ -25,6 +25,17 @@ type Data = {
   money: number;
   gold: number;
   bullets: number;
+  wealth: string;
+  life: {
+    crimes: number;
+    thefts: number;
+    theftFails: number;
+    kills: number;
+    busts: number;
+    ocsDone: number;
+    cratesSold: number;
+    days: number;
+  };
   strengthLevel: number;
   staminaLevel: number;
   agilityLevel: number;
@@ -320,7 +331,47 @@ export default function CharacterPanel({
   const [message, setMessage] = useState("");
   const [picked, setPicked] = useState("");
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<"character" | "kit" | "cars">("character");
+  const [delOpen, setDelOpen] = useState(false);
+  const [delPass, setDelPass] = useState("");
+  const [delError, setDelError] = useState("");
+  const [sound, setSound] = useState(true);
+
+  useEffect(() => {
+    try {
+      setSound(localStorage.getItem("rr_sound") !== "off");
+    } catch {}
+  }, []);
+
+  function toggleSound() {
+    const next = !sound;
+    setSound(next);
+    try {
+      localStorage.setItem("rr_sound", next ? "on" : "off");
+    } catch {}
+  }
+
+  async function deleteAccount() {
+    setBusy(true);
+    setDelError("");
+    try {
+      const res = await fetch("/api/account/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: delPass })
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setDelError(d.error ?? "Your account could not be deleted.");
+      } else {
+        window.location.href = "/login";
+        return;
+      }
+    } catch {
+      setDelError("Your account could not be deleted.");
+    }
+    setBusy(false);
+  }
+  const [tab, setTab] = useState<"character" | "kit" | "cars" | "stats" | "settings">("character");
 
   const load = useCallback(async () => {
     try {
@@ -438,11 +489,30 @@ export default function CharacterPanel({
 
         {data && (
           <>
+            {/* HEADER: WHO YOU ARE AND WHAT YOU'RE WORTH */}
+            <div style={{ padding: "8px 10px", background: "linear-gradient(180deg, #26231b, #15130f)", borderBottom: "1px solid #3a372f" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+                <span style={{ fontFamily: "Georgia, serif", fontSize: 16, color: "#e8dcc0", textShadow: "0 2px 4px #000", overflowWrap: "anywhere" }}>
+                  {data.name}
+                </span>
+                <span style={{ fontSize: 11, color: "#c69a48", whiteSpace: "nowrap" }}>{data.wealth}</span>
+              </div>
+              <div style={{ fontSize: 11, color: "#b7ad93", marginBottom: 6 }}>{data.rank}</div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", alignItems: "center", fontSize: 12 }}>
+                <span>{gbp(data.money)}</span>
+                <span style={{ color: "#e4c04d" }}>{data.gold.toLocaleString("en-GB")} gold</span>
+                <span style={{ color: "#b7ad93" }}>{data.bullets.toLocaleString("en-GB")} bullets</span>
+                <span style={{ color: "#70c0f0" }}>{data.protection}% protection</span>
+              </div>
+            </div>
+
             <div style={{ display: "flex", background: "#0f0d09" }}>
               {([
                 { key: "character", label: "Character" },
-                { key: "kit", label: `Kit (${data.kit.length})` },
-                { key: "cars", label: "Cars" }
+                { key: "kit", label: `Items (${data.kit.length})` },
+                { key: "cars", label: "Cars" },
+                { key: "stats", label: "Stats" },
+                { key: "settings", label: "Settings" }
               ] as const).map((t) => (
                 <button
                   key={t.key}
@@ -452,7 +522,7 @@ export default function CharacterPanel({
                     flex: 1,
                     padding: "5px 0",
                     fontFamily: "Georgia, serif",
-                    fontSize: 12,
+                    fontSize: 11,
                     cursor: "pointer",
                     color: tab === t.key ? "#f7efdb" : "#8f8873",
                     background: tab === t.key ? "linear-gradient(180deg, #8a7038, #4a3820)" : "#120d09",
@@ -483,39 +553,26 @@ export default function CharacterPanel({
                   padding: "8px 8px 6px"
                 }}
               >
-                <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 4 }}>
-                  {slotCol("left").map((s) => (
-                    <button
-                      key={s.key}
-                      type="button"
-                      title={s.item?.name ?? s.label}
-                      onClick={() => tapSlot(s)}
-                      style={slotBox(!!s.item, !!s.item && s.item.type === picked)}
-                    >
-                      {s.item ? (
-                        <>
-                          <ItemIcon
-                            typeKey={s.item.type}
-                            size={34}
-                            fallback={<strong style={slotName}>{s.item.name}</strong>}
-                          />
-                          <span style={{ color: "#9be39f", fontSize: 9 }}>+{s.item.value}%</span>
-                        </>
-                      ) : (
-                        s.label
-                      )}
-                    </button>
-                  ))}
+                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                  <button
+                    type="button"
+                    title="Protection"
+                    onClick={() => {
+                      setPicked("");
+                      setTab("kit");
+                    }}
+                    style={slotBox(data.protection > 0, false)}
+                  >
+                    <span style={{ fontSize: 8, textTransform: "uppercase", letterSpacing: 0.6, color: "#77746a" }}>Protection</span>
+                    <span style={{ color: "#70c0f0", fontSize: 14, fontWeight: 700 }}>{data.protection}%</span>
+                    <span style={{ fontSize: 8, color: "#77746a" }}>{slotCol("left").filter((x) => x.item).length} worn</span>
+                  </button>
                 </div>
 
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "center", minWidth: 0, minHeight: 0 }}>
-                  <div style={{ fontWeight: 700, fontSize: 13, letterSpacing: 0.3, overflowWrap: "anywhere", textAlign: "center" }}>
-                    {data.name}
-                  </div>
                   <div style={{ flex: 1, minHeight: 0, width: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
                     <CharacterArt worn={Object.fromEntries(data.slots.map((sl) => [sl.key, sl.item?.type]))} />
                   </div>
-                  <div style={{ fontWeight: 700, fontSize: 12, marginBottom: 3 }}>{data.rank}</div>
                   <div
                     aria-label={`Health ${data.health}%`}
                     style={{
@@ -572,32 +629,6 @@ export default function CharacterPanel({
                 </div>
               </div>
 
-              {/* CASH, GOLD AND BULLETS */}
-              <div style={{ padding: "2px 12px 8px", display: "grid", gap: 3 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, height: 18 }}>
-                  <span
-                    aria-hidden="true"
-                    style={{ width: 22, height: 11, borderRadius: 2, border: "1px solid #3f8a4d", background: "linear-gradient(135deg, #4f9a5a, #2a5c34)", flexShrink: 0 }}
-                  />
-                  <span style={{ fontSize: 13 }}>{gbp(data.money)}</span>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, height: 18 }}>
-                  <span
-                    aria-hidden="true"
-                    style={{ width: 14, height: 14, marginLeft: 4, borderRadius: "50%", border: "1px solid #7a5a0c", background: "radial-gradient(circle at 35% 30%, #fff2a8, #e4b822 55%, #9a7410)", flexShrink: 0, boxSizing: "border-box" }}
-                  />
-                  <span style={{ fontSize: 13, marginLeft: 4 }}>{data.gold.toLocaleString("en-GB")}</span>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, height: 18 }}>
-                  <svg viewBox="0 0 24 12" width="22" height="11" aria-hidden="true" style={{ flexShrink: 0 }}>
-                    <rect x="1" y="2" width="16" height="3.5" rx="1.5" fill="#b08040" />
-                    <rect x="15" y="2" width="6" height="3.5" rx="1.5" fill="#d9a441" />
-                    <rect x="3" y="7" width="16" height="3.5" rx="1.5" fill="#b08040" />
-                    <rect x="17" y="7" width="6" height="3.5" rx="1.5" fill="#d9a441" />
-                  </svg>
-                  <span style={{ fontSize: 13 }}>{data.bullets.toLocaleString("en-GB")}</span>
-                </div>
-              </div>
             </div>
 
             {/* ATTRIBUTES, FIREPOWER AND DEFENCE */}
@@ -654,81 +685,195 @@ export default function CharacterPanel({
             )}
 
             {tab === "cars" && <CarsPanel />}
+                        {tab === "stats" && (
+              <div style={{ padding: 8, display: "grid", gap: 4 }}>
+                {([
+                  ["Days in this life", data.life.days],
+                  ["Crimes committed", data.life.crimes],
+                  ["Cars stolen", data.life.thefts],
+                  ["Thefts failed", data.life.theftFails],
+                  ["Players killed", data.life.kills],
+                  ["Prisoners broken out", data.life.busts],
+                  ["Organised crimes done", data.life.ocsDone],
+                  ["Crates of booze sold", data.life.cratesSold]
+                ] as const).map(([label, value]) => (
+                  <div
+                    key={label}
+                    style={{ display: "flex", justifyContent: "space-between", padding: "5px 8px", border: "1px solid #3d3b34", background: "#232321", fontSize: 12 }}
+                  >
+                    <span style={{ color: "#b7ad93" }}>{label}</span>
+                    <strong style={{ color: "#e8dcc0" }}>{value.toLocaleString("en-GB")}</strong>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {tab === "settings" && (
+              <div style={{ padding: 8, display: "grid", gap: 6 }}>
+                <button
+                  type="button"
+                  disabled
+                  style={{ ...smallBtn, opacity: 0.45, cursor: "default", textAlign: "left", display: "flex", justifyContent: "space-between" }}
+                >
+                  <span>Buy gold</span>
+                  <span style={{ fontSize: 11 }}>Coming with the app</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={toggleSound}
+                  style={{ ...smallBtn, textAlign: "left", display: "flex", justifyContent: "space-between" }}
+                >
+                  <span>Sound</span>
+                  <span style={{ fontSize: 12 }}>{sound ? "On" : "Off"}</span>
+                </button>
+
+                <div style={{ ...smallBtn, opacity: 0.45, cursor: "default", display: "flex", justifyContent: "space-between" }}>
+                  <span>Notifications</span>
+                  <span style={{ fontSize: 11 }}>Coming soon</span>
+                </div>
+
+                <a href="/termsofservice" style={{ ...smallBtn, textDecoration: "none", display: "block" }}>
+                  Terms of service
+                </a>
+                <a href="/helpdesk" style={{ ...smallBtn, textDecoration: "none", display: "block" }}>
+                  Help desk and reports
+                </a>
+                <a href="/logout" style={{ ...smallBtn, textDecoration: "none", display: "block" }}>
+                  Sign out
+                </a>
+
+                <div style={{ marginTop: 10, border: "1px solid #6a2a22", background: "#1d1210", padding: 8 }}>
+                  <strong style={{ fontFamily: "Georgia, serif", color: "#e08a7a" }}>Delete my account</strong>
+                  <p style={{ margin: "4px 0 8px", fontSize: 11, color: "#b7ad93" }}>
+                    This permanently erases your account and everything in it. It cannot be undone.
+                  </p>
+                  {!delOpen ? (
+                    <button
+                      type="button"
+                      onClick={() => setDelOpen(true)}
+                      style={{ ...smallBtn, background: "linear-gradient(180deg, #8a2f24, #4a1812)", borderColor: "#a04a3c", fontSize: 12, padding: "5px 12px" }}
+                    >
+                      Delete my account
+                    </button>
+                  ) : (
+                    <div style={{ display: "grid", gap: 6 }}>
+                      <input
+                        type="password"
+                        value={delPass}
+                        onChange={(e) => setDelPass(e.target.value)}
+                        placeholder="Enter your password to confirm"
+                        autoComplete="current-password"
+                        style={{ padding: "6px 8px", background: "#0f0d09", border: "1px solid #6b5d3a", color: "#f1e8d3", fontSize: 16, borderRadius: 3 }}
+                      />
+                      {delError && <span style={{ color: "#e08a7a", fontSize: 12 }}>{delError}</span>}
+                      <div style={{ display: "flex", gap: 6 }}>
+                        <button
+                          type="button"
+                          disabled={busy || !delPass}
+                          onClick={deleteAccount}
+                          style={{ ...smallBtn, background: "linear-gradient(180deg, #8a2f24, #4a1812)", borderColor: "#a04a3c", fontSize: 12, padding: "5px 12px" }}
+                        >
+                          Erase everything
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDelOpen(false);
+                            setDelPass("");
+                            setDelError("");
+                          }}
+                          style={{ ...smallBtn, fontSize: 12, padding: "5px 12px" }}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
 
             {tab === "kit" && (
             <>
             {/* SELECTED ITEM */}
-            <div style={{ padding: 8 }}>
+            <div style={{ padding: "8px 8px 0" }}>
               {kitItem ? (
-                <div style={{ border: "1px solid #4a3a28", background: "#232321", padding: 8 }}>
-                  <div style={{ float: "right", marginLeft: 8 }}>
-                    <ItemIcon typeKey={kitItem.type} size={64} />
+                <>
+                  <div style={{ fontFamily: "Georgia, serif", fontSize: 14, color: "#e8dcc0", marginBottom: 6 }}>
+                    {kitItem.name}
+                    {kitItem.detail && <span style={{ color: "#b7ad93", fontSize: 12 }}> · {kitItem.detail}</span>}
                   </div>
-                  <strong style={{ fontFamily: "Georgia, serif" }}>{kitItem.name}</strong>
-                  {kitItem.detail && <span style={{ color: "#b7ad93" }}> · {kitItem.detail}</span>}
-                  <p style={{ margin: "4px 0", color: "#b7ad93", fontSize: 12 }}>{kitItem.note}</p>
-                  <p style={{ margin: "0 0 8px", fontSize: 12 }}>
-                    {kitItem.kind === "gun" ? `Attack ${kitItem.value}` : `+${kitItem.value}% protection`}
-                    {kitItem.kind === "gun" && (kitItem.strength ?? 0) > 0 && (
-                      <span style={{ color: kitItem.canWield === false ? "#e4c04d" : "#b7ad93" }}>
-                        {" "}· Needs Strength {kitItem.strength}
-                      </span>
+                  <div style={{ border: "1px solid #3d3b34", background: "#232321", padding: "8px 10px", borderRadius: 3, fontSize: 12, lineHeight: 1.4 }}>
+                    <div style={{ color: "#b7ad93" }}>{kitItem.note}</div>
+                    <div style={{ marginTop: 6 }}>
+                      {kitItem.kind === "gun" ? `Attack ${kitItem.value}` : `+${kitItem.value}% protection`}
+                      {kitItem.kind === "gun" && (kitItem.strength ?? 0) > 0 && (
+                        <span style={{ color: kitItem.canWield === false ? "#e4c04d" : "#b7ad93" }}>
+                          {" "}· Needs Strength {kitItem.strength}
+                        </span>
+                      )}
+                    </div>
+                    {kitItem.equipped && <div style={{ marginTop: 4, color: "#9be39f" }}>Currently worn</div>}
+                  </div>
+                  <div style={{ marginTop: 8 }}>
+                    {kitItem.equipped ? (
+                      <button type="button" disabled={busy} onClick={() => act("unequip", kitItem.type)} style={smallBtn}>
+                        Put away
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busy || kitItem.canWield === false}
+                        onClick={() => act("equip", kitItem.type)}
+                        style={{ ...smallBtn, opacity: kitItem.canWield === false ? 0.45 : 1 }}
+                      >
+                        Equip
+                      </button>
                     )}
-                  </p>
-                  {kitItem.equipped ? (
-                    <button type="button" disabled={busy} onClick={() => act("unequip", kitItem.type)} style={smallBtn}>
-                      Put away
-                    </button>
-                  ) : (
-                    <button type="button" disabled={busy} onClick={() => act("equip", kitItem.type)} style={smallBtn}>
-                      Equip
-                    </button>
-                  )}
-                </div>
+                  </div>
+                </>
               ) : (
                 <p style={{ margin: 0, textAlign: "center", color: "#6f6a58" }}>Select an item</p>
               )}
               {message && <p style={{ margin: "6px 0 0", color: "#9be39f", fontSize: 12 }}>{message}</p>}
             </div>
 
-            {/* WHAT YOU OWN */}
-            <div style={{ padding: "0 8px 10px" }}>
-              <div style={{ ...bar, fontSize: 12, padding: "4px 8px" }}>
-                <span>Your kit</span>
-                <span style={{ fontSize: 11 }}>{data.kit.length}</span>
-              </div>
+            {/* WHAT YOU OWN: SMALL BOXES */}
+            <div style={{ padding: 8 }}>
               {data.kit.length === 0 ? (
-                <p style={{ margin: "8px 0 0", color: "#b7ad93", fontSize: 12 }}>
-                  Nothing yet. Buy guns and protection in the Store.
-                </p>
+                <p style={{ margin: 0, color: "#b7ad93", fontSize: 12 }}>Nothing yet. Buy guns and protection in the Store.</p>
               ) : (
-                <div style={{ display: "grid", gap: 4, marginTop: 6 }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, padding: 6, border: "1px solid #3d3b34", background: "#161614", borderRadius: 3 }}>
                   {data.kit.map((k) => (
                     <button
                       key={k.type}
                       type="button"
+                      title={k.name}
                       onClick={() => setPicked(k.type)}
                       style={{
+                        width: 46,
+                        height: 46,
+                        padding: 2,
                         display: "flex",
-                        justifyContent: "space-between",
-                        gap: 8,
-                        padding: "5px 8px",
-                        textAlign: "left",
-                        border: picked === k.type ? "1px solid #e4c04d" : "1px solid #4a3a28",
-                        background: "#232321",
-                        color: "#f1e8d3",
-                        fontSize: 12,
+                        alignItems: "center",
+                        justifyContent: "center",
+                        boxSizing: "border-box",
+                        border: picked === k.type ? "2px solid #e4c04d" : "1px solid #4a3a28",
+                        borderRadius: 3,
+                        background: "linear-gradient(180deg, #34322c, #1d1c19)",
+                        opacity: k.equipped ? 0.35 : 1,
+                        filter: k.equipped ? "grayscale(1)" : "none",
                         cursor: "pointer",
-                        fontFamily: "inherit"
+                        overflow: "hidden"
                       }}
                     >
-                      <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
-                        <ItemIcon typeKey={k.type} size={26} />
-                        <span>{k.name}</span>
-                      </span>
-                      <span style={{ color: k.equipped ? "#9be39f" : "#6f6a58", whiteSpace: "nowrap" }}>
-                        {k.equipped ? "Equipped" : "Not worn"}
-                      </span>
+                      <ItemIcon
+                        typeKey={k.type}
+                        size={38}
+                        fallback={<span style={{ fontSize: 8, color: "#f1e8d3", lineHeight: 1.1 }}>{k.name}</span>}
+                      />
                     </button>
                   ))}
                 </div>
