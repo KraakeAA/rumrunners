@@ -15,6 +15,7 @@ import {
   canWield,
   findItem,
   itemKey,
+  repairCost,
   slotOf
 } from "@/lib/store";
 
@@ -24,11 +25,16 @@ async function view(playerId: string) {
   const have = new Set(owned.filter((o) => o.quantity > 0).map((o) => o.itemType));
   const adminView = player ? await isAdminUser(player.userId) : false;
 
+  const wornKey = cleanEquipped(player?.equipped).protection ?? "";
+  const wornHealth = player?.protectionHealth ?? 100;
+
   return {
     money: player?.money ?? 0,
     gold: player?.gold ?? 0,
     garageSlots: player?.garageSlots ?? 5,
     protection: equipmentStats(cleanEquipped(player?.equipped)).protection,
+    protectionHealth: wornHealth,
+    repairCost: wornKey ? repairCost(wornKey, wornHealth) : 0,
     strengthLevel: adminView ? 30 : levelOf(player?.strengthPts ?? 0),
     protectionCap: PROTECTION_CAP,
     garageCap: GARAGE_CAP,
@@ -54,6 +60,50 @@ export async function POST(req: Request) {
   if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
 
   const body = await req.json().catch(() => ({}));
+
+  // Repair the protection you are wearing.
+  if (body.action === "repair") {
+    try {
+      const out = await prisma.$transaction(async (tx) => {
+        await lockPlayer(tx, userId);
+        const me = await tx.player.findUnique({ where: { userId } });
+        if (!me) throw new Error("PLAYER_NOT_FOUND");
+        const admin = await isAdminUser(userId, tx);
+        if (!admin && jailRemaining(me.jailUntil, new Date()) > 0) throw new Error("JAILED");
+        const worn = cleanEquipped(me.equipped).protection;
+        if (!worn) throw new Error("NOTHING_WORN");
+        if (me.protectionHealth >= 100) throw new Error("NOT_DAMAGED");
+        const cost = repairCost(worn, me.protectionHealth);
+        if (cost > 0 && !admin) {
+          const paid = await tx.player.updateMany({
+            where: { id: me.id, money: { gte: cost } },
+            data: { money: { decrement: cost } }
+          });
+          if (paid.count !== 1) throw new Error("INSUFFICIENT_FUNDS");
+        }
+        await tx.player.update({ where: { id: me.id }, data: { protectionHealth: 100 } });
+        return { id: me.id, cost: admin ? 0 : cost };
+      });
+      return NextResponse.json({
+        ok: true,
+        message: out.cost > 0 ? `Your protection is as good as new. That cost £${out.cost.toLocaleString("en-GB")}.` : "Your protection is as good as new.",
+        ...(await view(out.id))
+      });
+    } catch (error) {
+      const m = error instanceof Error ? error.message : "";
+      const map: Record<string, [string, number]> = {
+        PLAYER_NOT_FOUND: ["Player not found.", 404],
+        JAILED: ["The shops are closed to men in prison.", 403],
+        NOTHING_WORN: ["You are not wearing any protection.", 400],
+        NOT_DAMAGED: ["Your protection is not damaged.", 400],
+        INSUFFICIENT_FUNDS: ["You do not have enough cash.", 400]
+      };
+      if (map[m]) return NextResponse.json({ error: map[m][0] }, { status: map[m][1] });
+      console.error("Store repair failed:", error);
+      return NextResponse.json({ error: "That could not be completed." }, { status: 500 });
+    }
+  }
+
   const item = findItem(String(body.kind ?? ""), String(body.key ?? ""));
   if (!item) return NextResponse.json({ error: "That isn't for sale." }, { status: 400 });
 
@@ -108,7 +158,11 @@ export async function POST(req: Request) {
           equipped[slot] = type;
           await tx.player.update({
             where: { id: me.id },
-            data: { equipped: JSON.parse(JSON.stringify(equipped)), protection: equipmentStats(equipped, strong).protection }
+            data: {
+              equipped: JSON.parse(JSON.stringify(equipped)),
+              protection: equipmentStats(equipped, strong).protection,
+              ...(item.kind === "protection" ? { protectionHealth: 100 } : {})
+            }
           });
         }
       }
