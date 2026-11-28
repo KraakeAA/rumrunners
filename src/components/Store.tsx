@@ -8,6 +8,7 @@ type Item = StoreItem & { owned: boolean };
 
 type Data = {
   money: number;
+  gold: number;
   garageSlots: number;
   strengthLevel: number;
   protection: number;
@@ -110,7 +111,7 @@ export default function StoreSection({ onCash }: { onCash: (money: number) => vo
     if (i.kind === "gun") {
       return `Attack ${i.value}${i.detail ? ` · ${i.detail}` : ""}`;
     }
-    if (i.kind === "protection") return `+${i.value}% protection`;
+    if (i.kind === "protection") return `Protection level ${i.value}`;
     return `+${i.value} car spaces`;
   }
 
@@ -146,7 +147,7 @@ export default function StoreSection({ onCash }: { onCash: (money: number) => vo
       <div style={{ display: "grid", gap: 4, marginTop: 6 }}>
         {tab === "protection" && (
           <div style={{ fontSize: 12, color: "#d4cab2", textAlign: "center" }}>
-            Your protection: <strong>{data.protection}%</strong> (maximum {data.protectionCap}%)
+            Your protection: <strong>{data.protection > 0 ? `Level ${data.protection}` : "None"}</strong> (maximum level {data.protectionCap}). Only one can be worn; a higher level takes more bullets to kill you. The top two cost gold.
           </div>
         )}
         {tab === "garage" && (
@@ -184,11 +185,11 @@ export default function StoreSection({ onCash }: { onCash: (money: number) => vo
             ) : (
               <button
                 className="button"
-                style={{ padding: "5px 10px", fontSize: 12, flexShrink: 0, opacity: busy || data.money < i.price ? 0.55 : 1 }}
-                disabled={busy || data.money < i.price}
+                style={{ padding: "5px 10px", fontSize: 12, flexShrink: 0, opacity: busy || (i.gold ? data.gold < i.gold : data.money < i.price) ? 0.55 : 1 }}
+                disabled={busy || (i.gold ? data.gold < i.gold : data.money < i.price)}
                 onClick={() => buy(i)}
               >
-                {gbp(i.price)}
+                {i.gold ? `${i.gold} gold` : gbp(i.price)}
               </button>
             )}
           </div>
