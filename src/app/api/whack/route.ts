@@ -224,7 +224,7 @@ export async function POST(req: Request) {
 
         // Let them heal first. The volley is judged against what it takes to kill him as he is now.
         const healed = regenHealth(target.health, target.healthAt, now.getTime());
-        const needed = bulletsToKill(me.rankLevel, target.rankLevel, stats.firepower, target.protection, healed.health);
+        const needed = bulletsToKill(me.rankLevel, target.rankLevel, stats.firepower, equipmentStats(cleanEquipped(target.equipped)).protection, healed.health);
         const power = (bulletsUsed * rollLuck()) / needed;
         const killed = power >= 1;
         const damage = killed ? healed.health : Math.round(healed.health * power);
