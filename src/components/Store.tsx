@@ -12,6 +12,8 @@ type Data = {
   garageSlots: number;
   strengthLevel: number;
   protection: number;
+  protectionHealth: number;
+  repairCost: number;
   protectionCap: number;
   garageCap: number;
   items: Item[];
@@ -96,6 +98,32 @@ export default function StoreSection({ onCash }: { onCash: (money: number) => vo
     }
   }
 
+  async function repair() {
+    setBusy(true);
+    setMessage("");
+    try {
+      const r = await fetch("/api/store", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "repair" })
+      });
+      const j = await r.json().catch(() => ({}));
+      setGood(r.ok);
+      if (r.ok) {
+        setData(j as Data);
+        onCash((j as Data).money);
+        setMessage(String(j.message ?? "Repaired."));
+      } else {
+        setMessage(String(j.error ?? "That did not work."));
+      }
+    } catch {
+      setGood(false);
+      setMessage("Could not reach the server.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (!data) {
     return (
       <div style={{ width: "100%", maxWidth: 560, margin: "0 auto" }}>
@@ -148,6 +176,28 @@ export default function StoreSection({ onCash }: { onCash: (money: number) => vo
         {tab === "protection" && (
           <div style={{ fontSize: 12, color: "#d4cab2", textAlign: "center" }}>
             Your protection: <strong>{data.protection > 0 ? `Level ${data.protection}` : "None"}</strong> (maximum level {data.protectionCap}). Only one can be worn; a higher level takes more bullets to kill you. The top two cost gold.
+          </div>
+        )}
+        {tab === "protection" && data.protection > 0 && (
+          <div style={{ ...box, flexDirection: "column", alignItems: "stretch", gap: 6 }}>
+            <div style={{ position: "relative", height: 15, background: "#0f1a24", border: "1px solid #3d5a78", borderRadius: 3, overflow: "hidden" }}>
+              <div style={{ width: `${Math.max(0, Math.min(100, data.protectionHealth))}%`, height: "100%", background: "linear-gradient(180deg, #8ad0f5, #3a86bf)" }} />
+              <span style={{ position: "absolute", inset: 0, textAlign: "center", fontSize: 10, lineHeight: "14px", fontWeight: 700, color: "#fff", textShadow: "0 1px 1px #000" }}>
+                Condition {data.protectionHealth}%
+              </span>
+            </div>
+            {data.protectionHealth >= 100 ? (
+              <span style={{ fontSize: 11, color: "#8f8873", textAlign: "center" }}>Your protection is in perfect condition.</span>
+            ) : (
+              <button
+                className="button"
+                style={{ padding: "5px 10px", fontSize: 12, opacity: busy || data.money < data.repairCost ? 0.55 : 1 }}
+                disabled={busy || data.money < data.repairCost}
+                onClick={repair}
+              >
+                Repair for {gbp(data.repairCost)}
+              </button>
+            )}
           </div>
         )}
         {tab === "garage" && (
