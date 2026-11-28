@@ -4,6 +4,7 @@ import { denyIfDead } from "@/lib/alive";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
+import { wealthStatus } from "@/lib/wealth";
 import {
   SLOTS,
   cleanEquipped,
@@ -42,6 +43,7 @@ async function view(playerId: string) {
   }
 
   const stats = equipmentStats(equipped, strength);
+  const crimes = await prisma.crimeLog.count({ where: { playerId } });
 
   const kit = [...ownedKeys]
     .map((typeKey) => {
@@ -70,6 +72,17 @@ async function view(playerId: string) {
     money: player.money,
     gold: player.gold,
     bullets: player.bullets,
+    wealth: wealthStatus(player.money, player.bank),
+    life: {
+      crimes,
+      thefts: player.theftWins,
+      theftFails: player.theftFails,
+      kills: player.kills,
+      busts: player.bustWins,
+      ocsDone: player.ocsDone,
+      cratesSold: player.boozeSold,
+      days: Math.max(1, Math.floor((Date.now() - player.bornAt.getTime()) / 86_400_000) + 1)
+    },
     strengthLevel: adminView ? 30 : strength,
     staminaLevel: levelOf(player.staminaPts),
     agilityLevel: levelOf(player.agilityPts),
