@@ -62,6 +62,7 @@ async function view(playerId: string) {
         detail: item.detail ?? null,
         strength: item.strength ?? 0,
         canWield: canWield(item, strength),
+        condition: item.kind === "protection" ? owned.find((o) => o.itemType === typeKey)?.condition ?? 100 : null,
         equipped: equipped[slot] === typeKey
       };
     })
@@ -91,7 +92,7 @@ async function view(playerId: string) {
     agilityLevel: levelOf(player.agilityPts),
     firepower: stats.firepower,
     protection: stats.protection,
-    protectionHealth: player.protectionHealth,
+    protectionHealth: equipped.protection ? owned.find((o) => o.itemType === equipped.protection)?.condition ?? 100 : 100,
     slots: SLOTS.map((s) => {
       const typeKey = equipped[s.key];
       const item = typeKey ? findByType(typeKey) : undefined;
