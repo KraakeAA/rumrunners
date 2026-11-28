@@ -26,6 +26,7 @@ type Data = {
   gold: number;
   bullets: number;
   wealth: string;
+  retireInHours: number;
   life: {
     crimes: number;
     thefts: number;
@@ -61,33 +62,6 @@ const bar: CSSProperties = {
   alignItems: "center"
 };
 
-const SLOT_H = 52;
-
-const slotBox = (filled: boolean, picked: boolean): CSSProperties => ({
-  width: "100%",
-  height: SLOT_H,
-  boxSizing: "border-box",
-  padding: 2,
-  display: "flex",
-  flexDirection: "column",
-  alignItems: "center",
-  justifyContent: "center",
-  textAlign: "center",
-  gap: 1,
-  overflow: "hidden",
-  border: picked ? "1px solid #e4c04d" : "1px solid #4a3a28",
-  borderRadius: 4,
-  background: filled ? "linear-gradient(180deg, #34322c, #1d1c19)" : "linear-gradient(180deg, #232320, #120d09)",
-  boxShadow: "inset 0 1px 3px rgba(0,0,0,0.7)",
-  color: filled ? "#f1e8d3" : "#77746a",
-  fontSize: 8,
-  lineHeight: 1.15,
-  textTransform: filled ? "none" : "uppercase",
-  letterSpacing: filled ? 0 : 0.6,
-  cursor: "pointer",
-  fontFamily: "inherit"
-});
-
 const slotName: CSSProperties = {
   fontSize: 9,
   lineHeight: 1.1,
@@ -118,7 +92,6 @@ function Figure({ worn }: { worn: Record<string, string | undefined> }) {
   const home = worn.home;
   const motor = worn.motor;
   const primary = worn.primary;
-  const side = worn.sidearm;
 
   return (
     <svg viewBox="0 0 100 150" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" style={{ maxHeight: 190 }} aria-hidden="true">
@@ -223,73 +196,115 @@ function Figure({ worn }: { worn: Record<string, string | undefined> }) {
         </g>
       )}
 
-      {/* Sidearm, in the right hand */}
-      {side && <line x1="72" y1="60" x2="84" y2="88" stroke="#2a1e14" strokeWidth="6" strokeLinecap="round" />}
-      {side && <circle cx="85" cy="90" r="3.5" fill="#c9b48a" />}
-      {(side === "gun:webley" || side === "gun:enfield") && (
-        <g>
-          <rect x="84" y="82" width={side === "gun:webley" ? 16 : 13} height="4" fill="#17110c" />
-          <circle cx="86" cy="84" r="3.5" fill="#2a2d2e" stroke="#c9b48a" strokeWidth="0.6" />
-          <rect x="82" y="86" width="4" height="9" fill="#5a3a22" />
-        </g>
-      )}
-      {side === "gun:colt" && (
-        <g>
-          <rect x="83" y="81" width="15" height="5" fill="#17110c" />
-          <rect x="82" y="86" width="5" height="10" fill="#222" />
-        </g>
-      )}
-      {side === "gun:mauser" && (
-        <g>
-          <rect x="83" y="80" width="17" height="3.5" fill="#17110c" />
-          <rect x="84" y="83" width="9" height="6" fill="#7a5230" />
-          <rect x="82" y="88" width="4" height="8" fill="#222" />
-        </g>
-      )}
     </svg>
   );
 }
 
 // The full character picture for whatever guns are carried. Pictures live in
 // public/images/characters/ (nested folders, or all the files loose in that folder).
-const PRIMARY_ART: Record<string, { combo: string; solo: string }> = {
-  "gun:greener": { combo: "shotgun", solo: "pump-shotgun" },
-  "gun:lee_enfield": { combo: "lee-enfield", solo: "bolt-action-rifle" },
-  "gun:thompson": { combo: "thompson-drum", solo: "thompson-smg" }
-};
-const SIDEARM_ART: Record<string, { combo: string; solo: string }> = {
-  "gun:webley": { combo: "webley", solo: "webley-revolver" },
-  "gun:enfield": { combo: "enfield", solo: "enfield-revolver" },
-  "gun:colt": { combo: "colt", solo: "colt-m1911" },
-  "gun:mauser": { combo: "mauser", solo: "mauser-c96" }
+const WEAPON_ART: Record<string, { folder: string; name: string }> = {
+  "gun:webley": { folder: "secondary", name: "webley-revolver" },
+  "gun:colt": { folder: "secondary", name: "colt-m1911" },
+  "gun:greener": { folder: "primary", name: "pump-shotgun" },
+  "gun:lee_enfield": { folder: "primary", name: "bolt-action-rifle" },
+  "gun:thompson": { folder: "primary", name: "thompson-smg" },
+  // No pictures yet for the Browning and the Hit Squad: the Tommy gun stands in until they are made.
+  "gun:browning": { folder: "primary", name: "thompson-smg" },
+  "gun:hit_squad": { folder: "primary", name: "thompson-smg" }
 };
 
-function artPaths(primary?: string, side?: string): string[] {
-  const p = primary ? PRIMARY_ART[primary] : undefined;
-  const s = side ? SIDEARM_ART[side] : undefined;
-  let folder = "unarmed";
-  let name = "character";
-  if (p && s) {
-    folder = "combinations";
-    name = `${p.combo}__${s.combo}`;
-  } else if (p) {
-    folder = "primary";
-    name = p.solo;
-  } else if (s) {
-    folder = "secondary";
-    name = s.solo;
-  }
-  return [
-    `/images/characters/${folder}/${name}.png`,
-    `/images/characters/${name}.png`
-  ];
+function artPaths(weapon?: string): string[] {
+  const w = weapon ? WEAPON_ART[weapon] : undefined;
+  const folder = w ? w.folder : "unarmed";
+  const name = w ? w.name : "character";
+  return [`/images/characters/${folder}/${name}.png`, `/images/characters/${name}.png`];
 }
 
 const FADE =
   "linear-gradient(to right, transparent 0%, #000 22%, #000 78%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 6%, #000 90%, transparent 100%)";
 
+// A large slot beside the figure: a label, the item's picture, its name and its rating.
+function SlotCard({
+  label,
+  item,
+  rating,
+  colour,
+  onClick
+}: {
+  label: string;
+  item: SlotItem | null;
+  rating: string;
+  colour: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      title={item?.name ?? label}
+      onClick={onClick}
+      style={{
+        width: "100%",
+        boxSizing: "border-box",
+        padding: "6px 4px 7px",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        gap: 4,
+        textAlign: "center",
+        border: "1px solid #6b5d3a",
+        borderRadius: 5,
+        background: item ? "linear-gradient(180deg, #3a372f, #1d1c19)" : "linear-gradient(180deg, #232320, #120d09)",
+        boxShadow: "inset 0 1px 3px rgba(0,0,0,0.7), 0 2px 6px rgba(0,0,0,0.5)",
+        color: "#f1e8d3",
+        cursor: "pointer",
+        fontFamily: "inherit"
+      }}
+    >
+      <span style={{ fontSize: 8, letterSpacing: 1.6, textTransform: "uppercase", color: "#c69a48" }}>{label}</span>
+      <span
+        style={{
+          width: 54,
+          height: 54,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          border: "1px solid #4a3a28",
+          borderRadius: 4,
+          background: "#0f0d09"
+        }}
+      >
+        {item ? (
+          <ItemIcon typeKey={item.type} size={48} fallback={<strong style={slotName}>{item.name}</strong>} />
+        ) : (
+          <span style={{ fontSize: 18, color: "#4a4638" }}>+</span>
+        )}
+      </span>
+      <span style={{ ...slotName, fontSize: 10, color: item ? "#e8dcc0" : "#77746a" }}>{item ? item.name : "Nothing"}</span>
+      <span style={{ fontSize: 11, fontWeight: 700, color: item ? colour : "#4a4638" }}>{item ? rating : "—"}</span>
+    </button>
+  );
+}
+
+// The drawn figure still shows a hat, jacket, dog and so on: work out which from the one protection worn.
+const DRAWN_AS: Record<string, string> = {
+  "protection:leather_coat": "body",
+  "protection:plated_jacket": "body",
+  "protection:vest": "body",
+  "protection:guard_dog": "guard",
+  "protection:bodyguard": "guard",
+  "protection:iron_door": "home",
+  "protection:limousine": "motor"
+};
+function wornFor(slots: Slot[]): Record<string, string | undefined> {
+  const out: Record<string, string | undefined> = {};
+  for (const sl of slots) {
+    if (!sl.item) continue;
+    out[sl.key === "protection" ? DRAWN_AS[sl.item.type] ?? "body" : sl.key] = sl.item.type;
+  }
+  return out;
+}
 function CharacterArt({ worn }: { worn: Record<string, string | undefined> }) {
-  const paths = artPaths(worn.primary, worn.sidearm);
+  const paths = artPaths(worn.primary);
   const key = paths[0];
   const [state, setState] = useState({ key, attempt: 0 });
   const attempt = state.key === key ? state.attempt : 0;
@@ -335,6 +350,8 @@ export default function CharacterPanel({
   const [delPass, setDelPass] = useState("");
   const [delError, setDelError] = useState("");
   const [sound, setSound] = useState(true);
+  const [retireOpen, setRetireOpen] = useState(false);
+  const [retireError, setRetireError] = useState("");
 
   useEffect(() => {
     try {
@@ -348,6 +365,27 @@ export default function CharacterPanel({
     try {
       localStorage.setItem("rr_sound", next ? "on" : "off");
     } catch {}
+  }
+
+  async function retireNow() {
+    setBusy(true);
+    setRetireError("");
+    try {
+      const res = await fetch("/api/profile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "suicide", confirm: true })
+      });
+      if (res.ok) {
+        window.location.href = "/";
+        return;
+      }
+      const d = await res.json().catch(() => ({}));
+      setRetireError(String(d.error ?? "That did not work."));
+    } catch {
+      setRetireError("Could not reach the server.");
+    }
+    setBusy(false);
   }
 
   async function deleteAccount() {
@@ -420,13 +458,7 @@ export default function CharacterPanel({
   const slotCol = (side: "left" | "right") =>
     (data?.slots ?? []).filter((s) => s.side === side);
 
-  function tapSlot(s: Slot) {
-    if (s.item) {
-      setPicked(s.item.type);
-      setTab("kit");
-    } else setPicked("");
-  }
-    return (
+  return (
     <div
       role="dialog"
       aria-modal="true"
@@ -490,19 +522,27 @@ export default function CharacterPanel({
         {data && (
           <>
             {/* HEADER: WHO YOU ARE AND WHAT YOU'RE WORTH */}
-            <div style={{ padding: "8px 10px", background: "linear-gradient(180deg, #26231b, #15130f)", borderBottom: "1px solid #3a372f" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-                <span style={{ fontFamily: "Georgia, serif", fontSize: 16, color: "#e8dcc0", textShadow: "0 2px 4px #000", overflowWrap: "anywhere" }}>
-                  {data.name}
-                </span>
-                <span style={{ fontSize: 11, color: "#c69a48", whiteSpace: "nowrap" }}>{data.wealth}</span>
+            <div style={{ padding: "10px 10px 8px", background: "linear-gradient(180deg, #221f17, #15130f)", borderBottom: "1px solid #3a372f" }}>
+              <div style={{ textAlign: "center", fontFamily: "Georgia, serif", fontSize: 20, color: "#e8dcc0", textShadow: "0 2px 4px #000", overflowWrap: "anywhere", lineHeight: 1.1 }}>
+                {data.name}
               </div>
-              <div style={{ fontSize: 11, color: "#b7ad93", marginBottom: 6 }}>{data.rank}</div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", alignItems: "center", fontSize: 12 }}>
-                <span>{gbp(data.money)}</span>
-                <span style={{ color: "#e4c04d" }}>{data.gold.toLocaleString("en-GB")} gold</span>
-                <span style={{ color: "#b7ad93" }}>{data.bullets.toLocaleString("en-GB")} bullets</span>
-                <span style={{ color: "#70c0f0" }}>{data.protection}% protection</span>
+              <div style={{ textAlign: "center", fontSize: 11, color: "#b7ad93", marginTop: 3, letterSpacing: 0.4 }}>
+                {data.rank} <span style={{ color: "#6b5d3a" }}>·</span> <span style={{ color: "#c69a48" }}>{data.wealth}</span>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr 1fr", gap: 6, marginTop: 8 }}>
+                {([
+                  ["Cash", gbp(data.money), "#e8dcc0"],
+                  ["Gold", data.gold.toLocaleString("en-GB"), "#e4c04d"],
+                  ["Bullets", data.bullets.toLocaleString("en-GB"), "#c9bfa6"]
+                ] as const).map(([label, value, colour]) => (
+                  <div
+                    key={label}
+                    style={{ border: "1px solid #3d3b34", background: "#0f0d09", borderRadius: 3, padding: "4px 6px", textAlign: "center", minWidth: 0 }}
+                  >
+                    <div style={{ fontSize: 9, letterSpacing: 1.2, textTransform: "uppercase", color: "#8f8873" }}>{label}</div>
+                    <div style={{ fontSize: 13, color: colour, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{value}</div>
+                  </div>
+                ))}
               </div>
             </div>
 
@@ -548,87 +588,38 @@ export default function CharacterPanel({
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "56px 1fr 56px",
+                  gridTemplateColumns: "84px 1fr 84px",
                   gap: 6,
-                  padding: "8px 8px 6px"
+                  alignItems: "center",
+                  padding: "10px 8px"
                 }}
               >
-                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                  <button
-                    type="button"
-                    title="Protection"
-                    onClick={() => {
-                      setPicked("");
-                      setTab("kit");
-                    }}
-                    style={slotBox(data.protection > 0, false)}
-                  >
-                    <span style={{ fontSize: 8, textTransform: "uppercase", letterSpacing: 0.6, color: "#77746a" }}>Protection</span>
-                    <span style={{ color: "#70c0f0", fontSize: 14, fontWeight: 700 }}>{data.protection}%</span>
-                    <span style={{ fontSize: 8, color: "#77746a" }}>{slotCol("left").filter((x) => x.item).length} worn</span>
-                  </button>
+                <SlotCard
+                  label="Protection"
+                  item={slotCol("left")[0]?.item ?? null}
+                  rating={`Level ${data.protection}`}
+                  colour="#8ad0f5"
+                  onClick={() => {
+                    setPicked(slotCol("left")[0]?.item?.type ?? "");
+                    setTab("kit");
+                  }}
+                />
+
+                <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minWidth: 0 }}>
+                  <CharacterArt worn={wornFor(data.slots)} />
                 </div>
 
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", minWidth: 0, minHeight: 0 }}>
-                  <div style={{ flex: 1, minHeight: 0, width: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <CharacterArt worn={Object.fromEntries(data.slots.map((sl) => [sl.key, sl.item?.type]))} />
-                  </div>
-                  <div
-                    aria-label={`Health ${data.health}%`}
-                    style={{
-                      position: "relative",
-                      width: "100%",
-                      height: 13,
-                      background: "#1a1210",
-                      border: "1px solid #55503f",
-                      borderRadius: 7,
-                      overflow: "hidden"
-                    }}
-                  >
-                    <div
-                      style={{
-                        height: "100%",
-                        width: `${Math.max(0, Math.min(100, data.health))}%`,
-                        background:
-                          data.health > 50
-                            ? "linear-gradient(180deg, #6fd34a, #2f8a22)"
-                            : data.health > 25
-                              ? "linear-gradient(180deg, #e0b24a, #8a6416)"
-                              : "linear-gradient(180deg, #d64a3a, #7a1c12)"
-                      }}
-                    />
-                    <span style={{ position: "absolute", inset: 0, textAlign: "right", paddingRight: 6, fontSize: 9, lineHeight: "11px", fontWeight: 700, color: "#fff", textShadow: "0 1px 1px #000" }}>
-                      {data.health}%
-                    </span>
-                  </div>
-                </div>
-
-                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                  {slotCol("right").map((s) => (
-                    <button
-                      key={s.key}
-                      type="button"
-                      title={s.item?.name ?? s.label}
-                      onClick={() => tapSlot(s)}
-                      style={slotBox(!!s.item, !!s.item && s.item.type === picked)}
-                    >
-                      {s.item ? (
-                        <>
-                          <ItemIcon
-                            typeKey={s.item.type}
-                            size={34}
-                            fallback={<strong style={slotName}>{s.item.name}</strong>}
-                          />
-                          <span style={{ color: "#e4c04d", fontSize: 9 }}>Attack {s.item.value}</span>
-                        </>
-                      ) : (
-                        s.label
-                      )}
-                    </button>
-                  ))}
-                </div>
+                <SlotCard
+                  label="Weapon"
+                  item={slotCol("right")[0]?.item ?? null}
+                  rating={`Attack ${slotCol("right")[0]?.item?.value ?? 0}`}
+                  colour="#e4c04d"
+                  onClick={() => {
+                    setPicked(slotCol("right")[0]?.item?.type ?? "");
+                    setTab("kit");
+                  }}
+                />
               </div>
-
             </div>
 
             {/* ATTRIBUTES, FIREPOWER AND DEFENCE */}
@@ -661,20 +652,20 @@ export default function CharacterPanel({
                       <div style={{ fontSize: 11, color: "#d4d0c4" }}>Firepower</div>
                     </div>
                     <div>
-                      <div style={{ fontSize: 16, fontWeight: 700, lineHeight: 1.1, color: "#70c0f0" }}>{data.protection}%</div>
-                      <div style={{ fontSize: 11, color: "#d4d0c4" }}>Defence</div>
+                      <div style={{ fontSize: 16, fontWeight: 700, lineHeight: 1.1, color: "#70c0f0" }}>{data.protection}</div>
+                      <div style={{ fontSize: 11, color: "#d4d0c4" }}>Protection</div>
                     </div>
                   </div>
-                  <div style={{ position: "relative", height: 13, marginTop: 7, background: "#2a1210", border: "1px solid #55503f", borderRadius: 3, overflow: "hidden" }}>
-                    <div style={{ width: `${Math.max(0, Math.min(100, data.health))}%`, height: "100%", background: "linear-gradient(180deg, #e04030, #801810)" }} />
+                  <div style={{ position: "relative", height: 13, marginTop: 7, background: "#121a10", border: "1px solid #55503f", borderRadius: 3, overflow: "hidden" }}>
+                    <div style={{ width: `${Math.max(0, Math.min(100, data.health))}%`, height: "100%", background: "linear-gradient(180deg, #a6ea86, #4fa83a)" }} />
                     <span style={{ position: "absolute", inset: 0, fontSize: 9, lineHeight: "12px", fontWeight: 700, color: "#fff", textShadow: "0 1px 1px #000" }}>
                       {data.health} / 100
                     </span>
                   </div>
                   <div style={{ position: "relative", height: 13, marginTop: 4, background: "#120d09", border: "1px solid #3d3b34", borderRadius: 3, overflow: "hidden" }}>
-                    <div style={{ width: `${Math.max(0, Math.min(100, data.protection))}%`, height: "100%", background: "linear-gradient(180deg, #4c8ac0, #234a70)" }} />
+                    <div style={{ width: `${Math.max(0, Math.min(100, (data.protection / 7) * 100))}%`, height: "100%", background: "linear-gradient(180deg, #8ad0f5, #3a86bf)" }} />
                     <span style={{ position: "absolute", inset: 0, fontSize: 9, lineHeight: "12px", fontWeight: 700, color: "#fff", textShadow: "0 1px 1px #000" }}>
-                      {data.protection} / 100
+                      Level {data.protection} / 7
                     </span>
                   </div>
                 </div>
@@ -744,6 +735,53 @@ export default function CharacterPanel({
                 </a>
 
                 <div style={{ marginTop: 10, border: "1px solid #6a2a22", background: "#1d1210", padding: 8 }}>
+                  <strong style={{ fontFamily: "Georgia, serif", color: "#e08a7a" }}>Retire character</strong>
+                  <p style={{ margin: "4px 0 8px", fontSize: 11, color: "#b7ad93" }}>
+                    Retire this character and start again. You lose your rank, cash, cars and items. Only your gold survives.
+                    {data.retireInHours > 0 && (
+                      <span style={{ display: "block", marginTop: 4, color: "#f0c2b8" }}>
+                        Your account must be 24 hours old first. {data.retireInHours} hour(s) to go.
+                      </span>
+                    )}
+                  </p>
+                  {!retireOpen ? (
+                    <button
+                      type="button"
+                      disabled={data.retireInHours > 0}
+                      onClick={() => setRetireOpen(true)}
+                      style={{ ...smallBtn, background: "linear-gradient(180deg, #8a2f24, #4a1812)", borderColor: "#a04a3c", fontSize: 12, padding: "5px 12px", opacity: data.retireInHours > 0 ? 0.5 : 1 }}
+                    >
+                      Retire
+                    </button>
+                  ) : (
+                    <div style={{ display: "grid", gap: 6 }}>
+                      <span style={{ fontSize: 12 }}>Are you sure? This cannot be undone.</span>
+                      {retireError && <span style={{ color: "#e08a7a", fontSize: 12 }}>{retireError}</span>}
+                      <div style={{ display: "flex", gap: 6 }}>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={retireNow}
+                          style={{ ...smallBtn, background: "linear-gradient(180deg, #8a2f24, #4a1812)", borderColor: "#a04a3c", fontSize: 12, padding: "5px 12px" }}
+                        >
+                          Yes, retire
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRetireOpen(false);
+                            setRetireError("");
+                          }}
+                          style={{ ...smallBtn, fontSize: 12, padding: "5px 12px" }}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div style={{ border: "1px solid #6a2a22", background: "#1d1210", padding: 8 }}>
                   <strong style={{ fontFamily: "Georgia, serif", color: "#e08a7a" }}>Delete my account</strong>
                   <p style={{ margin: "4px 0 8px", fontSize: 11, color: "#b7ad93" }}>
                     This permanently erases your account and everything in it. It cannot be undone.
@@ -808,7 +846,7 @@ export default function CharacterPanel({
                   <div style={{ border: "1px solid #3d3b34", background: "#232321", padding: "8px 10px", borderRadius: 3, fontSize: 12, lineHeight: 1.4 }}>
                     <div style={{ color: "#b7ad93" }}>{kitItem.note}</div>
                     <div style={{ marginTop: 6 }}>
-                      {kitItem.kind === "gun" ? `Attack ${kitItem.value}` : `+${kitItem.value}% protection`}
+                      {kitItem.kind === "gun" ? `Attack ${kitItem.value}` : `Protection level ${kitItem.value}`}
                       {kitItem.kind === "gun" && (kitItem.strength ?? 0) > 0 && (
                         <span style={{ color: kitItem.canWield === false ? "#e4c04d" : "#b7ad93" }}>
                           {" "}· Needs Strength {kitItem.strength}
