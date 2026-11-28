@@ -44,6 +44,8 @@ async function view(playerId: string) {
 
   const stats = equipmentStats(equipped, strength);
   const crimes = await prisma.crimeLog.count({ where: { playerId } });
+  const account = await prisma.user.findUnique({ where: { id: player.userId }, select: { createdAt: true } });
+  const retireLeft = account ? 86_400_000 - (Date.now() - account.createdAt.getTime()) : 0;
 
   const kit = [...ownedKeys]
     .map((typeKey) => {
@@ -72,6 +74,7 @@ async function view(playerId: string) {
     money: player.money,
     gold: player.gold,
     bullets: player.bullets,
+    retireInHours: retireLeft > 0 ? Math.ceil(retireLeft / 3_600_000) : 0,
     wealth: wealthStatus(player.money, player.bank),
     life: {
       crimes,
