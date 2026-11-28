@@ -30,7 +30,12 @@ function itemPaths(kind: string, key: string): string[] {
   const slug = kind === "gun" ? GUN_ART[key] : kind === "protection" ? PROTECTION_ART[key] : undefined;
   if (!slug) return [];
   const folder = kind === "gun" ? "guns" : "protection";
-  return [`/images/items/${folder}/${slug}.png`, `/images/items/${slug}.png`];
+  return [
+    `/images/items/${folder}/${slug}.webp`,
+    `/images/items/${folder}/${slug}.png`,
+    `/images/items/${slug}.webp`,
+    `/images/items/${slug}.png`
+  ];
 }
 
 // A small picture of a store item. Pass either kind + itemKey ("gun", "webley")
