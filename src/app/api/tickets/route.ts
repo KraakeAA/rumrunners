@@ -117,10 +117,41 @@ export async function POST(req: Request) {
       if (text.length < 10 || text.length > 5000) throw new Refuse("Please describe the problem in 10 to 5,000 characters.");
       const open = await prisma.ticket.count({ where: { playerId: who.playerId, status: { not: "closed" } } });
       if (open >= MAX_OPEN) throw new Refuse(`You already have ${MAX_OPEN} tickets open. Wait for an answer or close one.`);
+      // Reports are limited so they can't be used to harass someone.
+      let reportedName: string | null = null;
+      if (category === "report") {
+        const m = /^Reporting\s+([A-Za-z0-9_ -]{1,40}?)\s*(?:[.\n]|$)/i.exec(text);
+        if (!m) throw new Refuse('Start your report with "Reporting NAME." so staff know who it is about.');
+        const target = await prisma.player.findFirst({
+          where: { username: { equals: m[1].trim(), mode: "insensitive" } },
+          select: { id: true, username: true }
+        });
+        if (!target) throw new Refuse("There is no player with that name.");
+        if (target.id === who.playerId) throw new Refuse("You can't report yourself.");
+        reportedName = target.username;
+
+        const day = new Date(Date.now() - 24 * 3600_000);
+        const week = new Date(Date.now() - 7 * 24 * 3600_000);
+        const today = await prisma.ticket.count({ where: { playerId: who.playerId, category: "report", createdAt: { gt: day } } });
+        if (today >= 3) throw new Refuse("You've sent several reports today. Please wait a day before sending another.");
+        const already = await prisma.ticket.findFirst({
+          where: {
+            playerId: who.playerId,
+            category: "report",
+            reportedName: target.username,
+            OR: [{ status: { not: "closed" } }, { createdAt: { gt: week } }]
+          },
+          select: { id: true }
+        });
+        if (already) {
+          throw new Refuse(`You've already reported ${target.username}. Staff will look at it. To add anything, reply on your existing report.`);
+        }
+      }
       const t = await prisma.ticket.create({
         data: {
           playerId: who.playerId,
           category,
+          reportedName,
           subject: text.replace(/\s+/g, " ").slice(0, 60),
           messages: { create: { authorName: who.username, isStaff: false, body: text } }
         }
