@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { staffLevel } from "@/lib/staff";
+import { BANNED_MESSAGE, hasBannedWord } from "@/lib/filter";
 
 type Context = {
   params: Promise<{ topicId: string }>;
@@ -34,6 +35,10 @@ export async function POST(
         { error: "Your reply must be between 1 and 5,000 characters." },
         { status: 400 }
       );
+    }
+
+    if (hasBannedWord(body)) {
+      return NextResponse.json({ error: BANNED_MESSAGE }, { status: 400 });
     }
 
     const [user, topic] = await Promise.all([
