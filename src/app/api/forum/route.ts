@@ -2,6 +2,7 @@ import { staffLevel } from "@/lib/staff";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
+import { BANNED_MESSAGE, hasBannedWord } from "@/lib/filter";
 
 const categories = ["OFFICIAL", "CLASSIFIEDS", "OFF_TOPIC", "SUGGESTIONS", "CREW"];
 
@@ -45,8 +46,14 @@ export async function GET(request: NextRequest) {
       where = mine;
     }
 
+    // Players you have blocked are hidden from the boards.
+    const mine = await prisma.player.findUnique({ where: { userId }, select: { id: true } });
+    const hidden = mine
+      ? (await prisma.mailBlock.findMany({ where: { blockerId: mine.id }, select: { blockedId: true } })).map((b) => b.blockedId)
+      : [];
+
     const topics = await prisma.forumTopic.findMany({
-      where: { category: where },
+      where: { category: where, ...(hidden.length ? { authorId: { notIn: hidden } } : {}) },
       orderBy: [
         { pinned: "desc" },
         { updatedAt: "desc" }
@@ -56,6 +63,7 @@ export async function GET(request: NextRequest) {
           select: { username: true }
         },
         posts: {
+          where: hidden.length ? { authorId: { notIn: hidden } } : {},
           orderBy: { createdAt: "desc" },
           take: 1,
           include: {
@@ -119,6 +127,10 @@ export async function POST(request: NextRequest) {
         },
         { status: 400 }
       );
+    }
+
+    if (hasBannedWord(title) || hasBannedWord(body)) {
+      return NextResponse.json({ error: BANNED_MESSAGE }, { status: 400 });
     }
 
     const user = await prisma.user.findUnique({
