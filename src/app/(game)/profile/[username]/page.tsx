@@ -148,7 +148,7 @@ export default async function PlayerProfile({
     fontSize: 12,
     borderRight: "1px solid #6b5d3a"
   };
-    return (
+  return (
     <div style={{ fontSize: 13 }}>
       <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
         <div style={bar}>Profile For {player.username}</div>
@@ -257,6 +257,11 @@ export default async function PlayerProfile({
             <Link href="/profile-edit" style={iconStyle}>
               ✎ Edit
             </Link>
+          )}
+          {!isMe && (
+            <a href={`/helpdesk?report=${encodeURIComponent(player.username)}`} style={iconStyle}>
+              ⚑ Report
+            </a>
           )}
           <Link href="/users-online" style={{ ...iconStyle, borderRight: "none" }}>
             ☰ Users online
