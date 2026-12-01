@@ -82,6 +82,8 @@ export default function MailboxSection({
   refreshKey?: string;
 }) {
   const [mail, setMail] = useState<Mail[] | null>(null);
+  const [blocked, setBlocked] = useState<string[]>([]);
+  const [showBlocked, setShowBlocked] = useState(false);
   const onChangedRef = useRef(onChanged);
   onChangedRef.current = onChanged;
   const [query, setQuery] = useState("");
@@ -98,6 +100,7 @@ export default function MailboxSection({
       const j = await r.json();
       const list: Mail[] = j.messages ?? [];
       setMail(list);
+      setBlocked(Array.isArray(j.blocked) ? j.blocked : []);
       const newIds = list.filter((m) => !m.read).map((m) => m.id);
       if (newIds.length > 0) {
         setFresh((cur) => Array.from(new Set([...cur, ...newIds])));
@@ -127,6 +130,16 @@ export default function MailboxSection({
     }).catch(() => null);
     await load();
     onChanged?.();
+  }
+
+  async function block(m: Mail) {
+    if (!window.confirm(`Block ${m.from}? They will not be able to message you. You can still see and interact with them in the game.`)) return;
+    await post({ action: "block", id: m.id });
+  }
+
+  function report(m: Mail) {
+    const q = new URLSearchParams({ report: m.from, quote: m.body.slice(0, 300) });
+    window.location.href = `/helpdesk?${q.toString()}`;
   }
 
   const rows = useMemo(() => {
@@ -197,6 +210,26 @@ export default function MailboxSection({
           </button>
         </span>
       </div>
+
+      {blocked.length > 0 && (
+        <div style={{ marginTop: 6, fontSize: 11, color: "#c9bfa6" }}>
+          <button type="button" style={linkBtn} onClick={() => setShowBlocked((v) => !v)}>
+            Blocked players ({blocked.length}) {showBlocked ? "▴" : "▾"}
+          </button>
+          {showBlocked && (
+            <div style={{ marginTop: 4, display: "grid", gap: 3 }}>
+              {blocked.map((n) => (
+                <div key={n} style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  <span style={{ overflowWrap: "anywhere" }}>{n}</span>
+                  <button type="button" style={linkBtn} onClick={() => post({ action: "unblock", name: n })}>
+                    Unblock
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {mail === null ? (
         <p className="flavour">Loading…</p>
@@ -295,6 +328,14 @@ export default function MailboxSection({
                         onClick={() => onReply(m.from, { from: m.from, at: stamp(m.createdAt), body: m.body })}
                       >
                         Reply
+                      </button>
+                      <span style={{ color: BORDER }}>·</span>
+                      <button type="button" style={linkBtn} onClick={() => block(m)}>
+                        Block
+                      </button>
+                      <span style={{ color: BORDER }}>·</span>
+                      <button type="button" style={linkBtn} onClick={() => report(m)}>
+                        Report
                       </button>
                     </>
                   )}
