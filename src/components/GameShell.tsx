@@ -357,7 +357,6 @@ const menuGroups = [
     ]
   }
 ];
-
 // A page's web address is its name in lower case with no spaces or hyphens:
 // "Organised Crime" is /organisedcrime. Slot Machines is just /slots.
 const slugOf = (name: string) => {
@@ -366,7 +365,10 @@ const slugOf = (name: string) => {
 };
 
 // Finds the page that matches a name or a web address. Anything unknown opens Home.
+const OWN_ROUTE = /^\/(profile|profile-edit|crew)(\/|$)/;
+
 function sectionFromAddress(groups: { items: string[] }[], value: string) {
+  if (OWN_ROUTE.test(value)) return "Profile";
   const wanted = slugOf(value);
   if (wanted === "crewforum") return "Crew Forum";
   for (const g of groups) {
@@ -571,7 +573,8 @@ export default function GameShell({
   const [outcome, setOutcome] = useState<CrimeResult | null>(null);
   const [streak, setStreak] = useState(() => streakFromLogs(recentCrimes));
   const [statsCategory, setStatsCategory] = useState("Current");
-    useEffect(() => {
+
+  useEffect(() => {
     const updateClock = () => {
       const now = new Date();
 
@@ -723,7 +726,7 @@ export default function GameShell({
                 successes: c.successes + won,
                 cashEarned: c.cashEarned + wonCash
               }
-            : c
+                      : c
         );
       });
 
@@ -1053,7 +1056,7 @@ export default function GameShell({
                     gbp(g.returned)
                   ])}
                 />
-              )}
+                            )}
             </>
           )}
 
@@ -1084,7 +1087,8 @@ export default function GameShell({
       </div>
     );
   }
-    const sky = skyFor(ukClock);
+
+  const sky = skyFor(ukClock);
   // Shown under the energy bar only while it is not full: the next 10 points and when they arrive.
   const energyGain = Math.min(10, status.maxEnergy - energy);
   const energyWait = status.nextEnergyIn + Math.max(0, energyGain - 1) * 4;
@@ -1392,7 +1396,7 @@ export default function GameShell({
                     : "drop-shadow(0 1px 2px #000)",
                 opacity: (liveUnread ?? status.unreadMail) > 0 ? 1 : 0.75
               }}
-            >
+                          >
               {/* A message in a bottle: cork, green glass, a sealed letter inside */}
               <rect x="6.5" y="1" width="5" height="4" rx="1" fill="#b98a4e" stroke="#3a2610" strokeWidth="0.6" />
               <path
@@ -1500,7 +1504,8 @@ export default function GameShell({
           </button>
         </nav>
       </header>
-            {characterOpen && <CharacterPanel onClose={() => setCharacterOpen(false)} />}
+
+      {characterOpen && <CharacterPanel onClose={() => setCharacterOpen(false)} />}
 
       {/* Shown over whatever page you are on, so a failed job that sends you to
           jail still tells you what happened, and never turns up late. */}
@@ -1651,7 +1656,7 @@ export default function GameShell({
           {section === "Home" && renderStatistics()}
 
           {section !== "Home" &&
-            (pathname.replace(/^\/+|\/+$/g, "") === slugOf(section) ? children : <p className="flavour">Loading...</p>)}
+            (OWN_ROUTE.test(pathname) || slugOf(pathname) === slugOf(section) ? children : <p className="flavour">Loading...</p>)}
 
           {section !== "Home" &&
             section !== "Crimes" &&
