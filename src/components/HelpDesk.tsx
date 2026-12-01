@@ -67,6 +67,16 @@ export default function HelpDesk() {
     load();
   }, [load]);
 
+  // A "Report" link elsewhere opens the Help Desk with a player report ready to fill in.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const who = (q.get("report") ?? "").slice(0, 40);
+    if (!who) return;
+    const quote = (q.get("quote") ?? "").slice(0, 300);
+    setCategory("report");
+    setText(`Reporting ${who}.\n${quote ? `Their message: "${quote}"\n` : ""}Reason: `);
+  }, []);
+
   async function open(id: string) {
     setErr("");
     setMsg("");
