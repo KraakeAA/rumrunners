@@ -145,6 +145,8 @@ model Player {
   ocLed    OrganisedCrime?
   ocSlots  OcSlot[]  @relation("OcMember")
   inbox    Message[] @relation("MailTo")
+  mailBlocksMade     MailBlock[] @relation("MailBlocker")
+  mailBlocksReceived MailBlock[] @relation("MailBlocked")
 
   bjHand        BlackjackHand?
   lotteryTickets LotteryTicket[]
@@ -277,6 +279,7 @@ model BulletFactory {
 
   @@index([ownerId])
 }
+
 model InventoryItem {
   id       String @id @default(cuid())
   playerId String
@@ -331,7 +334,6 @@ model ForumTopic {
 
   @@index([category, pinned, createdAt])
 }
-
 model ForumPost {
   id        String   @id @default(cuid())
   body      String   @db.Text
@@ -390,6 +392,20 @@ model Message {
   to Player @relation("MailTo", fields: [toId], references: [id], onDelete: Cascade)
 
   @@index([toId, createdAt])
+}
+
+// A player who has stopped another player from sending them letters.
+model MailBlock {
+  id        String   @id @default(cuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  blocker Player @relation("MailBlocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked Player @relation("MailBlocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
 }
 
 // A blackjack hand in progress. The bet is held here until the hand ends.
@@ -586,6 +602,8 @@ model Ticket {
   category  String
   subject   String
   status    String   @default("open")
+  // For "Report a Player" tickets: the player being reported.
+  reportedName String?
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
 
@@ -594,6 +612,7 @@ model Ticket {
 
   @@index([status, updatedAt])
   @@index([playerId])
+  @@index([playerId, reportedName])
 }
 
 // One message in a ticket, from the player or from staff.
