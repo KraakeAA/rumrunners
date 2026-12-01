@@ -2,6 +2,7 @@ import { denyIfDead } from "@/lib/alive";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
+import { BANNED_MESSAGE, hasBannedWord } from "@/lib/filter";
 
 export async function GET() {
   const userId = await getSessionUserId();
@@ -22,7 +23,14 @@ export async function GET() {
     take: 50
   });
 
+  const blocks = await prisma.mailBlock.findMany({
+    where: { blockerId: me.id },
+    orderBy: { createdAt: "desc" },
+    select: { blocked: { select: { username: true } } }
+  });
+
   return NextResponse.json({
+    blocked: blocks.map((b) => b.blocked.username),
     messages: rows.map((m) => ({
       id: m.id,
       from: m.fromName,
@@ -71,6 +79,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Messages can be up to 2,000 characters." }, { status: 400 });
     }
 
+    if (hasBannedWord(text)) {
+      return NextResponse.json({ error: BANNED_MESSAGE }, { status: 400 });
+    }
+
     const target = await prisma.player.findFirst({
       where: { username: { equals: name, mode: "insensitive" } },
       select: { id: true, username: true }
@@ -81,6 +93,15 @@ export async function POST(req: Request) {
     }
     if (target.id === me.id) {
       return NextResponse.json({ error: "You can't send a message to yourself." }, { status: 400 });
+    }
+
+    // A player who has blocked you does not receive your letters.
+    const blocked = await prisma.mailBlock.findUnique({
+      where: { blockerId_blockedId: { blockerId: target.id, blockedId: me.id } },
+      select: { id: true }
+    });
+    if (blocked) {
+      return NextResponse.json({ error: `${target.username} is not accepting messages from you.` }, { status: 403 });
     }
 
     // Stop floods: no more than 10 letters a minute.
@@ -102,6 +123,46 @@ export async function POST(req: Request) {
     });
 
     return NextResponse.json({ ok: true, message: `Message sent to ${target.username}.` });
+  }
+
+  if (body.action === "block") {
+    // Block by the name on a letter. Only letters in your own mailbox can be used.
+    let name = String(body.name ?? "").trim();
+    if (id) {
+      const m = await prisma.message.findFirst({ where: { id, toId: me.id }, select: { fromName: true } });
+      if (m) name = m.fromName;
+    }
+    if (!name) {
+      return NextResponse.json({ error: "Choose a player to block." }, { status: 400 });
+    }
+    const target = await prisma.player.findFirst({
+      where: { username: { equals: name, mode: "insensitive" } },
+      select: { id: true, username: true }
+    });
+    if (!target) {
+      return NextResponse.json({ error: "There is no player with that name." }, { status: 404 });
+    }
+    if (target.id === me.id) {
+      return NextResponse.json({ error: "You can't block yourself." }, { status: 400 });
+    }
+    await prisma.mailBlock.upsert({
+      where: { blockerId_blockedId: { blockerId: me.id, blockedId: target.id } },
+      create: { blockerId: me.id, blockedId: target.id },
+      update: {}
+    });
+    return NextResponse.json({ ok: true, message: `${target.username} can no longer send you messages.` });
+  }
+
+  if (body.action === "unblock") {
+    const name = String(body.name ?? "").trim();
+    const target = await prisma.player.findFirst({
+      where: { username: { equals: name, mode: "insensitive" } },
+      select: { id: true }
+    });
+    if (target) {
+      await prisma.mailBlock.deleteMany({ where: { blockerId: me.id, blockedId: target.id } });
+    }
+    return NextResponse.json({ ok: true });
   }
 
   if (body.action === "read") {
