@@ -23,7 +23,7 @@ const box: CSSProperties = {
   lineHeight: 1.5
 };
 
-type Section = { title: string; lines: string[] };
+type Section = { title: string; lines: string[]; numbered?: boolean; link?: { text: string; href: string } };
 
 const TERMS: Section[] = [
   {
@@ -48,6 +48,18 @@ const TERMS: Section[] = [
       "Game money, gold and property have no real-world value. Do not sell them for real money or buy them with real money.",
       "Do not ask other players for their password. Admins will never ask for yours."
     ]
+  },
+  {
+    title: "Privacy",
+    numbered: true,
+    lines: [
+      "We keep the details you give us (username, email address, password in scrambled form) and what you do in the game, so the game can run and be kept fair.",
+      "We use one sign-in cookie. We do not use advertising or tracking cookies.",
+      "We do not sell your information. It is stored with our hosting provider and is shown to other players only where the game displays it, such as your profile and forum posts.",
+      "You can delete your account at any time in Settings. This erases your account and the game records attached to it.",
+      "You must be 17 or over to play."
+    ],
+    link: { text: "Read the full Privacy Policy", href: "/privacy" }
   },
   {
     title: "Admins",
@@ -125,9 +137,17 @@ export default function InfoPage({ kind }: { kind: "terms" | "wiki" }) {
           <div style={box}>
             {s.lines.map((l, i) => (
               <p key={i} style={{ margin: i === 0 ? 0 : "6px 0 0" }}>
+                {s.numbered ? `${i + 1}. ` : ""}
                 {l}
               </p>
             ))}
+            {s.link && (
+              <p style={{ margin: "6px 0 0" }}>
+                <a href={s.link.href} style={{ color: "#e4c04d" }}>
+                  {s.link.text}
+                </a>
+              </p>
+            )}
           </div>
         </div>
       ))}
