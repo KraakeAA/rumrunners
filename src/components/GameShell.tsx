@@ -365,7 +365,7 @@ const slugOf = (name: string) => {
 };
 
 // Finds the page that matches a name or a web address. Anything unknown opens Home.
-const OWN_ROUTE = /^\/(profile|profile-edit|crew)(\/|$)/;
+const OWN_ROUTE = /^\/(?:(?:profile|profile-edit)(?:\/|$)|crew\/.)/;
 
 function sectionFromAddress(groups: { items: string[] }[], value: string) {
   if (OWN_ROUTE.test(value)) return "Profile";
