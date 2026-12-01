@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { BANNED_MESSAGE, hasBannedWord } from "@/lib/filter";
 import { dropCasinosOf } from "@/lib/death";
 import { cancelLedOc } from "@/lib/oc";
 import { prisma } from "@/lib/prisma";
@@ -55,6 +56,7 @@ export async function POST(req: Request) {
 
   if (action === "quote") {
     const quote = String(body.quote ?? "").slice(0, 2000);
+    if (hasBannedWord(quote)) return NextResponse.json({ error: BANNED_MESSAGE }, { status: 400 });
     await prisma.player.update({ where: { id: me.id }, data: { profileQuote: quote || null } });
     return NextResponse.json({ ok: true, message: "Your quote has been updated." });
   }
@@ -77,6 +79,7 @@ export async function POST(req: Request) {
 
   if (action === "status") {
     const message = String(body.message ?? "").trim().slice(0, 140);
+    if (hasBannedWord(message)) return NextResponse.json({ error: BANNED_MESSAGE }, { status: 400 });
     if (!message) {
       await prisma.player.update({ where: { id: me.id }, data: { profileStatus: null, statusExpiresAt: null } });
       return NextResponse.json({ ok: true, message: "Your status bar has been cleared." });
