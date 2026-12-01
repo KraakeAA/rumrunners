@@ -1,4 +1,3 @@
-
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
@@ -23,6 +22,12 @@ export async function GET(
 
     const { topicId } = await context.params;
 
+    // Players you have blocked are hidden from the boards.
+    const mine = await prisma.player.findUnique({ where: { userId }, select: { id: true } });
+    const hidden = mine
+      ? (await prisma.mailBlock.findMany({ where: { blockerId: mine.id }, select: { blockedId: true } })).map((b) => b.blockedId)
+      : [];
+
     const topic = await prisma.forumTopic.findUnique({
       where: { id: topicId },
       include: {
@@ -30,6 +35,7 @@ export async function GET(
           select: { username: true }
         },
         posts: {
+          where: hidden.length ? { authorId: { notIn: hidden } } : {},
           orderBy: { createdAt: "asc" },
           include: {
             author: {
@@ -58,6 +64,10 @@ export async function GET(
       if (!me?.isAdmin && me?.player?.crewId !== topic.category.slice(5)) {
         return NextResponse.json({ error: "That board is for crew members only." }, { status: 403 });
       }
+    }
+
+    if (hidden.includes(topic.authorId)) {
+      topic.body = "(You have blocked this player, so their post is hidden.)";
     }
 
     return NextResponse.json({ topic });
