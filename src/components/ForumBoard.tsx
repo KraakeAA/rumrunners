@@ -417,8 +417,7 @@ export default function ForumBoard({
       setError("Unable to connect. Please try again.");
     }
   }
-
-  async function deleteTopic() {
+    async function deleteTopic() {
     if (!selected) return;
     if (!window.confirm("Delete this topic and all its replies?")) return;
     setError("");
@@ -448,6 +447,11 @@ export default function ForumBoard({
   const pageNo = Math.min(page, pages - 1);
   const rows = shown.slice(pageNo * PER_PAGE, pageNo * PER_PAGE + PER_PAGE);
 
+  const report = (author: string, text: string) => {
+    const q = new URLSearchParams({ report: author, quote: text.slice(0, 300) });
+    window.location.href = `/helpdesk?${q.toString()}`;
+  };
+
   const postCard = (key: string, n: number, author: string, text: string, when: string) => (
     <div key={key} style={{ border: "1px solid #6b5d3a", background: "#1f2a25", marginBottom: 8 }}>
       <div
@@ -474,6 +478,15 @@ export default function ForumBoard({
             style={{ ...linkButton, textDecoration: "none", color: "#b7ad93" }}
           >
             (Q)
+          </button>{" "}
+          <button
+            type="button"
+            aria-label={`Report ${author}`}
+            title="Report"
+            onClick={() => report(author, text)}
+            style={{ ...linkButton, textDecoration: "none", color: "#b7ad93" }}
+          >
+            (Report)
           </button>
         </span>
         <span style={{ fontStyle: "italic", color: "#8f8873" }}>#{n}</span>
@@ -713,6 +726,17 @@ export default function ForumBoard({
             >
               (Q)
             </button>
+            {selected.authorId !== playerId && (
+              <button
+                type="button"
+                aria-label={`Report ${selected.author.username}`}
+                title="Report"
+                onClick={() => report(selected.author.username, selected.body)}
+                style={{ ...linkButton, textDecoration: "none", color: "#cfc6ad" }}
+              >
+                {" "}(Report)
+              </button>
+            )}
           </div>
           <div style={{ border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25", marginBottom: 8 }}>
             <div style={{ padding: "7px 8px", whiteSpace: "pre-wrap", wordBreak: "break-word", fontSize: SIZE.body, lineHeight: 1.35, color: "#e8dfc8" }}>
