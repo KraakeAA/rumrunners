@@ -13,7 +13,6 @@ import { GameContext } from "@/components/GameContext";
 import JailSection from "@/components/Jail";
 import { useActionStatus, clock } from "@/components/EnergyBar";
 import CharacterPanel from "@/components/CharacterPanel";
-import BottomBar from "@/components/BottomBar";
 import CrimePopup from "@/components/CrimePopup";
 import PromotionPopup from "@/components/PromotionPopup";
 import BreakoutPopup from "@/components/BreakoutPopup";
@@ -1756,17 +1755,6 @@ export default function GameShell({
           )}
         </aside>
       </div>
-
-      <BottomBar
-        section={section}
-        menuOpen={menuOpen}
-        jailed={!isAdmin && status.jailLeft > 0}
-        unread={liveUnread ?? status.unreadMail}
-        onGo={navigate}
-        onMenu={toggleMenu}
-        onFab={() => setCharacterOpen(true)}
-        fab={<FaceIcon bottom={0} />}
-      />
 
       <footer className="footer">
         RUMRUNNERS · A CITY WITH ITS OWN RULES
