@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
-import { GameImage } from "@/components/GameImage";
+import { Banner, GameImage } from "@/components/GameImage";
 
 type Row = {
   key: string;
@@ -215,6 +215,7 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={bar}>Bootlegging · {data.city}</div>
+      <Banner slot="banners/bootlegging" />
 
       <div style={{ border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25" }}>
         <div style={{ padding: "6px 10px", fontSize: 12, lineHeight: 1.5, color: "#d4cab2" }}>
