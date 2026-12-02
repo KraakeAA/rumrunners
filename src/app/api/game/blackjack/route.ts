@@ -1,60 +1,206 @@
+import type { Prisma } from "@prisma/client";
 import { denyIfDead } from "@/lib/alive";
-import { lockPlayer, lockPlayerId } from "@/lib/lock";
+import { lockPlayer } from "@/lib/lock";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
-import {
-  blackjackResult,
-  dealerPlay,
-  freshDeck,
-  handValue,
-  isBlackjack,
-  type Card
-} from "@/lib/casino";
-import { finishEscrow, startEscrow, validBet, wagerError } from "@/lib/casino-action";
+import { dealerPlay, freshDeck, handValue, isBlackjack, type Card } from "@/lib/casino";
+import { finishEscrow, startEscrow, takeExtra, validBet, wagerError } from "@/lib/casino-action";
 
 const GAME = "Blackjack";
 
-type Hand = { id: string; playerId: string; city: string; bet: number; deck: unknown; player: unknown; dealer: unknown };
+type Tx = Prisma.TransactionClient;
 
-// What the browser may see: the dealer's second card stays face down until the hand ends.
-function view(h: { bet: number; player: Card[]; dealer: Card[] }, done: boolean) {
+type BJHand = { cards: Card[]; bet: number; doubled: boolean; done: boolean };
+type BJState = {
+  hands: BJHand[];
+  active: number;
+  insurance: number;
+  split: boolean;
+  phase: "insurance" | "play";
+};
+type Row = {
+  id: string;
+  playerId: string;
+  city: string;
+  bet: number;
+  deck: unknown;
+  player: unknown;
+  dealer: unknown;
+  state: unknown;
+};
+
+const points = (c: Card) => Math.min(c.r, 10);
+const asJson = (v: unknown) => v as unknown as object;
+
+// A hand begun before split, double and insurance existed has no state: build it.
+function stateOf(h: Row): BJState {
+  const s = h.state as BJState | null;
+  if (s && Array.isArray(s.hands)) return s;
   return {
-    bet: h.bet,
-    player: h.player,
-    playerTotal: handValue(h.player),
-    dealer: done ? h.dealer : [h.dealer[0]],
-    dealerTotal: done ? handValue(h.dealer) : null,
-    hidden: !done
+    hands: [{ cards: h.player as Card[], bet: h.bet, doubled: false, done: false }],
+    active: 0,
+    insurance: 0,
+    split: false,
+    phase: "play"
   };
 }
 
-// Pays out and removes the hand.
-async function finish(userId: string, hand: Hand, player: Card[], dealerStart: Card[], deck: Card[], stood: boolean) {
-  // The dealer only plays if the player is still in with a chance.
-  const needDealer = stood && handValue(player) <= 21 && !isBlackjack(player);
+const isNatural = (st: BJState, hand: BJHand) => !st.split && isBlackjack(hand.cards);
+
+// What the browser may see: the dealer's second card stays face down until the hand ends.
+function view(st: BJState, dealer: Card[], money: number, done: boolean) {
+  const shown = done ? dealer : [dealer[0]];
+  const active = st.hands[st.active];
+  const playing = !done && st.phase === "play" && active && !active.done;
+  return {
+    phase: done ? "done" : st.phase,
+    hands: st.hands.map((x) => ({
+      cards: x.cards,
+      total: handValue(x.cards),
+      bet: x.bet,
+      doubled: x.doubled,
+      done: x.done
+    })),
+    active: st.active,
+    insurance: st.insurance,
+    dealer: shown,
+    dealerTotal: handValue(shown),
+    hidden: !done,
+    canDouble: Boolean(playing && active.cards.length === 2 && money >= active.bet),
+    canSplit: Boolean(
+      playing &&
+        !st.split &&
+        active.cards.length === 2 &&
+        points(active.cards[0]) === points(active.cards[1]) &&
+        money >= active.bet
+    ),
+    money,
+    bet: st.hands.reduce((n, x) => n + x.bet, 0)
+  };
+}
+
+function resultFor(st: BJState, hand: BJHand, dealer: Card[]) {
+  const p = handValue(hand.cards);
+  const d = handValue(dealer);
+  if (p > 21) return { mult: 0, key: "bust" };
+  const pbj = isNatural(st, hand);
+  const dbj = isBlackjack(dealer);
+  if (pbj && !dbj) return { mult: 2.5, key: "blackjack" };
+  if (dbj && !pbj) return { mult: 0, key: "lose" };
+  if (d > 21) return { mult: 2, key: "win" };
+  if (p > d) return { mult: 2, key: "win" };
+  if (p === d) return { mult: 1, key: "push" };
+  return { mult: 0, key: "lose" };
+}
+
+// Plays out the dealer, pays everything and removes the hand.
+async function finish(tx: Tx, row: Row, st: BJState, dealerStart: Card[], deck: Card[]) {
+  const needDealer = st.hands.some((x) => handValue(x.cards) <= 21 && !isNatural(st, x));
   const dealer = needDealer ? dealerPlay(dealerStart, deck).hand : dealerStart;
-  const { multiplier, label } = blackjackResult(player, dealer);
-  const outcome = { player, dealer, label, multiplier };
+  const dealerBj = isBlackjack(dealer);
 
-  const paid = await prisma.$transaction(async (tx) => {
-    await lockPlayerId(tx, hand.playerId);
-    const removed = await tx.blackjackHand.deleteMany({ where: { id: hand.id } });
-    if (removed.count !== 1) throw new Error("NO_HAND");
-    return finishEscrow(tx, hand.playerId, GAME, hand.city, hand.bet, multiplier, outcome);
-  });
+  const results = st.hands.map((x) => ({ ...resultFor(st, x, dealer), bet: x.bet }));
+  const insuranceReturn = st.insurance > 0 && dealerBj ? st.insurance * 3 : 0;
+  const totalStake = st.hands.reduce((n, x) => n + x.bet, 0) + st.insurance;
+  const totalReturn = results.reduce((n, r) => n + Math.floor(r.bet * r.mult), 0) + insuranceReturn;
 
-  return NextResponse.json({
+  let label: string;
+  if (results.length === 1) {
+    const r = results[0];
+    label =
+      r.key === "bust"
+        ? "Bust"
+        : r.key === "blackjack"
+          ? "Blackjack!"
+          : r.key === "push"
+            ? "Push"
+            : r.key === "win"
+              ? handValue(dealer) > 21
+                ? "Dealer busts"
+                : "You win"
+              : dealerBj
+                ? "Dealer has blackjack"
+                : "Dealer wins";
+  } else {
+    const won = results.filter((r) => r.mult > 1).length;
+    label = won === 2 ? "Both hands win" : won === 1 ? "One hand wins" : results.some((r) => r.mult === 1) ? "Push" : "Dealer wins";
+  }
+  if (insuranceReturn > 0 && results.every((r) => r.mult === 0)) label = "Dealer has blackjack · insurance pays";
+
+  const outcome = {
+    hands: st.hands.map((x, i) => ({ cards: x.cards, bet: x.bet, result: results[i].key })),
+    dealer,
+    insurance: st.insurance,
+    label
+  };
+
+  const removed = await tx.blackjackHand.deleteMany({ where: { id: row.id } });
+  if (removed.count !== 1) throw new Error("NO_HAND");
+
+  const paid = await finishEscrow(
+    tx,
+    row.playerId,
+    GAME,
+    row.city,
+    totalStake,
+    totalStake > 0 ? totalReturn / totalStake : 0,
+    outcome,
+    totalReturn
+  );
+
+  const shape = {
+    ...st,
+    hands: st.hands.map((x) => ({ ...x, done: true }))
+  };
+  return {
     done: true,
     label,
-    money: paid.money,
+    ...view(shape, dealer, paid.money, true),
+    results: results.map((r) => r.key),
+    bet: totalStake,
+    insuranceWon: insuranceReturn > 0,
     payout: paid.payout,
     fullPayout: paid.fullPayout,
     net: paid.net,
     takeover: paid.takeover,
-    previousOwner: paid.previousOwner,
-    ...view({ bet: hand.bet, player, dealer }, true)
+    previousOwner: paid.previousOwner
+  };
+}
+
+async function save(tx: Tx, row: Row, st: BJState, deck: Card[]) {
+  await tx.blackjackHand.update({
+    where: { id: row.id },
+    data: { state: asJson(st), deck: asJson(deck) }
   });
+}
+
+// Hands that have reached 21 or gone bust are finished; move to the next hand that needs a decision.
+// Returns false when every hand is finished.
+function advance(st: BJState) {
+  for (let i = 0; i < st.hands.length; i++) {
+    const h = st.hands[i];
+    if (!h.done && handValue(h.cards) >= 21) h.done = true;
+  }
+  const next = st.hands.findIndex((x) => !x.done);
+  if (next === -1) return false;
+  st.active = next;
+  return true;
+}
+
+// Once insurance is settled: a dealer or player natural ends the hand, otherwise play goes on.
+async function afterInsurance(tx: Tx, row: Row, st: BJState, dealer: Card[], deck: Card[], money: number) {
+  st.phase = "play";
+  const natural = isBlackjack(dealer) || st.hands.some((x) => isNatural(st, x));
+  if (natural) return finish(tx, row, st, dealer, deck);
+  if (!advance(st)) return finish(tx, row, st, dealer, deck);
+  await save(tx, row, st, deck);
+  return { done: false, ...view(st, dealer, money, false) };
+}
+
+async function moneyOf(tx: Tx, playerId: string) {
+  const p = await tx.player.findUnique({ where: { id: playerId }, select: { money: true } });
+  return p?.money ?? 0;
 }
 
 async function me() {
@@ -72,10 +218,11 @@ export async function GET() {
   const h = await prisma.blackjackHand.findUnique({ where: { playerId: who.player.id } });
   if (!h) return NextResponse.json({ inPlay: false });
 
+  const st = stateOf(h as unknown as Row);
   return NextResponse.json({
     inPlay: true,
     done: false,
-    ...view({ bet: h.bet, player: h.player as Card[], dealer: h.dealer as Card[] }, false)
+    ...view(st, h.dealer as Card[], who.player.money, false)
   });
 }
 
@@ -88,77 +235,125 @@ export async function POST(req: Request) {
 
   const body = await req.json().catch(() => ({}));
   const action = String(body.action ?? "");
+  const playerId = who.player.id;
 
   try {
-    if (action === "deal") {
-      const bet = Number(body.bet);
-      if (!validBet(bet)) {
-        return NextResponse.json({ error: "Enter a whole-number bet of at least £1." }, { status: 400 });
-      }
+    const out = await prisma.$transaction(async (tx) => {
+      await lockPlayer(tx, who.userId);
 
-      const started = await prisma.$transaction(async (tx) => {
-        await lockPlayer(tx, who.userId);
-        const existing = await tx.blackjackHand.findUnique({ where: { playerId: who.player.id } });
+      if (action === "deal") {
+        const bet = Number(body.bet);
+        if (!validBet(bet)) throw new Error("BAD_BET");
+
+        const existing = await tx.blackjackHand.findUnique({ where: { playerId } });
         if (existing) throw new Error("HAND_IN_PLAY");
 
         const { city } = await startEscrow(tx, who.userId, GAME, bet);
         const deck = freshDeck();
         const player = [deck[0], deck[2]];
         const dealer = [deck[1], deck[3]];
-        const hand = await tx.blackjackHand.create({
+        const rest = deck.slice(4);
+        const st: BJState = {
+          hands: [{ cards: player, bet, doubled: false, done: false }],
+          active: 0,
+          insurance: 0,
+          split: false,
+          phase: "play"
+        };
+        const created = await tx.blackjackHand.create({
           data: {
-            playerId: who.player.id,
+            playerId,
             city,
             bet,
-            deck: deck.slice(4) as unknown as object,
-            player: player as unknown as object,
-            dealer: dealer as unknown as object
+            deck: asJson(rest),
+            player: asJson(player),
+            dealer: asJson(dealer),
+            state: asJson(st)
           }
         });
-        return { hand, player, dealer, deck: deck.slice(4) };
-      });
+        const row = created as unknown as Row;
+        const money = await moneyOf(tx, playerId);
 
-      // A natural on either side ends the hand straight away.
-      if (isBlackjack(started.player) || isBlackjack(started.dealer)) {
-        return await finish(who.userId, started.hand, started.player, started.dealer, started.deck, true);
+        // An Ace showing: offer insurance first (when the half-stake can be paid).
+        if (dealer[0].r === 1 && Math.floor(bet / 2) >= 1 && money >= Math.floor(bet / 2)) {
+          st.phase = "insurance";
+          await save(tx, row, st, rest);
+          return { done: false, ...view(st, dealer, money, false) };
+        }
+        return afterInsurance(tx, row, st, dealer, rest, money);
       }
 
-      const fresh = await prisma.player.findUnique({ where: { id: who.player.id }, select: { money: true } });
-      return NextResponse.json({
-        done: false,
-        money: fresh?.money,
-        ...view({ bet, player: started.player, dealer: started.dealer }, false)
-      });
-    }
+      const found = await tx.blackjackHand.findUnique({ where: { playerId } });
+      if (!found) throw new Error("NO_HAND");
+      const row = found as unknown as Row;
+      const st = stateOf(row);
+      const dealer = row.dealer as Card[];
+      let deck = row.deck as Card[];
 
-    if (action === "hit" || action === "stand") {
-      const h = await prisma.blackjackHand.findUnique({ where: { playerId: who.player.id } });
-      if (!h) throw new Error("NO_HAND");
+      if (action === "insurance") {
+        if (st.phase !== "insurance") throw new Error("BAD_MOVE");
+        if (body.take) {
+          const cost = Math.floor(st.hands[0].bet / 2);
+          if (cost < 1) throw new Error("BAD_MOVE");
+          await takeExtra(tx, playerId, cost);
+          st.insurance = cost;
+        }
+        return afterInsurance(tx, row, st, dealer, deck, await moneyOf(tx, playerId));
+      }
 
-      let player = h.player as unknown as Card[];
-      const dealer = h.dealer as unknown as Card[];
-      let deck = h.deck as unknown as Card[];
+      if (st.phase !== "play") throw new Error("BAD_MOVE");
+      const hand = st.hands[st.active];
+      if (!hand || hand.done) throw new Error("BAD_MOVE");
 
       if (action === "hit") {
-        player = [...player, deck[0]];
+        hand.cards = [...hand.cards, deck[0]];
         deck = deck.slice(1);
-
-        if (handValue(player) < 21) {
-          await prisma.blackjackHand.update({
-            where: { id: h.id },
-            data: { player: player as unknown as object, deck: deck as unknown as object }
-          });
-          return NextResponse.json({ done: false, ...view({ bet: h.bet, player, dealer }, false) });
+      } else if (action === "stand") {
+        hand.done = true;
+      } else if (action === "double") {
+        if (hand.cards.length !== 2) throw new Error("BAD_MOVE");
+        await takeExtra(tx, playerId, hand.bet);
+        hand.bet = hand.bet * 2;
+        hand.doubled = true;
+        hand.cards = [...hand.cards, deck[0]];
+        deck = deck.slice(1);
+        hand.done = true;
+      } else if (action === "split") {
+        if (
+          st.split ||
+          hand.cards.length !== 2 ||
+          points(hand.cards[0]) !== points(hand.cards[1])
+        ) {
+          throw new Error("BAD_MOVE");
         }
-        // 21 or bust: the hand is over (21 stands automatically).
-        return await finish(who.userId, h, player, dealer, deck, handValue(player) === 21);
+        await takeExtra(tx, playerId, hand.bet);
+        const [a, b] = hand.cards;
+        const aces = a.r === 1;
+        st.hands = [
+          { cards: [a, deck[0]], bet: hand.bet, doubled: false, done: aces },
+          { cards: [b, deck[1]], bet: hand.bet, doubled: false, done: aces }
+        ];
+        st.split = true;
+        st.active = 0;
+        deck = deck.slice(2);
+      } else {
+        throw new Error("BAD_MOVE");
       }
 
-      return await finish(who.userId, h, player, dealer, deck, true);
-    }
+      if (!advance(st)) return finish(tx, row, st, dealer, deck);
+      await save(tx, row, st, deck);
+      return { done: false, ...view(st, dealer, await moneyOf(tx, playerId), false) };
+    });
 
-    return NextResponse.json({ error: "Unknown action." }, { status: 400 });
+    return NextResponse.json(out);
   } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (message === "BAD_BET") {
+      return NextResponse.json({ error: "Enter a whole-number bet of at least £1." }, { status: 400 });
+    }
+    if (message === "BAD_MOVE") {
+      return NextResponse.json({ error: "You can't do that right now." }, { status: 400 });
+    }
     return wagerError(error, GAME);
   }
 }
