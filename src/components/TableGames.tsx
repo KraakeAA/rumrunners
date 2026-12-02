@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import RouletteGame from "@/components/RouletteGame";
+import BlackjackTable from "@/components/BlackjackTable";
 import { InfoButton, OwnerBar } from "@/components/CasinoInfo";
 
 type Card = { r: number; s: number };
@@ -117,20 +118,6 @@ export default function TableGames({ game, cash, onCash, ownerName, ownerCrewCol
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
-  // Blackjack
-  const [bj, setBj] = useState<{
-    done: boolean;
-    bet: number;
-    player: Card[];
-    playerTotal: number;
-    dealer: Card[];
-    dealerTotal: number | null;
-    hidden: boolean;
-    label?: string;
-    payout?: number;
-    fullPayout?: number;
-  } | null>(null);
-
   // War
   const [war, setWar] = useState<{
     player: Card;
@@ -147,20 +134,6 @@ export default function TableGames({ game, cash, onCash, ownerName, ownerCrewCol
     if (typeof d.money === "number") onCash(d.money);
     onPlayed?.({ takeover: Boolean(d.takeover), previousOwner: d.previousOwner ?? null, payout: d.payout ?? 0, win: d.fullPayout ?? d.payout ?? 0 });
   }
-
-  // Pick up a blackjack hand left in play (e.g. after a refresh).
-  useEffect(() => {
-    if (game !== "Blackjack") return;
-    fetch("/api/game/blackjack", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.inPlay) {
-          setBj(d);
-          setBet(String(d.bet));
-        }
-      })
-      .catch(() => {});
-  }, [game]);
 
   async function post(url: string, body: Record<string, unknown>) {
     setBusy(true);
@@ -188,24 +161,6 @@ export default function TableGames({ game, cash, onCash, ownerName, ownerCrewCol
   const stake = Number(bet);
   const stakeOk = Number.isSafeInteger(stake) && stake >= 1;
 
-  async function deal() {
-    if (!stakeOk) return setMessage("Enter a valid whole-number stake.");
-    setBj(null);
-    const d = await post("/api/game/blackjack", { action: "deal", bet: stake });
-    if (!d) return;
-    setBj(d);
-    if (typeof d.money === "number") onCash(d.money);
-    if (d.done) report(d);
-  }
-
-  async function move(action: "hit" | "stand") {
-    const d = await post("/api/game/blackjack", { action });
-    if (!d) return;
-    setBj(d);
-    if (typeof d.money === "number") onCash(d.money);
-    if (d.done) report(d);
-  }
-
   async function playWar() {
     if (!stakeOk) return setMessage("Enter a valid whole-number stake.");
     setWar(null);
@@ -215,16 +170,14 @@ export default function TableGames({ game, cash, onCash, ownerName, ownerCrewCol
     report(d);
   }
 
-  const inPlay = game === "Blackjack" && bj && !bj.done;
-
   const stakeRow = (
     <div style={{ display: "flex", gap: 8, justifyContent: "center", alignItems: "center", flexWrap: "wrap", margin: "8px 0" }}>
       <span style={{ fontSize: 13 }}>Bet £</span>
       <input
-        style={{ ...input, opacity: inPlay ? 0.6 : 1 }}
+        style={input}
         inputMode="numeric"
         value={bet}
-        disabled={busy || !!inPlay}
+        disabled={busy}
         onChange={(e) => setBet(e.target.value.replace(/\D/g, ""))}
       />
     </div>
@@ -261,38 +214,8 @@ export default function TableGames({ game, cash, onCash, ownerName, ownerCrewCol
 
       {/* ------------------------------ Blackjack ------------------------------ */}
       {game === "Blackjack" && (
-        <div style={{ padding: "4px 10px 12px" }}>
-
-          {bj && (
-            <>
-              <Row label="Dealer" cards={bj.dealer} total={bj.dealerTotal} hidden={bj.hidden} />
-              <Row label="You" cards={bj.player} total={bj.playerTotal} />
-              {bj.done && resultBox(
-                `${bj.label ?? "Hand over"}${(bj.fullPayout ?? bj.payout) ? ` · you get back ${gbp(bj.fullPayout ?? bj.payout ?? 0)}` : ""}`,
-                (bj.fullPayout ?? bj.payout ?? 0) >= bj.bet && (bj.fullPayout ?? bj.payout ?? 0) > 0
-              )}
-            </>
-          )}
-
-          {inPlay ? (
-            <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: 6 }}>
-              <button type="button" style={{ ...btn, opacity: busy ? 0.55 : 1 }} disabled={busy} onClick={() => move("hit")}>
-                Hit
-              </button>
-              <button type="button" style={{ ...btn, opacity: busy ? 0.55 : 1 }} disabled={busy} onClick={() => move("stand")}>
-                Stand
-              </button>
-            </div>
-          ) : (
-            <>
-              {stakeRow}
-              <div style={{ textAlign: "center" }}>
-                <button type="button" style={{ ...btn, opacity: busy ? 0.55 : 1 }} disabled={busy} onClick={deal}>
-                  Deal
-                </button>
-              </div>
-            </>
-          )}
+        <div style={{ padding: "4px 0 12px" }}>
+          <BlackjackTable limit={limit} onCash={onCash} onFinished={report} />
         </div>
       )}
 
