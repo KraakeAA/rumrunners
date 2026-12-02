@@ -82,7 +82,8 @@ async function settle(
   multiplier: number,
   outcome: Record<string, unknown>,
   prepaid: boolean,
-  city: string
+  city: string,
+  fixedPayout?: number
 ) {
   if (!prepaid) await takeBet(tx, player.id, bet);
 
@@ -91,7 +92,7 @@ async function settle(
   const cashRoom = Math.max(0, INT_MAX - (holding?.money ?? 0));
 
   // What the game says the player won. If the casino cannot cover it, the player is paid less (see below).
-  const fullPayout = Math.min(Math.floor(bet * multiplier), cashRoom);
+  const fullPayout = Math.min(fixedPayout ?? Math.floor(bet * multiplier), cashRoom);
   let payout = fullPayout;
   let takeover = false;
   let previousOwner: string | null = null;
@@ -263,6 +264,11 @@ export async function runWager(
   }
 }
 
+// More stake put down in the middle of a hand (a double, a split or insurance).
+export async function takeExtra(tx: Tx, playerId: string, amount: number) {
+  await takeBet(tx, playerId, amount);
+}
+
 // Multi-step games (blackjack): the bet is taken when the hand starts...
 export async function startEscrow(tx: Tx, userId: string, game: string, bet: number) {
   const { player, city } = await openTable(tx, userId, game, bet);
@@ -278,7 +284,8 @@ export async function finishEscrow(
   city: string,
   bet: number,
   multiplier: number,
-  outcome: Record<string, unknown>
+  outcome: Record<string, unknown>,
+  fixedPayout?: number
 ) {
   await tx.casino.createMany({ data: [{ city, game, maxBet: HOUSE_MAX_BET }], skipDuplicates: true });
   const casino = await tx.casino.findUnique({ where: { city_game: { city, game } } });
@@ -286,5 +293,5 @@ export async function finishEscrow(
 
   // If the owner is the player themselves (bought it mid-hand) treat it as a house game.
   const house = casino.ownerId === playerId ? { id: casino.id, ownerId: null } : casino;
-  return settle(tx, { id: playerId }, house, game, bet, multiplier, outcome, true, city);
+  return settle(tx, { id: playerId }, house, game, bet, multiplier, outcome, true, city, fixedPayout);
 }
