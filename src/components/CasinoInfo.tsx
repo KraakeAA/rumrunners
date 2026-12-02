@@ -50,8 +50,8 @@ const RULES: Record<InfoGame, { title: string; intro: string[]; lines?: string[]
   },
   Blackjack: {
     title: "Blackjack",
-    intro: ["Get closer to 21 than the dealer without going over. Hit to take a card, stand to keep your hand. The dealer stands on 17."],
-    lines: ["Blackjack will pay out your bet x 2.5", "A winning hand will pay out your bet x 2", "A push returns your bet"]
+    intro: ["Get closer to 21 than the dealer without going over. Hit to take a card, stand to keep your hand. The dealer stands on 17. Double down for one more card on a doubled bet, or split a pair into two hands (once). If the dealer shows an ace you can take insurance for half your bet."],
+    lines: ["Blackjack will pay out your bet x 2.5", "A winning hand will pay out your bet x 2", "A push returns your bet", "Insurance pays 2 to 1 if the dealer has blackjack", "A 21 after a split is not a blackjack"]
   },
   War: {
     title: "War",
@@ -62,7 +62,7 @@ const RULES: Record<InfoGame, { title: string; intro: string[]; lines?: string[]
   }
 };
 
-export function InfoButton({ game }: { game: InfoGame }) {
+export function InfoButton({ game, bare, className }: { game: InfoGame; bare?: boolean; className?: string }) {
   const [open, setOpen] = useState(false);
   const r = RULES[game];
 
@@ -72,7 +72,8 @@ export function InfoButton({ game }: { game: InfoGame }) {
         type="button"
         aria-label={`How ${r.title} works`}
         onClick={() => setOpen(true)}
-        style={{
+        className={className}
+        style={bare ? undefined : {
           position: "absolute",
           right: 8,
           top: "50%",
@@ -89,7 +90,7 @@ export function InfoButton({ game }: { game: InfoGame }) {
           textShadow: "0 1px 2px #000"
         }}
       >
-        ⓘ
+        {bare ? "i" : "ⓘ"}
       </button>
 
       {open && (
