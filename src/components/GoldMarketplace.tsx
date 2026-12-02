@@ -33,7 +33,6 @@ const bar: CSSProperties = {
   textShadow: "0 1px 2px #000"
 };
 const box: CSSProperties = { border: "1px solid #6b5d3a", background: "#1f2a25", padding: "7px 9px", fontSize: 13 };
-const mineBox: CSSProperties = { ...box, background: "#17201c", borderColor: "#4d4430" };
 const input: CSSProperties = {
   height: 30,
   padding: "0 8px",
@@ -44,6 +43,16 @@ const input: CSSProperties = {
   fontSize: 16,
   minWidth: 0,
   width: "100%"
+};
+const row: CSSProperties = {
+  display: "grid",
+  gridTemplateColumns: "1fr 1fr auto",
+  gap: 8,
+  alignItems: "center",
+  padding: "5px 8px",
+  fontSize: 12,
+  color: "#f1e8d3",
+  borderBottom: "1px solid #6b5d3a"
 };
 const small: CSSProperties = { padding: "5px 12px", fontSize: 12, flexShrink: 0 };
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
@@ -151,80 +160,78 @@ export default function GoldMarketplace({
           </p>
         )}
 
-        {data.listings.length === 0 && (
+        {data.listings.length === 0 ? (
           <div style={{ ...box, textAlign: "center", color: "#b7ad93" }}>No gold is for sale right now.</div>
-        )}
-
-        {data.listings.map((l) => {
-          const together = l.batchSize === l.remaining;
-          const q = Number(qty[l.id]) || 0;
-          return (
-            <div key={l.id} style={l.mine ? mineBox : box}>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontFamily: "Georgia, serif", fontSize: 13, color: "#f7efdb" }}>
-                    <strong style={{ fontSize: 15 }}>{l.remaining.toLocaleString("en-GB")}</strong> gold coins
-                  </div>
-                  <div style={{ fontSize: 11, color: "#b7ad93" }}>
-                    {l.batchSize === 1
-                      ? "Sold individually"
-                      : together
-                        ? "Sold all together"
-                        : `Batches of ${l.batchSize.toLocaleString("en-GB")} (${l.batches} available)`}
-                  </div>
-                </div>
-                <div style={{ textAlign: "right" }}>
-                  <strong>{gbp(l.price)}</strong> <span style={{ fontSize: 11, color: "#b7ad93" }}>each</span>
-                  {l.batchSize > 1 && (
-                    <div style={{ fontSize: 11, color: "#b7ad93" }}>{gbp(l.price * l.batchSize)} per batch</div>
-                  )}
-                </div>
-              </div>
-
-              <div style={{ display: "flex", gap: 6, marginTop: 6, alignItems: "center" }}>
-                {l.mine ? (
-                  <>
-                    <span style={{ flex: 1, fontSize: 11, color: "#b7ad93" }}>Your listing</span>
-                    <button
-                      className="button secondary"
-                      style={{ ...small, opacity: busy ? 0.55 : 1 }}
-                      disabled={busy}
-                      onClick={() => act({ action: "remove", id: l.id })}
-                    >
-                      Remove
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    {!together && (
-                      <input
-                        aria-label={l.batchSize === 1 ? "Gold to buy" : "Batches to buy"}
-                        inputMode="numeric"
-                        placeholder={l.batchSize === 1 ? "Gold" : "Batches"}
-                        value={qty[l.id] ?? ""}
-                        onChange={(e) => setQty({ ...qty, [l.id]: digits(e.target.value) })}
-                        style={{ ...input, width: 90 }}
-                      />
-                    )}
-                    <span style={{ flex: 1, fontSize: 11, color: "#b7ad93" }}>
-                      {!together && q > 0 ? `Cost ${gbp(q * l.batchSize * l.price)}` : ""}
-                    </span>
-                    <button
-                      className="button"
-                      style={{ ...small, opacity: busy ? 0.55 : 1 }}
-                      disabled={busy}
-                      onClick={() =>
-                        act({ action: "buy", id: l.id, batches: together ? 1 : q || 1 })
-                      }
-                    >
-                      {together ? `Buy all · ${gbp(l.price * l.remaining)}` : "Buy"}
-                    </button>
-                  </>
-                )}
-              </div>
+        ) : (
+          <div style={{ border: "1px solid #6b5d3a" }}>
+            <div style={{ ...row, background: "#161d19", color: "#d9b45f", fontSize: 11 }}>
+              <span>Amount</span>
+              <span>Price</span>
+              <span style={{ textAlign: "right" }}>Buy</span>
             </div>
-          );
-        })}
+            {data.listings.map((l, i) => {
+              const together = l.batchSize === l.remaining;
+              const q = Number(qty[l.id]) || 0;
+              const rowBg = l.mine ? "#2a2a28" : i % 2 ? "#151d19" : "#1c2621";
+              return (
+                <div key={l.id} style={{ ...row, background: rowBg, opacity: l.mine ? 0.7 : 1 }}>
+                  <div style={{ minWidth: 0 }}>
+                    <strong style={{ fontSize: 14 }}>{l.remaining.toLocaleString("en-GB")}</strong>
+                    <div style={{ fontSize: 10, color: "#b7ad93" }}>
+                      {l.batchSize === 1
+                        ? "any amount"
+                        : together
+                          ? "all together"
+                          : `batches of ${l.batchSize.toLocaleString("en-GB")}`}
+                    </div>
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <strong>{gbp(l.price)}</strong>
+                    <div style={{ fontSize: 10, color: "#b7ad93" }}>
+                      {l.batchSize > 1 ? `${gbp(l.price * l.batchSize)} / batch` : "per coin"}
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 3 }}>
+                    {l.mine ? (
+                      <button
+                        className="button secondary"
+                        style={{ ...small, opacity: busy ? 0.55 : 1 }}
+                        disabled={busy}
+                        onClick={() => act({ action: "remove", id: l.id })}
+                      >
+                        Remove
+                      </button>
+                    ) : (
+                      <>
+                        {!together && (
+                          <input
+                            aria-label={l.batchSize === 1 ? "Gold to buy" : "Batches to buy"}
+                            inputMode="numeric"
+                            placeholder={l.batchSize === 1 ? "Coins" : "Batches"}
+                            value={qty[l.id] ?? ""}
+                            onChange={(e) => setQty({ ...qty, [l.id]: digits(e.target.value) })}
+                            style={{ ...input, width: 70, height: 26, fontSize: 16 }}
+                          />
+                        )}
+                        <button
+                          className="button"
+                          style={{ ...small, opacity: busy ? 0.55 : 1 }}
+                          disabled={busy}
+                          onClick={() => act({ action: "buy", id: l.id, batches: together ? 1 : q || 1 })}
+                        >
+                          Buy
+                        </button>
+                        {!together && q > 0 && (
+                          <span style={{ fontSize: 10, color: "#b7ad93" }}>{gbp(q * l.batchSize * l.price)}</span>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         {data.pages > 1 && (
           <div style={{ ...box, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -250,7 +257,7 @@ export default function GoldMarketplace({
           </div>
         )}
         <p style={{ margin: 0, fontSize: 11, color: "#b7ad93", textAlign: "center" }}>
-          Listings in a darker panel are your own. Cheapest first.
+          Greyed rows are your own listings. Cheapest first.
         </p>
 
         <div style={{ ...bar, marginTop: 6 }}>Create new listing</div>
