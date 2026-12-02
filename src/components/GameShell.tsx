@@ -13,6 +13,7 @@ import { GameContext } from "@/components/GameContext";
 import JailSection from "@/components/Jail";
 import { useActionStatus, clock } from "@/components/EnergyBar";
 import CharacterPanel from "@/components/CharacterPanel";
+import BottomBar from "@/components/BottomBar";
 import CrimePopup from "@/components/CrimePopup";
 import PromotionPopup from "@/components/PromotionPopup";
 import BreakoutPopup from "@/components/BreakoutPopup";
@@ -304,7 +305,7 @@ function StatTable({
 // public/images/banners/<page-name>.jpg, for example banners/local-bank.jpg
 const BANNER_PAGES = new Set([
   "Local Bank",
-  "Bootlegging", "Organised Crime", "Whack", "Rackets",
+  "Organised Crime", "Whack", "Rackets",
   "Marketplace", "Railway", "Garage", "Bullet Factory", "Escrow", "Jail",
   "Hospital", "Graveyard", "Store", "Lottery", "Gold",
   "Pawn Shop", "Stock Market", "Brothel", "Crew", "Find Player", "Cities"
@@ -433,6 +434,46 @@ const SKYLINE = (() => {
   d += " V20 Z";
   return { d, windows };
 })();
+
+// The little face in the top-left box: a close crop of the character picture.
+// If you want it framed differently, change these three numbers.
+const FACE_ZOOM = 3.2; // bigger = closer in
+const FACE_X = 50; // % across the picture where the face is
+const FACE_Y = 22; // % down the picture where the face is
+const FACE_SRC = "/images/characters/unarmed-plain.webp";
+
+function FaceIcon({ bottom = 10 }: { bottom?: number }) {
+  const [bad, setBad] = useState(false);
+  if (bad) {
+    return (
+      <svg viewBox="0 0 40 44" width="24" height="27" aria-hidden="true" style={{ display: "block", margin: "2px auto 0" }}>
+        <ellipse cx="20" cy="8" rx="12" ry="2.5" fill="#cbb98a" />
+        <rect x="13" y="1" width="14" height="8" rx="2" fill="#e8d7b6" />
+        <circle cx="20" cy="16" r="6" fill="#c9b48a" />
+        <path d="M6 42 Q8 26 20 24 Q32 26 34 42 Z" fill="#8a7a58" />
+      </svg>
+    );
+  }
+  return (
+    <>
+      <img src={FACE_SRC} alt="" onError={() => setBad(true)} style={{ display: "none" }} />
+      <span
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          top: 0,
+          bottom,
+          backgroundImage: `url(${FACE_SRC})`,
+          backgroundRepeat: "no-repeat",
+          backgroundSize: `${FACE_ZOOM * 100}% auto`,
+          backgroundPosition: `${FACE_X}% ${FACE_Y}%`
+        }}
+      />
+    </>
+  );
+}
 
 export default function GameShell({
   player,
@@ -726,7 +767,7 @@ export default function GameShell({
                 successes: c.successes + won,
                 cashEarned: c.cashEarned + wonCash
               }
-                      : c
+            : c
         );
       });
 
@@ -757,8 +798,7 @@ export default function GameShell({
       setBusy(false);
     }
   }
-
-  async function bankAction(action: "deposit" | "withdraw") {
+    async function bankAction(action: "deposit" | "withdraw") {
     const amount = Number(bankAmount);
 
     if (!Number.isSafeInteger(amount) || amount < 1) {
@@ -1056,7 +1096,7 @@ export default function GameShell({
                     gbp(g.returned)
                   ])}
                 />
-                            )}
+              )}
             </>
           )}
 
@@ -1087,8 +1127,7 @@ export default function GameShell({
       </div>
     );
   }
-
-  const sky = skyFor(ukClock);
+    const sky = skyFor(ukClock);
   // Shown under the energy bar only while it is not full: the next 10 points and when they arrive.
   const energyGain = Math.min(10, status.maxEnergy - energy);
   const energyWait = status.nextEnergyIn + Math.max(0, energyGain - 1) * 4;
@@ -1187,12 +1226,7 @@ export default function GameShell({
               cursor: "pointer"
             }}
           >
-            <svg viewBox="0 0 40 44" width="24" height="27" aria-hidden="true" style={{ display: "block", margin: "2px auto 0" }}>
-              <ellipse cx="20" cy="8" rx="12" ry="2.5" fill="#cbb98a" />
-              <rect x="13" y="1" width="14" height="8" rx="2" fill="#e8d7b6" />
-              <circle cx="20" cy="16" r="6" fill="#c9b48a" />
-              <path d="M6 42 Q8 26 20 24 Q32 26 34 42 Z" fill="#8a7a58" />
-            </svg>
+            <FaceIcon />
             <span
               aria-label={`Health ${player.health}%`}
               style={{
@@ -1366,6 +1400,7 @@ export default function GameShell({
         >
           <button
             type="button"
+            className="top-mail"
             aria-label="Messages"
             title="Messages"
             onClick={() => navigate("Mailbox")}
@@ -1396,7 +1431,7 @@ export default function GameShell({
                     : "drop-shadow(0 1px 2px #000)",
                 opacity: (liveUnread ?? status.unreadMail) > 0 ? 1 : 0.75
               }}
-                          >
+            >
               {/* A message in a bottle: cork, green glass, a sealed letter inside */}
               <rect x="6.5" y="1" width="5" height="4" rx="1" fill="#b98a4e" stroke="#3a2610" strokeWidth="0.6" />
               <path
@@ -1504,8 +1539,7 @@ export default function GameShell({
           </button>
         </nav>
       </header>
-
-      {characterOpen && <CharacterPanel onClose={() => setCharacterOpen(false)} />}
+            {characterOpen && <CharacterPanel onClose={() => setCharacterOpen(false)} />}
 
       {/* Shown over whatever page you are on, so a failed job that sends you to
           jail still tells you what happened, and never turns up late. */}
@@ -1722,6 +1756,17 @@ export default function GameShell({
           )}
         </aside>
       </div>
+
+      <BottomBar
+        section={section}
+        menuOpen={menuOpen}
+        jailed={!isAdmin && status.jailLeft > 0}
+        unread={liveUnread ?? status.unreadMail}
+        onGo={navigate}
+        onMenu={toggleMenu}
+        onFab={() => setCharacterOpen(true)}
+        fab={<FaceIcon bottom={0} />}
+      />
 
       <footer className="footer">
         RUMRUNNERS · A CITY WITH ITS OWN RULES
