@@ -334,6 +334,7 @@ model ForumTopic {
 
   @@index([category, pinned, createdAt])
 }
+
 model ForumPost {
   id        String   @id @default(cuid())
   body      String   @db.Text
@@ -346,7 +347,6 @@ model ForumPost {
 
   @@index([topicId, createdAt])
 }
-
 // A four-player organised crime: one leader and three role slots.
 model OrganisedCrime {
   id        String   @id @default(cuid())
@@ -417,6 +417,8 @@ model BlackjackHand {
   deck      Json
   player    Json
   dealer    Json
+  // Hands, insurance and who is to act. Empty on hands begun before split, double and insurance existed.
+  state     Json?
   createdAt DateTime @default(now())
 
   owner Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
