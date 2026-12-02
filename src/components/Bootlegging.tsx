@@ -56,9 +56,13 @@ const grid: CSSProperties = {
 const tile: CSSProperties = {
   minWidth: 0,
   display: "grid",
-  gap: 3,
+  gap: 2,
   justifyItems: "center",
-  textAlign: "center"
+  alignContent: "start",
+  textAlign: "center",
+  padding: "3px 3px 5px",
+  background: "#17201c",
+  border: "1px solid #3d4a41"
 };
 
 // The same light pill as the Search! button on the forum.
@@ -78,7 +82,7 @@ const pillBtn: CSSProperties = {
 const input: CSSProperties = {
   width: "100%",
   boxSizing: "border-box",
-  height: 28,
+  height: 24,
   padding: "0 2px",
   border: "1px solid #a08340",
   borderRadius: 0,
@@ -215,7 +219,9 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={bar}>Bootlegging · {data.city}</div>
-      <Banner slot="banners/bootlegging" />
+      <div style={{ marginBottom: -6 }}>
+        <Banner slot="banners/bootlegging" />
+      </div>
 
       <div style={{ border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25" }}>
         <div style={{ padding: "6px 10px", fontSize: 12, lineHeight: 1.5, color: "#d4cab2" }}>
@@ -234,15 +240,15 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
           {data.market.map((m) => (
             <div key={m.key} style={tile}>
               <GameImage slot={`booze/${m.key}`} width="100%" height={58} />
-              <div style={{ fontSize: 11, lineHeight: 1.2, color: "#f7efdb", minHeight: 26 }}>
-                {m.name}
+              <div style={{ fontSize: 11, lineHeight: 1.2, color: "#f7efdb" }}>{m.name}</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: "#f7efdb", lineHeight: 1.2 }}>
+                {gbp(m.price)}{" "}
+                <span style={{ fontSize: 10, fontWeight: 400, color: tagColour[m.tag] }}>{tagLabel[m.tag]}</span>
               </div>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "#f7efdb" }}>{gbp(m.price)}</div>
-              <div style={{ fontSize: 10, color: tagColour[m.tag] }}>{tagLabel[m.tag]}</div>
 
               {!data.jailed && (
                 <>
-                  <div style={{ fontSize: 10, color: "#7fe08f", fontWeight: 700, marginTop: 2 }}>BUY</div>
+                  <div style={{ fontSize: 10, color: "#7fe08f", fontWeight: 700, marginTop: 3 }}>BUY</div>
                   <input
                     aria-label={`Buy crates of ${m.name}`}
                     inputMode="numeric"
@@ -251,8 +257,8 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
                     style={input}
                   />
 
-                  <div style={{ fontSize: 10, color: "#e4c04d", fontWeight: 700, marginTop: 2 }}>
-                    SELL · {m.held} held
+                  <div style={{ fontSize: 10, color: "#e4c04d", fontWeight: 700, marginTop: 3 }}>
+                    SELL <span style={{ fontWeight: 400, color: "#b7ad93" }}>({m.held})</span>
                   </div>
                   <input
                     aria-label={`Sell crates of ${m.name}`}
