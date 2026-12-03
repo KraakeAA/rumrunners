@@ -5,7 +5,7 @@ import Link from "next/link";
 import CasinoGames from "@/components/CasinoGames";
 import TableGames from "@/components/TableGames";
 import SlotsMachine from "@/components/SlotsMachine";
-import { betText, isHouseOnly, UNLIMITED_BET, WAR_MAX_BET, type CasinoGameKey, type CasinoView, type FactoryView, type VenueData } from "@/lib/venues";
+import { betText, isHouseOnly, UNLIMITED_BET, type CasinoGameKey, type CasinoView, type FactoryView, type VenueData } from "@/lib/venues";
 
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
 
@@ -328,7 +328,7 @@ export function CasinoSection({
                 onChange={(e) => setMaxBetInput(e.target.value.replace(/[^0-9]/g, ""))}
               />
               <button
-                                type="button"
+                type="button"
                 style={btn}
                 disabled={busy}
                 onClick={() =>
@@ -406,8 +406,7 @@ export function CasinoSection({
       </div>
     );
   }
-
-  // Everyone else: the game, with the owner and max bet shown.
+    // Everyone else: the game, with the owner and max bet shown.
   const gameKey = `${casino.id}-${casino.ownerId ?? "house"}`;
   const onPlayed = (info: { takeover: boolean; previousOwner: string | null; payout: number; win?: number }) => {
     if (info.takeover) {
@@ -638,7 +637,7 @@ export function CitiesSection() {
                 style={{
                   padding: "3px 8px 3px",
                   textAlign: "center",
-                                    background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
+                  background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
                   borderBottom: "1px solid #b0904a"
                 }}
               >
@@ -647,7 +646,6 @@ export function CitiesSection() {
                 </div>
                 <div style={{ fontSize: 9, lineHeight: 1.2, color: "#e3d3a8" }}>{cityRegions[city] ?? "Britain"}</div>
               </div>
-
               {(() => {
                 const casinoRow = (game: string) => {
                   const c = rows.find((r) => r.game === game);
@@ -682,9 +680,7 @@ export function CitiesSection() {
                     </CityRow>
                     {casinoRow("Blackjack")}
                     {casinoRow("Keno")}
-                    <CityRow label="War Owner">
-                      <OwnerLine owner="Rumrunners" figure={gbp(WAR_MAX_BET)} wealth={null} />
-                    </CityRow>
+                    {casinoRow("Poker")}
                   </>
                 );
               })()}
@@ -697,7 +693,6 @@ export function CitiesSection() {
     </div>
   );
 }
-
 /* --------------------------- Bullet factory --------------------------- */
 
 function countdown(iso: string | null, now: number): string {
