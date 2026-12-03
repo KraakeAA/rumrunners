@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import KenoGame from "@/components/KenoGame";
+import RaceGame from "@/components/RaceGame";
 import TableGames from "@/components/TableGames";
 import SlotsMachine from "@/components/SlotsMachine";
 import { betText, isHouseOnly, UNLIMITED_BET, type CasinoGameKey, type CasinoView, type FactoryView, type VenueData } from "@/lib/venues";
@@ -572,6 +573,17 @@ export function CasinoSection({
           maxBet={casino.maxBet}
           onPlayed={onPlayed}
         />
+      ) : game === "Racetrack" ? (
+        <RaceGame
+          key={gameKey}
+          cash={cash}
+          onCash={onCash}
+          ownerName={casino.ownerName}
+          ownerCrewColor={casino.ownerCrewColor}
+          wealth={casino.ownerName ? casino.ownerWealth ?? "Bankrupt" : null}
+          maxBet={casino.maxBet}
+          onPlayed={onPlayed}
+        />
       ) : (
         <TableGames
           key={gameKey}
@@ -758,9 +770,7 @@ export function CitiesSection() {
                         />
                       </CityRow>
                     )}
-                    <CityRow label="Racetrack Owner">
-                      <div style={{ color: "#8a8470", fontStyle: "italic", fontSize: 10 }}>Not open yet</div>
-                    </CityRow>
+                    {casinoRow("Racetrack")}
                     {casinoRow("Blackjack")}
                     {casinoRow("Keno")}
                     {casinoRow("Poker")}
