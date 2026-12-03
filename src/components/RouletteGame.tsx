@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { holdBalance, releaseBalance } from "@/lib/balance-hold";
-import CasinoInfoBox from "@/components/CasinoInfoBox";
+import { InfoButton } from "@/components/CasinoInfo";
 
 type Played = { takeover: boolean; previousOwner: string | null; payout: number };
 
@@ -30,7 +30,7 @@ const WHEEL = [
 ];
 const SPIN_MS = 3000;
 
-const CHIPS = [1, 10, 100, 1_000, 10_000, 100_000, 1_000_000, 100_000_000];
+const CHIPS = [1, 10, 100, 1_000, 10_000, 100_000, 1_000_000, 10_000_000, 100_000_000, 1_000_000_000];
 const CHIP_COLOURS: Record<number, string> = {
   1: "#6d6a62",
   10: "#27527a",
@@ -39,12 +39,14 @@ const CHIP_COLOURS: Record<number, string> = {
   10000: "#4e3478",
   100000: "#9a7a2a",
   1000000: "#1b1816",
-  100000000: "#5c1a48"
+  10000000: "#0f4a4a",
+  100000000: "#5c1a48",
+  1000000000: "#8a5a14"
 };
 
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
 const short = (n: number) =>
-  n >= 1_000_000 ? `${+(n / 1_000_000).toFixed(1)}m` : n >= 1_000 ? `${+(n / 1_000).toFixed(1)}k` : String(n);
+  n >= 1_000_000_000 ? `${+(n / 1_000_000_000).toFixed(1)}b` : n >= 1_000_000 ? `${+(n / 1_000_000).toFixed(1)}m` : n >= 1_000 ? `${+(n / 1_000).toFixed(1)}k` : String(n);
 
 const colourOf = (n: number) => (n === 0 ? "#1f6b3a" : REDS.has(n) ? "#a31f1f" : "#161616");
 const colourName = (n: number) => (n === 0 ? "Green" : REDS.has(n) ? "Red" : "Black");
@@ -75,7 +77,7 @@ const SB_CX = [341, 451, 562, 673, 785, 898, 1008, 1118, 1213, 1301];
 const SB_CY = 138;
 const SB_COUNT = 10;
 
-// The half-wheel picture above the table (1600 x 900): the centre of its five empty pockets, left to right,
+// The half-wheel picture (1600 x 900): the centre of its five empty pockets, left to right,
 // and the plate in the middle where the SPIN button sits.
 const AW = 1600;
 const AH = 900;
@@ -134,20 +136,24 @@ const pointsAttr = (pts: P[]) => pts.map((p) => `${p[0]},${p[1]}`).join(" ");
 const css = `
 .rl { container-type: inline-size; position: relative; width: calc(100% + 12px); margin: 0 -6px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 @media (min-width: 640px) { .rl { width: 100%; max-width: 600px; margin: 0 auto; } }
-.rl-board { position: relative; width: 100%; aspect-ratio: ${TW} / ${TH}; }
+.rl-board { position: relative; width: 100%; aspect-ratio: ${TW} / ${TH}; margin-top: 6px; }
 .rl-board > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .rl-board > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.rl-arch { position: relative; width: 62%; aspect-ratio: ${AW} / ${AH}; margin: 0 auto 4px; }
+.rl-arch { position: relative; width: 62%; aspect-ratio: ${AW} / ${AH}; margin: 6px auto 0; }
 .rl-arch > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .rl-arch > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .rl-arch .go { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.rl-sb { position: relative; width: 100%; aspect-ratio: ${SB_W} / ${SB_H}; margin-top: 6px; }
+.rl-sb { position: relative; width: 100%; aspect-ratio: ${SB_W} / ${SB_H}; }
 .rl-sb > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .rl-sb > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.rl-res { display: flex; align-items: center; justify-content: center; gap: 10px; width: max-content; max-width: 94%; margin: 8px auto 0; padding: 5px 18px 5px 6px; border-radius: 999px; border: 2px solid; }
-.rl-res-n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #f7efdb; font: 700 14px Georgia, serif; border: 2px solid #f4c63c; }
-.rl-res-w { font: 700 17px Georgia, serif; letter-spacing: 1.5px; }
-.rl-res-a { font: 700 17px Georgia, serif; }
+.rl-own { display: flex; align-items: center; justify-content: center; gap: 4px 12px; flex-wrap: wrap; padding: 0 10px 6px; font: 11px/1.4 system-ui, sans-serif; color: #b9ad98; }
+.rl-own b { color: #d9b45a; font-weight: 600; }
+.rl-own a { color: #f7efdb; text-decoration: underline; }
+.rl-i { width: 18px; height: 18px; border-radius: 50%; border: 1px solid #c9a43a; background: transparent; color: #d9b45a; font: italic 700 11px Georgia, serif; padding: 0; cursor: pointer; line-height: 1; }
+.rl-res { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px 12px 0; }
+.rl-res i { flex: 1; height: 1px; background: linear-gradient(90deg, rgba(201,164,58,0), #c9a43a); }
+.rl-res i:last-child { background: linear-gradient(270deg, rgba(201,164,58,0), #c9a43a); }
+.rl-res span { font: 700 15px Georgia, serif; letter-spacing: 2px; text-transform: uppercase; white-space: nowrap; }
 .rl-status { margin: 8px 0 0; min-height: 18px; text-align: center; font-size: 12px; font-family: system-ui, sans-serif; color: #d9b45a; }
 .rl-chips { display: flex; gap: 6px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 8px; padding: 0 10px; }
 .rl-chip { position: relative; width: 30px; height: 30px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; transition: transform .12s; }
@@ -336,38 +342,40 @@ export default function RouletteGame({
       <style>{css}</style>
 
       <div className="rl">
-        {/* The half wheel: five pockets, the middle one is the result. Tap SPIN on the plate. */}
-        <div className="rl-arch">
+        {/* Who owns the table, the top bet and how rich it is */}
+        <div className="rl-own">
+          <span>
+            <b>Owner:</b>{" "}
+            {ownerName ? <a href={`/profile/${encodeURIComponent(ownerName)}`}>{ownerName}</a> : "Rumrunners"}
+          </span>
+          <span>
+            <b>Max:</b> {limit >= 2_000_000_000 ? "No limit" : gbp(limit)}
+          </span>
+          {wealth ? (
+            <span>
+              <b>Wealth:</b> {wealth}
+            </span>
+          ) : null}
+          <InfoButton game="Roulette" bare className="rl-i" />
+        </div>
+
+        {/* The last 10 numbers */}
+        <div className="rl-sb">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/casino/roulette-arch.webp" alt="" draggable={false} />
-          <svg viewBox={`0 0 ${AW} ${AH}`} preserveAspectRatio="none" role="group" aria-label="Roulette wheel">
-            <defs>
-              <linearGradient id="rlGo" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#e9937f" />
-                <stop offset="0.55" stopColor="#d9532a" />
-                <stop offset="1" stopColor="#c2431f" />
-              </linearGradient>
-            </defs>
-            {AR_POCKETS.map(([x, y], i) => {
-              const n = WHEEL[(idx + i - 2 + WHEEL.length * 2) % WHEEL.length];
-              const mid = i === 2;
-              const w = mid ? 270 : 230;
-              const h = mid ? 190 : 170;
+          <img src="/images/casino/roulette-scoreboard.webp" alt="" draggable={false} />
+          <svg viewBox={`0 0 ${SB_W} ${SB_H}`} preserveAspectRatio="none" aria-hidden="true">
+            {history.slice(0, SB_COUNT).map((n, i) => {
+              const x = SB_CX[i];
+              const w = i >= SB_COUNT - 2 ? 72 : 88;
               return (
-                <g key={i}>
-                  <rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx="30" fill={colourOf(n)} stroke={mid ? "#ffe08a" : "#c69a48"} strokeWidth={mid ? 8 : 5} />
-                  <text x={x} y={y + 4} textAnchor="middle" dominantBaseline="central" fontSize={mid ? 130 : 108} fill="#f7efdb" style={{ fontFamily: "Georgia, serif", fontWeight: 700 }}>
+                <g key={`${i}-${n}-${history.length}`}>
+                  <rect x={x - w / 2} y={SB_CY - 36} width={w} height="72" rx="14" fill={colourOf(n)} stroke={i === 0 ? "#ffe08a" : "#c69a48"} strokeWidth={i === 0 ? 4 : 2} />
+                  <text x={x} y={SB_CY + 2} textAnchor="middle" dominantBaseline="central" fontSize="44" fill="#f7efdb" style={{ fontFamily: "Georgia, serif", fontWeight: 700 }}>
                     {n}
                   </text>
                 </g>
               );
             })}
-            <g className={busy ? undefined : "go"} role="button" aria-label="Spin" onClick={spin} style={{ pointerEvents: busy ? "none" : "all" }}>
-              <rect x="590" y="615" width="420" height="160" rx="36" fill={busy ? "#4a4a4a" : "url(#rlGo)"} stroke="#f4c63c" strokeWidth="7" />
-              <text x="800" y="697" textAnchor="middle" dominantBaseline="central" fontSize="92" fill={busy ? "#8a8a8a" : "#fff"} style={{ fontFamily: "system-ui, sans-serif", fontWeight: 700, letterSpacing: 3 }}>
-                {busy ? "…" : "SPIN"}
-              </text>
-            </g>
           </svg>
         </div>
 
@@ -423,41 +431,48 @@ export default function RouletteGame({
           </svg>
         </div>
 
-        {/* The last 10 numbers */}
-        <div className="rl-sb">
+        {/* The half wheel: five pockets, the middle one is the result. Tap SPIN on the plate. */}
+        <div className="rl-arch">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/casino/roulette-scoreboard.webp" alt="" draggable={false} />
-          <svg viewBox={`0 0 ${SB_W} ${SB_H}`} preserveAspectRatio="none" aria-hidden="true">
-            {history.slice(0, SB_COUNT).map((n, i) => {
-              const x = SB_CX[i];
-              const w = i >= SB_COUNT - 2 ? 72 : 88;
+          <img src="/images/casino/roulette-arch.webp" alt="" draggable={false} />
+          <svg viewBox={`0 0 ${AW} ${AH}`} preserveAspectRatio="none" role="group" aria-label="Roulette wheel">
+            <defs>
+              <linearGradient id="rlGo" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#e9937f" />
+                <stop offset="0.55" stopColor="#d9532a" />
+                <stop offset="1" stopColor="#c2431f" />
+              </linearGradient>
+            </defs>
+            {AR_POCKETS.map(([x, y], i) => {
+              const n = WHEEL[(idx + i - 2 + WHEEL.length * 2) % WHEEL.length];
+              const mid = i === 2;
+              const w = mid ? 270 : 230;
+              const h = mid ? 190 : 170;
               return (
-                <g key={`${i}-${n}-${history.length}`}>
-                  <rect x={x - w / 2} y={SB_CY - 36} width={w} height="72" rx="14" fill={colourOf(n)} stroke={i === 0 ? "#ffe08a" : "#c69a48"} strokeWidth={i === 0 ? 4 : 2} />
-                  <text x={x} y={SB_CY + 2} textAnchor="middle" dominantBaseline="central" fontSize="44" fill="#f7efdb" style={{ fontFamily: "Georgia, serif", fontWeight: 700 }}>
+                <g key={i}>
+                  <rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx="30" fill={colourOf(n)} stroke={mid ? "#ffe08a" : "#c69a48"} strokeWidth={mid ? 8 : 5} />
+                  <text x={x} y={y + 4} textAnchor="middle" dominantBaseline="central" fontSize={mid ? 130 : 108} fill="#f7efdb" style={{ fontFamily: "Georgia, serif", fontWeight: 700 }}>
                     {n}
                   </text>
                 </g>
               );
             })}
+            <g className={busy ? undefined : "go"} role="button" aria-label="Spin" onClick={spin} style={{ pointerEvents: busy ? "none" : "all" }}>
+              <rect x="590" y="615" width="420" height="160" rx="36" fill={busy ? "#4a4a4a" : "url(#rlGo)"} stroke="#f4c63c" strokeWidth="7" />
+              <text x="800" y="697" textAnchor="middle" dominantBaseline="central" fontSize="92" fill={busy ? "#8a8a8a" : "#fff"} style={{ fontFamily: "system-ui, sans-serif", fontWeight: 700, letterSpacing: 3 }}>
+                {busy ? "…" : "SPIN"}
+              </text>
+            </g>
           </svg>
         </div>
 
         {shown && !busy ? (
-          <div
-            className="rl-res"
-            role="status"
-            style={{ borderColor: net > 0 ? "#3fae5a" : net < 0 ? "#a8473d" : "#c9a43a", background: net > 0 ? "#12261a" : net < 0 ? "#2a1412" : "#25211a" }}
-          >
-            <span className="rl-res-n" style={{ background: colourOf(shown.result) }}>
-              {shown.result}
+          <div className="rl-res" role="status">
+            <i />
+            <span style={{ color: net > 0 ? "#f4c63c" : net < 0 ? "#b9a99a" : "#d9b45a" }}>
+              {shown.result} {colourName(shown.result)} · {net > 0 ? `Won ${gbp(net)}` : net < 0 ? `Lost ${gbp(-net)}` : "Bet returned"}
             </span>
-            <span className="rl-res-w" style={{ color: statusColour }}>
-              {net > 0 ? "WIN" : net < 0 ? "LOSS" : "EVEN"}
-            </span>
-            <span className="rl-res-a" style={{ color: statusColour }}>
-              {net === 0 ? "£0" : gbp(Math.abs(net))}
-            </span>
+            <i />
           </div>
         ) : (
           <div className="rl-status" style={{ color: statusColour }} role="status">
@@ -530,8 +545,6 @@ export default function RouletteGame({
             {removeMode ? "REMOVING…" : "REMOVE"}
           </button>
         </div>
-
-        <CasinoInfoBox game="Roulette" ownerName={ownerName} limit={limit} wealth={wealth} />
       </div>
     </div>
   );
