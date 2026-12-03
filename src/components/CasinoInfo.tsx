@@ -59,16 +59,16 @@ const RULES: Record<InfoGame, { title: string; intro: string[]; lines?: string[]
       "Pick the colour you think will win the race and place your bet. One colour wins every race. If it is yours you are paid, and the longer the odds the more you win. You are paid your bet times the number shown, and that already includes your bet back."
     ],
     lines: [
-      "Yellow will pay out your bet x 2",
-      "Orange will pay out your bet x 3",
-      "Blue will pay out your bet x 4",
-      "Cyan will pay out your bet x 5",
-      "White will pay out your bet x 6",
-      "Red will pay out your bet x 7",
-      "Black will pay out your bet x 8",
-      "Pink will pay out your bet x 9",
-      "Purple will pay out your bet x 10",
-      "Green will pay out your bet x 11"
+      "Yellow is 2:1 and pays out your bet x 2",
+      "Orange is 3:1 and pays out your bet x 3",
+      "Blue is 4:1 and pays out your bet x 4",
+      "Cyan is 5:1 and pays out your bet x 5",
+      "White is 6:1 and pays out your bet x 6",
+      "Red is 7:1 and pays out your bet x 7",
+      "Black is 8:1 and pays out your bet x 8",
+      "Pink is 9:1 and pays out your bet x 9",
+      "Purple is 10:1 and pays out your bet x 10",
+      "Green is 11:1 and pays out your bet x 11"
     ]
   },
   Poker: {
