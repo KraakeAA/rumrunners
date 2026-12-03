@@ -119,6 +119,24 @@ function CrimeBanner({
   );
 }
 
+// Small original icons for the energy cost and the wait.
+function BoltIcon({ color }: { color: string }) {
+  return (
+    <svg viewBox="0 0 12 16" width="11" height="14" aria-hidden="true" style={{ flexShrink: 0 }}>
+      <path d="M7.4 0 L1 9 H5.2 L4 16 L11 6.6 H6.8 Z" fill={color} stroke="#3b2c06" strokeWidth="0.8" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function ClockIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style={{ flexShrink: 0 }}>
+      <circle cx="8" cy="8" r="6.6" fill="none" stroke="#c9bfa6" strokeWidth="1.4" />
+      <path d="M8 4.2 V8.2 L10.8 9.8" fill="none" stroke="#c9bfa6" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 // A bar that fills as your chance grows, full at 100%.
 function ChanceBar({ chance }: { chance: number }) {
   const pct = Math.round(chance * 100);
@@ -156,7 +174,7 @@ function ChanceBar({ chance }: { chance: number }) {
           textShadow: "0 1px 1px #000"
         }}
       >
-        {pct}%
+        {pct}% chance
       </span>
     </div>
   );
@@ -197,8 +215,7 @@ export default function CrimesPage() {
     crimeTiers.reduce((n, t, i) => (t[0].minRankLevel <= g.rankLevel ? i : n), 0)
   );
   const activeTier = crimeTier === -1 ? topOpenTier : Math.min(crimeTier, crimeTiers.length - 1);
-
-  return (
+    return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={titleBarStyle}>Crimes</div>
 
@@ -231,9 +248,19 @@ export default function CrimesPage() {
                 minWidth: 0,
                 padding: "4px 0",
                 fontSize: 13,
-                border: on ? "1px solid #f0dfa8" : "1px solid #6b5d3a",
-                background: on ? "#8f8668" : "#4a4640",
-                color: open ? "#f7efdb" : "#9a9382",
+                border: open ? (on ? "1px solid #f0dfa8" : "1px solid #6b5d3a") : "1px solid rgba(255,255,255,0.18)",
+                background: open
+                  ? on
+                    ? "#8f8668"
+                    : "#4a4640"
+                  : on
+                    ? "linear-gradient(180deg, rgba(255,255,255,0.2), rgba(255,255,255,0.06))"
+                    : "linear-gradient(180deg, rgba(255,255,255,0.1), rgba(255,255,255,0.03))",
+                boxShadow: open ? undefined : "inset 0 1px 0 rgba(255,255,255,0.22)",
+                backdropFilter: open ? undefined : "blur(3px)",
+                WebkitBackdropFilter: open ? undefined : "blur(3px)",
+                color: open ? "#f7efdb" : "rgba(247,239,219,0.45)",
+                opacity: open ? 1 : on ? 0.8 : 0.6,
                 cursor: "pointer"
               }}
             >
@@ -250,7 +277,7 @@ export default function CrimesPage() {
           : `Tier ${activeTier + 1} · unlocked at ${rankForLevel(crimeTiers[activeTier][0].minRankLevel)}`}
       </div>
 
-      <div style={{ background: "#1f2a25", border: "1px solid #6b5d3a", color: "#f1e8d3", fontSize: 12, marginBottom: 6 }}>
+      <div style={{ position: "relative", background: "#1f2a25", border: "1px solid #6b5d3a", color: "#f1e8d3", fontSize: 12, marginBottom: 6 }}>
         {crimeTiers[activeTier].map((baseCrime) => {
           const crime = crimeForCity(baseCrime, g.currentCity);
           const slot = `crimes/${slugify(g.currentCity)}/${crime.id}`;
@@ -271,15 +298,23 @@ export default function CrimesPage() {
                 locked={locked}
               />
               <div style={{ padding: "5px 8px 6px", opacity: locked ? 0.55 : 1, filter: locked ? "grayscale(1)" : undefined }}>
-                <div style={{ fontSize: 10, lineHeight: 1.25, color: "#a89f86", marginBottom: 5 }}>
+                <div style={{ fontSize: 12, lineHeight: 1.3, color: locked ? "#a89f86" : "#e2d8bd", marginBottom: 7 }}>
                   {locked ? `Unlocks at ${rankForLevel(crime.minRankLevel)}` : crime.description}
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span style={{ fontSize: 10, color: needsEnergy ? "#f09a8c" : "#c9bfa6", whiteSpace: "nowrap", flexShrink: 0 }}>
-                    {crimeEnergy} energy
+                  <span
+                    title={`${crimeEnergy} energy`}
+                    style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 13, fontWeight: 700, color: needsEnergy ? "#f09a8c" : "#f2cf5a", whiteSpace: "nowrap", flexShrink: 0 }}
+                  >
+                    <BoltIcon color={needsEnergy ? "#e0735f" : "#f2cf5a"} />
+                    {crimeEnergy}
                   </span>
-                  <span style={{ fontSize: 10, color: "#c9bfa6", whiteSpace: "nowrap", flexShrink: 0 }}>
-                    {waitWords(crimeCooldownSeconds(crime.energyCost))} wait
+                  <span
+                    title="Wait before you can do it again"
+                    style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 13, color: "#d8cfb6", whiteSpace: "nowrap", flexShrink: 0 }}
+                  >
+                    <ClockIcon />
+                    {waitWords(crimeCooldownSeconds(crime.energyCost))}
                   </span>
                   <ChanceBar chance={crimeChance(baseCrime, practice[crime.id] ?? 0)} />
                   <button
@@ -303,6 +338,28 @@ export default function CrimesPage() {
             </div>
           );
         })}
+        {/* A tier you haven't unlocked sits behind a grey smoke screen: you can just make out what is under it. */}
+        {!g.isAdmin && crimeTiers[activeTier][0].minRankLevel > g.rankLevel && (
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              background: "radial-gradient(ellipse at 50% 40%, rgba(150,150,150,0.5), rgba(70,70,70,0.62))",
+              backdropFilter: "blur(3px)",
+              WebkitBackdropFilter: "blur(3px)",
+              fontFamily: "Georgia, serif",
+              fontSize: 15,
+              letterSpacing: 0.5,
+              color: "rgba(255,255,255,0.8)",
+              textShadow: "0 1px 6px rgba(0,0,0,0.6)"
+            }}
+          >
+            Unlocks at {rankForLevel(crimeTiers[activeTier][0].minRankLevel)}
+          </div>
+        )}
       </div>
     </div>
   );
