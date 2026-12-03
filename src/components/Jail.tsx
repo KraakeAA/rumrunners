@@ -131,23 +131,36 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
         <span style={{ flex: 1, textAlign: "center" }}>Pentonville Prison</span>
       </div>
 
-      {message && (
-        <div
-          role="status"
-          style={{
-            margin: "4px 0 0",
-            padding: "3px 8px",
-            fontSize: 12,
-            lineHeight: 1.3,
-            color: "#f1e8d3",
-            background: "#1f2a25",
-            border: "1px solid #6b5d3a",
-            borderLeft: `3px solid ${good ? "#5fae6b" : "#b0603f"}`
-          }}
-        >
-          {message}
-        </div>
-      )}
+      {/* The prison picture, with the result of what you just tried sitting on top of it. */}
+      <div style={{ position: "relative", height: 130, overflow: "hidden", background: "#14110d", border: "1px solid #6b5d3a", borderTop: 0 }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/jail.jpg"
+          alt=""
+          draggable={false}
+          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 0.85 }}
+        />
+        {message && (
+          <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 14px" }}>
+            <div
+              role="status"
+              style={{
+                maxWidth: "88%",
+                padding: "8px 16px",
+                textAlign: "center",
+                fontSize: 14,
+                lineHeight: 1.3,
+                color: "#fff",
+                background: good ? "rgba(30, 96, 48, 0.92)" : "rgba(104, 34, 34, 0.92)",
+                border: `1px solid ${good ? "#4fae66" : "#c4503f"}`,
+                boxShadow: "0 2px 10px rgba(0,0,0,0.6)"
+              }}
+            >
+              {message}
+            </div>
+          </div>
+        )}
+      </div>
 
       <div style={{ ...bar, marginTop: 4 }}>
         <span style={{ flex: 1, textAlign: "center" }}>Inmates ({visible.length})</span>
@@ -160,8 +173,7 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
           ⟳
         </button>
       </div>
-
-      <div style={{ border: "1px solid #6b5d3a", borderTop: 0 }}>
+            <div style={{ border: "1px solid #6b5d3a", borderTop: 0 }}>
         {visible.length === 0 && (
           <div style={{ padding: 10, textAlign: "center", fontSize: 12, color: "#b7ad93" }}>
             The cells are empty.
