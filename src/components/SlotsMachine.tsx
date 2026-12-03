@@ -229,7 +229,7 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
       <style>{css}</style>
       <div className="sl">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="sl-img" src="/images/casino/slots-machine.webp" alt="" draggable={false} />
+        <img className="sl-img" src="/images/casino/slots-machine-emerald.webp" alt="" draggable={false} />
 
         {[0, 1, 2].map((i) => {
           const spinning = busy && i >= stopped;
