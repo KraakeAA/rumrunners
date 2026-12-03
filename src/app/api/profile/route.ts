@@ -12,7 +12,8 @@ const OPTION_KEYS = [
   "friendsOnlyImages",
   "showOcStatus",
   "showProfileViews",
-  "showOrganization"
+  "showOrganization",
+  "bustNotices"
 ] as const;
 
 export async function GET() {
@@ -31,7 +32,8 @@ export async function GET() {
       friendsOnlyImages: true,
       showOcStatus: true,
       showProfileViews: true,
-      showOrganization: true
+      showOrganization: true,
+      bustNotices: true
     }
   });
   if (!p) return NextResponse.json({ error: "Player not found." }, { status: 404 });
