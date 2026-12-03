@@ -186,12 +186,11 @@ async function settle(
   });
 
   await tx.casinoLog.create({
-    data: { playerId: player.id, game, bet, payout, outcome: outcome as unknown as Prisma.InputJsonValue }
+    data: { playerId: player.id, game, bet, payout, outcome: { ...outcome, city } as unknown as Prisma.InputJsonValue }
   });
 
   return { money: updated.money, bet, payout, fullPayout, net: payout - bet, takeover, previousOwner, city };
 }
-
 export function wagerError(error: unknown, game: string) {
   const message = error instanceof Error ? error.message : "";
 
