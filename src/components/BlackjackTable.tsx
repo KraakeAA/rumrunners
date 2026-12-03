@@ -66,8 +66,11 @@ const css = `
 .bj { container-type: inline-size; position: relative; width: calc(100% + 12px); margin: 0 -6px; aspect-ratio: 5 / 3; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 @media (min-width: 640px) { .bj { width: 100%; max-width: 600px; margin: 0 auto; } }
 .bj img.bj-table { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
-.bj-hand { --u: 1cqw; position: absolute; display: flex; transform: translateX(-50%); }
+@property --u { syntax: "<length>"; inherits: true; initial-value: 1cqw; }
+.bj-hand { --u: 1cqw; position: absolute; display: flex; transform: translateX(-50%); transition: left .5s ease, top .5s ease, --u .5s ease; }
 .bj-hand.sm { --u: .8cqw; }
+.bj-hand.dealer .bj-card { animation-duration: .26s; }
+.bj-hand.dealer .bj-card.flip { animation-duration: .24s; }
 .bj-card { position: relative; width: calc(11 * var(--u)); height: calc(15.4 * var(--u)); border-radius: calc(1.1 * var(--u)); background: #fbf7ec; border: 1px solid #b9ad8a; box-shadow: 0 1px 3px rgba(0,0,0,.6); font-family: Georgia, serif; animation: bjDeal .42s cubic-bezier(.2,.7,.3,1) both; flex-shrink: 0; }
 .bj-card.flip { animation: bjFlip .4s ease-out both; }
 .bj-card + .bj-card { margin-left: calc(-6 * var(--u)); }
@@ -191,8 +194,9 @@ function ChipStack({
   );
 }
 
-function CardView({ card, delay = 0, flip = false }: { card?: Card; delay?: number; flip?: boolean }) {
+function CardView({ card, delay = 0, flip = false, from }: { card?: Card; delay?: number; flip?: boolean; from?: [string, string] }) {
   const style: CSSProperties = delay ? { animationDelay: `${delay}s` } : {};
+  if (from) Object.assign(style, { ["--fx"]: from[0], ["--fy"]: from[1] });
   if (!card) return <div className="bj-card bj-back" style={style} />;
   const red = card.s === 1 || card.s === 2;
   return (
@@ -205,7 +209,6 @@ function CardView({ card, delay = 0, flip = false }: { card?: Card; delay?: numb
     </div>
   );
 }
-
 export default function BlackjackTable({
   limit,
   onCash,
@@ -275,11 +278,11 @@ export default function BlackjackTable({
         const n: number = d.dealer?.length ?? 2;
         setSettled(false);
         setShown(1);
-        later(700, () => setShown(2));
-        for (let k = 3; k <= n; k++) later(700 + (k - 2) * 950, () => setShown(k));
-        const end = 700 + Math.max(0, n - 2) * 950 + 850;
+        later(450, () => setShown(2));
+        for (let k = 3; k <= n; k++) later(450 + (k - 2) * 550, () => setShown(k));
+        const end = 450 + Math.max(0, n - 2) * 550 + 500;
         later(end, () => setSettled(true));
-        later(end + 500, () => {
+        later(end + 350, () => {
           if (typeof d.money === "number") onCash(d.money);
           onFinished(d);
         });
@@ -340,7 +343,7 @@ export default function BlackjackTable({
         {view && (
           <>
             {/* Dealer */}
-            <div className="bj-hand" style={{ left: "50%", top: "20%", ...fly("38cqw", "-14cqw") }}>
+            <div className="bj-hand dealer" style={{ left: "50%", top: "20%", ...fly("38cqw", "-14cqw") }}>
               <div key={`dt${dealerTotal}`} className={`bj-bubble${dealerBust ? " bad" : ""}`} style={pd(0.3)}>
                 {dealerTotal}
               </div>
@@ -363,9 +366,9 @@ export default function BlackjackTable({
                   key={i}
                   className={`bj-hand${split ? " sm" : ""}`}
                   style={{
-                    left: split ? (i === 0 ? "35%" : "65%") : "50%",
+                    left: split ? (i === 0 ? "65%" : "35%") : "50%",
                     top: split ? "54%" : "55%",
-                    ...fly(split ? (i === 0 ? "52cqw" : "25cqw") : "38cqw", split ? "-34cqw" : "-36cqw")
+                    ...fly(split ? (i === 0 ? "25cqw" : "52cqw") : "38cqw", split ? "-34cqw" : "-36cqw")
                   }}
                 >
                   <div key={`pt${i}-${h.total}`} className={`bj-bubble${tone}${on ? " on" : ""}`} style={pd(h.cards.length <= 2 ? 0.18 * h.cards.length + 0.25 : 0.3)}>
@@ -377,7 +380,12 @@ export default function BlackjackTable({
                     </div>
                   )}
                   {h.cards.map((c, j) => (
-                    <CardView key={`p${i}-${j}`} card={c} delay={h.cards.length <= 2 ? j * 0.18 : 0} />
+                    <CardView
+                      key={`p${i}-${j}`}
+                      card={c}
+                      delay={split && h.cards.length === 2 ? (j === 0 ? 0 : 0.4 + i * 0.3) : h.cards.length <= 2 ? j * 0.18 : 0}
+                      from={split && i === 1 && j === 0 && h.cards.length === 2 ? ["20cqw", "0cqw"] : undefined}
+                    />
                   ))}
                   <div className={`bj-chips ${split ? "top" : "side"}`}>
                     <ChipStack
