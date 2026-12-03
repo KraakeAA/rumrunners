@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } 
 import Link from "next/link";
 import CasinoGames from "@/components/CasinoGames";
 import TableGames from "@/components/TableGames";
+import SlotsMachine from "@/components/SlotsMachine";
 import { betText, isHouseOnly, UNLIMITED_BET, WAR_MAX_BET, type CasinoGameKey, type CasinoView, type FactoryView, type VenueData } from "@/lib/venues";
 
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
@@ -405,8 +406,7 @@ export function CasinoSection({
       </div>
     );
   }
-
-  // Everyone else: the game, with the owner and max bet shown.
+    // Everyone else: the game, with the owner and max bet shown.
   const gameKey = `${casino.id}-${casino.ownerId ?? "house"}`;
   const onPlayed = (info: { takeover: boolean; previousOwner: string | null; payout: number; win?: number }) => {
     if (info.takeover) {
@@ -467,7 +467,18 @@ export function CasinoSection({
           {casino.ownerName} has just taken this casino and is stocking it with chips. It opens in{" "}
           {Math.floor(openLeft / 60)}m {String(openLeft % 60).padStart(2, "0")}s.
         </div>
-      ) : game === "Keno" || game === "Slots" ? (
+      ) : game === "Slots" ? (
+        <SlotsMachine
+          key={gameKey}
+          cash={cash}
+          onCash={onCash}
+          ownerName={casino.ownerName}
+          ownerCrewColor={casino.ownerCrewColor}
+          wealth={casino.ownerName ? casino.ownerWealth ?? "Bankrupt" : null}
+          maxBet={casino.maxBet}
+          onPlayed={onPlayed}
+        />
+      ) : game === "Keno" ? (
         <CasinoGames
           key={gameKey}
           game={game}
@@ -661,7 +672,6 @@ export function CitiesSection() {
     </div>
   );
 }
-
 /* --------------------------- Bullet factory --------------------------- */
 
 function countdown(iso: string | null, now: number): string {
