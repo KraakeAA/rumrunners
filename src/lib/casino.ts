@@ -206,6 +206,49 @@ export function freshDeck(): Card[] {
   return deck;
 }
 
+/* ------------------------------ Video poker ----------------------------- */
+// Jacks or Better. Five cards are dealt, the player keeps any of them and the rest are replaced once.
+
+export const POKER_PAYS: { key: string; label: string; mult: number }[] = [
+  { key: "royal", label: "Royal Flush", mult: 800 },
+  { key: "straightflush", label: "Straight Flush", mult: 50 },
+  { key: "four", label: "Four of a Kind", mult: 25 },
+  { key: "fullhouse", label: "Full House", mult: 8 },
+  { key: "flush", label: "Flush", mult: 5 },
+  { key: "straight", label: "Straight", mult: 4 },
+  { key: "three", label: "Three of a Kind", mult: 3 },
+  { key: "twopair", label: "Two Pair", mult: 2 },
+  { key: "jacks", label: "Jacks or Better", mult: 1 }
+];
+
+export function evalPoker(hand: Card[]) {
+  const ranks = hand.map((c) => c.r).sort((a, b) => a - b);
+  const flush = hand.every((c) => c.s === hand[0].s);
+  const counts = new Map<number, number>();
+  for (const r of ranks) counts.set(r, (counts.get(r) ?? 0) + 1);
+  const groups = [...counts.values()].sort((a, b) => b - a);
+  const distinct = counts.size === 5;
+  const wheel = distinct && ranks.join() === "1,2,3,4,5";
+  const broadway = distinct && ranks.join() === "1,10,11,12,13";
+  const straight = distinct && (ranks[4] - ranks[0] === 4 || wheel || broadway);
+
+  let key = "none";
+  if (straight && flush) key = broadway ? "royal" : "straightflush";
+  else if (groups[0] === 4) key = "four";
+  else if (groups[0] === 3 && groups[1] === 2) key = "fullhouse";
+  else if (flush) key = "flush";
+  else if (straight) key = "straight";
+  else if (groups[0] === 3) key = "three";
+  else if (groups[0] === 2 && groups[1] === 2) key = "twopair";
+  else if (groups[0] === 2) {
+    const pair = [...counts.entries()].find(([, n]) => n === 2)?.[0] ?? 0;
+    if (pair === 1 || pair >= 11) key = "jacks";
+  }
+
+  const found = POKER_PAYS.find((p) => p.key === key);
+  return found ? { key, label: found.label, mult: found.mult } : { key: "none", label: "No win", mult: 0 };
+}
+
 /* ---------------------------------- War --------------------------------- */
 // Ace is high. A tie goes to war: one more card each, and the player wins
 // the war on a tie or better. A won war pays 1.5x the bet.
