@@ -213,7 +213,7 @@ export function CasinoSection({
         background: "linear-gradient(180deg, #1f2a25, #171d1a)",
         color: "#f1e8d3",
         boxShadow: "0 2px 12px rgba(0,0,0,0.6), inset 0 0 0 1px #4d3d1c"
-      }}
+              }}
     >
       <div
         style={{
@@ -259,7 +259,7 @@ export function CasinoSection({
           <strong style={{ color: "#7fe08f" }}>{gbp(takenOver.payout)}</strong>
         </div>
         <div style={{ padding: "5px 8px", color: "#b7ad93", lineHeight: 1.4 }}>
-                    {takenOver.win > takenOver.payout
+          {takenOver.win > takenOver.payout
             ? "The casino could not cover the full win, so you were paid everything it had left."
             : "Your win took every chip the casino had, so it is now yours."}
         </div>
@@ -428,7 +428,7 @@ export function CasinoSection({
                 No limit
               </label>
             </div>
-          </MRow>
+                      </MRow>
           <div style={{ padding: "8px 10px", fontSize: 11, lineHeight: 1.5, color: "#cfe3d4", background: "rgba(0,0,0,.22)" }}>
             Players bet with their own cash, against your chips. If a player wins more than the chips you hold, they only
             get what is left. Top prize here is {casino.topMultiplier.toLocaleString("en-GB")}x the bet, so keep enough
@@ -503,7 +503,8 @@ export function CasinoSection({
     setBanner(null);
     reload();
   };
-  const closed = Boolean(casino.ownerId && openLeft > 0);
+  const inEscrow = Boolean(casino.ownerId && casino.inEscrow);
+  const closed = Boolean(casino.ownerId && (openLeft > 0 || inEscrow));
   // Nobody owns it: only the buy screen, no game.
   if (!casino.ownerId && !isHouseOnly(casino.game)) {
     return (
@@ -518,7 +519,7 @@ export function CasinoSection({
               No one owns the {casino.city} {casino.label} casino, so it is shut. Buy it for{" "}
               <strong>{gbp(casino.price)}</strong> to open it and run it yourself.
             </p>
-                        <p style={{ margin: "0 0 10px", fontSize: 12, color: "#c9bfa6" }}>
+            <p style={{ margin: "0 0 10px", fontSize: 12, color: "#c9bfa6" }}>
               Your cash on hand: {gbp(cash)}
             </p>
             <button type="button" style={btn} disabled={busy} onClick={() => act({ action: "buy", city: casino.city, game })}>
@@ -599,7 +600,7 @@ export function CasinoSection({
           )}
         </div>
         {closed && (
-          <div role="alert" style={{ position: "absolute", left: 0, right: 0, top: "30%", zIndex: 5, padding: "0 8px" }}>
+          <div role="alert" style={{ position: "absolute", left: 0, right: 0, top: 90, zIndex: 5, padding: "0 8px" }}>
             <div
               style={{
                 maxWidth: 560,
@@ -614,10 +615,12 @@ export function CasinoSection({
                 boxShadow: "0 0 24px rgba(0, 0, 0, 0.6)"
               }}
             >
-              This casino has recently changed owners. Please wait.
-              <div style={{ marginTop: 4, fontSize: 12, color: "#d9a79c" }}>
-                Opens in {Math.floor(openLeft / 60)}m {String(openLeft % 60).padStart(2, "0")}s
-              </div>
+              {inEscrow ? "This casino is being sold through Escrow and is closed until the trade ends." : "This casino has recently changed owners. Please wait."}
+              {!inEscrow && (
+                <div style={{ marginTop: 4, fontSize: 12, color: "#d9a79c" }}>
+                  Opens in {Math.floor(openLeft / 60)}m {String(openLeft % 60).padStart(2, "0")}s
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -635,7 +638,6 @@ const cityRegions: Record<string, string> = {
   Liverpool: "Merseyside",
   Glasgow: "Scotland"
 };
-
 function OwnerLine({
   owner,
   figure,
@@ -798,7 +800,7 @@ function countdown(iso: string | null, now: number): string {
 export function BulletFactorySection({
   onCash,
   onBullets,
-  }: {
+}: {
   onCash: (cash: number) => void;
   onBullets: (bullets: number) => void;
 }) {
@@ -844,8 +846,7 @@ export function BulletFactorySection({
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
-
-  const factory: FactoryView | undefined = data?.factories.find(
+    const factory: FactoryView | undefined = data?.factories.find(
     (f) => f.city === data.currentCity
   );
   const mine = factory?.isMine ?? false;
@@ -986,7 +987,7 @@ export function BulletFactorySection({
         </div>
       )}
 
-      {!mine && factory.stock > 0 && (
+      {!mine && factory.ownerId && factory.stock > 0 && (
         <div style={{ ...panel, padding: 8 }}>
           <div style={{ marginBottom: 6, color: "#c9bfa6" }}>
             Buy bullets (you carry {data.me.bullets.toLocaleString("en-GB")})
