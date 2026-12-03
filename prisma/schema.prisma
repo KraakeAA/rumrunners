@@ -149,6 +149,7 @@ model Player {
   mailBlocksReceived MailBlock[] @relation("MailBlocked")
 
   bjHand        BlackjackHand?
+  pokerHand     PokerHand?
   lotteryTickets LotteryTicket[]
   goldListings   GoldListing[]
 
@@ -347,6 +348,7 @@ model ForumPost {
 
   @@index([topicId, createdAt])
 }
+
 // A four-player organised crime: one leader and three role slots.
 model OrganisedCrime {
   id        String   @id @default(cuid())
@@ -419,6 +421,19 @@ model BlackjackHand {
   dealer    Json
   // Hands, insurance and who is to act. Empty on hands begun before split, double and insurance existed.
   state     Json?
+  createdAt DateTime @default(now())
+
+  owner Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+}
+
+// A video-poker hand between the deal and the draw: the five cards held and the rest of the deck stay on the server.
+model PokerHand {
+  id        String   @id @default(cuid())
+  playerId  String   @unique
+  city      String
+  bet       Float
+  deck      Json
+  hand      Json
   createdAt DateTime @default(now())
 
   owner Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
