@@ -38,6 +38,22 @@ const SUITS = ["♠", "♥", "♦", "♣"];
 const RANKS = ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
 
+const handValue = (cs: Card[]) => {
+  let t = 0;
+  let a = 0;
+  for (const c of cs) {
+    if (c.r === 1) {
+      a++;
+      t += 11;
+    } else t += Math.min(c.r, 10);
+  }
+  while (t > 21 && a > 0) {
+    t -= 10;
+    a--;
+  }
+  return t;
+};
+
 const RIBBON: Record<string, { text: string; bg: string }> = {
   win: { text: "WIN", bg: "#3f8f3f" },
   blackjack: { text: "BLACKJACK", bg: "#b8932e" },
@@ -53,6 +69,7 @@ const css = `
 .bj-hand { --u: 1cqw; position: absolute; display: flex; transform: translateX(-50%); }
 .bj-hand.sm { --u: .8cqw; }
 .bj-card { position: relative; width: calc(11 * var(--u)); height: calc(15.4 * var(--u)); border-radius: calc(1.1 * var(--u)); background: #fbf7ec; border: 1px solid #b9ad8a; box-shadow: 0 1px 3px rgba(0,0,0,.6); font-family: Georgia, serif; animation: bjDeal .42s cubic-bezier(.2,.7,.3,1) both; flex-shrink: 0; }
+.bj-card.flip { animation: bjFlip .4s ease-out both; }
 .bj-card + .bj-card { margin-left: calc(-6 * var(--u)); }
 .bj-back { background: repeating-linear-gradient(45deg, #8c2f2f 0 calc(1.1 * var(--u)), #6a2020 calc(1.1 * var(--u)) calc(2.2 * var(--u))); border: calc(.55 * var(--u)) solid #fbf7ec; box-sizing: border-box; }
 .bj-card .rk { position: absolute; left: calc(.9 * var(--u)); top: calc(.5 * var(--u)); font-size: calc(3.4 * var(--u)); font-weight: 700; line-height: 1; text-align: center; }
@@ -76,6 +93,7 @@ const css = `
 .bj-chip::after { content: ""; position: absolute; inset: 20% 16%; border: 1px dashed rgba(255,255,255,.75); border-radius: 50%; }
 .bj-chiplabel { margin-top: calc(1.3 * var(--u)); font-size: calc(2.3 * var(--u)); line-height: 1.3; color: #f7efdb; background: rgba(0,0,0,.65); padding: 0 calc(1.2 * var(--u)); border-radius: 3cqw; white-space: nowrap; font-family: system-ui, sans-serif; }
 .bj-chiplabel.w { color: #8be28b; }
+.bj-chiplabel.pop { animation: bjPop .3s ease-out both; animation-delay: var(--pdl, 0s); }
 .bj-stack.drop { animation: bjChipDrop .4s ease-out both; animation-delay: var(--sd, 0s); }
 .bj-stack.win { animation: bjChipDrop .45s ease-out both; animation-delay: var(--sd, 0s); }
 .bj-stack.sweep { animation: bjChipSweep .55s ease-in both; animation-delay: var(--sd, 0s); }
@@ -95,6 +113,7 @@ const css = `
   72% { transform: translate(-.8cqw, .6cqw) rotate(-3deg) scale(1); opacity: 1; }
   100% { transform: none; opacity: 1; }
 }
+@keyframes bjFlip { 0% { transform: perspective(60cqw) rotateY(90deg) scale(1.05); opacity: .4; } 100% { transform: none; opacity: 1; } }
 @keyframes bjChipDrop { 0% { transform: translateY(-9cqw) scale(1.25); opacity: 0; } 60% { transform: translateY(.6cqw) scale(1); opacity: 1; } 100% { transform: none; opacity: 1; } }
 @keyframes bjChipSweep { 0% { transform: none; opacity: 1; } 100% { transform: translateY(-34cqw) scale(.8); opacity: 0; } }
 @keyframes bjPop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
@@ -127,10 +146,29 @@ function chipsFor(amount: number) {
   return out;
 }
 
-function ChipStack({ kind, amount, label, cls, delay }: { kind: "bet" | "win"; amount: number; label: string; cls: string; delay: number }) {
+const colsHeight = (amount: number) => 2.7 + (Math.max(1, ...chipsFor(amount).map((c) => c.n)) - 1) * 0.55;
+
+function ChipStack({
+  kind,
+  amount,
+  label,
+  cls,
+  delay,
+  top,
+  popDelay
+}: {
+  kind: "bet" | "win";
+  amount: number;
+  label?: string;
+  cls: string;
+  delay: number;
+  top?: number;
+  popDelay?: number;
+}) {
   const cols = chipsFor(amount);
+  const style = { ["--sd"]: `${delay}s`, ...(top !== undefined ? { top: `calc(${top} * var(--u))` } : {}) } as CSSProperties;
   return (
-    <div className={`bj-stack ${kind} ${cls}`} style={{ ["--sd"]: `${delay}s` } as CSSProperties}>
+    <div className={`bj-stack ${kind} ${cls}`} style={style}>
       <div className="bj-cols">
         {cols.map((col, ci) => (
           <div key={ci} className="bj-col" style={{ ["--n"]: col.n } as CSSProperties}>
@@ -140,17 +178,25 @@ function ChipStack({ kind, amount, label, cls, delay }: { kind: "bet" | "win"; a
           </div>
         ))}
       </div>
-      <div className={`bj-chiplabel${kind === "win" ? " w" : ""}`}>{label}</div>
+      {label ? (
+        <div
+          key={label}
+          className={`bj-chiplabel${kind === "win" ? " w" : ""}${popDelay !== undefined ? " pop" : ""}`}
+          style={popDelay !== undefined ? ({ ["--pdl"]: `${popDelay}s` } as CSSProperties) : undefined}
+        >
+          {label}
+        </div>
+      ) : null}
     </div>
   );
 }
 
-function CardView({ card, delay = 0 }: { card?: Card; delay?: number }) {
+function CardView({ card, delay = 0, flip = false }: { card?: Card; delay?: number; flip?: boolean }) {
   const style: CSSProperties = delay ? { animationDelay: `${delay}s` } : {};
   if (!card) return <div className="bj-card bj-back" style={style} />;
   const red = card.s === 1 || card.s === 2;
   return (
-    <div className="bj-card" style={{ ...style, color: red ? "#b3261e" : "#1a1a1a" }}>
+    <div className={`bj-card${flip ? " flip" : ""}`} style={{ ...style, color: red ? "#b3261e" : "#1a1a1a" }}>
       <span className="rk">
         {RANKS[card.r]}
         <span className="st">{SUITS[card.s]}</span>
@@ -179,8 +225,18 @@ export default function BlackjackTable({
   const [view, setView] = useState<View | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [shown, setShown] = useState<number | null>(null);
+  const [settled, setSettled] = useState(true);
   const busyRef = useRef(false);
-  const timer = useRef<number | null>(null);
+  const timers = useRef<number[]>([]);
+
+  function clearTimers() {
+    timers.current.forEach((t) => window.clearTimeout(t));
+    timers.current = [];
+  }
+  function later(ms: number, fn: () => void) {
+    timers.current.push(window.setTimeout(fn, ms));
+  }
 
   useEffect(() => {
     fetch("/api/game/blackjack", { cache: "no-store" })
@@ -192,9 +248,8 @@ export default function BlackjackTable({
         }
       })
       .catch(() => {});
-    return () => {
-      if (timer.current) window.clearTimeout(timer.current);
-    };
+    return () => clearTimers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function send(body: Record<string, unknown>) {
@@ -213,17 +268,25 @@ export default function BlackjackTable({
         setMessage(String(d.error ?? "That did not work."));
         return;
       }
+      clearTimers();
       setView(d);
       if (d.done) {
-        // Let the dealer's cards finish turning over before the balance changes.
-        const wait = Math.min(1600, 500 + Math.max(0, (d.dealer?.length ?? 2) - 2) * 400);
-        if (timer.current) window.clearTimeout(timer.current);
-        timer.current = window.setTimeout(() => {
+        // Build the suspense: show the dealer's cards one at a time, and only then the result.
+        const n: number = d.dealer?.length ?? 2;
+        setSettled(false);
+        setShown(1);
+        later(700, () => setShown(2));
+        for (let k = 3; k <= n; k++) later(700 + (k - 2) * 950, () => setShown(k));
+        const end = 700 + Math.max(0, n - 2) * 950 + 850;
+        later(end, () => setSettled(true));
+        later(end + 500, () => {
           if (typeof d.money === "number") onCash(d.money);
           onFinished(d);
-        }, wait);
-      } else if (typeof d.money === "number") {
-        onCash(d.money);
+        });
+      } else {
+        setShown(null);
+        setSettled(true);
+        if (typeof d.money === "number") onCash(d.money);
       }
     } catch {
       setMessage("Unable to connect. Please try again.");
@@ -239,7 +302,10 @@ export default function BlackjackTable({
   function deal() {
     if (!stakeOk) return setMessage("Enter a valid whole-number bet.");
     if (stake > limit) return setMessage(`The maximum bet here is ${gbp(limit)}.`);
+    clearTimers();
     setView(null);
+    setShown(null);
+    setSettled(true);
     send({ action: "deal", bet: stake });
   }
 
@@ -248,16 +314,20 @@ export default function BlackjackTable({
   const myTurn = inPlay && view!.phase === "play";
   const hands = view?.hands ?? [];
   const split = hands.length > 1;
-  const dealerCards = view?.dealer ?? [];
-  const revealDelay = view?.done ? Math.max(0, dealerCards.length - 2) * 0.4 + 0.55 : 0;
-  const dealerBust = !!view?.done && (view?.dealerTotal ?? 0) > 21;
+  const dealerAll = view?.dealer ?? [];
+  const dealerCards = view?.done && shown !== null ? dealerAll.slice(0, shown) : dealerAll;
+  const showHole = !!view && (view.done ? shown !== null && shown < 2 : view.hidden);
+  const dealerTotal = view?.done && shown !== null ? handValue(dealerCards) : (view?.dealerTotal ?? 0);
+  const revealing = !!view?.done && !settled;
+  const results = revealing ? undefined : view?.results;
+  const rd = 0.15;
+  const dealerBust = !!view?.done && dealerTotal > 21;
 
   // Where cards fly in from: the dealer's shoe, top right of the table.
   const fly = (fx: string, fy: string) => ({ ["--fx"]: fx, ["--fy"]: fy }) as CSSProperties;
   const pd = (sec: number) => ({ ["--pd"]: `${sec}s` }) as CSSProperties;
-  const dealerPop = view?.done ? Math.max(0, dealerCards.length - 2) * 0.4 + 0.55 : 0.4;
 
-  const dealerOffset = (i: number) => (view?.done && i >= 1 ? (i - 1) * 0.4 : i * 0.18);
+  const dealerOffset = (i: number) => (view?.done ? 0 : i * 0.18);
 
   return (
     <div>
@@ -271,18 +341,18 @@ export default function BlackjackTable({
           <>
             {/* Dealer */}
             <div className="bj-hand" style={{ left: "50%", top: "20%", ...fly("38cqw", "-14cqw") }}>
-              <div key={`dt${view.dealerTotal}`} className={`bj-bubble${dealerBust ? " bad" : ""}`} style={pd(dealerPop)}>
-                {view.dealerTotal}
+              <div key={`dt${dealerTotal}`} className={`bj-bubble${dealerBust ? " bad" : ""}`} style={pd(0.3)}>
+                {dealerTotal}
               </div>
               {dealerCards.map((c, i) => (
-                <CardView key={`d${i}`} card={c} delay={dealerOffset(i)} />
+                <CardView key={`d${i}`} card={c} delay={dealerOffset(i)} flip={!!view.done && i === 1} />
               ))}
-              {view.hidden && <CardView key="hole" delay={0.18} />}
+              {showHole && <CardView key="hole" delay={0.18} />}
             </div>
 
             {/* Player (one hand, or two after a split) */}
             {hands.map((h, i) => {
-              const res = view.results?.[i];
+              const res = results?.[i];
               const ribbon = res ? RIBBON[res] : null;
               const on = myTurn && split && view.active === i;
               const lost = res === "lose" || res === "bust";
@@ -302,7 +372,7 @@ export default function BlackjackTable({
                     {h.total}
                   </div>
                   {ribbon && (
-                    <div className="bj-ribbon" style={{ background: ribbon.bg, animationDelay: `${revealDelay}s` }}>
+                    <div className="bj-ribbon" style={{ background: ribbon.bg, animationDelay: `${rd}s` }}>
                       {ribbon.text}
                     </div>
                   )}
@@ -310,8 +380,21 @@ export default function BlackjackTable({
                     <CardView key={`p${i}-${j}`} card={c} delay={h.cards.length <= 2 ? j * 0.18 : 0} />
                   ))}
                   <div className={`bj-chips ${split ? "top" : "side"}`}>
-                    <ChipStack kind="bet" amount={h.bet} label={gbp(h.bet)} cls={lost ? "sweep" : "drop"} delay={lost ? revealDelay + 0.5 : 0} />
-                    {profit > 0 && <ChipStack kind="win" amount={profit} label={`+${gbp(profit)}`} cls="win" delay={revealDelay + 0.5} />}
+                    <ChipStack
+                      kind="bet"
+                      amount={h.bet}
+                      label={profit > 0 && !split ? gbp(h.bet + profit) : gbp(h.bet)}
+                      cls={lost ? "sweep" : "drop"}
+                      delay={lost ? rd + 0.3 : 0}
+                      popDelay={profit > 0 && !split ? rd + 0.55 : undefined}
+                    />
+                    {profit > 0 &&
+                      (split ? (
+                        <ChipStack kind="win" amount={profit} label={`+${gbp(profit)}`} cls="win" delay={rd + 0.3} />
+                      ) : (
+                        // The winnings land on top of your own stack.
+                        <ChipStack kind="win" amount={profit} cls="win" delay={rd + 0.1} top={4 + 1.6 - colsHeight(profit)} />
+                      ))}
                   </div>
                 </div>
               );
@@ -356,7 +439,7 @@ export default function BlackjackTable({
             disabled={busy}
             onChange={(e) => setBet(e.target.value.replace(/\D/g, ""))}
           />
-          <button type="button" className="bj-go" disabled={busy} onClick={deal}>
+          <button type="button" className="bj-go" disabled={busy || revealing} onClick={deal}>
             Bet!
           </button>
         </div>
