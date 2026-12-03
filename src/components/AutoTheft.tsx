@@ -258,7 +258,7 @@ function LevelBanner({ level, name, locked, unlock }: { level: number; name: str
             textAlign: "right",
           }}
         >
-          {locked ? `Unlocks at ${unlock}` : ""}
+                    {locked ? `Unlocks at ${unlock}` : ""}
         </span>
       </div>
     </div>
@@ -461,7 +461,7 @@ export default function AutoTheftSection({
           const tired = !isAdmin && energy < levelEnergy;
           const jailed = !isAdmin && jailLeft > 0;
           const disabled = busy || locked || wait > 0 || tired || jailed || CARS.length === 0;
-          const label = jailed ? "Jailed" : wait > 0 ? countdown(wait) : tired ? "Tired" : "Steal";
+          const label = jailed ? "Jailed" : wait > 0 ? countdown(wait) : tired ? "No energy" : "Steal";
           const chance = theftChance(l, practice[String(l.level)] ?? 0);
           return (
             <div key={l.level} style={{ borderBottom: "1px solid #3d4a40" }}>
