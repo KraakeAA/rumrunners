@@ -304,7 +304,7 @@ function StatTable({
 const BANNER_PAGES = new Set([
   "Local Bank",
   "Organised Crime", "Whack", "Rackets",
-  "Marketplace", "Railway", "Garage", "Bullet Factory", "Escrow", "Jail",
+  "Marketplace", "Railway", "Garage", "Bullet Factory", "Escrow",
   "Hospital", "Graveyard", "Store", "Lottery", "Gold",
   "Pawn Shop", "Stock Market", "Brothel", "Crew", "Find Player", "Cities"
 ]);
