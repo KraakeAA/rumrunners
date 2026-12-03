@@ -111,8 +111,7 @@ export async function POST(req: Request) {
           crimeCash: { increment: crimeCash }
         }
       });
-
-      // Wipe everything the old life owned.
+            // Wipe everything the old life owned.
       await tx.inventoryItem.deleteMany({ where: { playerId: me.id } });
       await tx.car.deleteMany({ where: { ownerId: me.id } });
       await tx.crimeLog.deleteMany({ where: { playerId: me.id } });
@@ -193,6 +192,7 @@ export async function POST(req: Request) {
           garageSlots: 5,
           cargo: Prisma.DbNull,
           cargoFrom: Prisma.DbNull,
+          boozeStock: Prisma.DbNull,
           theftWins: 0,
           theftFails: 0,
           boozeBought: 0,
