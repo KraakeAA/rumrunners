@@ -18,6 +18,8 @@ type BJState = {
   insurance: number;
   split: boolean;
   phase: "insurance" | "play";
+  // When the player last did something (ms). Every action restarts the 5 minutes.
+  at?: number;
 };
 type Row = {
   id: string;
@@ -35,8 +37,10 @@ const HAND_EXPIRY_MS = 5 * 60 * 1000;
 
 async function expireStale(tx: Tx, playerId: string) {
   const h = await tx.blackjackHand.findUnique({ where: { playerId } });
-  if (!h || Date.now() - h.createdAt.getTime() < HAND_EXPIRY_MS) return;
+  if (!h) return;
   const st = stateOf(h as unknown as Row);
+  const lastAction = typeof st.at === "number" ? st.at : h.createdAt.getTime();
+  if (Date.now() - lastAction < HAND_EXPIRY_MS) return;
   const stake = st.hands.reduce((n, x) => n + x.bet, 0) + st.insurance;
   const removed = await tx.blackjackHand.deleteMany({ where: { id: h.id } });
   if (removed.count !== 1) return;
@@ -190,6 +194,7 @@ async function finish(tx: Tx, row: Row, st: BJState, dealerStart: Card[], deck: 
   };
 }
 async function save(tx: Tx, row: Row, st: BJState, deck: Card[]) {
+  st.at = Date.now();
   await tx.blackjackHand.update({
     where: { id: row.id },
     data: { state: asJson(st), deck: asJson(deck) }
@@ -250,7 +255,6 @@ export async function GET() {
     ...view(st, h.dealer as Card[], who.player.money, false)
   });
 }
-
 export async function POST(req: Request) {
   const __dead = await denyIfDead();
   if (__dead) return __dead;
@@ -284,7 +288,8 @@ export async function POST(req: Request) {
           active: 0,
           insurance: 0,
           split: false,
-          phase: "play"
+          phase: "play",
+          at: Date.now()
         };
         const created = await tx.blackjackHand.create({
           data: {
