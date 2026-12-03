@@ -95,18 +95,6 @@ export default function KenoGame({
     setMessage("");
   }
 
-  function quickPick() {
-    if (busy || holding()) return;
-    const pool = Array.from({ length: 80 }, (_, i) => i + 1);
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
-    }
-    setSelected(pool.slice(0, 10).sort((x, y) => x - y));
-    setResult(null);
-    setMessage("");
-  }
-
   function saveNumbers() {
     if (selected.length !== 10) {
       setMessage("Choose exactly 10 numbers before saving.");
@@ -168,7 +156,7 @@ export default function KenoGame({
       } else {
         setResult(data);
         if ((data.fullPayout ?? data.payout ?? 0) > 0) {
-          holdUntil.current = Date.now() + 2200;
+          holdUntil.current = Date.now() + 1400;
         }
 
         if (typeof data.money === "number") {
@@ -199,14 +187,13 @@ export default function KenoGame({
 
   const outlineButton: React.CSSProperties = {
     padding: "2px 8px",
-    border: 0,
-    borderRadius: 8,
-    background: "linear-gradient(180deg, #e9937f, #d9532a 55%, #c2431f)",
-    boxShadow: "inset 0 1px 0 rgba(255,255,255,.35), 0 2px 4px rgba(0,0,0,.5)",
-    color: "#fff",
-    textShadow: "0 1px 2px rgba(0,0,0,.6)",
-    fontWeight: 700,
-    fontSize: 11,
+    border: "2px solid #9a9a94",
+    borderRadius: 0,
+    background: "#e4e4e0",
+    boxShadow: "none",
+    color: "#111",
+    fontWeight: 400,
+    fontSize: 12,
     lineHeight: 1.2,
     cursor: busy ? "default" : "pointer",
     WebkitAppearance: "none",
@@ -375,7 +362,7 @@ export default function KenoGame({
                 boxSizing: "border-box",
                 WebkitAppearance: "none",
                 touchAction: "manipulation",
-                animation: isMatch && won ? "kenoFlash .6s ease-in-out 4" : undefined,
+                animation: isMatch && won ? "kenoFlash .35s ease-in-out 4" : undefined,
               }}
             >
               {number}
@@ -399,10 +386,7 @@ export default function KenoGame({
           </button>
         </div>
 
-        <div style={{ textAlign: "center", display: "grid", gap: 3, justifyItems: "center" }}>
-          <button type="button" onClick={quickPick} disabled={busy} style={outlineButton}>
-            Quick pick
-          </button>
+        <div style={{ textAlign: "center", paddingTop: 3 }}>
           <span style={{ fontSize: 13, color: "#f1e8d3", whiteSpace: "nowrap" }}>£{cash.toLocaleString("en-GB")}</span>
         </div>
 
@@ -454,13 +438,11 @@ export default function KenoGame({
           style={{
             padding: "0 8px",
             height: 20,
-            borderRadius: 8,
-            background: "linear-gradient(180deg, #e9937f, #d9532a 55%, #c2431f)",
-            boxShadow: "inset 0 1px 0 rgba(255,255,255,.35), 0 2px 4px rgba(0,0,0,.5)",
+            borderRadius: 12,
+            background: "#3b82f6",
             color: "#fff",
-            textShadow: "0 1px 2px rgba(0,0,0,.6)",
-            fontWeight: 700,
-            border: 0,
+            fontWeight: 400,
+            border: "2px solid #cfe0ff",
             fontSize: 13,
             whiteSpace: "nowrap",
             cursor: busy ? "wait" : "pointer",
