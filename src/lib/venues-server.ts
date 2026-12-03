@@ -127,7 +127,7 @@ export async function loadVenueData(playerId: string): Promise<VenueData | null>
         topMultiplier: def.topMultiplier,
         isMine: mine,
         ...(mine
-          ? { chips: c.chips, profit: c.profit, plays: c.plays, wagered: c.wagered, ownerCash: c.owner?.money ?? 0 }
+          ? { chips: c.chips, profit: c.profit, plays: c.plays, wagered: c.wagered, ownerCash: c.owner?.money ?? 0, ownedSince: c.ownedSince ? c.ownedSince.toISOString() : null }
           : {})
       };
     });
