@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { InfoButton } from "@/components/CasinoInfo";
+import { holdBalance, releaseBalance } from "@/lib/balance-hold";
 import { RACE_COLOURS, raceColour } from "@/lib/racetrack";
 
 type Result = {
@@ -27,6 +28,28 @@ type Props = {
   onPlayed?: (info: { takeover: boolean; previousOwner: string | null; payout: number; win?: number }) => void;
 };
 
+const TRACK_H = 250;
+const HORSE_H = 38;
+const HORSE_W = 22;
+const DASH_MS = 700;
+const COATS = ["#6b4423", "#4a2e18", "#8a5a2b", "#3b2414", "#7a4a22"];
+
+// A horse seen from above, facing up, with a jockey in the given silks.
+function Horse({ silk, coat, edge }: { silk: string; coat: string; edge: string }) {
+  return (
+    <svg viewBox="0 0 22 38" width={HORSE_W} height={HORSE_H} aria-hidden="true" style={{ display: "block", overflow: "visible" }}>
+      <path d="M11 33 q-2 3 -1 5 q1 -2 1 -3 q0 1 1 3 q1 -2 -1 -5z" fill="#1c130c" />
+      <ellipse cx="11" cy="22" rx="5.6" ry="10" fill={coat} stroke="#1c130c" strokeWidth="0.6" />
+      <ellipse cx="11" cy="8.5" rx="2.7" ry="6" fill={coat} stroke="#1c130c" strokeWidth="0.6" />
+      <path d="M8.6 4 l-1 -3.2 l2.2 2z M13.4 4 l1 -3.2 l-2.2 2z" fill="#1c130c" />
+      <path d="M4.6 15 v4 M17.4 15 v4 M4.8 26 v4 M17.2 26 v4" stroke="#1c130c" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M5.6 19 l-3 4 M16.4 19 l3 4" stroke={edge} strokeWidth="1.3" strokeLinecap="round" />
+      <ellipse cx="11" cy="20.5" rx="4.4" ry="5.2" fill={silk} stroke={edge} strokeWidth="0.8" />
+      <circle cx="11" cy="15.8" r="2.6" fill={silk} stroke={edge} strokeWidth="0.8" />
+    </svg>
+  );
+}
+
 export default function RaceGame({ cash, onCash, ownerName, ownerCrewColor, wealth, maxBet, onPlayed }: Props) {
   const limit = maxBet ?? 2_000_000_000;
   const [bet, setBet] = useState("10");
@@ -34,19 +57,70 @@ export default function RaceGame({ cash, onCash, ownerName, ownerCrewColor, weal
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [result, setResult] = useState<Result | null>(null);
-  // After a win the board is held for a moment so the win can be seen.
+  // How far each horse has run, 0 (the gate) to 1 (the line), one number per colour.
+  const [progress, setProgress] = useState<number[]>(() => RACE_COLOURS.map(() => 0));
   const holdUntil = useRef(0);
+  const frame = useRef(0);
   const holding = () => Date.now() < holdUntil.current;
+
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(frame.current);
+      releaseBalance();
+    },
+    []
+  );
+
+  function resetRunners() {
+    cancelAnimationFrame(frame.current);
+    setProgress(RACE_COLOURS.map(() => 0));
+  }
 
   function choose(key: string) {
     if (busy || holding()) return;
     setPick(key);
     setMessage("");
     setResult(null);
+    resetRunners();
+  }
+
+  // Where each horse ends up: the winner on the line, the rest strung out behind it.
+  function finishPositions(winner: string) {
+    const others = RACE_COLOURS.filter((c) => c.key !== winner).map((c) => c.key);
+    for (let i = others.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [others[i], others[j]] = [others[j], others[i]];
+    }
+    return RACE_COLOURS.map((c) => {
+      if (c.key === winner) return 1;
+      const place = others.indexOf(c.key);
+      return 0.9 - place * 0.045 - Math.random() * 0.02;
+    });
+  }
+
+  // A very short dash to the finish, then the result goes on the board.
+  function dash(data: Result, onDone: () => void) {
+    const targets = finishPositions(data.winner ?? "");
+    const pace = RACE_COLOURS.map(() => 0.85 + Math.random() * 0.15);
+    const start = performance.now();
+    const step = (now: number) => {
+      const t = now - start;
+      const next = targets.map((end, i) => {
+        const u = Math.min(1, t / (DASH_MS * pace[i]));
+        return end * (1 - Math.pow(1 - u, 3));
+      });
+      setProgress(next);
+      if (t < DASH_MS) frame.current = requestAnimationFrame(step);
+      else {
+        setProgress(targets);
+        onDone();
+      }
+    };
+    frame.current = requestAnimationFrame(step);
   }
 
   async function play() {
-    if (holding()) return;
+    if (holding() || busy) return;
     setMessage("");
 
     const stake = Number(bet);
@@ -60,6 +134,10 @@ export default function RaceGame({ cash, onCash, ownerName, ownerCrewColor, weal
     }
 
     setBusy(true);
+    setResult(null);
+    resetRunners();
+    holdBalance(4000);
+
     try {
       const response = await fetch("/api/game/racetrack", {
         method: "POST",
@@ -69,23 +147,31 @@ export default function RaceGame({ cash, onCash, ownerName, ownerCrewColor, weal
       const data: Result = await response.json();
 
       if (!response.ok) {
+        releaseBalance();
         setMessage(data.error || "The game could not be played.");
-      } else {
+        setBusy(false);
+        return;
+      }
+
+      const win = data.fullPayout ?? data.payout ?? 0;
+      dash(data, () => {
         setResult(data);
-        if ((data.fullPayout ?? data.payout ?? 0) > 0) holdUntil.current = Date.now() + 1400;
+        if (win > 0) holdUntil.current = Date.now() + 1400;
+        releaseBalance();
         if (typeof data.money === "number") onCash(data.money);
         if (onPlayed) {
           onPlayed({
             takeover: Boolean(data.takeover),
             previousOwner: data.previousOwner ?? null,
             payout: data.payout || 0,
-            win: data.fullPayout ?? data.payout ?? 0,
+            win,
           });
         }
-      }
+        setBusy(false);
+      });
     } catch {
+      releaseBalance();
       setMessage("Unable to connect. Please try again.");
-    } finally {
       setBusy(false);
     }
   }
@@ -94,6 +180,7 @@ export default function RaceGame({ cash, onCash, ownerName, ownerCrewColor, weal
   const pickedName = raceColour(result?.pick ?? "")?.label;
   const winnerName = raceColour(result?.winner ?? "")?.label;
   const panelBg = "radial-gradient(ellipse at 50% 30%, #1f5a3a 0%, #123a25 70%, #0c2a1a 100%)";
+  const run = TRACK_H - HORSE_H - 6;
 
   return (
     <section
@@ -109,7 +196,7 @@ export default function RaceGame({ cash, onCash, ownerName, ownerCrewColor, weal
         boxShadow: "0 2px 12px rgba(0,0,0,.65)",
       }}
     >
-      <style>{`@keyframes raceFlash { 0%, 100% { box-shadow: 0 0 0 rgba(255,235,140,0); filter: brightness(1); } 50% { box-shadow: 0 0 12px 3px rgba(255,235,140,.95); filter: brightness(1.35); } }`}</style>
+      <style>{`@keyframes raceFlash { 0%, 100% { background-color: rgba(255,235,140,0); } 50% { background-color: rgba(255,235,140,.55); } }`}</style>
 
       <div
         style={{
@@ -199,73 +286,117 @@ export default function RaceGame({ cash, onCash, ownerName, ownerCrewColor, weal
           <span>{pick ? `You picked ${raceColour(pick)?.label}. Place your bet!` : "Pick a colour and place your bet!"}</span>
         )}
       </div>
-
-      <div
+            <div
         style={{
+          position: "relative",
           margin: "0 auto",
           width: "89.5%",
+          height: TRACK_H,
           border: "1px solid #8a8a80",
           boxSizing: "border-box",
           boxShadow: "0 2px 10px rgba(0,0,0,.6)",
-          background: "#5a5a55",
+          overflow: "hidden",
+          background: "repeating-linear-gradient(180deg, #2f7a3a 0 22px, #2a7034 22px 44px)",
+          display: "grid",
+          gridTemplateColumns: "repeat(10, minmax(0, 1fr))",
         }}
       >
         {RACE_COLOURS.map((c, i) => {
           const picked = pick === c.key;
           const isWinner = result?.winner === c.key;
           return (
+            <div
+              key={c.key}
+              onClick={() => choose(c.key)}
+              role="button"
+              aria-label={`${c.label}, pays ${c.mult} times`}
+              aria-pressed={picked}
+              style={{
+                position: "relative",
+                borderLeft: i === 0 ? 0 : "1px solid rgba(255,255,255,.22)",
+                background: picked ? "rgba(255,255,255,.16)" : undefined,
+                outline: picked ? "2px solid #e8341f" : "none",
+                outlineOffset: -2,
+                cursor: busy ? "default" : "pointer",
+                animation: isWinner && won ? "raceFlash .35s ease-in-out 4" : undefined,
+                touchAction: "manipulation",
+              }}
+            >
+              <div
+                aria-hidden="true"
+                style={{
+                  position: "absolute",
+                  left: "50%",
+                  bottom: 6 + progress[i] * run,
+                  marginLeft: -HORSE_W / 2,
+                }}
+              >
+                <Horse
+                  silk={c.hex}
+                  coat={COATS[i % COATS.length]}
+                  edge={c.key === "black" ? "#9a9a9a" : "#14100a"}
+                />
+              </div>
+            </div>
+          );
+        })}
+
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            top: 0,
+            height: 12,
+            background: "repeating-conic-gradient(#f4f4f0 0 25%, #151515 0 50%) 0 0 / 12px 12px",
+            pointerEvents: "none",
+          }}
+        />
+        <div
+          aria-hidden="true"
+          style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 4, background: "#2b2b28", pointerEvents: "none" }}
+        />
+      </div>
+
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
+          gap: 4,
+          margin: "10px auto 0",
+          width: "89.5%",
+        }}
+      >
+        {RACE_COLOURS.map((c) => {
+          const picked = pick === c.key;
+          return (
             <button
               key={c.key}
               type="button"
               onClick={() => choose(c.key)}
               aria-pressed={picked}
-              aria-label={`${c.label}, pays ${c.mult} times`}
               style={{
-                display: "grid",
-                gridTemplateColumns: "1fr auto",
-                alignItems: "center",
-                width: "100%",
-                height: 30,
+                height: 46,
                 padding: 0,
-                margin: 0,
-                border: 0,
-                borderTop: i === 0 ? 0 : "1px solid #8a8a80",
-                background: "#3d3d39",
-                color: "#f1e8d3",
-                fontSize: 12,
-                textAlign: "left",
+                border: picked ? "3px solid #fff" : "1px solid rgba(0,0,0,.55)",
+                borderRadius: 4,
+                background: c.hex,
+                color: c.text,
+                boxShadow: picked ? "0 0 0 2px #e8341f, 0 2px 8px rgba(0,0,0,.6)" : "0 1px 4px rgba(0,0,0,.5)",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                lineHeight: 1.15,
                 cursor: busy ? "default" : "pointer",
                 boxSizing: "border-box",
                 WebkitAppearance: "none",
                 touchAction: "manipulation",
-                outline: picked ? "2px solid #e8341f" : "none",
-                outlineOffset: -2,
-                animation: isWinner && won ? "raceFlash .35s ease-in-out 4" : undefined,
               }}
             >
-              <span style={{ display: "flex", alignItems: "center", height: "100%" }}>
-                <span
-                  aria-hidden="true"
-                  style={{
-                    width: "42%",
-                    height: "100%",
-                    flexShrink: 0,
-                    background: c.hex,
-                    color: c.text,
-                    display: "flex",
-                    alignItems: "center",
-                    paddingLeft: 10,
-                    fontWeight: 600,
-                    boxSizing: "border-box",
-                  }}
-                >
-                  {c.label}
-                </span>
-                <span style={{ paddingLeft: 10 }}>
-                  {isWinner ? <b style={{ color: "#ffe08a" }}>Winner</b> : picked ? <span style={{ color: "#ff9b8f" }}>Your pick</span> : null}
-                </span>
-              </span>
-              <span style={{ paddingRight: 10, color: "#d4cab2" }}>pays x{c.mult}</span>
+              <span style={{ fontSize: 11, fontWeight: 600 }}>{c.label}</span>
+              <span style={{ fontSize: 13, fontWeight: 700 }}>x{c.mult}</span>
             </button>
           );
         })}
