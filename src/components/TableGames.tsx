@@ -4,6 +4,7 @@ import { useState, type CSSProperties } from "react";
 import RouletteGame from "@/components/RouletteGame";
 import BlackjackTable from "@/components/BlackjackTable";
 import { InfoButton, OwnerBar } from "@/components/CasinoInfo";
+import CasinoInfoBox from "@/components/CasinoInfoBox";
 
 type Card = { r: number; s: number };
 
@@ -199,7 +200,8 @@ export default function TableGames({ game, cash, onCash, ownerName, ownerCrewCol
     </div>
   );
 
-  const bj = game === "Blackjack";
+  // Blackjack and Roulette fill the width: no panel, no title bar. The info box sits under the game.
+  const bj = game === "Blackjack" || game === "Roulette";
 
   return (
     <section style={bj ? { width: "100%" } : wrap}>
@@ -220,42 +222,7 @@ export default function TableGames({ game, cash, onCash, ownerName, ownerCrewCol
       {game === "Blackjack" && (
         <div style={{ padding: "0 0 12px" }}>
           <BlackjackTable limit={limit} onCash={onCash} onFinished={report} />
-          <div
-            style={{
-              position: "relative",
-              margin: "28px auto 0",
-              width: "68%",
-              maxWidth: 240,
-              boxSizing: "border-box",
-              padding: "6px 10px",
-              borderRadius: 8,
-              background: "#2a2926",
-              border: "1px solid #3d3a35",
-              fontSize: 12,
-              lineHeight: 1.5,
-              color: "#e8e0d4"
-            }}
-          >
-            <InfoButton game={game} />
-            <div>
-              <b>Owner:</b>{" "}
-              {ownerName ? (
-                <a href={`/profile/${encodeURIComponent(ownerName)}`} style={{ color: "#f7efdb", textDecoration: "underline" }}>
-                  {ownerName}
-                </a>
-              ) : (
-                "Rumrunners"
-              )}
-            </div>
-            <div>
-              <b>Max:</b> {limit >= 2_000_000_000 ? "No limit" : gbp(limit)}
-            </div>
-            {wealth ? (
-              <div>
-                <b>Wealth:</b> {wealth}
-              </div>
-            ) : null}
-          </div>
+          <CasinoInfoBox game="Blackjack" ownerName={ownerName} limit={limit} wealth={wealth} />
         </div>
       )}
 
@@ -286,7 +253,7 @@ export default function TableGames({ game, cash, onCash, ownerName, ownerCrewCol
       )}
 
       {/* ------------------------------ Roulette ------------------------------ */}
-      {game === "Roulette" && <RouletteGame wealth={wealth} limit={limit} cash={cash} onCash={onCash} onPlayed={onPlayed} />}
+      {game === "Roulette" && <RouletteGame ownerName={ownerName} wealth={wealth} limit={limit} cash={cash} onCash={onCash} onPlayed={onPlayed} />}
     </section>
   );
 }
