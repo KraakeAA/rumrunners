@@ -108,23 +108,21 @@ const tagColour: Record<Row["tag"], string> = {
 const tagLabel: Record<Row["tag"], string> = { low: "Low", fair: "Fair", high: "High", spike: "SPIKE" };
 
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
-// The bottle pictures were drawn with their frames at slightly different spots, so each is nudged to the middle.
-const SHIFT: Record<string, number> = { scotch: -19, irish: 11, gin: -17, rum: -22, brandy: -8, champagne: -7, stout: 15, port: 6 };
-const PIC_TYPES = ["jpg", "png", "webp"];
+// The bottle pictures are square, all drawn with the same frame position.
+const PIC_TYPES = ["webp", "jpg", "png"];
 
 function BoozePic({ k }: { k: string }) {
   const [n, setN] = useState(0);
-  const files = [...PIC_TYPES.map((e) => `booze/${k}.${e}`), ...PIC_TYPES.map((e) => `${k}.${e}`)];
-  const shift = ((SHIFT[k] ?? 0) / 200) * 100;
+  const files = PIC_TYPES.map((e) => `${k}.${e}`);
   return (
-    <div style={{ width: "100%", aspectRatio: "1 / 1", overflow: "hidden", background: "#101b15", border: "1px solid #8f6f2f", boxSizing: "border-box", position: "relative" }}>
+    <div style={{ width: "100%", aspectRatio: "1 / 1", overflow: "hidden", background: "#0a140d", border: "1px solid #8f6f2f", boxSizing: "border-box", position: "relative" }}>
       {n < files.length && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={`/images/${files[n]}`}
           alt=""
           onError={() => setN((x) => x + 1)}
-          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", transform: `translateX(${shift}%) scale(1.12)` }}
+          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
         />
       )}
     </div>
