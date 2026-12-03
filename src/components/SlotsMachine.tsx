@@ -110,12 +110,13 @@ function Cell({ s, hit }: { s: string; hit?: boolean }) {
     </div>
   );
 }
+
 export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, onPlayed }: Props) {
   const limit = maxBet ?? 2_000_000_000;
   const [bet, setBet] = useState(10);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
-  const [busy, setBusy] = useState(false);
+    const [busy, setBusy] = useState(false);
   const [stopped, setStopped] = useState(3);
   const [reels, setReels] = useState<string[]>(["7", "BAR", "🍒"]);
   const [around, setAround] = useState<string[][]>([
@@ -128,6 +129,8 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
   const [fast, setFast] = useState(false);
   const [auto, setAuto] = useState(false);
   const [spins, setSpins] = useState(0);
+  // The first two reels matched but the third did not.
+  const [near, setNear] = useState(false);
   const busyRef = useRef(false);
   const live = useRef({ bet, fast, cash, auto });
   live.current = { bet, fast, cash, auto };
@@ -149,6 +152,7 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
     setBusy(true);
     setMessage("");
     setResult(null);
+    setNear(false);
     setStopped(0);
     const started = Date.now();
     const quick = live.current.fast;
@@ -171,11 +175,20 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
       await wait(Math.max(0, (quick ? 350 : 900) - (Date.now() - started)));
       const final = data.reels && data.reels.length === 3 ? data.reels : ["7", "BAR", "🍒"];
       setReels(final);
-      setAround([0, 1, 2].map(() => [rnd(), rnd()]));
+      const paid = (data.fullPayout ?? data.payout ?? 0) > 0;
+      // Two the same and the third reel still to stop: a bigger pause before it drops.
+      const tense = final[0] === final[1];
+      const close = tense && !paid && final[2] !== final[0];
+      const nextAround = [0, 1, 2].map(() => [rnd(), rnd()]);
+      // A near miss shows the matching symbol just above the line on the third reel.
+      if (close) nextAround[2][0] = final[0];
+      setAround(nextAround);
       for (let i = 1; i <= 3; i++) {
+        if (i === 3 && tense) await wait(quick ? 250 : 700);
         setStopped(i);
         await wait(quick ? 130 : 320);
       }
+      setNear(close);
       setResult(data);
       if (typeof data.money === "number") onCash(data.money);
       onPlayed?.({
@@ -196,13 +209,16 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
   }, [limit, onCash, onPlayed]);
 
   // Auto spin: after each spin finishes, go again until it is switched off or something goes wrong.
+  // play() is kept in a ref so the page re-rendering (cash updates, clocks) can't keep cancelling the timer.
+  const playRef = useRef(play);
+  playRef.current = play;
   useEffect(() => {
     if (!auto || busy) return;
     const t = window.setTimeout(() => {
-      if (live.current.auto) play();
+      if (live.current.auto) playRef.current();
     }, live.current.fast ? 350 : 800);
     return () => window.clearTimeout(t);
-  }, [auto, busy, spins, play]);
+  }, [auto, busy, spins]);
 
   function step(dir: 1 | -1) {
     if (busy) return;
@@ -258,7 +274,7 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
 
         {/* The result, in the empty panel at the top of the machine */}
         <div className={`sl-marquee${won ? " win" : ""}`} aria-live="polite">
-          {busy || !result ? "GOOD LUCK!" : won ? gbp(win) : "£0"}
+          {busy || !result ? "GOOD LUCK!" : won ? gbp(win) : near ? "SO CLOSE!" : "£0"}
         </div>
 
         {/* Bet: tap to type an amount */}
@@ -313,7 +329,7 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
           AUTO
         </button>
         <button type="button" className="sl-b" disabled={busy} onClick={play}>
-          SPIN
+          {result && !busy ? "AGAIN" : "SPIN"}
         </button>
       </div>
 
