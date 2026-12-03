@@ -137,7 +137,6 @@ export default function KenoGame({
   async function play() {
     if (holding()) return;
     setMessage("");
-    setResult(null);
 
     const stake = Number(bet);
 
@@ -256,7 +255,7 @@ export default function KenoGame({
 
       <div
         style={{
-          margin: "8px auto 8px",
+          margin: "12px auto 19px",
           width: "95%",
           minHeight: 44,
           padding: "6px 8px",
@@ -294,7 +293,7 @@ export default function KenoGame({
           gridTemplateColumns: "repeat(10, minmax(0, 1fr))",
           gap: 0,
           margin: "0 auto",
-          width: "89%",
+          width: "90%",
           border: "1px solid #8a8a80",
           boxSizing: "border-box",
         }}
@@ -361,8 +360,8 @@ export default function KenoGame({
           gridTemplateColumns: "1fr auto 1fr",
           alignItems: "start",
           gap: 5,
-          margin: "4px auto 0",
-          width: "89%",
+          margin: "7px auto 0",
+          width: "90%",
         }}
       >
         <div style={{ justifySelf: "start" }}>
@@ -458,7 +457,7 @@ export default function KenoGame({
         <div
           style={{
             margin: "0 auto 8px",
-            width: "89%",
+            width: "90%",
             boxSizing: "border-box",
             padding: "5px 8px",
             background: "#6a2a2a",
@@ -473,7 +472,7 @@ export default function KenoGame({
         </div>
       )}
 
-      <div style={{ margin: "0 auto 6px", width: "89%", boxSizing: "border-box", padding: "4px 6px 6px", borderRadius: 6, background: insetBg }}>
+      <div style={{ margin: "0 auto 6px", width: "90%", boxSizing: "border-box", padding: "4px 6px 6px", borderRadius: 6, background: insetBg }}>
         <div style={{ fontSize: 11, marginBottom: 4 }}>
           <b>Saved Sets</b>{" "}
           <button
