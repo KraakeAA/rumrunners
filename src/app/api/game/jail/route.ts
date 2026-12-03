@@ -13,6 +13,7 @@ import {
   sentenceFor
 } from "@/lib/jail";
 import { notifyPromotion } from "@/lib/promotion";
+import { userTag } from "@/lib/mailtext";
 
 const BUST_MILESTONES = [1, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000];
 
@@ -136,7 +137,7 @@ export async function POST(req: Request) {
           }
           return {
             success: true,
-            message: "You slipped the guards and got out over the wall. You're free."
+            message: "You successfully busted yourself out of prison!"
           };
         }
 
@@ -156,7 +157,7 @@ export async function POST(req: Request) {
         });
         return {
           success: false,
-          message: `The guards caught you. ${extra >= 60 ? Math.ceil(extra / 60) + " minutes" : extra + " seconds"} were added to your sentence, and you won't get another try.`
+          message: `You were unsuccessful and your sentence was extended by ${extra >= 60 ? Math.ceil(extra / 60) + " minutes" : extra + " seconds"}!`
         };
       }
 
@@ -205,9 +206,20 @@ export async function POST(req: Request) {
             });
           }
           await notifyPromotion(tx, me.id, me.rankLevel, newLevel);
+          // Tell the prisoner who freed them, unless they have switched these messages off.
+          if (target.bustNotices) {
+            await tx.message.create({
+              data: {
+                toId: target.id,
+                fromName: "The Underworld",
+                subject: "You were busted out of prison",
+                body: `${userTag(me.username)} busted you out of prison. You're a free man again.`
+              }
+            });
+          }
           return {
             success: true,
-            message: `You broke ${target.username} out of prison.`
+            message: `You successfully busted ${target.username} out of prison!`
           };
         }
 
@@ -233,7 +245,7 @@ export async function POST(req: Request) {
         );
         return {
           success: false,
-          message: `The guards were waiting. You have been locked up for ${penalty >= 60 ? Math.ceil(penalty / 60) + " minutes" : penalty + " seconds"}.`
+          message: `You failed to bust ${target.username} and are now in jail!`
         };
       }
 
