@@ -146,19 +146,22 @@ const css = `
 .rl-sb { position: relative; width: 100%; aspect-ratio: ${SB_W} / ${SB_H}; }
 .rl-sb > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .rl-sb > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.rl-own { display: flex; align-items: center; justify-content: center; gap: 4px 12px; flex-wrap: wrap; padding: 0 10px 4px; font: 11px/1.4 system-ui, sans-serif; color: #b9ad98; }
-.rl-own b { color: #d9b45a; font-weight: 600; }
-.rl-own a { color: #f7efdb; text-decoration: underline; }
-.rl-i { width: 18px; height: 18px; border-radius: 50%; border: 1px solid #c9a43a; background: transparent; color: #d9b45a; font: italic 700 11px Georgia, serif; padding: 0; cursor: pointer; line-height: 1; }
-.rl-res { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 4px 12px 0; }
+.rl-own { display: flex; align-items: center; gap: 8px; margin: 2px 10px 8px; padding: 5px 8px 5px 10px; border-radius: 8px; background: linear-gradient(180deg, #26231e, #191714); border: 1px solid #4a4030; box-shadow: inset 0 1px 0 rgba(244,198,60,.14); }
+.rl-own-c { display: flex; flex-direction: column; align-items: center; flex: 1; min-width: 0; }
+.rl-own-c + .rl-own-c { border-left: 1px solid #3d3a35; }
+.rl-own-c small { font: 600 9px/1.3 system-ui, sans-serif; letter-spacing: 1.3px; text-transform: uppercase; color: #b8944a; }
+.rl-own-c span { max-width: 100%; font: 600 13px/1.3 Times New Roman, Times, serif; color: #f7efdb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rl-own-c a { color: #f7efdb; text-decoration: none; border-bottom: 1px solid rgba(247,239,219,.4); }
+.rl-i { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1px solid #c9a43a; background: transparent; color: #d9b45a; font: italic 700 11px Times New Roman, Times, serif; padding: 0; cursor: pointer; line-height: 1; }
+.rl-res { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px 12px 0; }
 .rl-res i { flex: 1; height: 1px; background: linear-gradient(90deg, rgba(201,164,58,0), #c9a43a); }
 .rl-res i:last-child { background: linear-gradient(270deg, rgba(201,164,58,0), #c9a43a); }
-.rl-res span { font: 700 15px Georgia, serif; letter-spacing: 2px; text-transform: uppercase; white-space: nowrap; }
-.rl-status { margin: 4px 0 0; min-height: 18px; text-align: center; font-size: 12px; font-family: system-ui, sans-serif; color: #d9b45a; }
-.rl-chips { display: flex; gap: 5px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 6px; padding: 0 6px; }
+.rl-res span { font: 700 15px Times New Roman, Times, serif; letter-spacing: 2px; text-transform: uppercase; white-space: nowrap; }
+.rl-status { margin: 8px 0 0; min-height: 18px; text-align: center; font-size: 12px; font-family: system-ui, sans-serif; color: #d9b45a; }
+.rl-chips { display: flex; gap: 5px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 14px; padding: 0 6px; }
 .rl-chip { position: relative; width: 28px; height: 28px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; transition: transform .12s; }
 .rl-chip:disabled { cursor: default; }
-.rl-chip span { position: absolute; inset: 4px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #f7efdb; font-family: Georgia, serif; font-weight: 700; text-shadow: 0 1px 1px rgba(0,0,0,.7); border: 1px solid rgba(232,220,192,.75); }
+.rl-chip span { position: absolute; inset: 4px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #f7efdb; font-family: Times New Roman, Times, serif; font-weight: 700; text-shadow: 0 1px 1px rgba(0,0,0,.7); border: 1px solid rgba(232,220,192,.75); }
 .rl-ctrl { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; padding: 5px 14px 0; }
 .rl-b { appearance: none; -webkit-appearance: none; border: 0; border-radius: 8px; padding: 5px 0; font-size: 12px; font-weight: 700; letter-spacing: .4px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); background: linear-gradient(180deg, #e9937f, #d9532a 55%, #c2431f); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 4px rgba(0,0,0,.5); cursor: pointer; font-family: system-ui, sans-serif; }
 .rl-b:disabled { background: linear-gradient(180deg, #5a5a5a, #3a3a3a); color: #8a8a8a; cursor: default; box-shadow: none; }
@@ -344,17 +347,19 @@ export default function RouletteGame({
       <div className="rl">
         {/* Who owns the table, the top bet and how rich it is */}
         <div className="rl-own">
-          <span>
-            <b>Owner:</b>{" "}
-            {ownerName ? <a href={`/profile/${encodeURIComponent(ownerName)}`}>{ownerName}</a> : "Rumrunners"}
-          </span>
-          <span>
-            <b>Max:</b> {limit >= 2_000_000_000 ? "No limit" : gbp(limit)}
-          </span>
+          <div className="rl-own-c">
+            <small>Owner</small>
+            <span>{ownerName ? <a href={`/profile/${encodeURIComponent(ownerName)}`}>{ownerName}</a> : "Rumrunners"}</span>
+          </div>
+          <div className="rl-own-c">
+            <small>Max bet</small>
+            <span>{limit >= 2_000_000_000 ? "No limit" : gbp(limit)}</span>
+          </div>
           {wealth ? (
-            <span>
-              <b>Wealth:</b> {wealth}
-            </span>
+            <div className="rl-own-c">
+              <small>Wealth</small>
+              <span>{wealth}</span>
+            </div>
           ) : null}
           <InfoButton game="Roulette" bare className="rl-i" />
         </div>
@@ -370,7 +375,7 @@ export default function RouletteGame({
               return (
                 <g key={`${i}-${n}-${history.length}`}>
                   <rect x={x - w / 2} y={SB_CY - 36} width={w} height="72" rx="14" fill={colourOf(n)} stroke={i === 0 ? "#ffe08a" : "#c69a48"} strokeWidth={i === 0 ? 4 : 2} />
-                  <text x={x} y={SB_CY + 2} textAnchor="middle" dominantBaseline="central" fontSize="44" fill="#f7efdb" style={{ fontFamily: "Georgia, serif", fontWeight: 700 }}>
+                  <text x={x} y={SB_CY + 1} textAnchor="middle" dominantBaseline="central" fontSize="44" fill="#f7efdb" style={{ fontFamily: "Times New Roman, Times, serif", fontWeight: 700 }}>
                     {n}
                   </text>
                 </g>
@@ -451,7 +456,7 @@ export default function RouletteGame({
               return (
                 <g key={i}>
                   <rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx="30" fill={colourOf(n)} stroke={mid ? "#ffe08a" : "#c69a48"} strokeWidth={mid ? 8 : 5} />
-                  <text x={x} y={y + 4} textAnchor="middle" dominantBaseline="central" fontSize={mid ? 130 : 108} fill="#f7efdb" style={{ fontFamily: "Georgia, serif", fontWeight: 700 }}>
+                  <text x={x} y={y + 4} textAnchor="middle" dominantBaseline="central" fontSize={mid ? 130 : 108} fill="#f7efdb" style={{ fontFamily: "Times New Roman, Times, serif", fontWeight: 700 }}>
                     {n}
                   </text>
                 </g>
