@@ -328,7 +328,7 @@ export function CasinoSection({
                 onChange={(e) => setMaxBetInput(e.target.value.replace(/[^0-9]/g, ""))}
               />
               <button
-                type="button"
+                                type="button"
                 style={btn}
                 disabled={busy}
                 onClick={() =>
@@ -406,7 +406,8 @@ export function CasinoSection({
       </div>
     );
   }
-    // Everyone else: the game, with the owner and max bet shown.
+
+  // Everyone else: the game, with the owner and max bet shown.
   const gameKey = `${casino.id}-${casino.ownerId ?? "house"}`;
   const onPlayed = (info: { takeover: boolean; previousOwner: string | null; payout: number; win?: number }) => {
     if (info.takeover) {
@@ -418,6 +419,7 @@ export function CasinoSection({
     setBanner(null);
     reload();
   };
+  const closed = Boolean(casino.ownerId && openLeft > 0);
   // Nobody owns it: only the buy screen, no game.
   if (!casino.ownerId && !isHouseOnly(casino.game)) {
     return (
@@ -462,12 +464,10 @@ export function CasinoSection({
         </div>
       )}
 
-      {casino.ownerId && openLeft > 0 ? (
-        <div style={{ ...panel, padding: 10, textAlign: "center", color: "#ddc18d" }}>
-          {casino.ownerName} has just taken this casino and is stocking it with chips. It opens in{" "}
-          {Math.floor(openLeft / 60)}m {String(openLeft % 60).padStart(2, "0")}s.
-        </div>
-      ) : game === "Slots" ? (
+      {/* A casino that has just changed hands still shows, with a red bar across it until it opens. */}
+      <div style={{ position: "relative" }}>
+        <div style={closed ? { pointerEvents: "none", filter: "brightness(0.5)" } : undefined} aria-hidden={closed}>
+          {game === "Slots" ? (
         <SlotsMachine
           key={gameKey}
           cash={cash}
@@ -502,7 +502,32 @@ export function CasinoSection({
           maxBet={casino.maxBet}
           onPlayed={onPlayed}
         />
-      )}
+          )}
+        </div>
+        {closed && (
+          <div role="alert" style={{ position: "absolute", left: 0, right: 0, top: "30%", zIndex: 5, padding: "0 8px" }}>
+            <div
+              style={{
+                maxWidth: 560,
+                margin: "0 auto",
+                padding: "14px 12px",
+                fontSize: 14,
+                lineHeight: 1.4,
+                textAlign: "center",
+                border: "1px solid #6b3a33",
+                background: "rgba(46, 29, 26, 0.97)",
+                color: "#f09a8c",
+                boxShadow: "0 0 24px rgba(0, 0, 0, 0.6)"
+              }}
+            >
+              This casino has recently changed owners. Please wait.
+              <div style={{ marginTop: 4, fontSize: 12, color: "#d9a79c" }}>
+                Opens in {Math.floor(openLeft / 60)}m {String(openLeft % 60).padStart(2, "0")}s
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -613,7 +638,7 @@ export function CitiesSection() {
                 style={{
                   padding: "3px 8px 3px",
                   textAlign: "center",
-                  background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
+                                    background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
                   borderBottom: "1px solid #b0904a"
                 }}
               >
@@ -672,6 +697,7 @@ export function CitiesSection() {
     </div>
   );
 }
+
 /* --------------------------- Bullet factory --------------------------- */
 
 function countdown(iso: string | null, now: number): string {
