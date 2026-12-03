@@ -91,6 +91,8 @@ model Player {
   cargo        Json?
   // Where each crate being carried was bought: booze key -> city -> crates. Crates can't be sold where they were bought.
   cargoFrom    Json?
+  // Your own shelf of each booze in each city: city -> booze -> { n, at }. It refills 1 crate every 3 minutes.
+  boozeStock   Json?
   // Lifetime counters shown on the statistics page.
   theftWins     Int @default(0)
   theftFails    Int @default(0)
@@ -211,6 +213,7 @@ model CrewDonation {
 
   @@index([crewId])
 }
+
 // A car in a player's garage. The model key points into src/lib/era.ts.
 model Car {
   id        String   @id @default(cuid())
@@ -235,7 +238,6 @@ model Car {
   // Set while the car is held by the Escrow agent; it can't be used or sold until the trade ends.
   escrowId   String?
   createdAt DateTime @default(now())
-
   owner Player @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
   @@index([ownerId])
@@ -474,7 +476,6 @@ model PastLife {
   diedAt    DateTime  @default(now())
   killedBy  String?
   revivedAt DateTime?
-
   @@index([userId])
 }
 
@@ -516,6 +517,7 @@ model Bounty {
   @@index([status, amount])
   @@index([targetId, status])
 }
+
 // Money sent from one player's bank account to another's. The fee is destroyed.
 // kind: "player" for a direct transfer (later "marketplace" for Marketplace and Escrow sales).
 model Transfer {
