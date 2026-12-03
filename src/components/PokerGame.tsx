@@ -55,7 +55,7 @@ const css = `
 .pk-slot { position: relative; aspect-ratio: 5 / 7; }
 .pk-keep { position: absolute; left: 0; right: 0; top: -21%; text-align: center; font: 700 3.1cqw/1 system-ui, sans-serif; letter-spacing: .2em; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.8); opacity: 0; transition: opacity .12s; }
 .pk-keep.on { opacity: 1; }
-.pk-card { position: absolute; inset: 0; border-radius: 6%; background: #fbf7ec; box-shadow: 0 1px 3px rgba(0,0,0,.6); border: 1px solid #b9ad8a; color: #161616; transition: transform .14s, box-shadow .14s; cursor: pointer; animation: pkdeal .5s cubic-bezier(.2,.8,.3,1) both; animation-delay: var(--d, 0ms); }
+.pk-card { position: absolute; inset: 0; border-radius: 6%; background: #fbf7ec; box-shadow: 0 1px 3px rgba(0,0,0,.6); border: 1px solid #b9ad8a; color: #161616; transition: transform .14s, box-shadow .14s; cursor: pointer; animation: pkdeal .5s cubic-bezier(.2,.8,.3,1) backwards; animation-delay: var(--d, 0ms); }
 .pk-card.red { color: #b3202a; }
 .pk-card.held { transform: translateY(9%); box-shadow: 0 1px 3px rgba(0,0,0,.6); }
 .pk-card { --u: 1.03cqw; font-family: Georgia, serif; }
@@ -70,7 +70,6 @@ const css = `
 }
 .pk-tbl { --u: 1cqw; position: absolute; left: 50%; top: 62.5%; transform: translateX(-50%); z-index: 4; pointer-events: none; }
 .pk-stack { position: relative; display: flex; flex-direction: column; align-items: center; }
-.pk-top { position: absolute; left: 0; right: 0; display: flex; justify-content: center; z-index: 1; }
 .pk-cols { display: flex; gap: calc(.8 * var(--u)); align-items: flex-end; }
 .pk-col { position: relative; width: calc(5 * var(--u)); height: calc((2.7 + (var(--n) - 1) * .55) * var(--u)); }
 .pk-chip { position: absolute; left: 0; bottom: calc(var(--i) * .55 * var(--u)); width: calc(5 * var(--u)); height: calc(2.7 * var(--u)); border-radius: 50%; background: radial-gradient(ellipse at 50% 40%, var(--c) 0 55%, var(--cd) 100%); box-shadow: 0 calc(.45 * var(--u)) 0 var(--cd), 0 calc(.7 * var(--u)) calc(.6 * var(--u)) rgba(0,0,0,.45); }
@@ -79,20 +78,17 @@ const css = `
 .pk-chiplabel.w { color: #8be28b; }
 .pk-chiplabel.pop { animation: pkPop .3s ease-out both; animation-delay: var(--pdl, 0s); }
 .pk-stack.drop { animation: pkChipDrop .4s ease-out both; }
-.pk-top.win { animation: pkChipDrop .45s ease-out both; animation-delay: var(--sd, 0s); }
 .pk-stack.sweep { animation: pkChipSweep .55s ease-in both; animation-delay: var(--sd, 0s); }
-.pk-rib { position: absolute; right: calc(100% + 3 * var(--u)); top: calc(1 * var(--u)); height: calc(3.8 * var(--u)); padding: 0 calc(2 * var(--u)); display: flex; align-items: center; font-size: calc(2.6 * var(--u)); font-weight: 700; letter-spacing: calc(.15 * var(--u)); color: #fff; white-space: nowrap; border-radius: calc(.6 * var(--u)); opacity: .96; animation: pkFade .3s ease-out both; animation-delay: .15s; font-family: system-ui, sans-serif; text-transform: uppercase; }
 .pk-msg { position: absolute; left: 3%; right: 3%; top: 40%; z-index: 6; box-sizing: border-box; padding: 3.2cqw 2cqw; text-align: center; background: #6a2a2a; border: 2px solid #b3403a; color: #fff; font: 4.2cqw/1.25 system-ui, sans-serif; box-shadow: 0 2px 12px rgba(0,0,0,.65); cursor: pointer; animation: pkFade .2s ease-out both; }
 @keyframes pkChipDrop { 0% { transform: translateY(-9cqw) scale(1.25); opacity: 0; } 60% { transform: translateY(.6cqw) scale(1); opacity: 1; } 100% { transform: none; opacity: 1; } }
 @keyframes pkChipSweep { 0% { transform: none; opacity: 1; } 100% { transform: translateY(-34cqw) scale(.8); opacity: 0; } }
 @keyframes pkPop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
 @keyframes pkFade { from { opacity: 0; } to { opacity: .96; } }
-.pk-ctrl { display: grid; grid-template-columns: 1fr; gap: 5px; padding: 6px 14px 0; }
+.pk-act { position: absolute; left: 62%; top: 63.4%; width: 18%; z-index: 5; }
+.pk-bet-row .pk-b { width: 20cqw; flex: none; padding: 1.6cqw 0; }
 .pk-bet-row { display: flex; gap: 8px; justify-content: center; align-items: center; padding: 8px 6px 0; }
-.pk-bet-row input { width: 42%; height: 28px; box-sizing: border-box; border: 0; border-radius: 6px; padding: 0 10px; font-size: 16px; background: #fff; color: #111; }
-.pk-go { appearance: none; -webkit-appearance: none; border: 1px solid #1d4fb8; border-radius: 999px; padding: 4px 14px; font-size: 14px; background: #3b82f6; color: #fff; cursor: pointer; font-family: system-ui, sans-serif; }
-.pk-go:disabled { opacity: .55; }
-.pk-b { appearance: none; -webkit-appearance: none; border: 0; border-radius: 8px; padding: 6px 0; font-size: 13px; font-weight: 700; letter-spacing: .6px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); background: linear-gradient(180deg, #e9937f, #d9532a 55%, #c2431f); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 4px rgba(0,0,0,.5); cursor: pointer; font-family: system-ui, sans-serif; }
+.pk-bet-row input { width: 46%; height: 28px; box-sizing: border-box; border: 0; border-radius: 6px; padding: 0 10px; font-size: 16px; background: #fff; color: #111; }
+.pk-b { appearance: none; -webkit-appearance: none; border: 0; border-radius: 2.2cqw; padding: 1.5cqw 0; width: 100%; font-size: 3.8cqw; font-weight: 700; letter-spacing: .4px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); background: linear-gradient(180deg, #e9937f, #d9532a 55%, #c2431f); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 4px rgba(0,0,0,.5); cursor: pointer; font-family: system-ui, sans-serif; }
 .pk-b:disabled { background: linear-gradient(180deg, #5a5a5a, #3a3a3a); color: #8a8a8a; cursor: default; box-shadow: none; }
 .pk-b:active:not(:disabled) { transform: scale(.97); }
 `;
@@ -134,8 +130,6 @@ function chipsFor(amount: number) {
   }
   return out;
 }
-
-const colsHeight = (amount: number) => 2.7 + (Math.max(1, ...chipsFor(amount).map((c) => c.n)) - 1) * 0.55;
 
 function Chips({ amount, label, win, popDelay }: { amount: number; label?: string; win?: boolean; popDelay?: number }) {
   return (
@@ -313,15 +307,11 @@ export default function PokerGame({
     setHeld((h) => h.map((x, k) => (k === i ? !x : x)));
   }
 
-  const net = result ? result.payout - result.bet : 0;
-
   // What sits on the felt: the bet during the hand, then the result.
-  const profit = result ? Math.max(0, result.payout - result.bet) : 0;
+  // A win comes back as one pile of everything you are paid; a loss sweeps your bet away.
+  const won = !!result && result.payout > result.bet;
   const lost = !!result && result.payout === 0;
-  const stakeShown = phase === "hold" ? Number(bet) || 0 : result ? result.bet : 0;
-  const ribbon = result
-    ? { text: result.mult > 0 ? result.label : "No win", bg: net > 0 ? "#3f8f3f" : net < 0 ? "#a33a30" : "#6b6b6b" }
-    : null;
+  const stakeShown = phase === "hold" ? Number(bet) || 0 : result ? (result.payout > 0 ? result.payout : result.bet) : 0;
 
   const winKey = phase === "done" && result && result.mult > 0 ? result.rank : null;
   const row = (list: typeof PAY_LEFT, x0: number, x1: number) =>
@@ -379,6 +369,14 @@ export default function PokerGame({
             })}
           </div>
 
+          {(phase === "hold" || phase === "done") && (
+            <div className="pk-act">
+              <button type="button" className="pk-b" disabled={busy} onClick={phase === "hold" ? drawCards : dealHand}>
+                {phase === "hold" ? "DRAW!" : "REBET!"}
+              </button>
+            </div>
+          )}
+
           {message && (
             <div role="alert" className="pk-msg" onClick={() => setMessage("")}>
               {message}
@@ -387,46 +385,27 @@ export default function PokerGame({
 
           {stakeShown > 0 && (
             <div className="pk-tbl">
-              {ribbon && (
-                <div key={`rib-${deal}`} className="pk-rib" style={{ background: ribbon.bg }}>
-                  {ribbon.text}
-                </div>
-              )}
               <div key={`stk-${phase}-${deal}`} className={`pk-stack ${lost ? "sweep" : "drop"}`} style={lost ? ({ "--sd": ".45s" } as CSSProperties) : undefined}>
-                <Chips amount={stakeShown} label={profit > 0 ? gbp(stakeShown + profit) : gbp(stakeShown)} popDelay={profit > 0 ? 0.7 : undefined} />
-                {profit > 0 && (
-                  // The winnings land on top of your own pile.
-                  <div className="pk-top win" style={{ "--sd": ".25s", top: `calc(${1.6 - colsHeight(profit)} * var(--u))` } as CSSProperties}>
-                    <Chips amount={profit} />
-                  </div>
-                )}
+                <Chips amount={stakeShown} label={gbp(stakeShown)} popDelay={won ? 0.3 : undefined} />
               </div>
             </div>
           )}
         </div>
 
-        {/* Type in a bet, then deal */}
-        {phase === "hold" ? (
-          <div className="pk-ctrl">
-            <button type="button" className="pk-b" disabled={busy} onClick={drawCards}>
-              DRAW
-            </button>
-          </div>
-        ) : (
-          <div className="pk-bet-row">
-            <input
-              aria-label="Bet"
-              inputMode="numeric"
-              placeholder="Bet"
-              value={bet}
-              disabled={busy}
-              onChange={(e) => setBet(e.target.value.replace(/\D/g, ""))}
-            />
-            <button type="button" className="pk-go" disabled={busy} onClick={dealHand}>
-              Bet!
-            </button>
-          </div>
-        )}
+        {/* Type in a bet, then deal. The bar is hidden (but keeps its space) while you pick cards. */}
+        <div className="pk-bet-row" style={phase === "hold" ? { visibility: "hidden" } : undefined}>
+          <input
+            aria-label="Bet"
+            inputMode="numeric"
+            placeholder="Bet"
+            value={bet}
+            disabled={busy || phase === "hold"}
+            onChange={(e) => setBet(e.target.value.replace(/\D/g, ""))}
+          />
+          <button type="button" className="pk-b" disabled={busy || phase === "hold"} onClick={dealHand}>
+            BET!
+          </button>
+        </div>
 
         {/* Who owns the table, the top bet and how rich it is (same box as Blackjack) */}
         <CasinoInfoBox game="Poker" ownerName={ownerName} limit={limit} wealth={wealth} />
