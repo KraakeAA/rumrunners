@@ -198,7 +198,7 @@ function StatRow({
         lineHeight: 1.25,
         borderBottom: "1px solid #6b5d3a"
       }}
-    >
+          >
       <span
         style={{
           color: "#d4cab2",
@@ -298,6 +298,7 @@ function StatTable({
     </div>
   );
 }
+
 // Anything that acts on the game world is shut while you are in jail.
 // Pages that get a wide picture across the top. The picture file is
 // public/images/banners/<page-name>.jpg, for example banners/local-bank.jpg
@@ -305,14 +306,14 @@ const BANNER_PAGES = new Set([
   "Local Bank",
   "Organised Crime", "Whack", "Rackets",
   "Marketplace", "Railway", "Garage", "Bullet Factory", "Escrow",
-  "Hospital", "Graveyard", "Store", "Lottery", "Gold",
+  "Hospital", "Graveyard", "Store", "Gold",
   "Pawn Shop", "Stock Market", "Brothel", "Crew", "Find Player", "Cities"
 ]);
 
 const JAIL_BLOCKED = new Set([
   "Crimes", "Auto Theft", "Bootlegging", "Whack", "Hitlist", "Organised Crime",
   "Rackets", "Search", "Gymnasium", "Railway", "Bullet Factory", "Store",
-  "Blackjack", "Keno", "Lottery", "Racetrack", "Roulette", "Slot Machines", "Video Poker"
+  "Blackjack", "Keno", "Racetrack", "Roulette", "Slot Machines", "Video Poker"
 ]);
 
 const menuGroups = [
@@ -351,7 +352,7 @@ const menuGroups = [
   {
     title: "Casino",
     items: [
-      "Blackjack", "Keno", "Lottery",
+      "Blackjack", "Keno",
       "Racetrack", "Roulette", "Slot Machines", "Video Poker"
     ]
   }
@@ -396,7 +397,6 @@ function mixHex(a: string, b: string, t: number) {
   const c = (i: number) => Math.round(n(a, i) + (n(b, i) - n(a, i)) * t);
   return `rgb(${c(0)}, ${c(1)}, ${c(2)})`;
 }
-
 function skyFor(clockText: string) {
   const m = /^(\d{1,2}):(\d{2})/.exec(clockText);
   const mins = m ? Number(m[1]) * 60 + Number(m[2]) : 1080;
@@ -797,7 +797,7 @@ export default function GameShell({
     }
   }
     async function bankAction(action: "deposit" | "withdraw") {
-    const amount = Number(bankAmount);
+          const amount = Number(bankAmount);
 
     if (!Number.isSafeInteger(amount) || amount < 1) {
       setNotice("Enter a whole number amount.");
@@ -897,7 +897,8 @@ export default function GameShell({
       (n, g) => Math.max(n, g.biggestPayout),
       0
     );
-        const sortedCrimes = [...crimeByType].sort((a, b) =>
+
+    const sortedCrimes = [...crimeByType].sort((a, b) =>
       a.crimeType.localeCompare(b.crimeType)
     );
 
@@ -996,7 +997,7 @@ export default function GameShell({
               ) : (
                 <StatTable
                   columns={["Job", "Tries", "Won", "Earned"]}
-                  rows={sortedCrimes.map((c) => [
+                                    rows={sortedCrimes.map((c) => [
                     c.crimeType,
                     c.attempts.toLocaleString("en-GB"),
                     `${c.successes.toLocaleString("en-GB")} (${pct(c.successes, c.attempts)})`,
@@ -1396,7 +1397,7 @@ export default function GameShell({
           }}
         >
           <button
-            type="button"
+                        type="button"
             className="top-mail"
             aria-label="Messages"
             title="Messages"
@@ -1496,7 +1497,7 @@ export default function GameShell({
                   position: "absolute",
                   top: 1,
                   right: 0,
-                                    minWidth: 15,
+                  minWidth: 15,
                   height: 15,
                   padding: "0 3px",
                   borderRadius: 8,
@@ -1595,8 +1596,7 @@ export default function GameShell({
               <span>Overcast</span>
             </div>
           </div>
-
-          <div
+                    <div
             className="city-era"
             style={{
               width: "auto",
