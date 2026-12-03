@@ -1,7 +1,7 @@
-// Bootlegging: eight kinds of booze, with a low and a high price in every city.
-// For now each city has one fixed price per booze (the middle of its range).
-// Switch PRICES_FLUCTUATE on later to make prices drift every few minutes, the
-// same for every player. Pure data, safe for server and browser.
+// Bootlegging: eight kinds of booze. Every booze is cheap in one city and dear in another, so each
+// has a route to run. Every player has their own shelf of each booze in each city (it refills slowly),
+// prices are the same for everyone, and each city has a booze that spikes on a fixed rotation.
+// Pure data, safe for server and browser.
 
 export const PRICES_FLUCTUATE = false;
 
@@ -13,43 +13,66 @@ type Band = "c" | "n" | "d";
 export type Booze = {
   key: string;
   name: string;
-  base: number; // typical price of one crate, £
+  base: number; // typical price of one crate, £ (times PRICE_SCALE)
   bands: Record<string, Band>;
 };
 
-const band = (london: Band, birmingham: Band, manchester: Band, liverpool: Band, glasgow: Band) => ({
-  London: london,
-  Birmingham: birmingham,
-  Manchester: manchester,
-  Liverpool: liverpool,
-  Glasgow: glasgow
-});
+// Each city has one or two booze that are cheap there and one or two that are dear. Everything else is normal.
+const CHEAP: Record<string, string[]> = {
+  London: ["gin", "stout"],
+  Glasgow: ["scotch", "irish"],
+  Liverpool: ["rum", "champagne"],
+  Birmingham: ["port"],
+  Manchester: ["brandy"]
+};
+const DEAR: Record<string, string[]> = {
+  London: ["champagne", "scotch"],
+  Glasgow: ["gin", "rum"],
+  Liverpool: ["irish"],
+  Birmingham: ["stout", "brandy"],
+  Manchester: ["port"]
+};
+
+const bandsFor = (key: string): Record<string, Band> => {
+  const out: Record<string, Band> = {};
+  for (const city of BOOZE_CITIES) out[city] = CHEAP[city]?.includes(key) ? "c" : DEAR[city]?.includes(key) ? "d" : "n";
+  return out;
+};
 
 export const BOOZES: Booze[] = [
-  { key: "scotch", name: "Whisky", base: 12, bands: band("d", "n", "n", "n", "c") },
-  { key: "irish", name: "Moonshine", base: 11, bands: band("d", "d", "n", "c", "n") },
-  { key: "gin", name: "Gin", base: 7, bands: band("c", "n", "n", "d", "d") },
-  { key: "rum", name: "Rum", base: 9, bands: band("n", "d", "n", "c", "d") },
-  { key: "brandy", name: "Brandy", base: 16, bands: band("n", "d", "d", "c", "n") },
-  { key: "champagne", name: "Champagne", base: 22, bands: band("c", "d", "d", "n", "d") },
-  { key: "stout", name: "Beer", base: 4, bands: band("n", "d", "n", "c", "n") },
-  { key: "port", name: "Port", base: 10, bands: band("n", "c", "d", "n", "d") }
+  { key: "scotch", name: "Whisky", base: 14, bands: bandsFor("scotch") },
+  { key: "irish", name: "Moonshine", base: 13, bands: bandsFor("irish") },
+  { key: "gin", name: "Gin", base: 10, bands: bandsFor("gin") },
+  { key: "rum", name: "Rum", base: 12, bands: bandsFor("rum") },
+  { key: "brandy", name: "Brandy", base: 15, bands: bandsFor("brandy") },
+  { key: "champagne", name: "Champagne", base: 16, bands: bandsFor("champagne") },
+  { key: "stout", name: "Beer", base: 9, bands: bandsFor("stout") },
+  { key: "port", name: "Port", base: 11, bands: bandsFor("port") }
 ];
 
 const RANGE: Record<Band, [number, number]> = {
-  c: [0.55, 0.8],
+  c: [0.5, 0.62],
   n: [0.9, 1.15],
-  d: [1.3, 1.7]
+  d: [1.55, 1.75]
 };
 
 export function boozeByKey(key: string): Booze | undefined {
   return BOOZES.find((b) => b.key === key);
 }
 
-// The lowest and highest a crate can cost in a city.
-export function boozeRange(b: Booze, city: string): { low: number; high: number } {
+// Prices are the same for every player at every rank. Only the carry limit and shelf size grow with rank.
+// PRICE_SCALE multiplies every price at once if the economy needs tuning.
+export const MAX_RANK = 13;
+export const PRICE_SCALE = 15;
+export function rankFactor(_rankLevel: number): number {
+  return PRICE_SCALE;
+}
+
+// The lowest and highest a crate can cost in a city, for a player of this rank.
+export function boozeRange(b: Booze, city: string, rankLevel = 1): { low: number; high: number } {
   const [lo, hi] = RANGE[b.bands[city] ?? "n"];
-  return { low: Math.round(b.base * lo), high: Math.round(b.base * hi) };
+  const f = rankFactor(rankLevel);
+  return { low: Math.round(b.base * lo * f), high: Math.round(b.base * hi * f) };
 }
 
 export const PRICE_MINUTES = 10; // how often prices change, once they do
@@ -66,9 +89,47 @@ function hash01(text: string): number {
   h ^= h >>> 13;
   return ((h >>> 0) % 100000) / 100000;
 }
+// Price spikes follow a fixed rotation, the same for everyone. Each hour, for its first 30 minutes, one city's
+// own booze spikes in THAT city: London, Birmingham, Manchester, Liverpool, Glasgow, then London again.
+// A city with two dear booze alternates between them each time round (London: Whisky, then Champagne).
+// Players stock up elsewhere beforehand and bring the crates in while it lasts.
+export const SPIKE_CITIES = ["London", "Birmingham", "Manchester", "Liverpool", "Glasgow"] as const;
+export const SPIKE_MINUTES = 30;
+export const SPIKE_MULTIPLIER = 2.8; // spike price = this x the booze's base price x PRICE_SCALE
 
-export function boozePrice(b: Booze, city: string, now = Date.now()): number {
-  const { low, high } = boozeRange(b, city);
+export type Spike = { city: string; key: string; startsAt: number; endsAt: number };
+
+const HOUR = 3_600_000;
+
+// The spike that begins in a given hour of the clock.
+export function spikeInHour(hour: number): Spike {
+  const city = SPIKE_CITIES[((hour % SPIKE_CITIES.length) + SPIKE_CITIES.length) % SPIKE_CITIES.length];
+  const round = Math.floor(hour / SPIKE_CITIES.length);
+  const dear = BOOZES.filter((b) => b.bands[city] === "d").map((b) => b.key);
+  const key = dear[((round % dear.length) + dear.length) % dear.length];
+  const startsAt = hour * HOUR;
+  return { city, key, startsAt, endsAt: startsAt + SPIKE_MINUTES * 60_000 };
+}
+
+export function activeSpike(now = Date.now()): Spike | null {
+  const s = spikeInHour(Math.floor(now / HOUR));
+  return now >= s.startsAt && now < s.endsAt ? s : null;
+}
+
+// The next few spikes, soonest first, including one that is on right now.
+export function upcomingSpikes(now = Date.now(), count = 5): Spike[] {
+  const out: Spike[] = [];
+  for (let h = Math.floor(now / HOUR); out.length < count; h++) {
+    const s = spikeInHour(h);
+    if (s.endsAt > now) out.push(s);
+  }
+  return out;
+}
+
+export function boozePrice(b: Booze, city: string, rankLevel = 1, now = Date.now()): number {
+  const spike = activeSpike(now);
+  if (spike && spike.city === city && spike.key === b.key) return Math.round(b.base * SPIKE_MULTIPLIER * rankFactor(rankLevel));
+  const { low, high } = boozeRange(b, city, rankLevel);
   if (!PRICES_FLUCTUATE) return Math.round((low + high) / 2);
   const bucket = Math.floor(now / (PRICE_MINUTES * 60_000));
   const u = hash01(`${city}|${b.key}|${bucket}`);
@@ -90,12 +151,54 @@ export function cargoOf(value: unknown): Cargo {
 
 export const cargoTotal = (c: Cargo) => Object.values(c).reduce((n, x) => n + x, 0);
 
-// How many crates a player can carry on the train. It grows with every rank.
-export const BASE_CARRY = 20;
-export const CARRY_PER_RANK = 10;
-
+// Each shelf (one booze in one city) holds as many crates as you can carry.
+// Crates you can carry (and the size of your shelf), by rank. Starts small, then curves up fast.
+export const CARRY_BY_RANK = [5, 15, 20, 30, 40, 50, 70, 95, 130, 180, 240, 330, 450];
 export function boozeCapacity(rankLevel: number): number {
-  return BASE_CARRY + Math.max(0, rankLevel - 1) * CARRY_PER_RANK;
+  const r = Math.max(1, Math.min(MAX_RANK, Math.floor(rankLevel)));
+  return CARRY_BY_RANK[r - 1];
+}
+
+// Each player's own shelves: city -> booze -> { n crates on the shelf at time `at` }.
+// A shelf refills by 1 crate every 3 minutes up to the player's capacity, worked out from the clock.
+export const STOCK_REFILL_MS = 180_000;
+export type Shelf = { n: number; at: number };
+export type StockMap = Record<string, Record<string, Shelf>>;
+
+export function stockOf(value: unknown): StockMap {
+  const out: StockMap = {};
+  if (value && typeof value === "object") {
+    for (const [city, shelves] of Object.entries(value as Record<string, unknown>)) {
+      if (!shelves || typeof shelves !== "object") continue;
+      for (const [key, v] of Object.entries(shelves as Record<string, unknown>)) {
+        const sh = v as { n?: unknown; at?: unknown } | null;
+        const n = Math.floor(Number(sh?.n));
+        const at = Number(sh?.at);
+        if (boozeByKey(key) && Number.isFinite(n) && n >= 0 && Number.isFinite(at)) (out[city] ??= {})[key] = { n, at };
+      }
+    }
+  }
+  return out;
+}
+
+// How many crates are on the shelf now, and how long until the next one (0 when full).
+export function shelfNow(stock: StockMap, city: string, key: string, max: number, now = Date.now()) {
+  const sh = stock[city]?.[key];
+  if (!sh) return { have: max, nextInMs: 0 };
+  const grown = Math.floor(Math.max(0, now - sh.at) / STOCK_REFILL_MS);
+  const have = Math.min(max, sh.n + grown);
+  if (have >= max) return { have: max, nextInMs: 0 };
+  return { have, nextInMs: STOCK_REFILL_MS - (Math.max(0, now - sh.at) % STOCK_REFILL_MS) };
+}
+
+// Take crates off a shelf and return the shelf as it should now be saved.
+export function shelfAfterBuy(stock: StockMap, city: string, key: string, max: number, qty: number, now = Date.now()): Shelf {
+  const { have } = shelfNow(stock, city, key, max, now);
+  const left = have - qty;
+  const sh = stock[city]?.[key];
+  // Keep the part-way progress to the next crate, unless the shelf was full.
+  const into = sh && have < max ? Math.max(0, now - sh.at) % STOCK_REFILL_MS : 0;
+  return { n: left, at: now - into };
 }
 
 // Where the crates being carried were bought: booze key -> city -> crates.
