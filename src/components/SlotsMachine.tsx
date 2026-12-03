@@ -27,10 +27,10 @@ type Result = {
 };
 
 const IMG: Record<string, string> = {
-  "7": "/seven.png",
-  BAR: "/bar-rum.png",
-  "🍒": "/cherries.png",
-  "🍊": "/orange.png"
+  "7": "/images/casino/symbols/seven.webp",
+  BAR: "/images/casino/symbols/bar.webp",
+  "🍒": "/images/casino/symbols/cherries.webp",
+  "🍊": "/images/casino/symbols/orange.webp"
 };
 const SYMBOLS = ["7", "BAR", "🍒", "🍊"];
 const STEPS = [
@@ -66,13 +66,13 @@ const css = `
 .sl-line { position: absolute; left: 17%; width: 66%; top: 47.4%; height: .7cqw; background: rgba(20,10,5,.55); pointer-events: none; z-index: 2; }
 .sl-line.win { background: #f4c63c; box-shadow: 0 0 2cqw #f4c63c; animation: slBlink .5s steps(2) infinite; }
 .sl-disp { position: absolute; top: 74.3%; height: 7.4%; box-sizing: border-box; display: block; overflow: hidden; background: #0c0503; border: 0; border-radius: 1cqw; padding: 0; appearance: none; -webkit-appearance: none; font-family: ui-monospace, 'Courier New', monospace; }
-.sl-disp .t { position: absolute; left: 1.4cqw; top: .5cqw; font-size: 1.9cqw; line-height: 1; color: #a8946a; letter-spacing: .15cqw; font-family: system-ui, sans-serif; }
-.sl-disp .n { position: absolute; right: 1.4cqw; bottom: .5cqw; font-size: 4.3cqw; line-height: 1; font-weight: 700; letter-spacing: .2cqw; }
+.sl-disp .t { position: absolute; left: 1.4cqw; top: .6cqw; font-size: 1.5cqw; line-height: 1; color: #a8946a; letter-spacing: .15cqw; font-family: system-ui, sans-serif; }
+.sl-disp .n { position: absolute; right: 1.4cqw; bottom: .6cqw; font-size: 3.3cqw; line-height: 1; font-weight: 700; letter-spacing: 0; }
 .sl-disp.bet .n { color: #ff4a3a; text-shadow: 0 0 1.2cqw rgba(255,74,58,.6); }
 .sl-disp.win .n { color: #f4c63c; text-shadow: 0 0 1.2cqw rgba(244,198,60,.55); }
 .sl-disp.win.on .n { animation: slBlink .45s steps(2) 6; }
 .sl-disp.cash .n { color: #6fe08a; text-shadow: 0 0 1.2cqw rgba(111,224,138,.5); }
-.sl-disp input { position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; border: 0; background: #0c0503; color: #ff4a3a; font: inherit; font-size: 4cqw; font-weight: 700; text-align: right; padding: 0 1.4cqw; outline: 0; }
+.sl-disp input { position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; border: 0; background: #0c0503; color: #ff4a3a; font: inherit; font-size: 3.3cqw; font-weight: 700; text-align: right; padding: 0 1.4cqw; outline: 0; }
 .sl-ctrl { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1.5fr; gap: 5px; padding: 6px 14px 0; }
 .sl-b { appearance: none; -webkit-appearance: none; border: 0; border-radius: 8px; padding: 6px 0; font-size: 12px; font-weight: 700; letter-spacing: .4px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); background: linear-gradient(180deg, #e9937f, #d9532a 55%, #c2431f); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 4px rgba(0,0,0,.5); cursor: pointer; font-family: system-ui, sans-serif; }
 .sl-b:disabled { background: linear-gradient(180deg, #5a5a5a, #3a3a3a); color: #8a8a8a; cursor: default; box-shadow: none; }
@@ -278,8 +278,8 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
         </div>
 
         <div className="sl-disp cash" style={{ left: `${WIN_LEFT[2]}%`, width: `${WIN_W[2]}%` }}>
-          <span className="t">CASH</span>
-          <span className="n">{short(cash)}</span>
+          <span className="t">777</span>
+          <span className="n">{short(bet * 500)}</span>
         </div>
       </div>
 
