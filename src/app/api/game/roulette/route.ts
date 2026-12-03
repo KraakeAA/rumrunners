@@ -5,17 +5,17 @@ import { runWager } from "@/lib/casino-action";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 
-// The last results on this city's roulette table, newest first. Everyone playing in the city sees the same history.
+// Your own last results on the roulette table in the city you are in, newest first. Other players' spins are never shown.
 export async function GET() {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ history: [] });
 
-  const player = await prisma.player.findUnique({ where: { userId }, select: { currentCity: true } });
+  const player = await prisma.player.findUnique({ where: { userId }, select: { id: true, currentCity: true } });
   if (!player) return NextResponse.json({ history: [] });
   const city = player.currentCity || "London";
 
   const rows = await prisma.casinoLog.findMany({
-    where: { game: "Roulette", outcome: { path: ["city"], equals: city } },
+    where: { playerId: player.id, game: "Roulette", outcome: { path: ["city"], equals: city } },
     orderBy: { createdAt: "desc" },
     take: 10,
     select: { outcome: true }
