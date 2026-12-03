@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { InfoButton, OwnerBar } from "@/components/CasinoInfo";
 
 type Result = {
@@ -64,6 +64,9 @@ export default function CasinoGames({
   const [stopped, setStopped] = useState(3);
   const [finalReels, setFinalReels] = useState<string[] | null>(null);
   const [spinTick, setSpinTick] = useState(0);
+  // After a Keno win the board is held for a moment so the win can be seen; taps do nothing until then.
+  const holdUntil = useRef(0);
+  const holding = () => Date.now() < holdUntil.current;
   useEffect(() => {
     if (game !== "Slots" || !busy) return;
     const t = window.setInterval(() => setSpinTick((n) => n + 1), 90);
@@ -85,7 +88,7 @@ export default function CasinoGames({
   }
 
   function toggleNumber(number: number) {
-    if (busy) return;
+    if (busy || holding()) return;
 
     setMessage("");
 
@@ -99,14 +102,14 @@ export default function CasinoGames({
   }
 
   function clearNumbers() {
-    if (busy) return;
+    if (busy || holding()) return;
     setSelected([]);
     setResult(null);
     setMessage("");
   }
 
   function quickPick() {
-    if (busy) return;
+    if (busy || holding()) return;
     const pool = Array.from({ length: 80 }, (_, i) => i + 1);
     for (let i = pool.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -138,13 +141,14 @@ export default function CasinoGames({
   }
 
   function loadSet(set: number[]) {
-    if (busy) return;
+    if (busy || holding()) return;
     setSelected([...set]);
     setResult(null);
     setMessage("");
   }
 
   async function play() {
+    if (holding()) return;
     setMessage("");
     setResult(null);
 
@@ -197,6 +201,9 @@ export default function CasinoGames({
           }
         }
         setResult(data);
+        if (game === "Keno" && (data.fullPayout ?? data.payout ?? 0) > 0) {
+          holdUntil.current = Date.now() + 2200;
+        }
 
         if (typeof data.money === "number") {
           onCash(data.money);
@@ -284,7 +291,7 @@ export default function CasinoGames({
         <div
           style={{
             margin: "5px auto 4px",
-            width: "94%",
+            width: "89%",
             minHeight: 22,
             padding: "3px 6px",
             borderRadius: 6,
@@ -321,7 +328,7 @@ export default function CasinoGames({
             gridTemplateColumns: "repeat(10, minmax(0, 1fr))",
             gap: 0,
             margin: "0 auto",
-            width: "94%",
+            width: "89%",
             border: "1px solid #8a8a80",
             boxSizing: "border-box",
           }}
@@ -357,14 +364,14 @@ export default function CasinoGames({
                 style={{
                   minWidth: 0,
                   width: "100%",
-                  aspectRatio: "1 / .8",
+                  aspectRatio: "1 / 1",
                   padding: 0,
                   margin: 0,
                   borderRadius: 0,
                   border: "1px solid #8a8a80",
                   background,
                   color,
-                  fontSize: "clamp(10px, 3.5vw, 15px)",
+                  fontSize: "clamp(10px, 3.4vw, 15px)",
                   fontWeight: 400,
                   lineHeight: 1,
                   display: "grid",
@@ -389,7 +396,7 @@ export default function CasinoGames({
             alignItems: "start",
             gap: 5,
             margin: "4px auto 0",
-            width: "94%",
+            width: "89%",
           }}
         >
           <div style={{ justifySelf: "start" }}>
@@ -485,7 +492,7 @@ export default function CasinoGames({
           <div
             style={{
               margin: "0 auto 8px",
-              width: "94%",
+              width: "89%",
               boxSizing: "border-box",
               padding: "5px 8px",
               background: "#6a2a2a",
@@ -500,7 +507,7 @@ export default function CasinoGames({
           </div>
         )}
 
-        <div style={{ margin: "0 auto 6px", width: "94%", boxSizing: "border-box", padding: "4px 6px 6px", borderRadius: 6, background: insetBg }}>
+        <div style={{ margin: "0 auto 6px", width: "89%", boxSizing: "border-box", padding: "4px 6px 6px", borderRadius: 6, background: insetBg }}>
           <div style={{ fontSize: 11, marginBottom: 4 }}>
             <b>Saved Sets</b>{" "}
             <button
