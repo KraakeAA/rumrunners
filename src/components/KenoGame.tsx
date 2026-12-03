@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { InfoButton, OwnerBar } from "@/components/CasinoInfo";
+import { InfoButton } from "@/components/CasinoInfo";
 
 type Result = {
   error?: string;
@@ -215,19 +215,22 @@ export default function KenoGame({
   return (
     <section
       style={{
-        width: "100%",
+        width: "calc(100% + 6px)",
+        margin: "0 -3px",
         boxSizing: "border-box",
         overflow: "hidden",
         border: "2px solid #b9a36a",
         borderRadius: 6,
         background: panelBg,
         color: "#e8e0d4",
+        boxShadow: "0 2px 12px rgba(0,0,0,.65)",
       }}
     >
       <style>{`@keyframes kenoFlash { 0%, 100% { background: #9a22f0; box-shadow: 0 0 0 rgba(200,120,255,0); } 50% { background: #d98bff; box-shadow: 0 0 10px 3px rgba(222,150,255,.9); } }`}</style>
       <div
         style={{
           padding: "4px 8px",
+          minHeight: 36,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -240,9 +243,9 @@ export default function KenoGame({
         <strong
           style={{
             color: "#f7efdb",
-            fontFamily: "Georgia, serif",
-            fontSize: 13,
-            fontWeight: 700,
+            fontFamily: "system-ui, -apple-system, Arial, sans-serif",
+            fontSize: 14,
+            fontWeight: 500,
             textShadow: "0 1px 2px #000",
           }}
         >
@@ -251,18 +254,44 @@ export default function KenoGame({
         <InfoButton game="Keno" />
       </div>
 
-      <OwnerBar ownerName={ownerName} crewColor={ownerCrewColor} />
+      <div
+        style={{
+          minHeight: 21,
+          padding: "3px 8px",
+          boxSizing: "border-box",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 6,
+          fontSize: 11,
+          lineHeight: 1.3,
+          color: "#f7efdb",
+          background: "rgba(0,0,0,.28)",
+          borderBottom: "1px solid rgba(185,163,106,.55)",
+        }}
+      >
+        {ownerName && ownerCrewColor ? (
+          <span aria-hidden="true" style={{ width: 9, height: 9, flexShrink: 0, background: ownerCrewColor }} />
+        ) : null}
+        {ownerName ? (
+          <a href={`/profile/${encodeURIComponent(ownerName)}`} style={{ color: "#f7efdb", textDecoration: "none" }}>
+            {ownerName}
+          </a>
+        ) : (
+          <span>Rumrunners</span>
+        )}
+      </div>
 
       <div
         style={{
-          margin: "12px auto 19px",
+          margin: "13px auto 18px",
           width: "95%",
           minHeight: 44,
           padding: "6px 8px",
           borderRadius: 6,
           background: insetBg,
           textAlign: "center",
-          fontSize: 14,
+          fontSize: 10,
           lineHeight: 1.3,
           color: "#f1e8d3",
           display: "flex",
@@ -277,7 +306,7 @@ export default function KenoGame({
               You matched <b>{matchCount}</b> numbers and won{" "}
               <b>£{(result.fullPayout ?? result.payout ?? 0).toLocaleString("en-GB")}</b>!
             </span>
-                      ) : (
+          ) : (
             <span>
               You matched <b>{matchCount}</b> numbers, no win.
             </span>
@@ -293,9 +322,10 @@ export default function KenoGame({
           gridTemplateColumns: "repeat(10, minmax(0, 1fr))",
           gap: 0,
           margin: "0 auto",
-          width: "90%",
+          width: "89.5%",
           border: "1px solid #8a8a80",
           boxSizing: "border-box",
+          boxShadow: "0 2px 10px rgba(0,0,0,.6)",
         }}
       >
         {numbers.map((number) => {
@@ -353,15 +383,14 @@ export default function KenoGame({
           );
         })}
       </div>
-
-      <div
+            <div
         style={{
           display: "grid",
           gridTemplateColumns: "1fr auto 1fr",
           alignItems: "start",
           gap: 5,
-          margin: "7px auto 0",
-          width: "90%",
+          margin: "11px auto 0",
+          width: "89.5%",
         }}
       >
         <div style={{ justifySelf: "start" }}>
@@ -390,7 +419,7 @@ export default function KenoGame({
           justifyContent: "center",
           alignItems: "center",
           gap: 6,
-          padding: "5px 8px 2px",
+          padding: "13px 8px 2px",
           boxSizing: "border-box",
         }}
       >
@@ -407,7 +436,7 @@ export default function KenoGame({
           aria-label="Keno bet amount"
           style={{
             width: "min(52%, 200px)",
-            height: 28,
+            height: 30,
             padding: "0 8px",
             background: "#f1e8d3",
             color: "#1b1b18",
@@ -423,8 +452,8 @@ export default function KenoGame({
           onClick={play}
           disabled={busy}
           style={{
-            padding: "0 12px",
-            height: 24,
+            padding: "0 8px",
+            height: 20,
             borderRadius: 8,
             background: "linear-gradient(180deg, #e9937f, #d9532a 55%, #c2431f)",
             boxShadow: "inset 0 1px 0 rgba(255,255,255,.35), 0 2px 4px rgba(0,0,0,.5)",
@@ -457,7 +486,7 @@ export default function KenoGame({
         <div
           style={{
             margin: "0 auto 8px",
-            width: "90%",
+            width: "89.5%",
             boxSizing: "border-box",
             padding: "5px 8px",
             background: "#6a2a2a",
@@ -472,7 +501,7 @@ export default function KenoGame({
         </div>
       )}
 
-      <div style={{ margin: "0 auto 6px", width: "90%", boxSizing: "border-box", padding: "4px 6px 6px", borderRadius: 6, background: insetBg }}>
+      <div style={{ margin: "0 auto 6px", width: "89.5%", boxSizing: "border-box", padding: "4px 6px 6px", borderRadius: 6, background: insetBg }}>
         <div style={{ fontSize: 11, marginBottom: 4 }}>
           <b>Saved Sets</b>{" "}
           <button
