@@ -335,6 +335,7 @@ export default function ForumBoard({
   const [newTag, setNewTag] = useState("");
   const [filterTag, setFilterTag] = useState("");
   const [noCrew, setNoCrew] = useState(false);
+  const [checked, setChecked] = useState(false);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [reply, setReply] = useState("");
@@ -385,6 +386,7 @@ export default function ForumBoard({
       setError(e instanceof Error ? e.message : "Could not load the forum.");
     } finally {
       setLoading(false);
+      setChecked(true);
     }
   }, [category]);
 
@@ -415,8 +417,7 @@ export default function ForumBoard({
       setError(e instanceof Error ? e.message : "Could not open that topic.");
     }
   }
-
-  async function createTopic() {
+    async function createTopic() {
     setBusy(true);
     setError("");
     try {
@@ -489,7 +490,8 @@ export default function ForumBoard({
       setError("Unable to connect. Please try again.");
     }
   }
-    async function deleteTopic() {
+
+  async function deleteTopic() {
     if (!selected) return;
     if (!window.confirm("Delete this topic and all its replies?")) return;
     setError("");
@@ -506,7 +508,8 @@ export default function ForumBoard({
       setError("Unable to connect. Please try again.");
     }
   }
-    const quote = (author: string, text: string) => {
+
+  const quote = (author: string, text: string) => {
     const short = text.length > 300 ? text.slice(0, 300) + "…" : text;
     setReply((cur) => `${cur}${cur ? "\n" : ""}[${author} wrote]\n${short}\n\n`);
   };
@@ -584,7 +587,12 @@ export default function ForumBoard({
   const postPageNo = Math.min(postPage, postPages - 1);
   const postRows = thread.slice(postPageNo * POSTS_PER_PAGE, postPageNo * POSTS_PER_PAGE + POSTS_PER_PAGE);
 
-  // Only crew members can see a crew forum; everyone else gets a plain black screen.
+  // The crew forum shows nothing until the server has said whether you are in a crew, so a non-member never sees the board flash up.
+  if (category === "CREW" && !checked) {
+    return <div style={{ minHeight: 260 }} />;
+  }
+
+  // Only crew members can see a crew forum; everyone else just gets one line on the plain game background.
   if (noCrew) {
     return (
       <div
@@ -592,26 +600,19 @@ export default function ForumBoard({
           width: "100%",
           maxWidth: 560,
           margin: "0 auto",
-          minHeight: 260,
-          background: "#000",
-          border: "1px solid #3d3a35",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: 20,
+          padding: "8px 6px",
           boxSizing: "border-box",
-          textAlign: "center",
+          textAlign: "left",
           fontFamily: "Georgia, serif",
-          fontSize: 17,
-          color: "#d9b45a"
+          fontSize: 15,
+          color: "#b7ad93"
         }}
       >
-        Join a crew to view the crew forum.
+        You are not currently in a crew.
       </div>
     );
   }
-
-  return (
+    return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, fontSize: SIZE.row }}>
       {error && (
         <p className="notice" style={{ margin: "0 0 6px", color: "#f09a8c" }}>
@@ -620,7 +621,7 @@ export default function ForumBoard({
       )}
 
       {/* ---------- ADD REPLY (to the topic that is open) ---------- */}
-      {selected && (
+      {selected && !showNew && (
         <>
           <div style={bar}>Add reply</div>
           <div style={panel}>
@@ -668,7 +669,7 @@ export default function ForumBoard({
       {/* ---------- THE TOPIC LIST (always on the page) ---------- */}
       {showNew && (
         <>
-          <div style={{ ...bar, marginTop: selected ? 6 : 0 }}>New topic</div>
+          <div style={bar}>New topic</div>
           <div style={panel}>
             <label style={{ fontSize: SIZE.name, color: "#d4cab2" }}>Subject:</label>
             <input
@@ -702,7 +703,7 @@ export default function ForumBoard({
             )}
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
               <button type="button" style={greyButton} onClick={() => setShowNew(false)}>
-                Cancel
+                {selected ? "Add reply" : "Cancel"}
               </button>
               <button
                 type="button"
@@ -716,17 +717,14 @@ export default function ForumBoard({
           </div>
         </>
       )}
-            <div style={{ ...bar, marginTop: showNew || selected ? 6 : 0 }}>
+
+      <div style={{ ...bar, marginTop: showNew || selected ? 6 : 0 }}>
         {title}
-        {(category !== "OFFICIAL" || staff >= 1) && (
-          <>
-            {" "}(
-            <button type="button" onClick={() => setShowNew((v) => !v)} style={{ ...linkButton, color: "#f7efdb" }}>
-              {showNew ? "Cancel" : "Add topic"}
-            </button>
-            )
-          </>
-        )}
+        {" "}(
+        <button type="button" onClick={() => setShowNew((v) => !v)} style={{ ...linkButton, color: "#f7efdb" }}>
+          {showNew ? (selected ? "Add reply" : "Cancel") : "Add topic"}
+        </button>
+        )
         <button
           type="button"
           aria-label="Refresh"
