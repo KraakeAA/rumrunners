@@ -36,7 +36,7 @@ export const MENU_GROUPS = [
   {
     title: "Casino",
     items: [
-      "Blackjack", "Keno", "Lottery",
+      "Blackjack", "Keno",
       "Racetrack", "Roulette", "Slot Machines", "Video Poker"
     ]
   }
