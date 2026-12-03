@@ -199,14 +199,18 @@ export default function TableGames({ game, cash, onCash, ownerName, ownerCrewCol
     </div>
   );
 
+  const bj = game === "Blackjack";
+
   return (
-    <section style={wrap}>
-      <div style={{ ...head, position: "relative" }}>
-        {game}
-        <InfoButton game={game} />
-      </div>
-      <OwnerBar ownerName={ownerName} crewColor={ownerCrewColor} wealth={game === "Roulette" ? null : wealth} />
-      {game !== "Roulette" && (
+    <section style={bj ? { width: "100%" } : wrap}>
+      {!bj && (
+        <div style={{ ...head, position: "relative" }}>
+          {game}
+          <InfoButton game={game} />
+        </div>
+      )}
+      {!bj && <OwnerBar ownerName={ownerName} crewColor={ownerCrewColor} wealth={game === "Roulette" ? null : wealth} />}
+      {!bj && game !== "Roulette" && (
         <div style={{ textAlign: "center", fontSize: 12, color: "#b7ad93", margin: "6px 0 0" }}>Max bet {limit >= 2_000_000_000 ? "No limit" : gbp(limit)}</div>
       )}
 
@@ -214,8 +218,46 @@ export default function TableGames({ game, cash, onCash, ownerName, ownerCrewCol
 
       {/* ------------------------------ Blackjack ------------------------------ */}
       {game === "Blackjack" && (
-        <div style={{ padding: "4px 0 12px" }}>
+        <div style={{ padding: "0 0 12px" }}>
           <BlackjackTable limit={limit} onCash={onCash} onFinished={report} />
+          <div
+            style={{
+              position: "relative",
+              margin: "14px auto 0",
+              width: "86%",
+              maxWidth: 360,
+              boxSizing: "border-box",
+              padding: "9px 14px",
+              borderRadius: 8,
+              background: "#2a2926",
+              border: "1px solid #3d3a35",
+              fontSize: 13,
+              lineHeight: 1.65,
+              color: "#e8e0d4"
+            }}
+          >
+            <div style={{ position: "absolute", top: 6, right: 8 }}>
+              <InfoButton game={game} />
+            </div>
+            <div>
+              <b>Owner:</b>{" "}
+              {ownerName ? (
+                <a href={`/profile/${encodeURIComponent(ownerName)}`} style={{ color: "#f7efdb", textDecoration: "underline" }}>
+                  {ownerName}
+                </a>
+              ) : (
+                "Rumrunners"
+              )}
+            </div>
+            <div>
+              <b>Max:</b> {limit >= 2_000_000_000 ? "No limit" : gbp(limit)}
+            </div>
+            {wealth ? (
+              <div>
+                <b>Wealth:</b> {wealth}
+              </div>
+            ) : null}
+          </div>
         </div>
       )}
 
