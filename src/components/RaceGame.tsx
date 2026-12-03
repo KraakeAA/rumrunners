@@ -274,16 +274,17 @@ export default function RaceGame({ cash, onCash, ownerName, ownerCrewColor, weal
         {result ? (
           won ? (
             <span>
-              You picked <b>{pickedName}</b> and <b>{winnerName}</b> won. Congratulations, you won{" "}
+              You picked <b>{pickedName}</b>. <b>{winnerName}</b> won. Congratulations, you won{" "}
               <b>£{(result.fullPayout ?? result.payout ?? 0).toLocaleString("en-GB")}</b>!
             </span>
           ) : (
             <span>
-              You picked <b>{pickedName}</b> but <b>{winnerName}</b> won!
+              You picked <b>{pickedName}</b>. <b>{winnerName}</b> won. You lost{" "}
+              <b>£{(result.bet ?? 0).toLocaleString("en-GB")}</b>!
             </span>
           )
         ) : (
-          <span>{pick ? `You picked ${raceColour(pick)?.label}. Place your bet!` : "Pick a colour and place your bet!"}</span>
+          <span>{pick ? `You picked ${raceColour(pick)?.label}.` : "Pick a colour and place your bet!"}</span>
         )}
       </div>
             <div
@@ -309,7 +310,7 @@ export default function RaceGame({ cash, onCash, ownerName, ownerCrewColor, weal
               key={c.key}
               onClick={() => choose(c.key)}
               role="button"
-              aria-label={`${c.label}, pays ${c.mult} times`}
+              aria-label={`${c.label}, odds ${c.mult} to 1`}
               aria-pressed={picked}
               style={{
                 position: "relative",
@@ -396,7 +397,7 @@ export default function RaceGame({ cash, onCash, ownerName, ownerCrewColor, weal
               }}
             >
               <span style={{ fontSize: 11, fontWeight: 600 }}>{c.label}</span>
-              <span style={{ fontSize: 13, fontWeight: 700 }}>x{c.mult}</span>
+              <span style={{ fontSize: 13, fontWeight: 700 }}>{c.mult}:1</span>
             </button>
           );
         })}
