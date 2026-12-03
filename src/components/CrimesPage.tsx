@@ -40,6 +40,25 @@ function waitWords(secs: number) {
 }
 
 // The crimes are grouped into tabs by rank: each crime unlocks at its own rank.
+// Plain-English "what is this?" lines for new players. The city flavour (names and street scenes) stays;
+// these say what you actually do and what to watch for, whichever city you are in.
+const PLAIN: Record<string, string> = {
+  pickpocket: "Steal a wallet from someone in a busy crowd. Easy and safe, but it doesn't pay much.",
+  street_robbery: "Rob someone walking alone on a quiet street. Quick cash, but a bit risky.",
+  shop_job: "Break into a small shop after it closes and empty the till. Pays more than pickpocketing.",
+  car_breakin: "Break into a parked car and take whatever is inside.",
+  warehouse: "Break into a warehouse and steal the goods. Big money if you aren't caught.",
+  pub_shakedown: "Scare a pub landlord into handing over money. He's unlikely to call the police.",
+  lorry_hijack: "Stop a delivery lorry and drive off with everything on it.",
+  armoured: "Rob a van carrying cash. Big reward, but the police take notice.",
+  jewellery: "Steal diamonds and jewels from a jeweller, then slip away quietly.",
+  dockside_run: "Smuggle illegal goods past the customs officers at the docks.",
+  bank_job: "Break into a bank vault and escape in a getaway car. Very risky, very rich.",
+  train_robbery: "Stop a train at night and rob the goods van.",
+  casino_heist: "Rob a casino's cash room. Guarded and risky, with a huge payout.",
+  bullion_heist: "Steal a haul of gold bars. The biggest score there is, and the hardest."
+};
+
 const CRIME_TABS: { from: number; to: number }[] = [
   { from: 1, to: 3 },
   { from: 4, to: 6 },
@@ -179,7 +198,6 @@ function ChanceBar({ chance }: { chance: number }) {
     </div>
   );
 }
-
 // The Crimes page, at /crimes.
 export default function CrimesPage() {
   const g = useGame();
@@ -215,7 +233,8 @@ export default function CrimesPage() {
     crimeTiers.reduce((n, t, i) => (t[0].minRankLevel <= g.rankLevel ? i : n), 0)
   );
   const activeTier = crimeTier === -1 ? topOpenTier : Math.min(crimeTier, crimeTiers.length - 1);
-    return (
+
+  return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={titleBarStyle}>Crimes</div>
 
@@ -287,7 +306,7 @@ export default function CrimesPage() {
           const needsEnergy = !g.isAdmin && g.energy < crimeEnergy;
           const jailed = !g.isAdmin && g.jailLeft > 0;
           const disabled = g.busy || locked || wait > 0 || needsEnergy || jailed;
-          const label = jailed ? "Jailed" : wait > 0 ? clock(wait) : needsEnergy ? "Tired" : "Commit!";
+          const label = jailed ? "Jailed" : wait > 0 ? clock(wait) : needsEnergy ? "No energy" : "Commit!";
 
           return (
             <div key={crime.id} style={{ position: "relative", borderBottom: "1px solid #3d4a40" }}>
@@ -299,7 +318,7 @@ export default function CrimesPage() {
               />
               <div style={{ padding: "5px 8px 6px", opacity: locked ? 0.55 : 1, filter: locked ? "grayscale(1)" : undefined }}>
                 <div style={{ fontSize: 12, lineHeight: 1.3, color: locked ? "#a89f86" : "#e2d8bd", marginBottom: 7 }}>
-                  {locked ? `Unlocks at ${rankForLevel(crime.minRankLevel)}` : crime.description}
+                  {locked ? `Unlocks at ${rankForLevel(crime.minRankLevel)}` : PLAIN[crime.id] ?? crime.description}
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <span
