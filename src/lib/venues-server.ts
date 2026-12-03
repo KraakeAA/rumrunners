@@ -103,7 +103,9 @@ export async function loadVenueData(playerId: string): Promise<VenueData | null>
   const cityOrder = (c: string) => CITIES.indexOf(c);
   const gameOrder = (g: string) => CASINO_GAMES.findIndex((x) => x.key === g);
 
+  // Rows left behind by a game that has been removed (War) are ignored.
   const casinoViews: CasinoView[] = casinos
+    .filter((c) => CASINO_GAMES.some((g) => g.key === c.game))
     .sort((a, b) => cityOrder(a.city) - cityOrder(b.city) || gameOrder(a.game) - gameOrder(b.game))
     .map((c) => {
       const def = casinoDef(c.game);
