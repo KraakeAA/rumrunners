@@ -138,7 +138,7 @@ export function meter(label: string, level: number, word: string, colour = GREEN
 }
 
 export const TAKE_WORDS = ["Petty", "Modest", "Decent", "Rich", "Huge"];
-export const HEAT_WORDS = ["Quiet", "Noticed", "Warm", "Hot", "Burning"];
+export const HEAT_WORDS = ["Low", "Mild", "Medium", "High", "Extreme"];
 
 export function successMeter(chance: number): Meter {
   const level = chance >= 0.9 ? 5 : chance >= 0.75 ? 4 : chance >= 0.6 ? 3 : chance >= 0.4 ? 2 : 1;
@@ -228,7 +228,7 @@ export function JobCard({
       <div
         style={{
           border: "1px solid #6b5d3a",
-          background: "#1f2a25",
+                    background: "#1f2a25",
           marginBottom: 4,
           opacity: locked ? 0.7 : waiting ? 0.85 : 1,
           position: "relative"
