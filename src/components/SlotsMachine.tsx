@@ -61,6 +61,8 @@ const css = `
 .sl-cell.hit img { filter: drop-shadow(0 0 .8cqw #ff2fc4) drop-shadow(0 0 2cqw #ff2fc4); animation: slGlow .55s ease-in-out infinite alternate; }
 .sl-cell img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
 .sl-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(60,30,10,.45), rgba(0,0,0,0) 24%, rgba(0,0,0,0) 76%, rgba(60,30,10,.45)); }
+.sl-marquee { position: absolute; left: 17%; width: 66%; top: 13.5%; height: 11.5%; display: flex; align-items: center; justify-content: center; font-family: system-ui, sans-serif; font-style: italic; font-weight: 800; font-size: 6.4cqw; letter-spacing: .2cqw; color: #f4c63c; text-shadow: 0 .3cqw .6cqw rgba(0,0,0,.8), 0 0 1.6cqw rgba(244,198,60,.45); pointer-events: none; white-space: nowrap; }
+.sl-marquee.win { animation: slBlink .45s steps(2) 6; }
 .sl-line { position: absolute; left: 17%; width: 66%; top: 45.8%; height: .7cqw; background: rgba(20,10,5,.55); pointer-events: none; z-index: 2; }
 .sl-line.win { background: #f4c63c; box-shadow: 0 0 2cqw #f4c63c; animation: slBlink .5s steps(2) infinite; }
 .sl-disp { position: absolute; top: 63.4%; height: 8.2%; box-sizing: border-box; display: block; overflow: hidden; background: #0c0503; border: 0; border-radius: 1cqw; padding: 0; appearance: none; -webkit-appearance: none; font-family: ui-monospace, 'Courier New', monospace; }
@@ -254,6 +256,11 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
         })}
         <div className={`sl-line${won ? " win" : ""}`} aria-hidden="true" />
 
+        {/* The result, in the empty panel at the top of the machine */}
+        <div className={`sl-marquee${won ? " win" : ""}`} aria-live="polite">
+          {busy || !result ? "GOOD LUCK!" : won ? gbp(win) : "£0"}
+        </div>
+
         {/* Bet: tap to type an amount */}
         {editing ? (
           <div className="sl-disp bet" style={{ left: "16.4%", width: "31.5%" }}>
@@ -290,31 +297,6 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
           <span className="t">777</span>
           <span className="n">{short(bet * 500)}</span>
         </div>
-      </div>
-
-      <div
-        aria-live="polite"
-        style={{
-          margin: "6px 14px 0",
-          minHeight: 26,
-          padding: "3px 8px",
-          boxSizing: "border-box",
-          background: "#000",
-          border: "1px solid #3a3a3a",
-          color: "#f4c63c",
-          textAlign: "center",
-          fontSize: 15,
-          fontWeight: 700,
-          fontStyle: "italic",
-          letterSpacing: 0.3,
-          lineHeight: 1.3,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontFamily: "system-ui, sans-serif"
-        }}
-      >
-        {busy || !result ? "GOOD LUCK!" : won ? gbp(win) : "£0"}
       </div>
 
       <div className="sl-ctrl">
