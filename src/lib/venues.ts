@@ -90,6 +90,7 @@ export type CasinoView = {
   plays?: number;
   wagered?: number;
   ownerCash?: number;
+  ownedSince?: string | null;
 };
 
 export type FactoryView = {
