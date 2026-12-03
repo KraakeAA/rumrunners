@@ -158,7 +158,7 @@ async function settle(
                 `Taken by: ${who}\n` +
                 `Busted: ${new Date().toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).replace(",", " at")}\n` +
                 `Their bet: ${gbp(bet)}\n` +
-                `Their win: ${gbp(fullPayout)}\n` +
+                                `Their win: ${gbp(fullPayout)}\n` +
                 (paidInFull
                   ? `Paid out: ${gbp(payout)} (every chip the casino had)\n\n`
                   : `Paid out: ${gbp(payout)} (all the casino had left)\n\n`) +
@@ -198,6 +198,7 @@ async function settle(
 
   return { money: updated.money, bet, payout, fullPayout, net: payout - bet, takeover, previousOwner, city };
 }
+
 export function wagerError(error: unknown, game: string) {
   const message = error instanceof Error ? error.message : "";
 
@@ -248,7 +249,8 @@ export async function runWager(
   game: string,
   bet: number,
   outcome: Record<string, unknown>,
-  multiplier: number
+  multiplier: number,
+  fixedPayout?: number
 ) {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
@@ -262,7 +264,7 @@ export async function runWager(
     const result = await prisma.$transaction(async (tx) => {
       await lockPlayer(tx, userId);
       const { player, casino, city } = await openTable(tx, userId, game, bet);
-      return settle(tx, player, casino, game, bet, multiplier, outcome, false, city);
+      return settle(tx, player, casino, game, bet, multiplier, outcome, false, city, fixedPayout);
     });
     return NextResponse.json({ ...result, ...outcome });
   } catch (error) {
