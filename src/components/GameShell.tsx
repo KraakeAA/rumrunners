@@ -298,7 +298,6 @@ function StatTable({
     </div>
   );
 }
-
 // Anything that acts on the game world is shut while you are in jail.
 // Pages that get a wide picture across the top. The picture file is
 // public/images/banners/<page-name>.jpg, for example banners/local-bank.jpg
@@ -313,7 +312,7 @@ const BANNER_PAGES = new Set([
 const JAIL_BLOCKED = new Set([
   "Crimes", "Auto Theft", "Bootlegging", "Whack", "Hitlist", "Organised Crime",
   "Rackets", "Search", "Gymnasium", "Railway", "Bullet Factory", "Store",
-  "Blackjack", "Keno", "Lottery", "Roulette", "Slot Machines", "Video Poker"
+  "Blackjack", "Keno", "Lottery", "Racetrack", "Roulette", "Slot Machines", "Video Poker"
 ]);
 
 const menuGroups = [
@@ -353,7 +352,7 @@ const menuGroups = [
     title: "Casino",
     items: [
       "Blackjack", "Keno", "Lottery",
-      "Roulette", "Slot Machines", "Video Poker"
+      "Racetrack", "Roulette", "Slot Machines", "Video Poker"
     ]
   }
 ];
@@ -598,7 +597,7 @@ export default function GameShell({
     const t = window.setInterval(check, 4000);
     document.addEventListener("visibilitychange", check);
     return () => {
-      alive = false;
+            alive = false;
       window.clearInterval(t);
       document.removeEventListener("visibilitychange", check);
     };
@@ -898,8 +897,7 @@ export default function GameShell({
       (n, g) => Math.max(n, g.biggestPayout),
       0
     );
-
-    const sortedCrimes = [...crimeByType].sort((a, b) =>
+        const sortedCrimes = [...crimeByType].sort((a, b) =>
       a.crimeType.localeCompare(b.crimeType)
     );
 
@@ -1198,7 +1196,7 @@ export default function GameShell({
           viewBox="0 0 400 20"
           preserveAspectRatio="none"
           style={{ position: "absolute", left: 0, right: 0, bottom: 0, width: "100%", height: 20, pointerEvents: "none" }}
-        >
+                  >
           <path d={SKYLINE.d} fill="#0b0f0d" />
           {SKYLINE.windows.map(([wx, wy]) => (
             <rect key={`${wx}-${wy}`} x={wx} y={wy} width="1.2" height="1.4" fill="#f2c96a" opacity={sky.lights * 0.85} />
@@ -1498,7 +1496,7 @@ export default function GameShell({
                   position: "absolute",
                   top: 1,
                   right: 0,
-                  minWidth: 15,
+                                    minWidth: 15,
                   height: 15,
                   padding: "0 3px",
                   borderRadius: 8,
