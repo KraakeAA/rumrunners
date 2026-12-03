@@ -78,7 +78,6 @@ const css = `
 .sl-b:disabled { background: linear-gradient(180deg, #5a5a5a, #3a3a3a); color: #8a8a8a; cursor: default; box-shadow: none; }
 .sl-b:active:not(:disabled) { transform: scale(.97); }
 .sl-b.on { background: linear-gradient(180deg, #f4d77a, #c9a43a); color: #2a1d05; text-shadow: none; }
-.sl-pay { margin: 8px 0 0; text-align: center; font-size: 12px; color: #d9b45a; font-family: system-ui, sans-serif; }
 @keyframes slSpin { from { transform: translateY(-128cqw); } to { transform: translateY(0); } }
 @keyframes slSettle { from { transform: translateY(-17.5cqw); } to { transform: translateY(-11.5cqw); } }
 @keyframes slBlink { 50% { opacity: .35; } }
@@ -300,10 +299,6 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
           SPIN
         </button>
       </div>
-
-      <p className="sl-pay">
-        777 pays {gbp(bet * 500)} · BAR BAR BAR pays {gbp(bet * 100)}
-      </p>
 
       {message && (
         <p className="notice" role="alert" style={{ margin: "8px 10px 0", textAlign: "center" }}>
