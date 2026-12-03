@@ -23,7 +23,6 @@ import { THEFT_COOLDOWNS } from "@/lib/era";
 import { crimeForCity } from "@/lib/city-crimes";
 import { jailRemaining, sendToJail, sentenceFor } from "@/lib/jail";
 import { notifyPromotion } from "@/lib/promotion";
-import { refundLotteryTickets } from "@/lib/lottery";
 
 // Energy, and how long until each job can be tried again.
 export async function GET() {
@@ -39,8 +38,6 @@ export async function GET() {
     return NextResponse.json({ error: "Player not found." }, { status: 404 });
   }
 
-  // The lottery is closed: refund any ticket still held (does nothing once there are none).
-  await refundLotteryTickets().catch(() => {});
   // Tell the player when a detective has found their man.
   await settleHunts(player.id).catch(() => {});
 
@@ -108,6 +105,7 @@ export async function GET() {
     thefts
   });
 }
+
 export async function POST(req: Request) {
   const __dead = await denyIfDead();
   if (__dead) return __dead;
@@ -181,8 +179,7 @@ export async function POST(req: Request) {
       if (!admin && player.rankLevel < crime.minRankLevel) {
         throw new Error("RANK_TOO_LOW");
       }
-
-      const recent = await tx.crimeLog.findMany({
+            const recent = await tx.crimeLog.findMany({
         where: { playerId: player.id },
         orderBy: { createdAt: "desc" },
         take: 5,
