@@ -77,7 +77,7 @@ const SB_CX = [341, 451, 562, 673, 785, 898, 1008, 1118, 1213, 1301];
 const SB_CY = 138;
 const SB_COUNT = 10;
 
-// The half-wheel picture (1600 x 900): the centre of its five empty pockets, left to right,
+// The half-wheel picture above the table (1600 x 900): the centre of its five empty pockets, left to right,
 // and the plate in the middle where the SPIN button sits.
 const AW = 1600;
 const AH = 900;
@@ -269,6 +269,16 @@ export default function RouletteGame({
     holdBalance(SPIN_MS + 4000);
     setShown(null);
 
+    // The 3 seconds run from the tap: the arch spins freely while the server answers.
+    const t0 = Date.now();
+    ticks.current.forEach(clearTimeout);
+    ticks.current = [];
+    let free = idx;
+    const freeTimer = setInterval(() => {
+      free = (free + 1) % WHEEL.length;
+      setIdx(free);
+    }, 70);
+
     let d: (Spin & { error?: string }) | null = null;
     try {
       const r = await fetch("/api/game/roulette", {
@@ -286,6 +296,7 @@ export default function RouletteGame({
       setMessage("Unable to connect. Please try again.");
     }
 
+    clearInterval(freeTimer);
     if (!d) {
       releaseBalance();
       setBusy(false);
@@ -297,12 +308,13 @@ export default function RouletteGame({
 
     // Run the numbers round the arch: quick at first, slowing to a stop on the winning pocket.
     const target = WHEEL.indexOf(d.result);
-    const from = idx;
+    const from = free;
+    const dur = Math.max(1500, SPIN_MS - (Date.now() - t0));
     const dist = WHEEL.length + ((target - from + WHEEL.length) % WHEEL.length);
     ticks.current.forEach(clearTimeout);
     ticks.current = [];
     for (let k = 1; k <= dist; k++) {
-      const at = SPIN_MS * (1 - Math.pow(1 - k / dist, 2.2));
+      const at = dur * (1 - Math.pow(1 - k / dist, 1.7));
       ticks.current.push(setTimeout(() => setIdx((from + k) % WHEEL.length), at));
     }
 
@@ -318,7 +330,7 @@ export default function RouletteGame({
         payout: result.payout ?? 0
       });
       setBusy(false);
-    }, SPIN_MS + 150);
+    }, dur + 20);
   }
 
   const amountOn = (key: string) => {
@@ -548,6 +560,7 @@ export default function RouletteGame({
             {removeMode ? "REMOVING…" : "REMOVE"}
           </button>
         </div>
+
       </div>
     </div>
   );
