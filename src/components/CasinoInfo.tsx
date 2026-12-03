@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 
-export type InfoGame = "Keno" | "Slots" | "Roulette" | "Blackjack" | "Poker";
+export type InfoGame = "Keno" | "Slots" | "Roulette" | "Blackjack" | "Poker" | "Racetrack";
 
 const OWNED =
   "This casino is player-owned. Any money won or lost comes from or is added to the owner's chip supply. If the owner is unable to pay out a winning, the casino will be transferred to you and you will now own the casino.";
@@ -52,6 +52,24 @@ const RULES: Record<InfoGame, { title: string; intro: string[]; lines?: string[]
     title: "Blackjack",
     intro: ["Get closer to 21 than the dealer without going over. Hit to take a card, stand to keep your hand. The dealer stands on 17. Double down for one more card on a doubled bet, or split a pair into two hands (once). If the dealer shows an ace you can take insurance for half your bet."],
     lines: ["Blackjack will pay out your bet x 2.5", "A winning hand will pay out your bet x 2", "A push returns your bet", "Insurance pays 2 to 1 if the dealer has blackjack", "A 21 after a split is not a blackjack"]
+  },
+  Racetrack: {
+    title: "Racetrack",
+    intro: [
+      "Pick the colour you think will win the race and place your bet. One colour wins every race. If it is yours you are paid, and the longer the odds the more you win. You are paid your bet times the number shown, and that already includes your bet back."
+    ],
+    lines: [
+      "Yellow will pay out your bet x 2",
+      "Orange will pay out your bet x 3",
+      "Blue will pay out your bet x 4",
+      "Cyan will pay out your bet x 5",
+      "White will pay out your bet x 6",
+      "Red will pay out your bet x 7",
+      "Black will pay out your bet x 8",
+      "Pink will pay out your bet x 9",
+      "Purple will pay out your bet x 10",
+      "Green will pay out your bet x 11"
+    ]
   },
   Poker: {
     title: "Video Poker",
