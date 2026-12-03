@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { holdBalance, releaseBalance } from "@/lib/balance-hold";
-import { InfoButton } from "@/components/CasinoInfo";
+import CasinoInfoBox from "@/components/CasinoInfoBox";
 
 type Played = { takeover: boolean; previousOwner: string | null; payout: number };
 type Card = { r: number; s: number };
@@ -51,14 +51,14 @@ const css = `
 .pk-board { position: relative; width: 100%; aspect-ratio: ${PW} / ${PH}; }
 .pk-board > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .pk-board > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.pk-cards { position: absolute; left: 11%; right: 11%; top: 32.7%; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2.4%; }
+.pk-cards { position: absolute; left: 17%; right: 17%; top: 32.7%; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2.4%; }
 .pk-slot { position: relative; aspect-ratio: 5 / 7; }
-.pk-keep { position: absolute; left: 0; right: 0; top: -17%; text-align: center; font: 700 3.1cqw/1 system-ui, sans-serif; letter-spacing: .2em; color: #8ff0a0; text-shadow: 0 1px 2px rgba(0,0,0,.8); opacity: 0; transition: opacity .12s; }
+.pk-keep { position: absolute; left: 0; right: 0; top: -21%; text-align: center; font: 700 3.1cqw/1 system-ui, sans-serif; letter-spacing: .2em; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.8); opacity: 0; transition: opacity .12s; }
 .pk-keep.on { opacity: 1; }
 .pk-card { position: absolute; inset: 0; border-radius: 6%; background: #fbf7ec; box-shadow: 0 1px 3px rgba(0,0,0,.6); border: 1px solid #b9ad8a; color: #161616; transition: transform .14s, box-shadow .14s; cursor: pointer; animation: pkdeal .5s cubic-bezier(.2,.8,.3,1) both; animation-delay: var(--d, 0ms); }
 .pk-card.red { color: #b3202a; }
-.pk-card.held { transform: translateY(-9%); box-shadow: 0 0 0 .5cqw #8ff0a0, 0 1.2cqw 2cqw rgba(0,0,0,.6); }
-.pk-card { --u: 1.245cqw; font-family: Georgia, serif; }
+.pk-card.held { transform: translateY(9%); box-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.pk-card { --u: 1.03cqw; font-family: Georgia, serif; }
 .pk-card .rk { position: absolute; left: calc(.9 * var(--u)); top: calc(.5 * var(--u)); font-size: calc(3.4 * var(--u)); font-weight: 700; line-height: 1; text-align: center; }
 .pk-card .st { display: block; font-size: calc(2.9 * var(--u)); font-weight: 400; }
 .pk-card .pip { position: absolute; right: calc(1.1 * var(--u)); bottom: calc(.4 * var(--u)); font-size: calc(6.8 * var(--u)); line-height: 1; }
@@ -68,11 +68,9 @@ const css = `
   80% { transform: translate(0, 4%) rotate(calc((var(--i, 2) - 2) * 3deg)) scale(1.02); }
   100% { transform: none; }
 }
-.pk-tbl { --u: 1cqw; position: absolute; left: 50%; top: 64.5%; transform: translateX(-50%); z-index: 4; pointer-events: none; }
+.pk-tbl { --u: 1cqw; position: absolute; left: 50%; top: 62.5%; transform: translateX(-50%); z-index: 4; pointer-events: none; }
 .pk-stack { position: relative; display: flex; flex-direction: column; align-items: center; }
-.pk-side { position: absolute; top: 0; display: flex; flex-direction: column; align-items: center; }
-.pk-side.l { right: calc(100% + 3 * var(--u)); }
-.pk-side.r { left: calc(100% + 3 * var(--u)); }
+.pk-top { position: absolute; left: 0; right: 0; display: flex; justify-content: center; z-index: 1; }
 .pk-cols { display: flex; gap: calc(.8 * var(--u)); align-items: flex-end; }
 .pk-col { position: relative; width: calc(5 * var(--u)); height: calc((2.7 + (var(--n) - 1) * .55) * var(--u)); }
 .pk-chip { position: absolute; left: 0; bottom: calc(var(--i) * .55 * var(--u)); width: calc(5 * var(--u)); height: calc(2.7 * var(--u)); border-radius: 50%; background: radial-gradient(ellipse at 50% 40%, var(--c) 0 55%, var(--cd) 100%); box-shadow: 0 calc(.45 * var(--u)) 0 var(--cd), 0 calc(.7 * var(--u)) calc(.6 * var(--u)) rgba(0,0,0,.45); }
@@ -80,10 +78,11 @@ const css = `
 .pk-chiplabel { margin-top: calc(1.3 * var(--u)); font-size: calc(2.6 * var(--u)); line-height: 1.3; color: #f7efdb; background: rgba(0,0,0,.65); padding: 0 calc(1.2 * var(--u)); border-radius: 3cqw; white-space: nowrap; font-family: system-ui, sans-serif; }
 .pk-chiplabel.w { color: #8be28b; }
 .pk-chiplabel.pop { animation: pkPop .3s ease-out both; animation-delay: var(--pdl, 0s); }
-.pk-stack.drop, .pk-side.drop { animation: pkChipDrop .4s ease-out both; }
-.pk-side.win { animation: pkChipDrop .45s ease-out both; animation-delay: var(--sd, 0s); }
+.pk-stack.drop { animation: pkChipDrop .4s ease-out both; }
+.pk-top.win { animation: pkChipDrop .45s ease-out both; animation-delay: var(--sd, 0s); }
 .pk-stack.sweep { animation: pkChipSweep .55s ease-in both; animation-delay: var(--sd, 0s); }
 .pk-rib { position: absolute; right: calc(100% + 3 * var(--u)); top: calc(1 * var(--u)); height: calc(3.8 * var(--u)); padding: 0 calc(2 * var(--u)); display: flex; align-items: center; font-size: calc(2.6 * var(--u)); font-weight: 700; letter-spacing: calc(.15 * var(--u)); color: #fff; white-space: nowrap; border-radius: calc(.6 * var(--u)); opacity: .96; animation: pkFade .3s ease-out both; animation-delay: .15s; font-family: system-ui, sans-serif; text-transform: uppercase; }
+.pk-msg { position: absolute; left: 3%; right: 3%; top: 40%; z-index: 6; box-sizing: border-box; padding: 3.2cqw 2cqw; text-align: center; background: #6a2a2a; border: 2px solid #b3403a; color: #fff; font: 4.2cqw/1.25 system-ui, sans-serif; box-shadow: 0 2px 12px rgba(0,0,0,.65); cursor: pointer; animation: pkFade .2s ease-out both; }
 @keyframes pkChipDrop { 0% { transform: translateY(-9cqw) scale(1.25); opacity: 0; } 60% { transform: translateY(.6cqw) scale(1); opacity: 1; } 100% { transform: none; opacity: 1; } }
 @keyframes pkChipSweep { 0% { transform: none; opacity: 1; } 100% { transform: translateY(-34cqw) scale(.8); opacity: 0; } }
 @keyframes pkPop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
@@ -96,13 +95,6 @@ const css = `
 .pk-b { appearance: none; -webkit-appearance: none; border: 0; border-radius: 8px; padding: 6px 0; font-size: 13px; font-weight: 700; letter-spacing: .6px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); background: linear-gradient(180deg, #e9937f, #d9532a 55%, #c2431f); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 4px rgba(0,0,0,.5); cursor: pointer; font-family: system-ui, sans-serif; }
 .pk-b:disabled { background: linear-gradient(180deg, #5a5a5a, #3a3a3a); color: #8a8a8a; cursor: default; box-shadow: none; }
 .pk-b:active:not(:disabled) { transform: scale(.97); }
-.pk-own { display: flex; align-items: center; gap: 8px; margin: 12px 10px 0; padding: 5px 8px 5px 10px; border-radius: 8px; background: linear-gradient(180deg, #26231e, #191714); border: 1px solid #4a4030; box-shadow: inset 0 1px 0 rgba(244,198,60,.14); }
-.pk-own-c { display: flex; flex-direction: column; align-items: center; flex: 1; min-width: 0; }
-.pk-own-c + .pk-own-c { border-left: 1px solid #3d3a35; }
-.pk-own-c small { font: 600 9px/1.3 system-ui, sans-serif; letter-spacing: 1.3px; text-transform: uppercase; color: #b8944a; }
-.pk-own-c span { max-width: 100%; font: 600 13px/1.3 Times New Roman, Times, serif; color: #f7efdb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pk-own-c a { color: #f7efdb; text-decoration: none; border-bottom: 1px solid rgba(247,239,219,.4); }
-.pk-i { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1px solid #c9a43a; background: transparent; color: #d9b45a; font: italic 700 11px Times New Roman, Times, serif; padding: 0; cursor: pointer; line-height: 1; }
 `;
 
 function Face({ card }: { card: Card }) {
@@ -143,7 +135,9 @@ function chipsFor(amount: number) {
   return out;
 }
 
-function Chips({ amount, label, win, popDelay }: { amount: number; label: string; win?: boolean; popDelay?: number }) {
+const colsHeight = (amount: number) => 2.7 + (Math.max(1, ...chipsFor(amount).map((c) => c.n)) - 1) * 0.55;
+
+function Chips({ amount, label, win, popDelay }: { amount: number; label?: string; win?: boolean; popDelay?: number }) {
   return (
     <>
       <div className="pk-cols">
@@ -155,13 +149,15 @@ function Chips({ amount, label, win, popDelay }: { amount: number; label: string
           </div>
         ))}
       </div>
-      <div
-        key={label}
-        className={`pk-chiplabel${win ? " w" : ""}${popDelay !== undefined ? " pop" : ""}`}
-        style={popDelay !== undefined ? ({ "--pdl": `${popDelay}s` } as CSSProperties) : undefined}
-      >
-        {label}
-      </div>
+      {label ? (
+        <div
+          key={label}
+          className={`pk-chiplabel${win ? " w" : ""}${popDelay !== undefined ? " pop" : ""}`}
+          style={popDelay !== undefined ? ({ "--pdl": `${popDelay}s` } as CSSProperties) : undefined}
+        >
+          {label}
+        </div>
+      ) : null}
     </>
   );
 }
@@ -220,6 +216,13 @@ export default function PokerGame({
     };
   }, []);
 
+  // An error banner clears itself after a few seconds.
+  useEffect(() => {
+    if (!message) return;
+    const t = setTimeout(() => setMessage(""), 3500);
+    return () => clearTimeout(t);
+  }, [message]);
+
   async function post(body: Record<string, unknown>) {
     try {
       const r = await fetch("/api/game/poker", {
@@ -243,7 +246,7 @@ export default function PokerGame({
     if (busy) return;
     const stake = Number(bet);
     if (!Number.isInteger(stake) || stake < 1) {
-      setMessage("Enter a valid whole-number bet.");
+      setMessage("You must bet at least £1!");
       return;
     }
     if (stake > limit) {
@@ -376,6 +379,12 @@ export default function PokerGame({
             })}
           </div>
 
+          {message && (
+            <div role="alert" className="pk-msg" onClick={() => setMessage("")}>
+              {message}
+            </div>
+          )}
+
           {stakeShown > 0 && (
             <div className="pk-tbl">
               {ribbon && (
@@ -386,20 +395,15 @@ export default function PokerGame({
               <div key={`stk-${phase}-${deal}`} className={`pk-stack ${lost ? "sweep" : "drop"}`} style={lost ? ({ "--sd": ".45s" } as CSSProperties) : undefined}>
                 <Chips amount={stakeShown} label={profit > 0 ? gbp(stakeShown + profit) : gbp(stakeShown)} popDelay={profit > 0 ? 0.7 : undefined} />
                 {profit > 0 && (
-                  <div className="pk-side r win" style={{ "--sd": ".25s" } as CSSProperties}>
-                    <Chips amount={profit} label={`+${gbp(profit)}`} win />
+                  // The winnings land on top of your own pile.
+                  <div className="pk-top win" style={{ "--sd": ".25s", top: `calc(${1.6 - colsHeight(profit)} * var(--u))` } as CSSProperties}>
+                    <Chips amount={profit} />
                   </div>
                 )}
               </div>
             </div>
           )}
         </div>
-
-        {message && (
-          <p role="alert" className="notice" style={{ margin: "4px 10px 0", textAlign: "center" }}>
-            {message}
-          </p>
-        )}
 
         {/* Type in a bet, then deal */}
         {phase === "hold" ? (
@@ -424,24 +428,8 @@ export default function PokerGame({
           </div>
         )}
 
-        {/* Who owns the table, the top bet and how rich it is */}
-        <div className="pk-own">
-          <div className="pk-own-c">
-            <small>Owner</small>
-            <span>{ownerName ? <a href={`/profile/${encodeURIComponent(ownerName)}`}>{ownerName}</a> : "Rumrunners"}</span>
-          </div>
-          <div className="pk-own-c">
-            <small>Max bet</small>
-            <span>{limit >= 2_000_000_000 ? "No limit" : gbp(limit)}</span>
-          </div>
-          {wealth ? (
-            <div className="pk-own-c">
-              <small>Wealth</small>
-              <span>{wealth}</span>
-            </div>
-          ) : null}
-          <InfoButton game="Poker" bare className="pk-i" />
-        </div>
+        {/* Who owns the table, the top bet and how rich it is (same box as Blackjack) */}
+        <CasinoInfoBox game="Poker" ownerName={ownerName} limit={limit} wealth={wealth} />
       </div>
     </div>
   );
