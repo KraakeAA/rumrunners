@@ -80,10 +80,10 @@ function Bar({ children }: { children: ReactNode }) {
 }
 
 export function HeatBar({ heat }: { heat: number }) {
-  // Three zones: green (quiet), amber (watched), red (hunted).
+  // Three zones: green (low heat), amber (medium), red (high: police are looking for it).
   const zone = heatZone(heat);
   const colour = zone === "red" ? "#e0584f" : zone === "amber" ? "#e0a24f" : "#6fcf6f";
-  const label = zone === "red" ? "Red" : zone === "amber" ? "Amber" : "Green";
+  const label = zone === "red" ? "High" : zone === "amber" ? "Medium" : "Low";
   const h = Math.max(0, Math.min(100, heat));
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 3 }}>
@@ -208,7 +208,7 @@ export function TravelSection({
     setData({
       ...data,
       currentCity: body.currentCity,
-      cooldownUntil: body.cooldownUntil,
+            cooldownUntil: body.cooldownUntil,
       canTravel: body.canTravel,
     });
     setDestination("");
