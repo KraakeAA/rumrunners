@@ -1,4 +1,5 @@
 import { randomInt } from "crypto";
+import { RACE_COLOURS } from "@/lib/racetrack";
 
 export const KENO_PAYOUTS: Record<number, number> = {
   5: 5,
@@ -306,4 +307,30 @@ export function blackjackResult(player: Card[], dealer: Card[]) {
   if (p > d) return { multiplier: 2, label: "You win" };
   if (p === d) return { multiplier: 1, label: "Push" };
   return { multiplier: 0, label: "Dealer wins" };
+}
+
+/* -------------------------------- Racetrack ------------------------------- */
+
+// Each colour wins with a chance in inverse proportion to its payout (27720 is the
+// lowest number every payout from 2 to 11 divides into).
+export function runRace(pick: string) {
+  const colours = RACE_COLOURS;
+  if (!colours.some((c) => c.key === pick)) throw new Error("Choose a colour.");
+  const weights = colours.map((c) => 27720 / c.mult);
+  const total = weights.reduce((a, b) => a + b, 0);
+  let roll = randomInt(total);
+  let winner = colours[colours.length - 1];
+  for (let i = 0; i < colours.length; i++) {
+    if (roll < weights[i]) {
+      winner = colours[i];
+      break;
+    }
+    roll -= weights[i];
+  }
+  const picked = colours.find((c) => c.key === pick)!;
+  return {
+    pick: picked.key,
+    winner: winner.key,
+    multiplier: winner.key === picked.key ? picked.mult : 0
+  };
 }
