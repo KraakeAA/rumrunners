@@ -120,6 +120,7 @@ export async function POST(req: Request) {
       await tx.bustMilestone.deleteMany({ where: { playerId: me.id } });
       await tx.lotteryTicket.deleteMany({ where: { playerId: me.id } });
       await tx.blackjackHand.deleteMany({ where: { playerId: me.id } });
+      await tx.pokerHand.deleteMany({ where: { playerId: me.id } });
       await tx.organisedCrime.deleteMany({ where: { leaderId: me.id } });
       await tx.ocSlot.updateMany({
         where: { playerId: me.id },
