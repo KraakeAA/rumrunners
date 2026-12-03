@@ -353,7 +353,7 @@ const menuGroups = [
     title: "Casino",
     items: [
       "Blackjack", "Keno", "Lottery",
-      "Roulette", "Slot Machines", "War"
+      "Roulette", "Slot Machines", "Video Poker"
     ]
   }
 ];
