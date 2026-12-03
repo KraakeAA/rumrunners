@@ -223,7 +223,7 @@ export default function TableGames({ game, cash, onCash, ownerName, ownerCrewCol
           <div
             style={{
               position: "relative",
-              margin: "10px auto 0",
+              margin: "28px auto 0",
               width: "68%",
               maxWidth: 240,
               boxSizing: "border-box",
@@ -236,9 +236,7 @@ export default function TableGames({ game, cash, onCash, ownerName, ownerCrewCol
               color: "#e8e0d4"
             }}
           >
-            <div style={{ position: "absolute", top: 5, right: 6, transform: "scale(.8)", transformOrigin: "top right" }}>
-              <InfoButton game={game} />
-            </div>
+            <InfoButton game={game} />
             <div>
               <b>Owner:</b>{" "}
               {ownerName ? (
