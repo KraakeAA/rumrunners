@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { holdBalance, releaseBalance } from "@/lib/balance-hold";
+import CasinoInfoBox from "@/components/CasinoInfoBox";
 
 type Played = { takeover: boolean; previousOwner: string | null; payout: number };
 
@@ -21,24 +22,14 @@ type Spin = {
   previousOwner?: string | null;
 };
 
-const IVORY = "#f3e9cf";
 const REDS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
 
-// The order of the pockets round a European wheel, starting from zero.
+// The order of the pockets round a European wheel, starting from zero at the top.
 const WHEEL = [
   0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26
 ];
 const STEP = 360 / WHEEL.length;
 const SPIN_MS = 3000;
-
-// The scrolling number strip in the result box. Each pocket is 90 wide and the strip is
-// laid out in real wheel order. It starts one lap in, runs five more laps and slows
-// down on the winning number, using the same time and easing as the wheel.
-const POCKET_W = 90;
-const STRIP_REPS = 8;
-const STRIP_START = WHEEL.length;
-const STRIP_FROM = 325 - POCKET_W * STRIP_START;
-const stripTo = (index: number) => 325 - POCKET_W * (STRIP_START + WHEEL.length * 5 + index);
 
 const CHIPS = [1, 10, 100, 1_000, 10_000, 100_000, 1_000_000, 100_000_000];
 const CHIP_COLOURS: Record<number, string> = {
@@ -56,152 +47,83 @@ const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
 const short = (n: number) =>
   n >= 1_000_000 ? `${+(n / 1_000_000).toFixed(1)}m` : n >= 1_000 ? `${+(n / 1_000).toFixed(1)}k` : String(n);
 
-const colourOf = (n: number) => (n === 0 ? "#1f6b3a" : REDS.has(n) ? "#9c1f1f" : "#161616");
+const colourOf = (n: number) => (n === 0 ? "#1f6b3a" : REDS.has(n) ? "#a31f1f" : "#161616");
+const colourName = (n: number) => (n === 0 ? "Green" : REDS.has(n) ? "Red" : "Black");
 
 const keyOf = (type: string, number?: number) => (type === "number" ? `number:${number}` : type);
-const labelOf = (b: Bet) =>
-  b.type === "number"
-    ? `number ${b.number}`
-    : (
-        {
-          red: "Red", black: "Black", odd: "Odd", even: "Even", low: "1-18", high: "19-36",
-          dozen1: "1st 12", dozen2: "2nd 12", dozen3: "3rd 12", col1: "Column 1", col2: "Column 2", col3: "Column 3"
-        } as Record<string, string>
-      )[b.type] ?? b.type;
 
-// ---- The artwork ------------------------------------------------------------------------
-// public/images/roulette/roulette-table.png (1800 x 1600) and roulette-wheel.png.
-// Everything that changes is laid on top of the picture. All the numbers below are
-// positions measured on the 1800 x 1600 picture.
-const ART_W = 1800;
-const ART_H = 1600;
-const TABLE_SRC = "/images/roulette/roulette-table.png";
-const WHEEL_SRC = "/images/roulette/roulette-wheel.png";
+// ---- The table picture ------------------------------------------------------------------
+// public/images/casino/roulette-table.webp is 1600 x 1000 in the numbers below. The hit areas
+// are laid on top of it, so every figure here was measured on that picture.
+const TW = 1600;
+const TH = 1000;
 
-// The bowl the wheel sits in (an ellipse, seen at an angle).
-const BOWL = { cx: 382, cy: 418, w: 572, squash: 0.677 };
+// The 13 lines that run down the 12 number columns, and the 4 lines between the three rows.
+const XL = [207, 308, 408, 507, 607, 705, 804, 902, 999, 1095, 1194, 1290, 1385];
+const YR = [242, 366, 492, 620];
+const COL_RIGHT = 1514;
+const DOZEN_X = [196, 596, 1004, 1405];
+const DOZEN_Y = [620, 728];
+const OUT_X = [196, 398, 596, 799, 1004, 1202, 1405];
+const OUT_Y = [728, 852];
 
-// Horizontal gold lines between the three number rows and the bottom of the block.
-const ROW_Y = [791, 896, 1006, 1123];
-
-// The 13 gold lines that run down the 12 number columns, measured at four heights.
-const LINE_Y = [805, 905, 1015, 1115];
-const NUM_LINES: number[][] = [
-  [282, 262, 241, 221],
-  [390, 375, 359, 345],
-  [494, 483, 470, 459],
-  [600, 591, 581, 572],
-  [704, 697, 691, 684],
-  [807, 803, 799, 796],
-  [910, 909, 908, 907],
-  [1015, 1017, 1018, 1019],
-  [1120, 1123, 1127, 1131],
-  [1223, 1229, 1237, 1243],
-  [1324, 1334, 1345, 1354],
-  [1426, 1439, 1453, 1466],
-  [1529, 1548, 1568, 1587]
-];
-const ZERO_LEFT = [160, 131, 102, 76];
-const BLOCK_RIGHT = [1665, 1689, 1714, 1736];
+// Where the ten scoreboard windows sit, measured on the 1600 x 260 scoreboard picture.
+const SB_X = [389, 515, 641, 769, 896, 1025, 1153, 1277, 1386, 1487];
 
 type P = [number, number];
+type Spot = { key: string; type: string; number?: number; label: string; pts: P[] };
 
-// x on a line at height y, from samples taken at LINE_Y (extends the line if y is outside them).
-function xAt(samples: number[], y: number): number {
-  const n = LINE_Y.length;
-  const i = y <= LINE_Y[0] ? 0 : y >= LINE_Y[n - 1] ? n - 2 : LINE_Y.findIndex((v, k) => y >= v && y < LINE_Y[k + 1]);
-  const t = (y - LINE_Y[i]) / (LINE_Y[i + 1] - LINE_Y[i]);
-  return samples[i] + (samples[i + 1] - samples[i]) * t;
-}
-
-// A line through two measured points.
-const through = (y0: number, x0: number, y1: number, x1: number) => (y: number) => x0 + ((x1 - x0) * (y - y0)) / (y1 - y0);
-
-type Spot = { key: string; type: string; number?: number; label: string; pts: P[]; fill: string };
-
-function quad(left: (y: number) => number, right: (y: number) => number, y0: number, y1: number): P[] {
-  return [
-    [left(y0), y0],
-    [right(y0), y0],
-    [right(y1), y1],
-    [left(y1), y1]
-  ];
-}
+const rect = (x0: number, y0: number, x1: number, y1: number): P[] => [
+  [x0, y0],
+  [x1, y0],
+  [x1, y1],
+  [x0, y1]
+];
 
 function buildSpots(): Spot[] {
   const spots: Spot[] = [];
 
-  // Zero
+  // Zero: the tall cell on the left, slanted on its outer edge.
   spots.push({
     key: "number:0",
     type: "number",
     number: 0,
     label: "Number 0",
-    fill: "#1f6b3a",
-    pts: quad((y) => xAt(ZERO_LEFT, y), (y) => xAt(NUM_LINES[0], y), ROW_Y[0], ROW_Y[3])
+    pts: [
+      [120, YR[0]],
+      [XL[0], YR[0]],
+      [XL[0], YR[3]],
+      [88, YR[3]]
+    ]
   });
 
   // 1-36, three to a column: the top row is 3, 6, 9... the bottom row is 1, 4, 7...
   for (let c = 0; c < 12; c++) {
     for (let r = 0; r < 3; r++) {
       const n = c * 3 + (3 - r);
-      spots.push({
-        key: `number:${n}`,
-        type: "number",
-        number: n,
-        label: `Number ${n}`,
-        fill: REDS.has(n) ? "#9c1f1f" : "#161616",
-        pts: quad((y) => xAt(NUM_LINES[c], y), (y) => xAt(NUM_LINES[c + 1], y), ROW_Y[r], ROW_Y[r + 1])
-      });
+      spots.push({ key: `number:${n}`, type: "number", number: n, label: `Number ${n}`, pts: rect(XL[c], YR[r], XL[c + 1], YR[r + 1]) });
     }
   }
 
   // 2 to 1 at the end of each row (top row = column 3, bottom row = column 1)
   ["col3", "col2", "col1"].forEach((t, r) => {
-    spots.push({
-      key: t,
-      type: t,
-      label: `Column ${t.slice(3)}, pays 2 to 1`,
-      fill: "#23402d",
-      pts: quad((y) => xAt(NUM_LINES[12], y), (y) => xAt(BLOCK_RIGHT, y), ROW_Y[r], ROW_Y[r + 1])
-    });
+    spots.push({ key: t, type: t, label: `Column ${t.slice(3)}, pays 2 to 1`, pts: rect(XL[12], YR[r], COL_RIGHT, YR[r + 1]) });
   });
 
   // Dozens
-  const dozenLines = [
-    through(1135, 168, 1245, 138),
-    through(1135, 647, 1245, 641),
-    through(1135, 1136, 1245, 1145),
-    through(1135, 1633, 1245, 1660)
-  ];
   ["dozen1", "dozen2", "dozen3"].forEach((t, i) => {
     spots.push({
       key: t,
       type: t,
       label: `${i + 1}${["st", "nd", "rd"][i]} 12, pays 2 to 1`,
-      fill: "#23402d",
-      pts: quad(dozenLines[i], dozenLines[i + 1], 1127, 1253)
+      pts: rect(DOZEN_X[i], DOZEN_Y[0], DOZEN_X[i + 1], DOZEN_Y[1])
     });
   });
 
   // Outside bets
-  const outLines = [
-    through(1265, 132, 1385, 100),
-    through(1265, 391, 1385, 374),
-    through(1265, 640, 1385, 632),
-    through(1265, 892, 1385, 892),
-    through(1265, 1144, 1385, 1152),
-    through(1265, 1408, 1385, 1426),
-    through(1265, 1666, 1385, 1696)
-  ];
+  const outsideLabels: Record<string, string> = { low: "1-18", even: "Even", red: "Red", black: "Black", odd: "Odd", high: "19-36" };
   ["low", "even", "red", "black", "odd", "high"].forEach((t, i) => {
-    spots.push({
-      key: t,
-      type: t,
-      label: `${labelOf({ type: t, amount: 0 })}, pays 1 to 1`,
-      fill: "#23402d",
-      pts: quad(outLines[i], outLines[i + 1], 1259, 1394)
-    });
+    spots.push({ key: t, type: t, label: `${outsideLabels[t]}, pays 1 to 1`, pts: rect(OUT_X[i], OUT_Y[0], OUT_X[i + 1], OUT_Y[1]) });
   });
 
   return spots;
@@ -209,20 +131,51 @@ function buildSpots(): Spot[] {
 
 const SPOTS = buildSpots();
 const centre = (pts: P[]): P => [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
-const pointsAttr = (pts: P[]) => pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+const pointsAttr = (pts: P[]) => pts.map((p) => `${p[0]},${p[1]}`).join(" ");
 
-const pct = (v: number, of: number) => `${(v / of) * 100}%`;
+const css = `
+.rl { container-type: inline-size; position: relative; width: calc(100% + 12px); margin: 0 -6px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+@media (min-width: 640px) { .rl { width: 100%; max-width: 600px; margin: 0 auto; } }
+.rl-wheel { position: relative; width: 66%; margin: 2cqw auto 0; aspect-ratio: 1 / 1; }
+.rl-spin { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.rl-spin:disabled { cursor: default; }
+.rl-turn { position: absolute; inset: 0; }
+.rl-turn img, .rl-sb img.rl-sbimg, .rl-table img.rl-tbimg { width: 100%; height: 100%; display: block; pointer-events: none; }
+.rl-ball { position: absolute; inset: 0; pointer-events: none; }
+.rl-pointer { position: absolute; left: 50%; top: -1.2cqw; width: 0; height: 0; transform: translateX(-50%); border-left: 2.2cqw solid transparent; border-right: 2.2cqw solid transparent; border-top: 3.6cqw solid #f4c63c; filter: drop-shadow(0 1px 1px rgba(0,0,0,.7)); pointer-events: none; z-index: 3; }
+.rl-hub { position: absolute; left: 50%; top: 50%; width: 17%; aspect-ratio: 1 / 1; transform: translate(-50%, -50%); border-radius: 50%; display: grid; place-items: center; color: #f7efdb; font: 700 5.4cqw Georgia, serif; border: .5cqw solid #f4c63c; box-shadow: 0 0 2cqw rgba(0,0,0,.7); pointer-events: none; animation: rlPop .35s ease-out; }
+.rl-status { margin: 1.5cqw 0 1cqw; min-height: 18px; text-align: center; font-size: 12px; font-family: system-ui, sans-serif; color: #d9b45a; }
+.rl-sb { position: relative; width: 100%; aspect-ratio: 1600 / 260; }
+.rl-sbn { position: absolute; top: 62%; width: 5.2cqw; aspect-ratio: 1 / 1; transform: translate(-50%, -50%); border-radius: 50%; display: grid; place-items: center; color: #f7efdb; font: 700 2.9cqw Georgia, serif; border: .35cqw solid #c69a48; box-sizing: border-box; }
+.rl-sbn.new { border-color: #f4c63c; box-shadow: 0 0 1.4cqw rgba(244,198,60,.8); }
+.rl-table { position: relative; width: 100%; aspect-ratio: 1600 / 1000; margin-top: 1cqw; }
+.rl-table svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rl-chips { display: flex; gap: 6px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 8px; padding: 0 10px; }
+.rl-chip { position: relative; width: 30px; height: 30px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; transition: transform .12s; }
+.rl-chip:disabled { cursor: default; }
+.rl-chip span { position: absolute; inset: 4px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #f7efdb; font-family: Georgia, serif; font-weight: 700; text-shadow: 0 1px 1px rgba(0,0,0,.7); border: 1px solid rgba(232,220,192,.75); }
+.rl-bet { margin: 8px 0 0; text-align: center; font-size: 12px; font-family: system-ui, sans-serif; color: #e8e0d4; }
+.rl-ctrl { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; padding: 6px 14px 0; }
+.rl-b { appearance: none; -webkit-appearance: none; border: 0; border-radius: 8px; padding: 6px 0; font-size: 12px; font-weight: 700; letter-spacing: .4px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); background: linear-gradient(180deg, #e9937f, #d9532a 55%, #c2431f); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 4px rgba(0,0,0,.5); cursor: pointer; font-family: system-ui, sans-serif; }
+.rl-b:disabled { background: linear-gradient(180deg, #5a5a5a, #3a3a3a); color: #8a8a8a; cursor: default; box-shadow: none; }
+.rl-b:active:not(:disabled) { transform: scale(.97); }
+.rl-b.on { background: linear-gradient(180deg, #f4d77a, #c9a43a); color: #2a1d05; text-shadow: none; }
+@keyframes rlBall { from { transform: rotate(0deg); } to { transform: rotate(-1800deg); } }
+@keyframes rlPop { from { transform: translate(-50%, -50%) scale(.4); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+`;
 
 export default function RouletteGame({
   wealth,
   limit,
   cash,
+  ownerName,
   onCash,
   onPlayed
 }: {
   wealth?: string | null;
   limit: number;
   cash: number;
+  ownerName?: string | null;
   onCash: (cash: number) => void;
   onPlayed?: (info: Played) => void;
 }) {
@@ -232,7 +185,6 @@ export default function RouletteGame({
   const [message, setMessage] = useState("");
   const [rot, setRot] = useState(0);
   const [spinId, setSpinId] = useState(0);
-  const [stripIdx, setStripIdx] = useState<number | null>(null);
   const [shown, setShown] = useState<Spin | null>(null);
   const [history, setHistory] = useState<number[]>([]);
   const [lastStack, setLastStack] = useState<PlacedChip[]>([]);
@@ -309,7 +261,6 @@ export default function RouletteGame({
     // Keep the live balance check from showing the winnings before the wheel stops.
     holdBalance(SPIN_MS + 4000);
     setShown(null);
-    setStripIdx(null);
 
     let d: (Spin & { error?: string }) | null = null;
     try {
@@ -343,12 +294,11 @@ export default function RouletteGame({
     const delta = (((want - rot) % 360) + 360) % 360;
     setRot(rot + 360 * 5 + delta);
     setSpinId((n) => n + 1);
-    setStripIdx(index);
 
     const result = d;
     timer.current = setTimeout(() => {
       setShown(result);
-      setHistory((h) => [result.result, ...h].slice(0, 14));
+      setHistory((h) => [result.result, ...h].slice(0, 10));
       if (typeof result.money === "number") onCash(result.money);
       releaseBalance();
       onPlayed?.({
@@ -367,381 +317,191 @@ export default function RouletteGame({
 
   const landed = shown ? shown.result : null;
   const net = shown ? shown.payout - shown.bet : 0;
-  const text = (extra: CSSProperties): CSSProperties => ({ fontFamily: "Georgia, 'Times New Roman', serif", ...extra });
+
+  let status = "Place your chips on the table";
+  let statusColour = "#d9b45a";
+  if (busy && !shown) {
+    status = "No more bets…";
+  } else if (shown) {
+    status = `${shown.result} ${colourName(shown.result)} · ${net === 0 ? "EVEN £0" : `${net > 0 ? "WIN" : "LOSS"} ${gbp(Math.abs(net))}`}`;
+    statusColour = net > 0 ? "#7fe08f" : net < 0 ? "#f0a39a" : "#d9b45a";
+  } else if (total > 0) {
+    status = "Tap the wheel to spin";
+  }
 
   return (
-    <div style={{ padding: "4px 0 10px" }}>
-      <style>{`@keyframes rg-ball { from { transform: rotate(0deg); } to { transform: rotate(-1800deg); } }
-        ${
-          stripIdx === null
-            ? ""
-            : `@keyframes rg-strip-${spinId} { from { transform: translateX(${STRIP_FROM}px); } to { transform: translateX(${stripTo(stripIdx)}px); } }`
-        }
-        `}</style>
+    <div style={{ width: "100%", paddingBottom: 12 }}>
+      <style>{css}</style>
 
-      <div
-        style={{
-          position: "relative",
-          width: "100%",
-          maxWidth: 680,
-          margin: "0 auto",
-          aspectRatio: `${ART_W} / ${ART_H}`,
-          backgroundColor: "#100d0c",
-          overflow: "hidden"
-        }}
-      >
-        {/* The picture of the table */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={TABLE_SRC}
-          alt=""
-          draggable={false}
-          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", display: "block", userSelect: "none" }}
-        />
-
-        {/* The wheel, tilted to sit in its bowl. Tap it to spin. */}
-        <button
-          type="button"
-          onClick={spin}
-          disabled={busy}
-          aria-label="Tap the wheel to spin"
-          style={{
-            position: "absolute",
-            left: pct(BOWL.cx - BOWL.w / 2, ART_W),
-            top: pct(BOWL.cy - BOWL.w / 2, ART_H),
-            width: pct(BOWL.w, ART_W),
-            height: pct(BOWL.w, ART_H),
-            padding: 0,
-            border: 0,
-            background: "transparent",
-            borderRadius: "50%",
-            transform: `scaleY(${BOWL.squash})`,
-            cursor: busy ? "default" : "pointer",
-            WebkitTapHighlightColor: "transparent"
-          }}
-        >
-          <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              transform: `rotate(${rot}deg)`,
-              transition: spinId === 0 ? "none" : `transform ${SPIN_MS}ms cubic-bezier(0.12, 0.6, 0.1, 1)`
-            }}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={WHEEL_SRC} alt="" draggable={false} style={{ width: "100%", height: "100%", display: "block" }} />
-          </div>
-
-          {/* The ball runs the other way and settles at the top */}
-          <div
-            key={spinId}
-            style={{
-              position: "absolute",
-              inset: 0,
-              animation: spinId === 0 ? "none" : `rg-ball ${SPIN_MS}ms cubic-bezier(0.12, 0.6, 0.1, 1) forwards`
-            }}
-          >
-            <svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true" style={{ display: "block" }}>
-              <circle cx="50" cy="14.5" r="2.4" fill="#fbfbf5" stroke="#8a8a80" strokeWidth="0.4" />
-            </svg>
-          </div>
-        </button>
-
-        {!busy && !shown && (
-          <span
-            style={text({
-              position: "absolute",
-              left: pct(BOWL.cx, ART_W),
-              top: pct(BOWL.cy, ART_H),
-              transform: "translate(-50%, -50%)",
-              padding: "3px 8px",
-              borderRadius: 10,
-              background: "rgba(0,0,0,0.72)",
-              color: "#ffe08a",
-              fontSize: "clamp(9px, 2.6vw, 13px)",
-              letterSpacing: 0.5,
-              whiteSpace: "nowrap",
-              pointerEvents: "none"
-            })}
-          >
-            TAP TO SPIN
-          </span>
-        )}
-
-        {/* Hit areas, chips and the live figures, all in picture coordinates */}
-        <svg
-          viewBox={`0 0 ${ART_W} ${ART_H}`}
-          width="100%"
-          height="100%"
-          preserveAspectRatio="none"
-          role="group"
-          aria-label="Roulette table"
-          style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
-        >
-          <defs>
-            <linearGradient id="rg-fade-l" x1="0" x2="1" y1="0" y2="0">
-              <stop offset="0" stopColor="#100d0c" stopOpacity="0.95" />
-              <stop offset="1" stopColor="#100d0c" stopOpacity="0" />
-            </linearGradient>
-            <linearGradient id="rg-fade-r" x1="1" x2="0" y1="0" y2="0">
-              <stop offset="0" stopColor="#100d0c" stopOpacity="0.95" />
-              <stop offset="1" stopColor="#100d0c" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-
-          {/* Pointer above the wheel */}
-          <polygon points={`${BOWL.cx - 22},${BOWL.cy - 205} ${BOWL.cx + 22},${BOWL.cy - 205} ${BOWL.cx},${BOWL.cy - 168}`} fill="#ffe08a" stroke="#5a4306" strokeWidth="4" />
-
-          {/* Maximum and current bet */}
-          <text x="1004" y="196" textAnchor="middle" dominantBaseline="central" fontSize="44" fill={IVORY} style={text({ fontWeight: 700 })}>
-            {limit >= 2_000_000_000 ? "No limit" : gbp(limit)}
-          </text>
-          <text x="1004" y="322" textAnchor="middle" dominantBaseline="central" fontSize="44" fill="#ffd36b" style={text({ fontWeight: 700 })}>
-            {gbp(total)}
-          </text>
-
-          {/* Result */}
-          <rect x="772" y="428" width="472" height="168" rx="6" fill={shown ? colourOf(shown.result) : "#1a1210"} stroke="#c69a48" strokeWidth="3" />
-          <text x="1008" y="516" textAnchor="middle" dominantBaseline="central" fontSize="150" fill={IVORY} style={text({ fontWeight: 700 })}>
-            {busy && !shown ? "" : shown ? shown.result : "?"}
-          </text>
-          {busy && !shown && (
-            <g aria-label="Spinning">
-              <clipPath id="rg-box">
-                <rect x="775" y="431" width="466" height="162" rx="5" />
-              </clipPath>
-              <g clipPath="url(#rg-box)">
-                <g
-                  key={`strip-${spinId}-${stripIdx === null ? "wait" : "go"}`}
-                  style={
-                    stripIdx === null
-                      ? { transform: `translateX(${STRIP_FROM}px)` }
-                      : { animation: `rg-strip-${spinId} ${SPIN_MS}ms cubic-bezier(0.12, 0.6, 0.1, 1) forwards` }
-                  }
-                >
-                  {Array.from({ length: STRIP_REPS }, (_, rep) => rep).flatMap((rep) =>
-                    WHEEL.map((n, i) => {
-                      const x = 640 + (rep * WHEEL.length + i) * 90;
-                      return (
-                        <g key={`${rep}-${i}`}>
-                          <rect x={x} y="440" width="86" height="144" rx="6" fill={colourOf(n)} stroke="#c69a48" strokeWidth="3" />
-                          <text x={x + 43} y="512" textAnchor="middle" dominantBaseline="central" fontSize="58" fill={IVORY} style={text({ fontWeight: 700 })}>
-                            {n}
-                          </text>
-                        </g>
-                      );
-                    })
-                  )}
-                </g>
-                {/* Fades at the edges so the numbers blur past */}
-                <rect x="775" y="431" width="90" height="162" fill="url(#rg-fade-l)" />
-                <rect x="1151" y="431" width="90" height="162" fill="url(#rg-fade-r)" />
-                {/* The marker the ball will stop under */}
-                <polygon points="1008,431 1024,431 1008,452 992,431" fill="#ffe08a" stroke="#5a4306" strokeWidth="2" />
-                <polygon points="1008,593 1024,593 1008,572 992,572" fill="none" />
-              </g>
-            </g>
-          )}
-          <rect
-            x="772"
-            y="614"
-            width="472"
-            height="64"
-            rx="6"
-            fill={shown ? (net > 0 ? "#1f8a3a" : net < 0 ? "#b32222" : "#8a6d1f") : "#2a1f1a"}
-            stroke="#c69a48"
-            strokeWidth="3"
-          />
-          <text
-            x="1008"
-            y="647"
-            textAnchor="middle"
-            dominantBaseline="central"
-            fontSize="46"
-            fill={shown ? "#ffffff" : "#b7ad93"}
-            style={text({ fontWeight: 700, letterSpacing: 2 })}
-          >
-            {shown ? (net === 0 ? "EVEN £0" : `${net > 0 ? "WIN" : "LOSS"} ${gbp(Math.abs(net))}`) : "—"}
-          </text>
-
-          {/* Recent numbers, newest at the top */}
-          {history.slice(0, 8).map((n, i) => (
-            <g key={i}>
-              <rect
-                x="1346"
-                y={108 + i * 70}
-                width="348"
-                height="52"
-                rx="6"
-                fill={colourOf(n)}
-                stroke={i === 0 ? "#ffe08a" : "#c69a48"}
-                strokeWidth={i === 0 ? 5 : 2}
-              />
-              <text x="1520" y={108 + i * 70 + 27} textAnchor="middle" dominantBaseline="central" fontSize="40" fill={IVORY} style={text({ fontWeight: 700 })}>
-                {n}
-              </text>
-            </g>
-          ))}
-
-          {/* The winning number lights up */}
-          {landed !== null &&
-            SPOTS.filter((s) => s.type === "number" && s.number === landed).map((s) => (
-              <polygon key="landed" points={pointsAttr(s.pts)} fill="rgba(255,255,255,0.28)" stroke="#ffffff" strokeWidth="7" />
-            ))}
-
-          {/* Tap areas */}
-          {SPOTS.map((s) => (
-            <polygon
-              key={s.key}
-              points={pointsAttr(s.pts)}
-              fill="transparent"
-              stroke={amountOn(s.key) > 0 ? "#ffe08a" : "none"}
-              strokeWidth="5"
-              role="button"
-              aria-label={s.label}
-              onClick={() => place(s.type, s.number)}
-              style={{ pointerEvents: busy ? "none" : "all", cursor: "pointer" }}
-            />
-          ))}
-
-          {/* Chips on the table */}
-          {SPOTS.filter((s) => amountOn(s.key) > 0).map((s) => {
-            const [x, y] = centre(s.pts);
-            const amount = amountOn(s.key);
-            return (
-              <g key={`chip-${s.key}`} style={{ pointerEvents: "none" }}>
-                <circle cx={x} cy={y} r="40" fill="#e4b822" stroke="#5a4306" strokeWidth="4" />
-                <circle cx={x} cy={y} r="31" fill="none" stroke="#fff2a8" strokeWidth="3" strokeDasharray="10 8" />
-                <text x={x} y={y + 2} textAnchor="middle" dominantBaseline="central" fontSize={short(amount).length > 3 ? 27 : 32} fill="#2a1c00" style={{ fontFamily: "Arial, sans-serif", fontWeight: 700 }}>
-                  {short(amount)}
-                </text>
-              </g>
-            );
-          })}
-        </svg>
-      </div>
-
-      {message && (
-        <p role="alert" className="notice" style={{ margin: "6px 10px 0", textAlign: "center" }}>
-          {message}
-        </p>
-      )}
-
-      {/* Chips */}
-      <div style={{ display: "flex", gap: 6, justifyContent: "center", alignItems: "center", flexWrap: "wrap", marginTop: 8, padding: "0 6px" }}>
-        {chipsAvailable.map((c) => {
-          const on = chip === c && !removeMode;
-          const body = CHIP_COLOURS[c];
-          return (
-            <button
-              key={c}
-              type="button"
-              disabled={busy}
-              aria-label={`Chip of ${gbp(c)}`}
-              aria-pressed={on && !removeMode}
-              onClick={() => {
-                setChip(c);
-                setRemoveMode(false);
-              }}
+      <div className="rl">
+        {/* The wheel. Tap it to spin. */}
+        <div className="rl-wheel">
+          <div className="rl-pointer" aria-hidden="true" />
+          <button type="button" className="rl-spin" onClick={spin} disabled={busy} aria-label="Tap the wheel to spin">
+            <div
+              className="rl-turn"
               style={{
-                position: "relative",
-                width: 34,
-                height: 34,
-                borderRadius: "50%",
-                border: 0,
-                padding: 0,
-                cursor: busy ? "default" : "pointer",
-                // Ivory edge notches around a coloured body, like a casino chip seen from above.
-                background: `repeating-conic-gradient(#e8dcc0 0deg 15deg, ${body} 15deg 45deg)`,
-                boxShadow: on
-                  ? "0 0 0 2px #100d0c, 0 0 0 3.5px #c69a48, 0 3px 8px rgba(0,0,0,0.6)"
-                  : "0 2px 4px rgba(0,0,0,0.6)",
-                transform: on ? "translateY(-3px)" : "none",
-                transition: "transform 0.12s"
+                transform: `rotate(${rot}deg)`,
+                transition: spinId === 0 ? "none" : `transform ${SPIN_MS}ms cubic-bezier(0.12, 0.6, 0.1, 1)`
               }}
             >
-              <span
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/images/casino/roulette-wheel.webp" alt="" draggable={false} />
+            </div>
+
+            {/* The ball runs the other way and settles at the top */}
+            <div
+              key={spinId}
+              className="rl-ball"
+              style={{ animation: spinId === 0 ? "none" : `rlBall ${SPIN_MS}ms cubic-bezier(0.12, 0.6, 0.1, 1) forwards` }}
+            >
+              <svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true" style={{ display: "block" }}>
+                <circle cx="50" cy="20" r="2.2" fill="#fbfbf5" stroke="#8a8a80" strokeWidth="0.4" />
+              </svg>
+            </div>
+          </button>
+
+          {shown && !busy ? (
+            <div key={`hub-${spinId}`} className="rl-hub" style={{ background: colourOf(shown.result) }}>
+              {shown.result}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="rl-status" style={{ color: statusColour }} role="status">
+          {status}
+        </div>
+
+        {/* The last ten numbers, newest on the left */}
+        <div className="rl-sb">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="rl-sbimg" src="/images/casino/roulette-scoreboard.webp" alt="" draggable={false} />
+          {history.map((n, i) => (
+            <div key={`${i}-${n}-${history.length}`} className={`rl-sbn${i === 0 ? " new" : ""}`} style={{ left: `${(SB_X[i] / 1600) * 100}%`, background: colourOf(n) }}>
+              {n}
+            </div>
+          ))}
+        </div>
+
+        {/* The table */}
+        <div className="rl-table">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="rl-tbimg" src="/images/casino/roulette-table.webp" alt="" draggable={false} />
+          <svg viewBox={`0 0 ${TW} ${TH}`} preserveAspectRatio="none" role="group" aria-label="Roulette table" style={{ pointerEvents: "none" }}>
+            {/* The winning number lights up */}
+            {landed !== null &&
+              SPOTS.filter((s) => s.type === "number" && s.number === landed).map((s) => (
+                <polygon key="landed" points={pointsAttr(s.pts)} fill="rgba(255,255,255,0.28)" stroke="#ffffff" strokeWidth="7" />
+              ))}
+
+            {/* Tap areas */}
+            {SPOTS.map((s) => (
+              <polygon
+                key={s.key}
+                points={pointsAttr(s.pts)}
+                fill="transparent"
+                stroke={amountOn(s.key) > 0 ? "#ffe08a" : "none"}
+                strokeWidth="5"
+                role="button"
+                aria-label={s.label}
+                onClick={() => place(s.type, s.number)}
+                style={{ pointerEvents: busy ? "none" : "all", cursor: "pointer" }}
+              />
+            ))}
+
+            {/* Chips on the table */}
+            {SPOTS.filter((s) => amountOn(s.key) > 0).map((s) => {
+              const [x, y] = centre(s.pts);
+              const amount = amountOn(s.key);
+              return (
+                <g key={`chip-${s.key}`} style={{ pointerEvents: "none" }}>
+                  <circle cx={x} cy={y} r="42" fill="#e4b822" stroke="#5a4306" strokeWidth="4" />
+                  <circle cx={x} cy={y} r="33" fill="none" stroke="#fff2a8" strokeWidth="3" strokeDasharray="10 8" />
+                  <text
+                    x={x}
+                    y={y + 2}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fontSize={short(amount).length > 3 ? 28 : 34}
+                    fill="#2a1c00"
+                    style={{ fontFamily: "Arial, sans-serif", fontWeight: 700 }}
+                  >
+                    {short(amount)}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+
+        {message && (
+          <p role="alert" className="notice" style={{ margin: "8px 10px 0", textAlign: "center" }}>
+            {message}
+          </p>
+        )}
+
+        <p className="rl-bet">Your bet: {gbp(total)}</p>
+
+        {/* Chips */}
+        <div className="rl-chips">
+          {chipsAvailable.map((c) => {
+            const on = chip === c && !removeMode;
+            const body = CHIP_COLOURS[c];
+            return (
+              <button
+                key={c}
+                type="button"
+                className="rl-chip"
+                disabled={busy}
+                aria-label={`Chip of ${gbp(c)}`}
+                aria-pressed={on}
+                onClick={() => {
+                  setChip(c);
+                  setRemoveMode(false);
+                }}
                 style={{
-                  position: "absolute",
-                  inset: 5,
-                  borderRadius: "50%",
-                  background: `radial-gradient(circle at 35% 30%, rgba(255,255,255,0.22), rgba(0,0,0,0) 60%), ${body}`,
-                  border: "1px solid rgba(232,220,192,0.75)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  color: "#f7efdb",
-                  fontFamily: "Georgia, serif",
-                  fontSize: short(c).length > 3 ? 8 : 10,
-                  fontWeight: 700,
-                  letterSpacing: 0.2,
-                  textShadow: "0 1px 1px rgba(0,0,0,0.7)"
+                  // Ivory edge notches around a coloured body, like a casino chip seen from above.
+                  background: `repeating-conic-gradient(#e8dcc0 0deg 15deg, ${body} 15deg 45deg)`,
+                  boxShadow: on ? "0 0 0 2px #100d0c, 0 0 0 3.5px #f4c63c, 0 3px 8px rgba(0,0,0,0.6)" : "0 2px 4px rgba(0,0,0,0.6)",
+                  transform: on ? "translateY(-3px)" : "none"
                 }}
               >
-                {short(c)}
-              </span>
-            </button>
-          );
-        })}
-
-      </div>
-
-      {/* Table buttons */}
-      <div style={{ display: "flex", gap: 6, justifyContent: "center", marginTop: 8, padding: "0 6px" }}>
-        <button
-          type="button"
-          style={barBtn}
-          disabled={busy || stack.length === 0}
-          onClick={() => {
-            setStack([]);
-            setRemoveMode(false);
-          }}
-        >
-          Cancel bet
-        </button>
-        <button type="button" style={barBtn} disabled={busy || lastStack.length === 0} onClick={repeatBet}>
-          Repeat bet
-        </button>
-        <button
-          type="button"
-          aria-pressed={removeMode}
-          style={removeMode ? { ...barBtn, background: "#4a3820", color: "#fff3cf", borderColor: "#c69a48" } : barBtn}
-          disabled={busy}
-          onClick={() => setRemoveMode((m) => !m)}
-        >
-          {removeMode ? "Removing…" : "Remove chip"}
-        </button>
-      </div>
-
-      {wealth ? (
-        <div
-          style={{
-            margin: "8px auto 0",
-            maxWidth: 680,
-            padding: "3px 8px",
-            textAlign: "center",
-            fontFamily: "Georgia, serif",
-            fontSize: 12,
-            color: "#e8dcc0",
-            background: "rgba(16,13,12,0.35)",
-            border: "1px solid rgba(198,154,72,0.5)"
-          }}
-        >
-          Casino wealth: <b style={{ color: "#ffd36b" }}>{wealth}</b>
+                <span
+                  style={{
+                    background: `radial-gradient(circle at 35% 30%, rgba(255,255,255,0.22), rgba(0,0,0,0) 60%), ${body}`,
+                    fontSize: short(c).length > 3 ? 7 : 9
+                  }}
+                >
+                  {short(c)}
+                </span>
+              </button>
+            );
+          })}
         </div>
-      ) : null}
+
+        {/* Table buttons */}
+        <div className="rl-ctrl">
+          <button
+            type="button"
+            className="rl-b"
+            disabled={busy || stack.length === 0}
+            onClick={() => {
+              setStack([]);
+              setRemoveMode(false);
+            }}
+          >
+            CLEAR
+          </button>
+          <button type="button" className="rl-b" disabled={busy || lastStack.length === 0} onClick={repeatBet}>
+            REPEAT
+          </button>
+          <button type="button" className={`rl-b${removeMode ? " on" : ""}`} aria-pressed={removeMode} disabled={busy} onClick={() => setRemoveMode((m) => !m)}>
+            {removeMode ? "REMOVING…" : "REMOVE"}
+          </button>
+        </div>
+
+        <CasinoInfoBox game="Roulette" ownerName={ownerName} limit={limit} wealth={wealth} />
+      </div>
     </div>
   );
 }
-
-const barBtn: CSSProperties = {
-  flex: 1,
-  maxWidth: 140,
-  padding: "5px 4px",
-  fontSize: 12,
-  fontFamily: "Georgia, serif",
-  border: "1px solid #6b5d3a",
-  background: "#1a221e",
-  color: "#d9c48f",
-  cursor: "pointer"
-};
