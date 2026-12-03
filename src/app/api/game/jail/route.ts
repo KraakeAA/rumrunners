@@ -137,6 +137,7 @@ export async function POST(req: Request) {
           }
           return {
             success: true,
+            milestone: BUST_MILESTONES.includes(selfWins),
             message: "You successfully busted yourself out of prison!"
           };
         }
@@ -160,8 +161,7 @@ export async function POST(req: Request) {
           message: `You were unsuccessful and your sentence was extended by ${extra >= 60 ? Math.ceil(extra / 60) + " minutes" : extra + " seconds"}!`
         };
       }
-
-      // ----- Breaking someone else out. -----
+            // ----- Breaking someone else out. -----
       if (action === "bust") {
         if (myLeft > 0) throw new Error("YOU_JAILED");
 
@@ -219,6 +219,7 @@ export async function POST(req: Request) {
           }
           return {
             success: true,
+            milestone: BUST_MILESTONES.includes(wins),
             message: `You successfully busted ${target.username} out of prison!`
           };
         }
