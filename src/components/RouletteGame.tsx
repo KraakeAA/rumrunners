@@ -136,32 +136,31 @@ const pointsAttr = (pts: P[]) => pts.map((p) => `${p[0]},${p[1]}`).join(" ");
 const css = `
 .rl { container-type: inline-size; position: relative; width: calc(100% + 12px); margin: 0 -6px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 @media (min-width: 640px) { .rl { width: 100%; max-width: 600px; margin: 0 auto; } }
-.rl-board { position: relative; width: 100%; aspect-ratio: ${TW} / ${TH}; margin-top: 6px; }
+.rl-board { position: relative; width: 100%; aspect-ratio: ${TW} / ${TH}; margin-top: 4px; }
 .rl-board > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .rl-board > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.rl-arch { position: relative; width: 62%; aspect-ratio: ${AW} / ${AH}; margin: 6px auto 0; }
+.rl-arch { position: relative; width: 50%; aspect-ratio: ${AW} / ${AH}; margin: 2px auto 0; }
 .rl-arch > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .rl-arch > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .rl-arch .go { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .rl-sb { position: relative; width: 100%; aspect-ratio: ${SB_W} / ${SB_H}; }
 .rl-sb > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .rl-sb > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.rl-own { display: flex; align-items: center; justify-content: center; gap: 4px 12px; flex-wrap: wrap; padding: 0 10px 6px; font: 11px/1.4 system-ui, sans-serif; color: #b9ad98; }
+.rl-own { display: flex; align-items: center; justify-content: center; gap: 4px 12px; flex-wrap: wrap; padding: 0 10px 4px; font: 11px/1.4 system-ui, sans-serif; color: #b9ad98; }
 .rl-own b { color: #d9b45a; font-weight: 600; }
 .rl-own a { color: #f7efdb; text-decoration: underline; }
 .rl-i { width: 18px; height: 18px; border-radius: 50%; border: 1px solid #c9a43a; background: transparent; color: #d9b45a; font: italic 700 11px Georgia, serif; padding: 0; cursor: pointer; line-height: 1; }
-.rl-res { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px 12px 0; }
+.rl-res { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 4px 12px 0; }
 .rl-res i { flex: 1; height: 1px; background: linear-gradient(90deg, rgba(201,164,58,0), #c9a43a); }
 .rl-res i:last-child { background: linear-gradient(270deg, rgba(201,164,58,0), #c9a43a); }
 .rl-res span { font: 700 15px Georgia, serif; letter-spacing: 2px; text-transform: uppercase; white-space: nowrap; }
-.rl-status { margin: 8px 0 0; min-height: 18px; text-align: center; font-size: 12px; font-family: system-ui, sans-serif; color: #d9b45a; }
-.rl-chips { display: flex; gap: 6px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 8px; padding: 0 10px; }
-.rl-chip { position: relative; width: 30px; height: 30px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; transition: transform .12s; }
+.rl-status { margin: 4px 0 0; min-height: 18px; text-align: center; font-size: 12px; font-family: system-ui, sans-serif; color: #d9b45a; }
+.rl-chips { display: flex; gap: 5px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 6px; padding: 0 6px; }
+.rl-chip { position: relative; width: 28px; height: 28px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; transition: transform .12s; }
 .rl-chip:disabled { cursor: default; }
 .rl-chip span { position: absolute; inset: 4px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #f7efdb; font-family: Georgia, serif; font-weight: 700; text-shadow: 0 1px 1px rgba(0,0,0,.7); border: 1px solid rgba(232,220,192,.75); }
-.rl-bet { margin: 6px 0 0; text-align: center; font-size: 12px; font-family: system-ui, sans-serif; color: #e8e0d4; }
-.rl-ctrl { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; padding: 6px 14px 0; }
-.rl-b { appearance: none; -webkit-appearance: none; border: 0; border-radius: 8px; padding: 6px 0; font-size: 12px; font-weight: 700; letter-spacing: .4px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); background: linear-gradient(180deg, #e9937f, #d9532a 55%, #c2431f); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 4px rgba(0,0,0,.5); cursor: pointer; font-family: system-ui, sans-serif; }
+.rl-ctrl { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; padding: 5px 14px 0; }
+.rl-b { appearance: none; -webkit-appearance: none; border: 0; border-radius: 8px; padding: 5px 0; font-size: 12px; font-weight: 700; letter-spacing: .4px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); background: linear-gradient(180deg, #e9937f, #d9532a 55%, #c2431f); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 4px rgba(0,0,0,.5); cursor: pointer; font-family: system-ui, sans-serif; }
 .rl-b:disabled { background: linear-gradient(180deg, #5a5a5a, #3a3a3a); color: #8a8a8a; cursor: default; box-shadow: none; }
 .rl-b:active:not(:disabled) { transform: scale(.97); }
 .rl-b.on { background: linear-gradient(180deg, #f4d77a, #c9a43a); color: #2a1d05; text-shadow: none; }
@@ -211,7 +210,8 @@ export default function RouletteGame({
     else bets.push({ type: c.type, number: c.number, amount: c.value });
   }
   const total = bets.reduce((sum, b) => sum + b.amount, 0);
-  const chipsAvailable = CHIPS.filter((c) => c <= limit);
+  // Every chip is always there; the table just refuses a bet above the maximum.
+  const chipsAvailable = CHIPS;
 
   function place(type: string, number?: number) {
     if (busy) return;
@@ -334,7 +334,7 @@ export default function RouletteGame({
     status = `${shown.result} ${colourName(shown.result)} · ${net === 0 ? "EVEN £0" : `${net > 0 ? "WIN" : "LOSS"} ${gbp(Math.abs(net))}`}`;
     statusColour = net > 0 ? "#7fe08f" : net < 0 ? "#f0a39a" : "#d9b45a";
   } else if (total > 0) {
-    status = "Tap SPIN";
+    status = `Bet ${gbp(total)} · Tap SPIN`;
   }
 
   return (
@@ -481,12 +481,10 @@ export default function RouletteGame({
         )}
 
         {message && (
-          <p role="alert" className="notice" style={{ margin: "8px 10px 0", textAlign: "center" }}>
+          <p role="alert" className="notice" style={{ margin: "4px 10px 0", textAlign: "center" }}>
             {message}
           </p>
         )}
-
-        <p className="rl-bet">Your bet: {gbp(total)}</p>
 
         {/* Chips */}
         <div className="rl-chips">
