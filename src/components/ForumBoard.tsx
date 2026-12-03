@@ -93,6 +93,50 @@ const blueButton: CSSProperties = {
   cursor: "pointer"
 };
 
+const greyButton: CSSProperties = {
+  padding: "3px 16px",
+  border: "2px solid #7a7a7a",
+  borderRadius: 14,
+  background: "linear-gradient(180deg, #f4f4f4, #c8c8c8)",
+  color: "#222",
+  fontSize: 13,
+  fontFamily: "inherit",
+  cursor: "pointer"
+};
+
+// The pale rounded dropdown, like the Bootleggers one.
+const pill: CSSProperties = {
+  display: "block",
+  width: "100%",
+  boxSizing: "border-box",
+  height: 34,
+  padding: "0 10px",
+  border: "1px solid #9a9a9a",
+  borderRadius: 17,
+  background: "linear-gradient(180deg, #f4f4f4, #dcdcdc)",
+  color: "#1d1d1d",
+  fontSize: SIZE.input,
+  fontFamily: "inherit"
+};
+
+// Classifieds topics carry their category in the title, as "[Cars] Selling my Ford".
+const CLASSIFIED_CATEGORIES = ["Gold", "Crew", "Pictures & Music", "Casino", "Cars", "Organized Crime", "Mission Requests", "Other"];
+function splitTag(title: string): { tag: string; text: string } {
+  const m = /^\[([^\]]{1,30})\]\s*(.*)$/.exec(title);
+  if (m && CLASSIFIED_CATEGORIES.includes(m[1])) return { tag: m[1], text: m[2] };
+  return { tag: "", text: title };
+}
+
+function Padlock({ size = 12 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 12 14" width={size} height={size * 1.16} aria-label="Locked" style={{ display: "inline-block", verticalAlign: "-0.15em", marginRight: 5 }}>
+      <path d="M3 6 V4 a3 3 0 0 1 6 0 V6" fill="none" stroke="#c9922e" strokeWidth="1.5" />
+      <rect x="1" y="6" width="10" height="7" rx="1.4" fill="#e8a63a" stroke="#8a5a14" strokeWidth="0.9" />
+      <circle cx="6" cy="9.4" r="1.1" fill="#5c3a0a" />
+    </svg>
+  );
+}
+
 const linkButton: CSSProperties = {
   background: "none",
   border: 0,
@@ -203,7 +247,6 @@ function Smiley({ name, size = 20 }: { name: SmileyName; size?: number }) {
     </svg>
   );
 }
-
 // Plain text with :name: swapped for the matching smiley.
 function withSmileys(text: string, keyBase: string): ReactNode[] {
   return text.split(/(:(?:smile|sad|shock|tongue|unsure|nerd|grin|happy|cool|laugh|up|down):)/g).map((part, i) => {
@@ -289,11 +332,17 @@ export default function ForumBoard({
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   const [showNew, setShowNew] = useState(false);
+  const [newTag, setNewTag] = useState("");
+  const [filterTag, setFilterTag] = useState("");
+  const [noCrew, setNoCrew] = useState(false);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [reply, setReply] = useState("");
   const [postPage, setPostPage] = useState(0);
   const topicRef = useRef<HTMLDivElement>(null);
+  // The first time the forum loads, its top topic opens by itself (without scrolling), so the reply box is ready.
+  const autoOpened = useRef(false);
+  const skipScroll = useRef(false);
   const [staff, setStaff] = useState(isAdmin ? 3 : leader ? 1 : 0);
 
   // Helpers, moderators and admins can pin topics, so find out who this is.
@@ -311,9 +360,27 @@ export default function ForumBoard({
     try {
       const r = await fetch(`/api/forum?category=${category}`, { cache: "no-store" });
       const d = await r.json().catch(() => ({}));
+      if (r.status === 403 && category === "CREW") {
+        setNoCrew(true);
+        return;
+      }
       if (!r.ok) throw new Error(d.error || "Could not load the forum.");
+      setNoCrew(false);
       setTopics(d.topics ?? []);
       setError("");
+      if (!autoOpened.current && Array.isArray(d.topics) && d.topics.length > 0) {
+        autoOpened.current = true;
+        try {
+          // A topic with "rules" in its title opens first; otherwise the top topic does.
+          const first = (d.topics as Topic[]).find((t) => /\brules\b/i.test(t.title)) ?? d.topics[0];
+          const tr = await fetch(`/api/forum/topic/${first.id}`, { cache: "no-store" });
+          const td = await tr.json().catch(() => ({}));
+          if (tr.ok && td.topic) {
+            skipScroll.current = true;
+            setSelected(td.topic);
+          }
+        } catch {}
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load the forum.");
     } finally {
@@ -328,6 +395,10 @@ export default function ForumBoard({
   // The forum stays on screen; opening a topic just brings that topic into view.
   const selectedId = selected?.id;
   useEffect(() => {
+    if (skipScroll.current) {
+      skipScroll.current = false;
+      return;
+    }
     if (selectedId) topicRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [selectedId]);
 
@@ -352,7 +423,7 @@ export default function ForumBoard({
       const r = await fetch("/api/forum", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ category, title: subject, body })
+        body: JSON.stringify({ category, title: category === "CLASSIFIEDS" && newTag ? `[${newTag}] ${subject.trim()}` : subject, body })
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {
@@ -361,6 +432,7 @@ export default function ForumBoard({
       }
       setSubject("");
       setBody("");
+      setNewTag("");
       setShowNew(false);
       setPage(0);
       await loadTopics();
@@ -434,14 +506,15 @@ export default function ForumBoard({
       setError("Unable to connect. Please try again.");
     }
   }
-
-  const quote = (author: string, text: string) => {
+    const quote = (author: string, text: string) => {
     const short = text.length > 300 ? text.slice(0, 300) + "…" : text;
     setReply((cur) => `${cur}${cur ? "\n" : ""}[${author} wrote]\n${short}\n\n`);
   };
 
-  const shown = topics.filter((t) =>
-    search ? t.title.toLowerCase().includes(search.toLowerCase()) : true
+  const shown = topics.filter(
+    (t) =>
+      (search ? t.title.toLowerCase().includes(search.toLowerCase()) : true) &&
+      (category !== "CLASSIFIEDS" || !filterTag || splitTag(t.title).tag === filterTag)
   );
   const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
   const pageNo = Math.min(page, pages - 1);
@@ -511,6 +584,33 @@ export default function ForumBoard({
   const postPageNo = Math.min(postPage, postPages - 1);
   const postRows = thread.slice(postPageNo * POSTS_PER_PAGE, postPageNo * POSTS_PER_PAGE + POSTS_PER_PAGE);
 
+  // Only crew members can see a crew forum; everyone else gets a plain black screen.
+  if (noCrew) {
+    return (
+      <div
+        style={{
+          width: "100%",
+          maxWidth: 560,
+          margin: "0 auto",
+          minHeight: 260,
+          background: "#000",
+          border: "1px solid #3d3a35",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: 20,
+          boxSizing: "border-box",
+          textAlign: "center",
+          fontFamily: "Georgia, serif",
+          fontSize: 17,
+          color: "#d9b45a"
+        }}
+      >
+        Join a crew to view the crew forum.
+      </div>
+    );
+  }
+
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, fontSize: SIZE.row }}>
       {error && (
@@ -571,30 +671,10 @@ export default function ForumBoard({
           <div style={{ ...bar, marginTop: selected ? 6 : 0 }}>New topic</div>
           <div style={panel}>
             <label style={{ fontSize: SIZE.name, color: "#d4cab2" }}>Subject:</label>
-            {category === "CLASSIFIEDS" && (
-              <select
-                aria-label="Listing type"
-                defaultValue=""
-                onChange={(e) => {
-                  const prefix = e.target.value + ": ";
-                  setSubject((cur) =>
-                    /^(Buying|Selling|Trading): /.test(cur) ? prefix + cur.replace(/^[A-Za-z]+: /, "") : prefix + cur
-                  );
-                }}
-                style={{ ...field, margin: "4px 0", height: 34 }}
-              >
-                <option value="" disabled>
-                  Listing type (optional)
-                </option>
-                <option value="Buying">Buying</option>
-                <option value="Selling">Selling</option>
-                <option value="Trading">Trading</option>
-              </select>
-            )}
             <input
               aria-label="Subject"
               value={subject}
-              maxLength={100}
+              maxLength={100 - (category === "CLASSIFIEDS" && newTag ? newTag.length + 3 : 0)}
               onChange={(e) => setSubject(e.target.value)}
               style={{ ...field, height: 34, margin: "4px 0 6px" }}
             />
@@ -607,8 +687,21 @@ export default function ForumBoard({
               onChange={(e) => setBody(e.target.value)}
               style={{ ...whiteBox, margin: "4px 0 6px" }}
             />
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 6 }}>
-              <button type="button" className="button secondary" style={{ padding: "3px 14px", fontSize: 13, borderRadius: 14 }} onClick={() => setShowNew(false)}>
+            {category === "CLASSIFIEDS" && (
+              <>
+                <label style={{ fontSize: SIZE.name, color: "#d4cab2" }}>Category:</label>
+                <select aria-label="Category" value={newTag} onChange={(e) => setNewTag(e.target.value)} style={{ ...pill, margin: "4px 0 8px" }}>
+                  <option value="">--- CLASSIFIEDS ---</option>
+                  {CLASSIFIED_CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+              <button type="button" style={greyButton} onClick={() => setShowNew(false)}>
                 Cancel
               </button>
               <button
@@ -623,8 +716,7 @@ export default function ForumBoard({
           </div>
         </>
       )}
-
-      <div style={{ ...bar, marginTop: showNew || selected ? 6 : 0 }}>
+            <div style={{ ...bar, marginTop: showNew || selected ? 6 : 0 }}>
         {title}
         {(category !== "OFFICIAL" || staff >= 1) && (
           <>
@@ -644,6 +736,27 @@ export default function ForumBoard({
           ⟳
         </button>
       </div>
+
+      {category === "CLASSIFIEDS" && (
+        <div style={{ border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25", padding: "5px 5px 2px" }}>
+          <select
+            aria-label="Filter classifieds"
+            value={filterTag}
+            onChange={(e) => {
+              setFilterTag(e.target.value);
+              setPage(0);
+            }}
+            style={pill}
+          >
+            <option value="">--- CLASSIFIEDS ---</option>
+            {CLASSIFIED_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       <div style={{ border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25", padding: "3px 3px 0" }}>
         {loading ? (
@@ -677,11 +790,14 @@ export default function ForumBoard({
               }}
             >
               <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {t.locked ? <Padlock /> : null}
                 {t.pinned ? "★ " : ""}
-                {t.title}
-                {t.locked ? " 🔒" : ""}
+                {splitTag(t.title).text}
               </span>
-              <span style={{ flexShrink: 0, color: "#cfc6ad" }}>{t._count.posts}</span>
+              <span style={{ flexShrink: 0, color: "#cfc6ad" }}>
+                {splitTag(t.title).tag ? <small style={{ marginRight: 8, color: "#b8944a", fontSize: SIZE.small }}>{splitTag(t.title).tag}</small> : null}
+                {t._count.posts}
+              </span>
             </button>
           ))
         )}
@@ -709,9 +825,9 @@ export default function ForumBoard({
         <div ref={topicRef} style={{ marginTop: 10, scrollMarginTop: 8 }}>
           <div style={{ ...bar, textAlign: "left", paddingLeft: 6 }}>
             <strong>
+              {selected.locked ? <Padlock size={13} /> : null}
               {selected.pinned ? "★ " : ""}
-              {selected.title}
-              {selected.locked ? " 🔒" : ""}
+              {splitTag(selected.title).text}
             </strong>{" "}
             -{" "}
             <a href={`/profile/${encodeURIComponent(selected.author.username)}`} style={{ color: "#f7efdb", textDecoration: "none" }}>
@@ -748,20 +864,30 @@ export default function ForumBoard({
           </div>
 
           {(staff >= 1 || isAdmin || leader || selected.authorId === playerId) && (
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", margin: "0 0 8px" }}>
-              {(staff >= 1 || isAdmin) && (
-                <button className="button secondary" style={{ padding: "4px 10px", fontSize: SIZE.name }} onClick={() => moderate({ pinned: !selected.pinned })}>
-                  {selected.pinned ? "Unpin" : "Pin"}
-                </button>
-              )}
-              <button className="button secondary" style={{ padding: "4px 10px", fontSize: SIZE.name }} onClick={() => moderate({ locked: !selected.locked })}>
-                {selected.locked ? "Unlock" : "Lock"}
-              </button>
-              {(isAdmin || leader || selected.authorId === playerId) && (
-                <button className="button secondary" style={{ padding: "4px 10px", fontSize: SIZE.name }} onClick={deleteTopic}>
-                  Delete topic
-                </button>
-              )}
+            <div style={{ display: "flex", justifyContent: "flex-end", margin: "0 0 8px" }}>
+              <div style={{ width: "58%", border: "1px solid #6b5d3a", background: "#1f2a25" }}>
+                <div style={{ ...bar, fontSize: SIZE.name, padding: "3px 8px" }}>Privileges</div>
+                <div style={{ padding: 5 }}>
+                  <select
+                    aria-label="Topic privileges"
+                    value=""
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      e.target.value = "";
+                      if (v === "pin") moderate({ pinned: !selected.pinned });
+                      else if (v === "lock") {
+                        if (selected.locked || window.confirm("Do you really want to lock this topic?")) moderate({ locked: !selected.locked });
+                      } else if (v === "delete") deleteTopic();
+                    }}
+                    style={pill}
+                  >
+                    <option value="">---------</option>
+                    {(staff >= 1 || isAdmin) && <option value="pin">{selected.pinned ? "Unpin" : "Pin"}</option>}
+                    <option value="lock">{selected.locked ? "Unlock" : "Lock"}</option>
+                    {(isAdmin || leader || selected.authorId === playerId) && <option value="delete">Delete topic</option>}
+                  </select>
+                </div>
+              </div>
             </div>
           )}
 
