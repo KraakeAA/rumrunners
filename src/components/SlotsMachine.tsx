@@ -48,52 +48,66 @@ const LOOPS = [
 const rnd = () => SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
 const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 
-const REEL_LEFT = [17.3, 40.3, 63.3];
-const WIN_LEFT = [17.3, 40.8, 62.8];
-const WIN_W = [19.8, 18.2, 19.8];
+const REEL_LEFT = [17.2, 40.2, 62.4];
 
 const css = `
-.sl { container-type: inline-size; position: relative; width: calc(100% + 12px); margin: 0 -6px; aspect-ratio: 4 / 3; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-@media (min-width: 640px) { .sl { width: 100%; max-width: 560px; margin: 0 auto; } }
+.sl { container-type: inline-size; position: relative; width: 78%; max-width: 440px; margin: 0 auto; aspect-ratio: 9 / 10; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .sl-img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
-.sl-reel { position: absolute; top: 31.5%; height: 32.4%; width: 19.2%; overflow: hidden; border-radius: 1.6cqw; background: #f6f3ec; }
+.sl-reel { position: absolute; top: 33.8%; height: 24.4%; width: 20.4%; overflow: hidden; border-radius: 1.6cqw; background: #f6f3ec; }
 .sl-strip { position: absolute; left: 0; right: 0; top: 0; will-change: transform; }
-.sl-strip.rest { transform: translateY(-11.5cqw); animation: slSettle .22s ease-out; }
+.sl-strip.rest { transform: translateY(-12cqw); animation: slSettle .22s ease-out; }
 .sl-strip.spin { animation: slSpin .3s linear infinite; filter: blur(1px); }
-.sl-cell { height: 16cqw; display: grid; place-items: center; padding: 1.4cqw; box-sizing: border-box; }
+.sl-cell { height: 17cqw; display: grid; place-items: center; padding: 1.4cqw; box-sizing: border-box; }
+.sl-cell.hit img { filter: drop-shadow(0 0 .8cqw #ff2fc4) drop-shadow(0 0 2cqw #ff2fc4); animation: slGlow .55s ease-in-out infinite alternate; }
 .sl-cell img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
 .sl-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(60,30,10,.45), rgba(0,0,0,0) 24%, rgba(0,0,0,0) 76%, rgba(60,30,10,.45)); }
-.sl-line { position: absolute; left: 17%; width: 66%; top: 47.4%; height: .7cqw; background: rgba(20,10,5,.55); pointer-events: none; z-index: 2; }
+.sl-line { position: absolute; left: 17%; width: 66%; top: 45.8%; height: .7cqw; background: rgba(20,10,5,.55); pointer-events: none; z-index: 2; }
 .sl-line.win { background: #f4c63c; box-shadow: 0 0 2cqw #f4c63c; animation: slBlink .5s steps(2) infinite; }
-.sl-disp { position: absolute; top: 74.3%; height: 7.4%; box-sizing: border-box; display: block; overflow: hidden; background: #0c0503; border: 0; border-radius: 1cqw; padding: 0; appearance: none; -webkit-appearance: none; font-family: ui-monospace, 'Courier New', monospace; }
-.sl-disp .t { position: absolute; left: 1.4cqw; top: .6cqw; font-size: 1.5cqw; line-height: 1; color: #a8946a; letter-spacing: .15cqw; font-family: system-ui, sans-serif; }
-.sl-disp .n { position: absolute; right: 1.4cqw; bottom: .6cqw; font-size: 3.3cqw; line-height: 1; font-weight: 700; letter-spacing: 0; }
+.sl-disp { position: absolute; top: 63.4%; height: 8.2%; box-sizing: border-box; display: block; overflow: hidden; background: #0c0503; border: 0; border-radius: 1cqw; padding: 0; appearance: none; -webkit-appearance: none; font-family: ui-monospace, 'Courier New', monospace; }
+.sl-disp .t { position: absolute; left: 1.4cqw; top: .6cqw; font-size: 2.2cqw; line-height: 1; color: #a8946a; letter-spacing: .15cqw; font-family: system-ui, sans-serif; }
+.sl-disp .n { position: absolute; right: 1.4cqw; bottom: .6cqw; font-size: 5cqw; line-height: 1; font-weight: 700; letter-spacing: 0; }
 .sl-disp.bet .n { color: #ff4a3a; text-shadow: 0 0 1.2cqw rgba(255,74,58,.6); }
 .sl-disp.win .n { color: #f4c63c; text-shadow: 0 0 1.2cqw rgba(244,198,60,.55); }
 .sl-disp.win.on .n { animation: slBlink .45s steps(2) 6; }
 .sl-disp.cash .n { color: #6fe08a; text-shadow: 0 0 1.2cqw rgba(111,224,138,.5); }
-.sl-disp input { position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; border: 0; background: #0c0503; color: #ff4a3a; font: inherit; font-size: 3.3cqw; font-weight: 700; text-align: right; padding: 0 1.4cqw; outline: 0; }
+.sl-disp input { position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; border: 0; background: #0c0503; color: #ff4a3a; font: inherit; font-size: 5cqw; font-weight: 700; text-align: right; padding: 0 1.4cqw; outline: 0; }
 .sl-ctrl { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1.5fr; gap: 5px; padding: 6px 14px 0; }
 .sl-b { appearance: none; -webkit-appearance: none; border: 0; border-radius: 8px; padding: 6px 0; font-size: 12px; font-weight: 700; letter-spacing: .4px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); background: linear-gradient(180deg, #e9937f, #d9532a 55%, #c2431f); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 4px rgba(0,0,0,.5); cursor: pointer; font-family: system-ui, sans-serif; }
 .sl-b:disabled { background: linear-gradient(180deg, #5a5a5a, #3a3a3a); color: #8a8a8a; cursor: default; box-shadow: none; }
 .sl-b:active:not(:disabled) { transform: scale(.97); }
 .sl-b.on { background: linear-gradient(180deg, #f4d77a, #c9a43a); color: #2a1d05; text-shadow: none; }
-@keyframes slSpin { from { transform: translateY(-128cqw); } to { transform: translateY(0); } }
-@keyframes slSettle { from { transform: translateY(-17.5cqw); } to { transform: translateY(-11.5cqw); } }
+@keyframes slSpin { from { transform: translateY(-136cqw); } to { transform: translateY(0); } }
+@keyframes slSettle { from { transform: translateY(-18.5cqw); } to { transform: translateY(-12cqw); } }
+@keyframes slGlow { from { transform: scale(1); } to { transform: scale(1.08); } }
 @keyframes slBlink { 50% { opacity: .35; } }
 `;
 
 const short = (n: number) =>
   n >= 1e9 ? `${+(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `${+(n / 1e6).toFixed(2)}M` : n >= 1e5 ? `${+(n / 1e3).toFixed(1)}K` : n.toLocaleString("en-GB");
 
-function Cell({ s }: { s: string }) {
+// Which reels made the win, from the combination the game reports.
+function winningReels(r: Result | null): boolean[] {
+  const none = [false, false, false];
+  if (!r || !r.reels || r.reels.length !== 3 || !((r.fullPayout ?? r.payout ?? 0) > 0)) return none;
+  switch (r.combination) {
+    case "77":
+      return [true, true, false];
+    case "A 7":
+      return [true, false, false];
+    case "Two cherries":
+      return r.reels.map((x) => x === "🍒");
+    default:
+      return [true, true, true];
+  }
+}
+
+function Cell({ s, hit }: { s: string; hit?: boolean }) {
   return (
-    <div className="sl-cell">
+    <div className={`sl-cell${hit ? " hit" : ""}`}>
       <img src={IMG[s] ?? IMG["7"]} alt="" draggable={false} />
     </div>
   );
 }
-
 export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, onPlayed }: Props) {
   const limit = maxBet ?? 2_000_000_000;
   const [bet, setBet] = useState(10);
@@ -208,6 +222,7 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
 
   const win = result?.fullPayout ?? result?.payout ?? 0;
   const won = !busy && win > 0;
+  const hits = winningReels(result);
 
   return (
     <section style={{ width: "100%", paddingBottom: 12 }}>
@@ -229,7 +244,7 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
               ) : (
                 <div className="sl-strip rest">
                   <Cell s={around[i][0]} />
-                  <Cell s={reels[i]} />
+                  <Cell s={reels[i]} hit={won && hits[i]} />
                   <Cell s={around[i][1]} />
                 </div>
               )}
@@ -241,7 +256,7 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
 
         {/* Bet: tap to type an amount */}
         {editing ? (
-          <div className="sl-disp bet" style={{ left: `${WIN_LEFT[0]}%`, width: `${WIN_W[0]}%` }}>
+          <div className="sl-disp bet" style={{ left: "16.4%", width: "31.5%" }}>
             <input
               autoFocus
               inputMode="numeric"
@@ -258,7 +273,7 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
           <button
             type="button"
             className="sl-disp bet"
-            style={{ left: `${WIN_LEFT[0]}%`, width: `${WIN_W[0]}%`, cursor: busy ? "default" : "pointer" }}
+            style={{ left: "16.4%", width: "31.5%", cursor: busy ? "default" : "pointer" }}
             aria-label={`Bet ${bet}. Tap to type a bet.`}
             disabled={busy}
             onClick={() => {
@@ -271,15 +286,35 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
           </button>
         )}
 
-        <div className={`sl-disp win${won ? " on" : ""}`} style={{ left: `${WIN_LEFT[1]}%`, width: `${WIN_W[1]}%` }} aria-live="polite">
-          <span className="t">WIN</span>
-          <span className="n">{busy ? "…" : won ? short(win) : "0"}</span>
-        </div>
-
-        <div className="sl-disp cash" style={{ left: `${WIN_LEFT[2]}%`, width: `${WIN_W[2]}%` }}>
+        <div className="sl-disp cash" style={{ left: "52%", width: "31.6%" }}>
           <span className="t">777</span>
           <span className="n">{short(bet * 500)}</span>
         </div>
+      </div>
+
+      <div
+        aria-live="polite"
+        style={{
+          margin: "6px 14px 0",
+          minHeight: 26,
+          padding: "3px 8px",
+          boxSizing: "border-box",
+          background: "#000",
+          border: "1px solid #3a3a3a",
+          color: "#f4c63c",
+          textAlign: "center",
+          fontSize: 15,
+          fontWeight: 700,
+          fontStyle: "italic",
+          letterSpacing: 0.3,
+          lineHeight: 1.3,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontFamily: "system-ui, sans-serif"
+        }}
+      >
+        {busy || !result ? "GOOD LUCK!" : won ? gbp(win) : "£0"}
       </div>
 
       <div className="sl-ctrl">
