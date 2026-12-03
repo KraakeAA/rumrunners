@@ -12,6 +12,17 @@ const GAME = "Poker";
 type Tx = Prisma.TransactionClient;
 const asJson = (v: unknown) => v as unknown as object;
 
+// A hand left undrawn for this long is abandoned: the bet is lost to the casino.
+const HAND_EXPIRY_MS = 5 * 60 * 1000;
+
+async function expireStale(tx: Tx, playerId: string) {
+  const h = await tx.pokerHand.findUnique({ where: { playerId } });
+  if (!h || Date.now() - h.createdAt.getTime() < HAND_EXPIRY_MS) return;
+  const removed = await tx.pokerHand.deleteMany({ where: { id: h.id } });
+  if (removed.count !== 1) return;
+  await finishEscrow(tx, playerId, GAME, h.city, h.bet, 0, { hand: h.hand, rank: "abandoned", label: "Abandoned" }, 0);
+}
+
 async function me() {
   const userId = await getSessionUserId();
   if (!userId) return null;
@@ -24,6 +35,10 @@ export async function GET() {
   const who = await me();
   if (!who) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
 
+  await prisma.$transaction(async (tx) => {
+    await lockPlayer(tx, who.userId);
+    await expireStale(tx, who.player.id);
+  });
   const h = await prisma.pokerHand.findUnique({ where: { playerId: who.player.id } });
   if (!h) return NextResponse.json({ inPlay: false });
   return NextResponse.json({ inPlay: true, done: false, hand: h.hand as Card[], bet: h.bet, money: who.player.money });
@@ -43,6 +58,7 @@ export async function POST(req: Request) {
   try {
     const out = await prisma.$transaction(async (tx: Tx) => {
       await lockPlayer(tx, who.userId);
+      await expireStale(tx, playerId);
 
       if (action === "deal") {
         const bet = Number(body.bet);
