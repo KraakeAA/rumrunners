@@ -42,11 +42,10 @@ export async function POST(req: Request) {
         amount: Number(b?.amount)
       }));
       const spin = spinRouletteTable(stakes);
-      // runWager pays floor(stake x multiplier); the small offset guards against rounding.
-      const multiplier = (spin.totalPayout + 0.001) / spin.totalBet;
+      // The exact payout is passed straight through, so there is no multiplier rounding to go wrong.
+      const multiplier = spin.totalBet > 0 ? spin.totalPayout / spin.totalBet : 0;
       const { totalBet, totalPayout, ...outcome } = spin;
-      void totalPayout;
-      return runWager("Roulette", totalBet, { ...outcome, win: spin.totalPayout > 0 }, multiplier);
+      return runWager("Roulette", totalBet, { ...outcome, win: totalPayout > 0 }, multiplier, totalPayout);
     }
 
     // Older single-bet form.
