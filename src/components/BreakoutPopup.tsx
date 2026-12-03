@@ -1,12 +1,12 @@
 "use client";
 
-// Shown once after you break yourself out of prison, over whatever page you land on.
+// Shown when a bust is a milestone (1st, 10th, 25th, 50th...), over whatever page you are on.
 export default function BreakoutPopup({ onClose }: { onClose: () => void }) {
   return (
     <div
       onClick={onClose}
       role="dialog"
-      aria-label="Escaped from prison"
+      aria-label="Milestone bust"
       style={{
         position: "fixed",
         inset: 0,
@@ -30,10 +30,10 @@ export default function BreakoutPopup({ onClose }: { onClose: () => void }) {
           }}
         >
           <div style={{ fontFamily: "Georgia, serif", fontSize: 17, fontWeight: 700, color: "#fff3cf" }}>
-            Breakout!
+            Milestone bust!
           </div>
           <div style={{ marginTop: 6, fontSize: 12, lineHeight: 1.4, color: "#f3ead0" }}>
-            You successfully busted yourself out of prison. You&apos;re a free man again.
+            That one is a landmark. It has been added to your Milestone Busts on the Jail page.
           </div>
         </div>
         <button
