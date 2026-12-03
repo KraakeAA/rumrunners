@@ -127,6 +127,8 @@ model Player {
   showOcStatus       Boolean @default(true)
   allowProfileImages Boolean @default(true)
   friendsOnlyImages  Boolean @default(false)
+  // Whether to get an inbox message when another player busts you out of prison.
+  bustNotices        Boolean @default(true)
 
   user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   inventory  InventoryItem[]
@@ -209,7 +211,6 @@ model CrewDonation {
 
   @@index([crewId])
 }
-
 // A car in a player's garage. The model key points into src/lib/era.ts.
 model Car {
   id        String   @id @default(cuid())
@@ -515,7 +516,6 @@ model Bounty {
   @@index([status, amount])
   @@index([targetId, status])
 }
-
 // Money sent from one player's bank account to another's. The fee is destroyed.
 // kind: "player" for a direct transfer (later "marketplace" for Marketplace and Escrow sales).
 model Transfer {
