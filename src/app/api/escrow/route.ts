@@ -21,6 +21,45 @@ import type { Prisma } from "@prisma/client";
 class Refuse extends Error {}
 type Tx = Prisma.TransactionClient;
 
+
+// A casino going into an escrow trade shuts at once. Anyone halfway through a hand there gets their whole stake back.
+async function refundOpenHands(tx: Tx, city: string, game: string) {
+  const rows: { id: string; playerId: string; stake: number }[] = [];
+  if (game === "Blackjack") {
+    const hands = await tx.blackjackHand.findMany({ where: { city } });
+    for (const h of hands) {
+      const st = h.state as { hands?: { bet: number }[]; insurance?: number } | null;
+      const stake = st && Array.isArray(st.hands)
+        ? st.hands.reduce((n, x) => n + x.bet, 0) + (st.insurance ?? 0)
+        : h.bet;
+      rows.push({ id: h.id, playerId: h.playerId, stake });
+    }
+    for (const r of rows) {
+      const gone = await tx.blackjackHand.deleteMany({ where: { id: r.id } });
+      if (gone.count === 1) await refundOne(tx, r.playerId, r.stake, city, game);
+    }
+  } else if (game === "Poker") {
+    const hands = await tx.pokerHand.findMany({ where: { city } });
+    for (const h of hands) rows.push({ id: h.id, playerId: h.playerId, stake: h.bet });
+    for (const r of rows) {
+      const gone = await tx.pokerHand.deleteMany({ where: { id: r.id } });
+      if (gone.count === 1) await refundOne(tx, r.playerId, r.stake, city, game);
+    }
+  }
+}
+
+async function refundOne(tx: Tx, playerId: string, stake: number, city: string, game: string) {
+  await tx.player.update({ where: { id: playerId }, data: { money: { increment: stake } } });
+  await tx.message.create({
+    data: {
+      toId: playerId,
+      fromName: "The Casino",
+      subject: "Your hand was refunded",
+      body: `The ${game} casino in ${city} was put up for sale, so it closed. Your unfinished hand has been cancelled and your bet of £${Math.round(stake).toLocaleString("en-GB")} is back in your pocket.`
+    }
+  });
+}
+
 const kindLabel = (kind: string) =>
   kind === "cash" ? "Cash" : kind === "gold" ? "Gold" : kind === "casino" ? "Casino" : kind === "statement" ? "Statement" : "Car";
 
@@ -109,7 +148,7 @@ async function complete(tx: Tx, escrowId: string) {
     tx.car.count({ where: { ownerId: a.id } }),
     tx.car.count({ where: { ownerId: b.id } })
   ]);
-  if (ownedA - carsFromA + carsFromB > a.garageSlots) throw new Refuse(`${a.username}'s garage is too full for those cars.`);
+    if (ownedA - carsFromA + carsFromB > a.garageSlots) throw new Refuse(`${a.username}'s garage is too full for those cars.`);
   if (ownedB - carsFromB + carsFromA > b.garageSlots) throw new Refuse(`${b.username}'s garage is too full for those cars.`);
 
   for (const item of e.items) {
@@ -258,8 +297,7 @@ export async function POST(req: Request) {
         await cancelEscrow(tx, id);
         return "Escrow cancelled. Everything has gone back to its owner.";
       }
-
-      // The rest only make sense once both are in.
+            // The rest only make sense once both are in.
       if (e.status !== "active") throw new Refuse("Wait for the invitation to be accepted.");
 
       if (action === "add") {
@@ -322,6 +360,7 @@ export async function POST(req: Request) {
 
           const held = await tx.casino.updateMany({ where: { id: casino.id, ownerId: me.id, escrowId: null }, data: { escrowId: id } });
           if (held.count !== 1) throw new Refuse("That casino is already in a trade.");
+          await refundOpenHands(tx, casino.city, casino.game);
           await tx.escrowItem.create({
             data: {
               escrowId: id,
