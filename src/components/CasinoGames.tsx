@@ -105,6 +105,18 @@ export default function CasinoGames({
     setMessage("");
   }
 
+  function quickPick() {
+    if (busy) return;
+    const pool = Array.from({ length: 80 }, (_, i) => i + 1);
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    setSelected(pool.slice(0, 10).sort((x, y) => x - y));
+    setResult(null);
+    setMessage("");
+  }
+
   function saveNumbers() {
     if (selected.length !== 10) {
       setMessage("Choose exactly 10 numbers before saving.");
@@ -209,15 +221,20 @@ export default function CasinoGames({
   if (game === "Keno") {
     const drawn = result?.drawn || [];
     const matchCount = result?.matches ?? 0;
-    const panelBg = "#2a2f2c";
+    const won = (result?.fullPayout ?? result?.payout ?? 0) > 0;
+    const panelBg = "radial-gradient(ellipse at 50% 30%, #1f5a3a 0%, #123a25 70%, #0c2a1a 100%)";
+    const insetBg = "rgba(0,0,0,.35)";
 
     const outlineButton: React.CSSProperties = {
-      padding: "3px 8px",
-      border: "2px solid #b9a36a",
-      borderRadius: 0,
-      background: "#3b3a32",
-      color: "#f7efdb",
-      fontSize: 13,
+      padding: "2px 8px",
+      border: 0,
+      borderRadius: 8,
+      background: "linear-gradient(180deg, #e9937f, #d9532a 55%, #c2431f)",
+      boxShadow: "inset 0 1px 0 rgba(255,255,255,.35), 0 2px 4px rgba(0,0,0,.5)",
+      color: "#fff",
+      textShadow: "0 1px 2px rgba(0,0,0,.6)",
+      fontWeight: 700,
+      fontSize: 11,
       lineHeight: 1.2,
       cursor: busy ? "default" : "pointer",
       WebkitAppearance: "none",
@@ -229,28 +246,30 @@ export default function CasinoGames({
           width: "100%",
           boxSizing: "border-box",
           overflow: "hidden",
-          border: "1px solid #6b5d3a",
+          border: "2px solid #b9a36a",
+          borderRadius: 6,
           background: panelBg,
           color: "#e8e0d4",
         }}
       >
+        <style>{`@keyframes kenoFlash { 0%, 100% { background: #9a22f0; box-shadow: 0 0 0 rgba(200,120,255,0); } 50% { background: #d98bff; box-shadow: 0 0 10px 3px rgba(222,150,255,.9); } }`}</style>
         <div
           style={{
-            padding: "6px 8px",
+            padding: "4px 8px",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
             position: "relative",
             boxSizing: "border-box",
-            background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-            borderBottom: "1px solid #b0904a",
+            background: "linear-gradient(180deg, #2a6b47, #123a25)",
+            borderBottom: "2px solid #b9a36a",
           }}
         >
           <strong
             style={{
               color: "#f7efdb",
               fontFamily: "Georgia, serif",
-              fontSize: 14,
+              fontSize: 13,
               fontWeight: 700,
               textShadow: "0 1px 2px #000",
             }}
@@ -264,15 +283,15 @@ export default function CasinoGames({
 
         <div
           style={{
-            margin: "8px auto 6px",
-            width: "88%",
-            minHeight: 32,
-            padding: "5px 8px",
+            margin: "5px auto 4px",
+            width: "94%",
+            minHeight: 22,
+            padding: "3px 6px",
             borderRadius: 6,
-            background: "#242926",
+            background: insetBg,
             textAlign: "center",
             fontSize: 12,
-            lineHeight: 1.4,
+            lineHeight: 1.3,
             color: "#f1e8d3",
             display: "flex",
             alignItems: "center",
@@ -292,7 +311,7 @@ export default function CasinoGames({
               </span>
             )
           ) : (
-            <span style={{ color: "#b7ad93" }}>Pick 10 numbers</span>
+            <span style={{ color: "#cfe3d4" }}>Picked <b>{selected.length}</b>/10</span>
           )}
         </div>
 
@@ -302,14 +321,14 @@ export default function CasinoGames({
             gridTemplateColumns: "repeat(10, minmax(0, 1fr))",
             gap: 0,
             margin: "0 auto",
-            width: "88%",
+            width: "94%",
             border: "1px solid #8a8a80",
             boxSizing: "border-box",
           }}
         >
           {numbers.map((number) => {
             const isSelected = selected.includes(number);
-            const isDrawn = drawn.includes(number);
+                      const isDrawn = drawn.includes(number);
             const isMatch = isSelected && isDrawn;
 
             let background = "#5a5a55";
@@ -338,14 +357,14 @@ export default function CasinoGames({
                 style={{
                   minWidth: 0,
                   width: "100%",
-                  aspectRatio: "1 / 1",
+                  aspectRatio: "1 / .8",
                   padding: 0,
                   margin: 0,
                   borderRadius: 0,
                   border: "1px solid #8a8a80",
                   background,
                   color,
-                  fontSize: "clamp(11px, 3.9vw, 17px)",
+                  fontSize: "clamp(10px, 3.5vw, 15px)",
                   fontWeight: 400,
                   lineHeight: 1,
                   display: "grid",
@@ -354,6 +373,7 @@ export default function CasinoGames({
                   boxSizing: "border-box",
                   WebkitAppearance: "none",
                   touchAction: "manipulation",
+                  animation: isMatch && won ? "kenoFlash .6s ease-in-out 4" : undefined,
                 }}
               >
                 {number}
@@ -368,8 +388,8 @@ export default function CasinoGames({
             gridTemplateColumns: "1fr auto 1fr",
             alignItems: "start",
             gap: 5,
-            margin: "6px auto 0",
-            width: "88%",
+            margin: "4px auto 0",
+            width: "94%",
           }}
         >
           <div style={{ justifySelf: "start" }}>
@@ -378,8 +398,11 @@ export default function CasinoGames({
             </button>
           </div>
 
-          <div style={{ textAlign: "center", fontSize: 13, color: "#f1e8d3", whiteSpace: "nowrap", paddingTop: 2 }}>
-            £{cash.toLocaleString("en-GB")}
+          <div style={{ textAlign: "center", display: "grid", gap: 3, justifyItems: "center" }}>
+            <button type="button" onClick={quickPick} disabled={busy} style={outlineButton}>
+              Quick pick
+            </button>
+            <span style={{ fontSize: 13, color: "#f1e8d3", whiteSpace: "nowrap" }}>£{cash.toLocaleString("en-GB")}</span>
           </div>
 
           <div style={{ justifySelf: "end" }}>
@@ -395,7 +418,7 @@ export default function CasinoGames({
             justifyContent: "center",
             alignItems: "center",
             gap: 6,
-            padding: "8px 8px 2px",
+            padding: "5px 8px 2px",
             boxSizing: "border-box",
           }}
         >
@@ -412,7 +435,7 @@ export default function CasinoGames({
             aria-label="Keno bet amount"
             style={{
               width: "min(52%, 200px)",
-              height: 34,
+              height: 28,
               padding: "0 8px",
               background: "#f1e8d3",
               color: "#1b1b18",
@@ -428,12 +451,15 @@ export default function CasinoGames({
             onClick={play}
             disabled={busy}
             style={{
-              padding: "0 14px",
-              height: 28,
-              borderRadius: 14,
-              background: "linear-gradient(180deg, #a98240, #6b4f22)",
-              color: "#fff0d5",
-              border: "1px solid #d1b072",
+              padding: "0 12px",
+              height: 24,
+              borderRadius: 8,
+              background: "linear-gradient(180deg, #e9937f, #d9532a 55%, #c2431f)",
+              boxShadow: "inset 0 1px 0 rgba(255,255,255,.35), 0 2px 4px rgba(0,0,0,.5)",
+              color: "#fff",
+              textShadow: "0 1px 2px rgba(0,0,0,.6)",
+              fontWeight: 700,
+              border: 0,
               fontSize: 13,
               whiteSpace: "nowrap",
               cursor: busy ? "wait" : "pointer",
@@ -444,7 +470,7 @@ export default function CasinoGames({
           </button>
         </div>
 
-        <div style={{ textAlign: "center", fontSize: 12, lineHeight: 1.5, color: "#f1e8d3", padding: "2px 8px 8px" }}>
+        <div style={{ textAlign: "center", fontSize: 11, lineHeight: 1.4, color: "#f1e8d3", padding: "1px 8px 5px" }}>
           <div>
             <b>Maximum bet:</b> {limit >= 2_000_000_000 ? "No limit" : `£${limit.toLocaleString("en-GB")}`}
           </div>
@@ -459,23 +485,23 @@ export default function CasinoGames({
           <div
             style={{
               margin: "0 auto 8px",
-              width: "88%",
+              width: "94%",
               boxSizing: "border-box",
               padding: "5px 8px",
-              background: "#382522",
-              border: "1px solid #805044",
-              color: "#e6b9a7",
-              borderRadius: 3,
+              background: "#6a2a2a",
+              border: "2px solid #b3403a",
+              color: "#fff",
+              borderRadius: 0,
               textAlign: "center",
-              fontSize: 11,
+              fontSize: 13,
             }}
           >
             {message}
           </div>
         )}
 
-        <div style={{ margin: "0 auto 10px", width: "88%", boxSizing: "border-box", padding: "6px 8px 8px", borderRadius: 6, background: "#242926" }}>
-          <div style={{ fontSize: 12, marginBottom: 8 }}>
+        <div style={{ margin: "0 auto 6px", width: "94%", boxSizing: "border-box", padding: "4px 6px 6px", borderRadius: 6, background: insetBg }}>
+          <div style={{ fontSize: 11, marginBottom: 4 }}>
             <b>Saved Sets</b>{" "}
             <button
               type="button"
@@ -489,7 +515,7 @@ export default function CasinoGames({
           {savedSets.length === 0 ? (
             <div style={{ fontSize: 11, color: "#b7ad93" }}>No saved sets</div>
           ) : (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6 }}>
               {savedSets.map((set, idx) => (
                 <div key={set.join("-")} style={{ position: "relative" }}>
                   <button
@@ -612,7 +638,7 @@ export default function CasinoGames({
   const reels = [0, 1, 2].map((i) =>
     busy && i >= stopped
       ? SPIN_SYMBOLS[(spinTick + i * 3 + (i === 1 ? 1 : 0)) % SPIN_SYMBOLS.length]
-      : restingReels[i] ?? "7"
+          : restingReels[i] ?? "7"
   );
   const slotWin = result?.fullPayout ?? result?.payout ?? 0;
   const slotWon = Boolean(result && !busy && slotWin > 0);
