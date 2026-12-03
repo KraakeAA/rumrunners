@@ -23,7 +23,7 @@ import { THEFT_COOLDOWNS } from "@/lib/era";
 import { crimeForCity } from "@/lib/city-crimes";
 import { jailRemaining, sendToJail, sentenceFor } from "@/lib/jail";
 import { notifyPromotion } from "@/lib/promotion";
-import { settleLotteries } from "@/lib/lottery";
+import { refundLotteryTickets } from "@/lib/lottery";
 
 // Energy, and how long until each job can be tried again.
 export async function GET() {
@@ -39,8 +39,8 @@ export async function GET() {
     return NextResponse.json({ error: "Player not found." }, { status: 404 });
   }
 
-  // Draw the Wednesday lottery once its time has passed (does nothing otherwise).
-  await settleLotteries().catch(() => {});
+  // The lottery is closed: refund any ticket still held (does nothing once there are none).
+  await refundLotteryTickets().catch(() => {});
   // Tell the player when a detective has found their man.
   await settleHunts(player.id).catch(() => {});
 
@@ -108,7 +108,6 @@ export async function GET() {
     thefts
   });
 }
-
 export async function POST(req: Request) {
   const __dead = await denyIfDead();
   if (__dead) return __dead;
