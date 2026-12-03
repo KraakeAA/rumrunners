@@ -49,6 +49,7 @@ export async function POST(req: Request) {
           where: { id: factory.id, ownerId: null },
           data: {
             ownerId: player.id,
+            stock: 0,
             lastProducedAt: new Date(),
             totalProduced: 0,
             revenue: 0,
