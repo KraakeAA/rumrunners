@@ -17,6 +17,11 @@ import {
   cargoOf,
   cargoTotal,
   sellableHere,
+  shelfAfterBuy,
+  shelfNow,
+  stockOf,
+  activeSpike,
+  upcomingSpikes,
   type Cargo
 } from "@/lib/booze";
 
@@ -37,11 +42,16 @@ export async function GET() {
   const now = Date.now();
   const cargo = cargoOf(me.cargo);
   const from = cargoFromOf(me.cargoFrom);
+  const capacity = boozeCapacity(me.rankLevel);
+  const stock = stockOf(me.boozeStock);
+  const spike = activeSpike(now);
 
   const market = BOOZES.map((b) => {
-    const { low, high } = boozeRange(b, me.currentCity);
-    const price = boozePrice(b, me.currentCity, now);
+    const { low, high } = boozeRange(b, me.currentCity, me.rankLevel);
+    const price = boozePrice(b, me.currentCity, me.rankLevel, now);
     const band = b.bands[me.currentCity];
+    const shelf = shelfNow(stock, me.currentCity, b.key, capacity, now);
+    const spiking = Boolean(spike && spike.city === me.currentCity && spike.key === b.key);
 
     return {
       key: b.key,
@@ -51,7 +61,9 @@ export async function GET() {
       high,
       held: cargo[b.key] ?? 0,
       sellable: sellableHere(cargo[b.key] ?? 0, from, b.key, me.currentCity),
-      tag: band === "c" ? "low" : band === "d" ? "high" : "fair"
+      stock: shelf.have,
+      nextInSec: Math.ceil(shelf.nextInMs / 1000),
+      tag: spiking ? "spike" : band === "c" ? "low" : band === "d" ? "high" : "fair"
     };
   });
 
@@ -59,9 +71,18 @@ export async function GET() {
     city: me.currentCity,
     money: me.money,
     jailed: jailRemaining(me.jailUntil, new Date()) > 0,
-    capacity: boozeCapacity(me.rankLevel),
+    capacity,
     used: cargoTotal(cargo),
-    market
+    market,
+    shelfMax: capacity,
+    spike: spike ? { city: spike.city, key: spike.key, name: BOOZES.find((x) => x.key === spike.key)?.name ?? spike.key, endsAt: spike.endsAt } : null,
+    upcoming: upcomingSpikes(now, 6).map((x) => ({
+      city: x.city,
+      key: x.key,
+      name: BOOZES.find((b) => b.key === x.key)?.name ?? x.key,
+      startsAt: x.startsAt,
+      endsAt: x.endsAt
+    }))
   });
 }
 
@@ -90,8 +111,7 @@ export async function POST(req: Request) {
   if (!Number.isFinite(qty) || qty < 1 || qty > 1000) {
     return NextResponse.json({ error: "Enter a number of crates." }, { status: 400 });
   }
-
-  try {
+    try {
     const message = await prisma.$transaction(async (tx) => {
       await lockPlayer(tx, userId);
       const me = await tx.player.findUnique({ where: { userId } });
@@ -100,10 +120,16 @@ export async function POST(req: Request) {
 
       const cargo: Cargo = cargoOf(me.cargo);
       const from = cargoFromOf(me.cargoFrom);
-      const price = boozePrice(booze, me.currentCity);
+      const price = boozePrice(booze, me.currentCity, me.rankLevel);
+      const capacity = boozeCapacity(me.rankLevel);
 
       if (action === "buy") {
-        if (cargoTotal(cargo) + qty > boozeCapacity(me.rankLevel)) throw new Error("TOO_MUCH");
+        if (cargoTotal(cargo) + qty > capacity) throw new Error("TOO_MUCH");
+
+        // Your own shelf: you can only buy what is on it.
+        const stock = stockOf(me.boozeStock);
+        const onShelf = shelfNow(stock, me.currentCity, booze.key, capacity).have;
+        if (qty > onShelf) throw new Error(`SOLD_OUT:${onShelf}`);
 
         const cost = price * qty;
         const paid = await tx.player.updateMany({
@@ -115,7 +141,8 @@ export async function POST(req: Request) {
         cargo[booze.key] = (cargo[booze.key] ?? 0) + qty;
         const origin = (from[booze.key] ??= {});
         origin[me.currentCity] = (origin[me.currentCity] ?? 0) + qty;
-        await tx.player.update({ where: { id: me.id }, data: { cargo, cargoFrom: from } });
+        (stock[me.currentCity] ??= {})[booze.key] = shelfAfterBuy(stock, me.currentCity, booze.key, capacity, qty);
+        await tx.player.update({ where: { id: me.id }, data: { cargo, cargoFrom: from, boozeStock: stock } });
 
         return `Bought ${qty} crate${qty === 1 ? "" : "s"} of ${booze.name} for £${cost.toLocaleString("en-GB")}.`;
       }
@@ -175,6 +202,13 @@ export async function POST(req: Request) {
       NOT_ENOUGH: ["You don't have that many crates of that.", 400],
       BOUGHT_HERE: ["You can't sell crates in the city where you bought them. Take them to another city.", 400]
     };
+    if (m.startsWith("SOLD_OUT:")) {
+      const left = Number(m.split(":")[1]) || 0;
+      return NextResponse.json(
+        { error: left > 0 ? `There are only ${left} crates on your shelf here. It refills slowly.` : "Your shelf is empty here. It refills slowly." },
+        { status: 400 }
+      );
+    }
     if (map[m]) {
       return NextResponse.json({ error: map[m][0] }, { status: map[m][1] });
     }
