@@ -26,12 +26,12 @@ export type CasinoGameDef = {
 
 // To make another game ownable later, add it here and call runWager() from its route.
 export const CASINO_GAMES: CasinoGameDef[] = [
-  { key: "Slots", label: "Slot Machines", price: 2_500, topMultiplier: 500 },
-  { key: "Keno", label: "Keno", price: 2_500, topMultiplier: 10_000 },
-  { key: "Blackjack", label: "Blackjack", price: 2_500, topMultiplier: 2.5 },
-  { key: "Roulette", label: "Roulette", price: 2_500, topMultiplier: 36 },
-  { key: "Poker", label: "Video Poker", price: 2_500, topMultiplier: 800 },
-  { key: "Racetrack", label: "Racetrack", price: 2_500, topMultiplier: 11 }
+  { key: "Slots", label: "Slot Machines", price: 1_000_000, topMultiplier: 500 },
+  { key: "Keno", label: "Keno", price: 1_000_000, topMultiplier: 10_000 },
+  { key: "Blackjack", label: "Blackjack", price: 1_000_000, topMultiplier: 2.5 },
+  { key: "Roulette", label: "Roulette", price: 1_000_000, topMultiplier: 36 },
+  { key: "Poker", label: "Video Poker", price: 1_000_000, topMultiplier: 800 },
+  { key: "Racetrack", label: "Racetrack", price: 1_000_000, topMultiplier: 11 }
 ];
 
 export function casinoDef(key: string): CasinoGameDef {
@@ -53,7 +53,7 @@ export const UNLIMITED_BET = ABSOLUTE_MAX_BET;
 export const betText = (n: number) => (n >= UNLIMITED_BET ? "No limit" : `£${n.toLocaleString("en-GB")}`);
 
 export const FACTORY = {
-  price: 25_000, // cost to buy an unowned factory
+  price: 10_000_000, // cost to buy an unowned factory
   steelCost: 1_000, // charged to the owner's cash on hand for every batch
   batchSize: 1_000, // bullets produced per batch
   intervalMs: 30 * 60 * 1000, // one batch every 30 minutes
