@@ -371,7 +371,7 @@ export default function BlackjackTable({
                     ...fly(split ? (i === 0 ? "25cqw" : "52cqw") : "38cqw", split ? "-34cqw" : "-36cqw")
                   }}
                 >
-                  <div key={`pt${i}-${h.total}`} className={`bj-bubble${tone}${on ? " on" : ""}`} style={pd(h.cards.length <= 2 ? 0.18 * h.cards.length + 0.25 : 0.3)}>
+                  <div key={`pt${i}-${h.total}`} className={`bj-bubble${tone}${on ? " on" : ""}`} style={pd(split && h.cards.length === 2 ? 0.75 + i * 0.3 : h.cards.length <= 2 ? 0.18 * h.cards.length + 0.25 : 0.3)}>
                     {h.total}
                   </div>
                   {ribbon && (
@@ -381,7 +381,7 @@ export default function BlackjackTable({
                   )}
                   {h.cards.map((c, j) => (
                     <CardView
-                      key={`p${i}-${j}`}
+                      key={`p${i}-${j}-${c.r}-${c.s}`}
                       card={c}
                       delay={split && h.cards.length === 2 ? (j === 0 ? 0 : 0.4 + i * 0.3) : h.cards.length <= 2 ? j * 0.18 : 0}
                       from={split && i === 1 && j === 0 && h.cards.length === 2 ? ["20cqw", "0cqw"] : undefined}
