@@ -2,6 +2,29 @@ import { denyIfDead } from "@/lib/alive";
 import { NextResponse } from "next/server";
 import { spinRoulette, spinRouletteTable, type RouletteStake } from "@/lib/casino";
 import { runWager } from "@/lib/casino-action";
+import { prisma } from "@/lib/prisma";
+import { getSessionUserId } from "@/lib/session";
+
+// The player's last results on the wheel, newest first, so the history survives a refresh or a new login.
+export async function GET() {
+  const userId = await getSessionUserId();
+  if (!userId) return NextResponse.json({ history: [] });
+
+  const player = await prisma.player.findUnique({ where: { userId }, select: { id: true } });
+  if (!player) return NextResponse.json({ history: [] });
+
+  const rows = await prisma.casinoLog.findMany({
+    where: { playerId: player.id, game: "Roulette" },
+    orderBy: { createdAt: "desc" },
+    take: 10,
+    select: { outcome: true }
+  });
+  const history = rows
+    .map((r) => (r.outcome as { result?: unknown } | null)?.result)
+    .filter((n): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= 36);
+
+  return NextResponse.json({ history });
+}
 
 export async function POST(req: Request) {
   const __dead = await denyIfDead();
