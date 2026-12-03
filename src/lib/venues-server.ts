@@ -29,6 +29,8 @@ export async function ensureVenues() {
     where: { game: { in: HOUSE_ONLY_GAMES }, ownerId: { not: null }, escrowId: null },
     data: { ownerId: null }
   });
+  // An unowned factory holds no bullets.
+  await prisma.bulletFactory.updateMany({ where: { ownerId: null, stock: { gt: 0 } }, data: { stock: 0 } });
   await prisma.bulletFactory.createMany({
     data: CITIES.map((city) => ({ city, pricePerBullet: FACTORY.defaultPrice })),
     skipDuplicates: true
@@ -70,10 +72,11 @@ export async function settleFactory(tx: Tx, city: string, now = new Date()) {
   return tx.bulletFactory.update({
     where: { city },
     data: {
-      stock: { increment: made * FACTORY.batchSize },
+      stock: lost ? 0 : { increment: made * FACTORY.batchSize },
       totalProduced: { increment: made * FACTORY.batchSize },
       lastProducedAt,
-      ...(lost ? { ownerId: null } : {})
+      // A factory that is lost goes back on the market empty.
+      ...(lost ? { ownerId: null, stock: 0, pricePerBullet: FACTORY.defaultPrice } : {})
     }
   });
 }
@@ -122,6 +125,7 @@ export async function loadVenueData(playerId: string): Promise<VenueData | null>
         // A casino's wealth is its chips, not the owner's cash.
         ownerWealth: !houseOnly && c.owner ? wealthLabel(c.chips) : null,
         openAt: c.openAt && c.openAt.getTime() > Date.now() ? c.openAt.toISOString() : null,
+        inEscrow: Boolean(c.escrowId),
         maxBet: houseOnly ? houseMaxBet(c.game) : c.ownerId ? c.maxBet : HOUSE_MAX_BET,
         price: def.price,
         topMultiplier: def.topMultiplier,
