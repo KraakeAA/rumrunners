@@ -85,7 +85,7 @@ export async function POST(req: Request) {
       const energyCost = session.energy;
 
       if (progress(me[key]).maxed) throw new Refuse("You've reached the top level in that. There's nothing more to learn.");
-      if (regen.energy < energyCost) throw new Refuse("You're too tired for that session.");
+      if (regen.energy < energyCost) throw new Refuse("You don't have enough energy for that session.");
 
       const updated = await tx.player.update({
         where: { id: me.id },
