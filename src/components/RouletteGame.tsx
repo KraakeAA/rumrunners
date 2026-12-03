@@ -175,7 +175,6 @@ const css = `
 .rl-b:active:not(:disabled) { transform: scale(.97); }
 .rl-b.on { background: linear-gradient(180deg, #f4d77a, #c9a43a); color: #2a1d05; text-shadow: none; }
 `;
-
 export default function RouletteGame({
   wealth,
   limit,
@@ -210,6 +209,22 @@ export default function RouletteGame({
     },
     []
   );
+
+  // Bring back the last results from the server, so the history survives a refresh or a new login.
+  useEffect(() => {
+    let live = true;
+    fetch("/api/game/roulette", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (live && d && Array.isArray(d.history)) {
+          setHistory((h) => (h.length ? h : (d.history as number[]).slice(0, SB_COUNT)));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
 
   // Winnings count up quickly when the result appears.
   useEffect(() => {
@@ -394,8 +409,7 @@ export default function RouletteGame({
   } else if (total > 0) {
     status = `${gbp(total)} on the table. Spin when ready`;
   }
-
-  return (
+    return (
     <div style={{ width: "100%", paddingBottom: 12 }}>
       <style>{css}</style>
 
