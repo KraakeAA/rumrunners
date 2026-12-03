@@ -85,6 +85,8 @@ export type CasinoView = {
   isMine: boolean;
   // When a newly owned casino opens for play (ISO time), if it is still shut.
   openAt: string | null;
+  // True while the casino is held by the Escrow agent: nobody can play at it.
+  inEscrow: boolean;
   // Only sent to the owner:
   chips?: number;
   profit?: number;
