@@ -11,8 +11,12 @@ type Row = {
   high: number;
   held: number;
   sellable: number;
-  tag: "low" | "fair" | "high";
+  stock: number;
+  nextInSec: number;
+  tag: "low" | "fair" | "high" | "spike";
 };
+
+type SpikeInfo = { city: string; key: string; name: string; startsAt?: number; endsAt: number };
 
 type Data = {
   city: string;
@@ -21,6 +25,8 @@ type Data = {
   capacity: number;
   used: number;
   market: Row[];
+  spike: SpikeInfo | null;
+  upcoming: SpikeInfo[];
 };
 
 const bar: CSSProperties = {
@@ -96,17 +102,21 @@ const input: CSSProperties = {
 const tagColour: Record<Row["tag"], string> = {
   low: "#7fe08f",
   fair: "#b7ad93",
-  high: "#e4c04d"
+  high: "#e4c04d",
+  spike: "#ff8a5c"
 };
 
-const tagLabel: Record<Row["tag"], string> = { low: "Low", fair: "Fair", high: "High" };
+const tagLabel: Record<Row["tag"], string> = { low: "Low", fair: "Fair", high: "High", spike: "SPIKE" };
 
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
+const clock = (ms: number) => {
+  const d = new Date(ms);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+};
 const whole = (v: string | undefined) => {
   const n = parseInt(v ?? "", 10);
   return Number.isFinite(n) && n > 0 ? n : 0;
 };
-
 export default function BootleggingSection({ onCash }: { onCash: (money: number) => void }) {
   const [data, setData] = useState<Data | null>(null);
   const [buy, setBuy] = useState<Record<string, string>>({});
@@ -114,6 +124,7 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [good, setGood] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
 
   const load = useCallback(async () => {
     try {
@@ -129,8 +140,12 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
 
   useEffect(() => {
     load();
-    const t = window.setInterval(load, 60000);
-    return () => window.clearInterval(t);
+    const t = window.setInterval(load, 20000);
+    const c = window.setInterval(() => setNow(Date.now()), 15000);
+    return () => {
+      window.clearInterval(t);
+      window.clearInterval(c);
+    };
   }, [load]);
 
   async function complete() {
@@ -147,6 +162,14 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
       setGood(false);
       setMessage("Enter how many crates to buy or sell first.");
       return;
+    }
+
+    for (const b of buys) {
+      if (b.n > b.m.stock) {
+        setGood(false);
+        setMessage(b.m.stock > 0 ? `Only ${b.m.stock} crates of ${b.m.name} on your shelf here.` : `Your ${b.m.name} shelf is empty here.`);
+        return;
+      }
     }
 
     for (const s of sells) {
@@ -200,8 +223,7 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
       setBusy(false);
     }
   }
-
-  if (!data) {
+    if (!data) {
     return (
       <div style={{ width: "100%", maxWidth: 560, margin: "0 auto" }}>
         <div style={bar}>Bootlegging</div>
@@ -224,6 +246,11 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
       </div>
 
       <div style={{ border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25" }}>
+        {data.spike && data.spike.endsAt > now && (
+          <div style={{ padding: "4px 10px", fontSize: 12, textAlign: "center", color: "#1a1208", background: "#ff8a5c", fontWeight: 700 }}>
+            {data.spike.name} is spiking in {data.spike.city}! {Math.max(1, Math.ceil((data.spike.endsAt - now) / 60000))} min left
+          </div>
+        )}
         <div style={{ padding: "6px 10px", fontSize: 12, lineHeight: 1.5, color: "#d4cab2" }}>
           <strong style={{ color: "#f7efdb" }}>Crate information:</strong>
           <br />
@@ -232,7 +259,7 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
             {data.used}
           </strong>
           <br />
-          More crates with every rank.
+          More crates with every rank. Your shelf refills 1 crate every 3 minutes.
         </div>
 
         <div style={subBar}>Buy and sell</div>
@@ -248,6 +275,9 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
 
               {!data.jailed && (
                 <>
+                  <div style={{ fontSize: 10, color: m.stock === 0 ? "#e08f7f" : "#b7ad93", lineHeight: 1.2 }}>
+                    {m.stock === 0 ? "Sold out" : `${m.stock} in stock`}
+                  </div>
                   <div style={{ fontSize: 10, color: "#7fe08f", fontWeight: 700, marginTop: 3 }}>BUY</div>
                   <input
                     aria-label={`Buy crates of ${m.name}`}
@@ -278,6 +308,20 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
             </div>
           ))}
         </div>
+
+        {data.upcoming.length > 0 && (
+          <div style={{ padding: "5px 10px", fontSize: 11, lineHeight: 1.5, color: "#b7ad93", borderTop: "1px solid #3d4a41" }}>
+            <strong style={{ color: "#f7efdb" }}>Price spikes (30 min, same for everyone):</strong>
+            {data.upcoming
+              .filter((u) => u.endsAt > now)
+              .slice(0, 5)
+              .map((u) => (
+                <div key={`${u.city}-${u.startsAt}`}>
+                  {clock(u.startsAt ?? 0)} · {u.name} in {u.city}
+                </div>
+              ))}
+          </div>
+        )}
 
         <div
           style={{
