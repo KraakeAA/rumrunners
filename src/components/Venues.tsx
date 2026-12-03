@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
-import CasinoGames from "@/components/CasinoGames";
+import KenoGame from "@/components/KenoGame";
 import TableGames from "@/components/TableGames";
 import SlotsMachine from "@/components/SlotsMachine";
 import { betText, isHouseOnly, UNLIMITED_BET, type CasinoGameKey, type CasinoView, type FactoryView, type VenueData } from "@/lib/venues";
@@ -328,7 +328,7 @@ export function CasinoSection({
                 onChange={(e) => setMaxBetInput(e.target.value.replace(/[^0-9]/g, ""))}
               />
               <button
-                type="button"
+                                type="button"
                 style={btn}
                 disabled={busy}
                 onClick={() =>
@@ -478,9 +478,8 @@ export function CasinoSection({
           onPlayed={onPlayed}
         />
       ) : game === "Keno" ? (
-        <CasinoGames
+        <KenoGame
           key={gameKey}
-          game={game}
           cash={cash}
           onCash={onCash}
           ownerName={casino.ownerName}
@@ -649,7 +648,7 @@ export function CitiesSection() {
               {(() => {
                 const casinoRow = (game: string) => {
                   const c = rows.find((r) => r.game === game);
-                  if (!c) return null;
+                                    if (!c) return null;
                   return (
                     <CityRow key={c.id} label={`${c.label} Owner`}>
                       <OwnerLine
