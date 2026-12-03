@@ -270,8 +270,10 @@ export default function CrimesPage() {
                 name={crime.name}
                 locked={locked}
               />
-              <div style={{ padding: "5px 8px 6px", opacity: locked ? 0.5 : 1 }}>
-                <div style={{ fontSize: 10, lineHeight: 1.25, color: "#a89f86", marginBottom: 5 }}>{crime.description}</div>
+              <div style={{ padding: "5px 8px 6px", opacity: locked ? 0.55 : 1, filter: locked ? "grayscale(1)" : undefined }}>
+                <div style={{ fontSize: 10, lineHeight: 1.25, color: "#a89f86", marginBottom: 5 }}>
+                  {locked ? `Unlocks at ${rankForLevel(crime.minRankLevel)}` : crime.description}
+                </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <span style={{ fontSize: 10, color: needsEnergy ? "#f09a8c" : "#c9bfa6", whiteSpace: "nowrap", flexShrink: 0 }}>
                     {crimeEnergy} energy
@@ -298,27 +300,6 @@ export default function CrimesPage() {
                   </button>
                 </div>
               </div>
-              {locked && (
-                <div
-                  style={{
-                    position: "absolute",
-                    inset: 0,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    padding: "0 8px",
-                    textAlign: "center",
-                    background: "rgba(0, 0, 0, 0.88)",
-                    fontFamily: "Georgia, serif",
-                    fontSize: 15,
-                    letterSpacing: 0.5,
-                    color: "#e8dcc0",
-                    textShadow: "0 2px 4px #000"
-                  }}
-                >
-                  Unlocked at {rankForLevel(crime.minRankLevel)}
-                </div>
-              )}
             </div>
           );
         })}
