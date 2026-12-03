@@ -42,7 +42,7 @@ export function drawKeno(selected: number[]) {
 // owner earns about 10% over time. The big prizes are deliberately hard to hit: 777 is
 // 1 spin in 10,000 and BAR BAR BAR 1 in 5,000.
 //   777 500x (100) · BAR BAR BAR 100x (200) · three oranges 50x (2,500) · three cherries 20x (5,000)
-//   two 7s 10x (8,000) · a single 7 5x (40,000) · two cherries 2x, anywhere (162,500)
+//   7 7 on the first two reels 10x (8,000) · a 7 on the first reel only 5x (40,000) · two cherries 2x, anywhere (162,500)
 const SLOT_TABLE: { upTo: number; multiplier: number; combination: string; make: () => string[] }[] = [];
 {
   const others = ["🍒", "🍊", "BAR"];
@@ -63,8 +63,8 @@ const SLOT_TABLE: { upTo: number; multiplier: number; combination: string; make:
   add(200, 100, "BAR BAR BAR", () => ["BAR", "BAR", "BAR"]);
   add(2_500, 50, "Orange Orange Orange", () => ["🍊", "🍊", "🍊"]);
   add(5_000, 20, "Cherry Cherry Cherry", () => ["🍒", "🍒", "🍒"]);
-  add(8_000, 10, "77", () => shuffle(["7", "7", pickOf(others)]));
-  add(40_000, 5, "A 7", () => shuffle(["7", pickOf(others), pickOf(others)]));
+  add(8_000, 10, "77", () => ["7", "7", pickOf(others)]);
+  add(40_000, 5, "A 7", () => ["7", pickOf(others), pickOf(others)]);
   add(162_500, 2, "Two cherries", () => shuffle(["🍒", "🍒", pickOf(["🍊", "BAR"])]));
 }
 
