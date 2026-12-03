@@ -55,36 +55,39 @@ const css = `
 .pk-slot { position: relative; aspect-ratio: 5 / 7; }
 .pk-keep { position: absolute; left: 0; right: 0; top: -17%; text-align: center; font: 700 3.1cqw/1 system-ui, sans-serif; letter-spacing: .2em; color: #8ff0a0; text-shadow: 0 1px 2px rgba(0,0,0,.8); opacity: 0; transition: opacity .12s; }
 .pk-keep.on { opacity: 1; }
-.pk-card { position: absolute; inset: 0; border-radius: 6%; background: linear-gradient(180deg, #fffdf6, #efe8d4); box-shadow: 0 .6cqw 1.6cqw rgba(0,0,0,.55); border: 1px solid #cdbf98; color: #161616; transition: transform .14s, box-shadow .14s; cursor: pointer; animation: pkdeal .5s cubic-bezier(.2,.8,.3,1) both; animation-delay: var(--d, 0ms); }
+.pk-card { position: absolute; inset: 0; border-radius: 6%; background: #fbf7ec; box-shadow: 0 1px 3px rgba(0,0,0,.6); border: 1px solid #b9ad8a; color: #161616; transition: transform .14s, box-shadow .14s; cursor: pointer; animation: pkdeal .5s cubic-bezier(.2,.8,.3,1) both; animation-delay: var(--d, 0ms); }
 .pk-card.red { color: #b3202a; }
 .pk-card.held { transform: translateY(-9%); box-shadow: 0 0 0 .5cqw #8ff0a0, 0 1.2cqw 2cqw rgba(0,0,0,.6); }
-.pk-card.back { background: repeating-linear-gradient(45deg, #5a1d22 0 .8cqw, #7a2a30 .8cqw 1.6cqw); border: .5cqw solid #efe8d4; }
-.pk-card i { position: absolute; left: 7%; top: 3%; font: 700 5.6cqw/1 Times New Roman, Times, serif; font-style: normal; text-align: center; }
-.pk-card i b { display: block; font: 700 4.4cqw/1 system-ui, sans-serif; }
-.pk-card em { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-46%); text-align: center; font: normal 700 11cqw/1 Times New Roman, Times, serif; }
-.pk-card em.fc { font-size: 10cqw; }
-.pk-card.over { opacity: .85; }
+.pk-card { --u: 1.245cqw; font-family: Georgia, serif; }
+.pk-card .rk { position: absolute; left: calc(.9 * var(--u)); top: calc(.5 * var(--u)); font-size: calc(3.4 * var(--u)); font-weight: 700; line-height: 1; text-align: center; }
+.pk-card .st { display: block; font-size: calc(2.9 * var(--u)); font-weight: 400; }
+.pk-card .pip { position: absolute; right: calc(1.1 * var(--u)); bottom: calc(.4 * var(--u)); font-size: calc(6.8 * var(--u)); line-height: 1; }
 @keyframes pkdeal {
   0% { transform: translate(calc((2 - var(--i, 2)) * 108%), -230%) rotate(calc((var(--i, 2) - 2) * -22deg)) scale(.7); opacity: 0; }
   55% { opacity: 1; }
   80% { transform: translate(0, 4%) rotate(calc((var(--i, 2) - 2) * 3deg)) scale(1.02); }
   100% { transform: none; }
 }
-.pk-slot2 { min-height: 48px; display: flex; align-items: center; justify-content: center; margin: 6px 0 0; }
-.pk-status { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; margin: 0; padding: 0 14px; box-sizing: border-box; font: italic 600 16px/1.2 Times New Roman, Times, serif; letter-spacing: .6px; color: #ecd9a2; text-shadow: 0 1px 2px rgba(0,0,0,.7); }
-.pk-status::before, .pk-status::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(201,164,58,0), #c9a43a); }
-.pk-status::after { background: linear-gradient(270deg, rgba(201,164,58,0), #c9a43a); }
-.pk-res { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0 14px; padding: 5px 18px; border-radius: 8px; border: 1px solid rgba(255,255,255,.28); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 2px 8px rgba(0,0,0,.5); color: #fff; animation: pkpop .3s ease-out; }
-.pk-res.win { background: linear-gradient(180deg, #2fb34f, #17802f); animation: pkpop .3s ease-out, pkglow 1.3s ease-in-out .3s 2; }
-.pk-res.win::after { content: ""; position: absolute; top: 0; bottom: 0; width: 35%; left: -50%; background: linear-gradient(100deg, rgba(255,255,255,0), rgba(255,255,255,.4), rgba(255,255,255,0)); animation: pkshine 1s ease-in-out .3s 1; }
-.pk-res.lose { background: linear-gradient(180deg, #d63a2c, #a02218); }
-.pk-res.even { background: linear-gradient(180deg, #46556f, #2c3a52); }
-.pk-amt { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
-.pk-amt small { font: 700 9px/1.3 system-ui, sans-serif; letter-spacing: 2.5px; opacity: .9; text-transform: uppercase; }
-.pk-amt b { font: 700 24px/1.1 Times New Roman, Times, serif; letter-spacing: 1px; }
-@keyframes pkpop { 0% { transform: scale(.7); opacity: 0; } 70% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1); } }
-@keyframes pkglow { 0%,100% { box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 0 6px rgba(70,220,110,.4); } 50% { box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 0 20px rgba(120,255,160,.9); } }
-@keyframes pkshine { from { left: -50%; } to { left: 120%; } }
+.pk-tbl { --u: 1cqw; position: absolute; left: 50%; top: 64.5%; transform: translateX(-50%); z-index: 4; pointer-events: none; }
+.pk-stack { position: relative; display: flex; flex-direction: column; align-items: center; }
+.pk-side { position: absolute; top: 0; display: flex; flex-direction: column; align-items: center; }
+.pk-side.l { right: calc(100% + 3 * var(--u)); }
+.pk-side.r { left: calc(100% + 3 * var(--u)); }
+.pk-cols { display: flex; gap: calc(.8 * var(--u)); align-items: flex-end; }
+.pk-col { position: relative; width: calc(5 * var(--u)); height: calc((2.7 + (var(--n) - 1) * .55) * var(--u)); }
+.pk-chip { position: absolute; left: 0; bottom: calc(var(--i) * .55 * var(--u)); width: calc(5 * var(--u)); height: calc(2.7 * var(--u)); border-radius: 50%; background: radial-gradient(ellipse at 50% 40%, var(--c) 0 55%, var(--cd) 100%); box-shadow: 0 calc(.45 * var(--u)) 0 var(--cd), 0 calc(.7 * var(--u)) calc(.6 * var(--u)) rgba(0,0,0,.45); }
+.pk-chip::after { content: ""; position: absolute; inset: 20% 16%; border: 1px dashed rgba(255,255,255,.75); border-radius: 50%; }
+.pk-chiplabel { margin-top: calc(1.3 * var(--u)); font-size: calc(2.6 * var(--u)); line-height: 1.3; color: #f7efdb; background: rgba(0,0,0,.65); padding: 0 calc(1.2 * var(--u)); border-radius: 3cqw; white-space: nowrap; font-family: system-ui, sans-serif; }
+.pk-chiplabel.w { color: #8be28b; }
+.pk-chiplabel.pop { animation: pkPop .3s ease-out both; animation-delay: var(--pdl, 0s); }
+.pk-stack.drop, .pk-side.drop { animation: pkChipDrop .4s ease-out both; }
+.pk-side.win { animation: pkChipDrop .45s ease-out both; animation-delay: var(--sd, 0s); }
+.pk-stack.sweep { animation: pkChipSweep .55s ease-in both; animation-delay: var(--sd, 0s); }
+.pk-rib { position: absolute; right: calc(100% + 3 * var(--u)); top: calc(1 * var(--u)); height: calc(3.8 * var(--u)); padding: 0 calc(2 * var(--u)); display: flex; align-items: center; font-size: calc(2.6 * var(--u)); font-weight: 700; letter-spacing: calc(.15 * var(--u)); color: #fff; white-space: nowrap; border-radius: calc(.6 * var(--u)); opacity: .96; animation: pkFade .3s ease-out both; animation-delay: .15s; font-family: system-ui, sans-serif; text-transform: uppercase; }
+@keyframes pkChipDrop { 0% { transform: translateY(-9cqw) scale(1.25); opacity: 0; } 60% { transform: translateY(.6cqw) scale(1); opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes pkChipSweep { 0% { transform: none; opacity: 1; } 100% { transform: translateY(-34cqw) scale(.8); opacity: 0; } }
+@keyframes pkPop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes pkFade { from { opacity: 0; } to { opacity: .96; } }
 .pk-ctrl { display: grid; grid-template-columns: 1fr; gap: 5px; padding: 6px 14px 0; }
 .pk-bet-row { display: flex; gap: 8px; justify-content: center; align-items: center; padding: 8px 6px 0; }
 .pk-bet-row input { width: 42%; height: 28px; box-sizing: border-box; border: 0; border-radius: 6px; padding: 0 10px; font-size: 16px; background: #fff; color: #111; }
@@ -103,14 +106,62 @@ const css = `
 `;
 
 function Face({ card }: { card: Card }) {
-  const face = card.r === 1 || card.r >= 11;
   return (
     <>
-      <i>
+      <span className="rk">
         {RANKS[card.r]}
-        <b>{SUITS[card.s]}</b>
-      </i>
-      <em className={face ? "fc" : undefined}>{face ? RANKS[card.r] : SUITS[card.s]}</em>
+        <span className="st">{SUITS[card.s]}</span>
+      </span>
+      <span className="pip">{SUITS[card.s]}</span>
+    </>
+  );
+}
+
+// Chips are only for show: the real money is taken and paid in cash.
+const DENOMS = [
+  { v: 25000, c: "#2b2b2b", d: "#0e0e0e" },
+  { v: 5000, c: "#2aa6a0", d: "#16706b" },
+  { v: 1000, c: "#8a4fc0", d: "#5a2d85" },
+  { v: 500, c: "#e0a63a", d: "#a8751a" },
+  { v: 100, c: "#3b6fb8", d: "#24457a" },
+  { v: 25, c: "#3f9a46", d: "#256a2b" },
+  { v: 5, c: "#c0392b", d: "#8a2418" },
+  { v: 1, c: "#e8e8e8", d: "#a8a8a8" }
+];
+
+function chipsFor(amount: number) {
+  const out: { c: string; d: string; n: number }[] = [];
+  let rest = Math.max(0, Math.floor(amount));
+  for (const d of DENOMS) {
+    const n = Math.floor(rest / d.v);
+    if (n > 0) {
+      out.push({ c: d.c, d: d.d, n: Math.min(n, 6) });
+      rest -= n * d.v;
+    }
+    if (out.length === 3) break;
+  }
+  return out;
+}
+
+function Chips({ amount, label, win, popDelay }: { amount: number; label: string; win?: boolean; popDelay?: number }) {
+  return (
+    <>
+      <div className="pk-cols">
+        {chipsFor(amount).map((col, ci) => (
+          <div key={ci} className="pk-col" style={{ "--n": col.n } as CSSProperties}>
+            {Array.from({ length: col.n }).map((_, i) => (
+              <i key={i} className="pk-chip" style={{ "--c": col.c, "--cd": col.d, "--i": i } as CSSProperties} />
+            ))}
+          </div>
+        ))}
+      </div>
+      <div
+        key={label}
+        className={`pk-chiplabel${win ? " w" : ""}${popDelay !== undefined ? " pop" : ""}`}
+        style={popDelay !== undefined ? ({ "--pdl": `${popDelay}s` } as CSSProperties) : undefined}
+      >
+        {label}
+      </div>
     </>
   );
 }
@@ -137,7 +188,6 @@ export default function PokerGame({
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [counted, setCounted] = useState(0);
   const [deal, setDeal] = useState(0); // changes every time cards are dealt, so they animate in again
   const [fresh, setFresh] = useState<boolean[]>([true, true, true, true, true]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -169,25 +219,6 @@ export default function PokerGame({
       live = false;
     };
   }, []);
-
-  // Winnings count up when the result appears.
-  useEffect(() => {
-    if (!result) return;
-    const target = Math.abs(result.payout - result.bet);
-    if (result.payout - result.bet <= 0) {
-      setCounted(result.payout - result.bet === 0 ? result.payout : target);
-      return;
-    }
-    const start = performance.now();
-    let frame = 0;
-    const step = (t: number) => {
-      const k = Math.min(1, (t - start) / 900);
-      setCounted(Math.round(target * (1 - Math.pow(1 - k, 3))));
-      if (k < 1) frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [result]);
 
   async function post(body: Record<string, unknown>) {
     try {
@@ -281,9 +312,13 @@ export default function PokerGame({
 
   const net = result ? result.payout - result.bet : 0;
 
-  let status = "Place your bet, please";
-  if (phase === "hold") status = busy ? "Drawing…" : "Select the cards to keep";
-  else if (busy) status = "Dealing…";
+  // What sits on the felt: the bet during the hand, then the result.
+  const profit = result ? Math.max(0, result.payout - result.bet) : 0;
+  const lost = !!result && result.payout === 0;
+  const stakeShown = phase === "hold" ? Number(bet) || 0 : result ? result.bet : 0;
+  const ribbon = result
+    ? { text: result.mult > 0 ? result.label : "No win", bg: net > 0 ? "#3f8f3f" : net < 0 ? "#a33a30" : "#6b6b6b" }
+    : null;
 
   const winKey = phase === "done" && result && result.mult > 0 ? result.rank : null;
   const row = (list: typeof PAY_LEFT, x0: number, x1: number) =>
@@ -340,19 +375,22 @@ export default function PokerGame({
               );
             })}
           </div>
-        </div>
 
-        <div className="pk-slot2">
-          {phase === "done" && result ? (
-            <div className={`pk-res ${net > 0 ? "win" : net < 0 ? "lose" : "even"}`} role="status">
-              <div className="pk-amt">
-                <small>{result.mult > 0 ? result.label : "No win"}</small>
-                <b>{net > 0 ? `+${gbp(counted)}` : net < 0 ? `-${gbp(counted)}` : "Bet returned"}</b>
+          {stakeShown > 0 && (
+            <div className="pk-tbl">
+              {ribbon && (
+                <div key={`rib-${deal}`} className="pk-rib" style={{ background: ribbon.bg }}>
+                  {ribbon.text}
+                </div>
+              )}
+              <div key={`stk-${phase}-${deal}`} className={`pk-stack ${lost ? "sweep" : "drop"}`} style={lost ? ({ "--sd": ".45s" } as CSSProperties) : undefined}>
+                <Chips amount={stakeShown} label={profit > 0 ? gbp(stakeShown + profit) : gbp(stakeShown)} popDelay={profit > 0 ? 0.7 : undefined} />
+                {profit > 0 && (
+                  <div className="pk-side r win" style={{ "--sd": ".25s" } as CSSProperties}>
+                    <Chips amount={profit} label={`+${gbp(profit)}`} win />
+                  </div>
+                )}
               </div>
-            </div>
-          ) : (
-            <div className="pk-status" role="status">
-              {status}
             </div>
           )}
         </div>
