@@ -153,9 +153,16 @@ async function settle(
               toId: oldOwner.id,
               fromName: "The Casino",
               subject: "You lost your casino",
-              body: paidInFull
-                ? `${who} won ${gbp(fullPayout)} on a ${gbp(bet)} bet at your ${game} casino in ${city}.\n\nThat was every chip the casino had, so it went bust and ${who} now owns it.`
-                : `${who} won ${gbp(fullPayout)} on a ${gbp(bet)} bet at your ${game} casino in ${city}.\n\nThe casino could only pay ${gbp(payout)}. ${who} was paid that and now owns the casino.`
+              body:
+                `Your ${game} casino in ${city} has gone bust.\n\n` +
+                `Taken by: ${who}\n` +
+                `Busted: ${new Date().toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).replace(",", " at")}\n` +
+                `Their bet: ${gbp(bet)}\n` +
+                `Their win: ${gbp(fullPayout)}\n` +
+                (paidInFull
+                  ? `Paid out: ${gbp(payout)} (every chip the casino had)\n\n`
+                  : `Paid out: ${gbp(payout)} (all the casino had left)\n\n`) +
+                `${who} now owns the casino.`
             }
           });
         }
