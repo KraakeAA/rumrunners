@@ -107,7 +107,8 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
       const d = await r.json();
       setGood(Boolean(d.success));
       setMessage(d.message || d.error || "");
-      if (d.success && (body as { action?: string }).action === "self") onBrokeOut?.();
+      // The full-screen popup is kept for milestone busts (1st, 10th, 25th...). Every other bust just shows the banner.
+      if (d.success && d.milestone) onBrokeOut?.();
     } catch {
       setGood(false);
       setMessage("Unable to connect. Please try again.");
