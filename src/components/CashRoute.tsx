@@ -3,7 +3,6 @@
 import BootleggingSection from "@/components/Bootlegging";
 import HitlistSection from "@/components/HitlistSection";
 import HospitalSection from "@/components/HospitalSection";
-import LotterySection from "@/components/Lottery";
 import SearchSection from "@/components/SearchSection";
 import StoreSection from "@/components/Store";
 import { GarageSection } from "@/components/Travel";
@@ -14,7 +13,6 @@ export type CashPage =
   | "Garage"
   | "Hitlist"
   | "Hospital"
-  | "Lottery"
   | "Search"
   | "Store";
 
@@ -25,7 +23,6 @@ export default function CashRoute({ page }: { page: CashPage }) {
   if (page === "Garage") return <GarageSection onCash={setMoney} />;
   if (page === "Hitlist") return <HitlistSection onCash={setMoney} />;
   if (page === "Hospital") return <HospitalSection onCash={setMoney} />;
-  if (page === "Lottery") return <LotterySection onCash={setMoney} />;
   if (page === "Search") return <SearchSection onCash={setMoney} />;
   return <StoreSection onCash={setMoney} />;
 }
