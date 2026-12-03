@@ -21,7 +21,6 @@ import {
   shelfNow,
   stockOf,
   activeSpike,
-  upcomingSpikes,
   type Cargo
 } from "@/lib/booze";
 
@@ -74,15 +73,11 @@ export async function GET() {
     capacity,
     used: cargoTotal(cargo),
     market,
-    shelfMax: capacity,
-    spike: spike ? { city: spike.city, key: spike.key, name: BOOZES.find((x) => x.key === spike.key)?.name ?? spike.key, endsAt: spike.endsAt } : null,
-    upcoming: upcomingSpikes(now, 6).map((x) => ({
-      city: x.city,
-      key: x.key,
-      name: BOOZES.find((b) => b.key === x.key)?.name ?? x.key,
-      startsAt: x.startsAt,
-      endsAt: x.endsAt
-    }))
+    // Only a spike in the city you are standing in is shown. The rotation itself stays secret.
+    spike:
+      spike && spike.city === me.currentCity
+        ? { city: spike.city, key: spike.key, name: BOOZES.find((x) => x.key === spike.key)?.name ?? spike.key, endsAt: spike.endsAt }
+        : null
   });
 }
 
@@ -111,7 +106,8 @@ export async function POST(req: Request) {
   if (!Number.isFinite(qty) || qty < 1 || qty > 1000) {
     return NextResponse.json({ error: "Enter a number of crates." }, { status: 400 });
   }
-    try {
+
+  try {
     const message = await prisma.$transaction(async (tx) => {
       await lockPlayer(tx, userId);
       const me = await tx.player.findUnique({ where: { userId } });
