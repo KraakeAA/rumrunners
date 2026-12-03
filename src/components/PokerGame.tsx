@@ -20,22 +20,6 @@ type Result = {
 };
 
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
-const short = (n: number) =>
-  n >= 1_000_000_000 ? `${+(n / 1_000_000_000).toFixed(1)}b` : n >= 1_000_000 ? `${+(n / 1_000_000).toFixed(1)}m` : n >= 1_000 ? `${+(n / 1_000).toFixed(1)}k` : String(n);
-
-const CHIPS = [1, 10, 100, 1_000, 10_000, 100_000, 1_000_000, 10_000_000, 100_000_000, 1_000_000_000];
-const CHIP_COLOURS: Record<number, string> = {
-  1: "#6d6a62",
-  10: "#27527a",
-  100: "#2a6b45",
-  1000: "#7d1f2b",
-  10000: "#4e3478",
-  100000: "#9a7a2a",
-  1000000: "#1b1816",
-  10000000: "#0f4a4a",
-  100000000: "#5c1a48",
-  1000000000: "#8a5a14"
-};
 
 const SUITS = ["♠", "♥", "♦", "♣"];
 const RANKS = ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
@@ -101,12 +85,11 @@ const css = `
 @keyframes pkpop { 0% { transform: scale(.7); opacity: 0; } 70% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1); } }
 @keyframes pkglow { 0%,100% { box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 0 6px rgba(70,220,110,.4); } 50% { box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 0 20px rgba(120,255,160,.9); } }
 @keyframes pkshine { from { left: -50%; } to { left: 120%; } }
-.pk-chips { display: flex; gap: 5px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 14px; padding: 0 6px; }
-.pk-chip { position: relative; width: 28px; height: 28px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; transition: transform .12s; }
-.pk-chip:disabled { cursor: default; opacity: .6; }
-.pk-chip span { position: absolute; inset: 4px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #f7efdb; font-family: Times New Roman, Times, serif; font-weight: 700; text-shadow: 0 1px 1px rgba(0,0,0,.7); border: 1px solid rgba(232,220,192,.75); }
-.pk-ctrl { display: grid; grid-template-columns: 1fr 2fr; gap: 5px; padding: 5px 14px 0; }
-.pk-ctrl.one { grid-template-columns: 1fr; }
+.pk-ctrl { display: grid; grid-template-columns: 1fr; gap: 5px; padding: 6px 14px 0; }
+.pk-bet-row { display: flex; gap: 8px; justify-content: center; align-items: center; padding: 8px 6px 0; }
+.pk-bet-row input { width: 42%; height: 28px; box-sizing: border-box; border: 0; border-radius: 6px; padding: 0 10px; font-size: 16px; background: #fff; color: #111; }
+.pk-go { appearance: none; -webkit-appearance: none; border: 1px solid #1d4fb8; border-radius: 999px; padding: 4px 14px; font-size: 14px; background: #3b82f6; color: #fff; cursor: pointer; font-family: system-ui, sans-serif; }
+.pk-go:disabled { opacity: .55; }
 .pk-b { appearance: none; -webkit-appearance: none; border: 0; border-radius: 8px; padding: 6px 0; font-size: 13px; font-weight: 700; letter-spacing: .6px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); background: linear-gradient(180deg, #e9937f, #d9532a 55%, #c2431f); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 4px rgba(0,0,0,.5); cursor: pointer; font-family: system-ui, sans-serif; }
 .pk-b:disabled { background: linear-gradient(180deg, #5a5a5a, #3a3a3a); color: #8a8a8a; cursor: default; box-shadow: none; }
 .pk-b:active:not(:disabled) { transform: scale(.97); }
@@ -147,7 +130,7 @@ export default function PokerGame({
   onCash: (cash: number) => void;
   onPlayed?: (info: Played) => void;
 }) {
-  const [stake, setStake] = useState(0);
+  const [bet, setBet] = useState("10");
   const [phase, setPhase] = useState<"bet" | "hold" | "done">("bet");
   const [hand, setHand] = useState<Card[]>([]);
   const [held, setHeld] = useState<boolean[]>([false, false, false, false, false]);
@@ -175,7 +158,7 @@ export default function PokerGame({
       .then((d) => {
         if (!live || !d?.inPlay) return;
         setHand(d.hand);
-        setStake(Number(d.bet) || 0);
+        setBet(String(Number(d.bet) || 0));
         setHeld([false, false, false, false, false]);
         setFresh([true, true, true, true, true]);
         setDeal((n) => n + 1);
@@ -206,20 +189,6 @@ export default function PokerGame({
     return () => cancelAnimationFrame(frame);
   }, [result]);
 
-  function addChip(value: number) {
-    if (busy || phase === "hold") return;
-    if (phase === "done") {
-      setResult(null);
-      setPhase("bet");
-    }
-    setMessage("");
-    if (stake + value > limit) {
-      setMessage(`The maximum bet here is ${limit >= 2_000_000_000 ? "unlimited" : gbp(limit)}.`);
-      return;
-    }
-    setStake((s) => s + value);
-  }
-
   async function post(body: Record<string, unknown>) {
     try {
       const r = await fetch("/api/game/poker", {
@@ -241,8 +210,13 @@ export default function PokerGame({
 
   async function dealHand() {
     if (busy) return;
-    if (stake < 1) {
-      setMessage("Pick a chip to place your bet first.");
+    const stake = Number(bet);
+    if (!Number.isInteger(stake) || stake < 1) {
+      setMessage("Enter a valid whole-number bet.");
+      return;
+    }
+    if (stake > limit) {
+      setMessage(`The maximum bet here is ${limit >= 2_000_000_000 ? "unlimited" : gbp(limit)}.`);
       return;
     }
     if (stake > cash) {
@@ -309,7 +283,6 @@ export default function PokerGame({
 
   let status = "Place your bet, please";
   if (phase === "hold") status = busy ? "Drawing…" : "Select the cards to keep";
-  else if (phase === "bet" && stake > 0) status = `${gbp(stake)} on the table. Deal when ready`;
   else if (busy) status = "Dealing…";
 
   const winKey = phase === "done" && result && result.mult > 0 ? result.rank : null;
@@ -390,59 +363,25 @@ export default function PokerGame({
           </p>
         )}
 
-        {/* Chips build the bet */}
-        <div className="pk-chips">
-          {CHIPS.map((c) => {
-            const body = CHIP_COLOURS[c];
-            return (
-              <button
-                key={c}
-                type="button"
-                className="pk-chip"
-                disabled={busy || phase === "hold"}
-                aria-label={`Add a chip of ${gbp(c)}`}
-                onClick={() => addChip(c)}
-                style={{
-                  background: `repeating-conic-gradient(#e8dcc0 0deg 15deg, ${body} 15deg 45deg)`,
-                  boxShadow: "0 2px 4px rgba(0,0,0,0.6)"
-                }}
-              >
-                <span
-                  style={{
-                    background: `radial-gradient(circle at 35% 30%, rgba(255,255,255,0.22), rgba(0,0,0,0) 60%), ${body}`,
-                    fontSize: short(c).length > 3 ? 7 : 9
-                  }}
-                >
-                  {short(c)}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Buttons */}
+        {/* Type in a bet, then deal */}
         {phase === "hold" ? (
-          <div className="pk-ctrl one">
+          <div className="pk-ctrl">
             <button type="button" className="pk-b" disabled={busy} onClick={drawCards}>
               DRAW
             </button>
           </div>
         ) : (
-          <div className="pk-ctrl">
-            <button
-              type="button"
-              className="pk-b"
-              disabled={busy || stake === 0}
-              onClick={() => {
-                setStake(0);
-                setResult(null);
-                setPhase("bet");
-              }}
-            >
-              CLEAR
-            </button>
-            <button type="button" className="pk-b" disabled={busy || stake === 0} onClick={dealHand}>
-              {phase === "done" ? `REBET ${gbp(stake)}` : `DEAL ${stake > 0 ? gbp(stake) : ""}`}
+          <div className="pk-bet-row">
+            <input
+              aria-label="Bet"
+              inputMode="numeric"
+              placeholder="Bet"
+              value={bet}
+              disabled={busy}
+              onChange={(e) => setBet(e.target.value.replace(/\D/g, ""))}
+            />
+            <button type="button" className="pk-go" disabled={busy} onClick={dealHand}>
+              Bet!
             </button>
           </div>
         )}
