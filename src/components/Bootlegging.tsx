@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
-import { Banner, GameImage } from "@/components/GameImage";
+import { Banner } from "@/components/GameImage";
 
 type Row = {
   key: string;
@@ -16,7 +16,7 @@ type Row = {
   tag: "low" | "fair" | "high" | "spike";
 };
 
-type SpikeInfo = { city: string; key: string; name: string; startsAt?: number; endsAt: number };
+type SpikeInfo = { city: string; key: string; name: string; endsAt: number };
 
 type Data = {
   city: string;
@@ -26,7 +26,6 @@ type Data = {
   used: number;
   market: Row[];
   spike: SpikeInfo | null;
-  upcoming: SpikeInfo[];
 };
 
 const bar: CSSProperties = {
@@ -109,14 +108,34 @@ const tagColour: Record<Row["tag"], string> = {
 const tagLabel: Record<Row["tag"], string> = { low: "Low", fair: "Fair", high: "High", spike: "SPIKE" };
 
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
-const clock = (ms: number) => {
-  const d = new Date(ms);
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-};
+// The bottle pictures were drawn with their frames at slightly different spots, so each is nudged to the middle.
+const SHIFT: Record<string, number> = { scotch: -19, irish: 11, gin: -17, rum: -22, brandy: -8, champagne: -7, stout: 15, port: 6 };
+const PIC_TYPES = ["jpg", "png", "webp"];
+
+function BoozePic({ k }: { k: string }) {
+  const [n, setN] = useState(0);
+  const files = [...PIC_TYPES.map((e) => `booze/${k}.${e}`), ...PIC_TYPES.map((e) => `${k}.${e}`)];
+  const shift = ((SHIFT[k] ?? 0) / 200) * 100;
+  return (
+    <div style={{ width: "100%", aspectRatio: "1 / 1", overflow: "hidden", background: "#101b15", border: "1px solid #8f6f2f", boxSizing: "border-box", position: "relative" }}>
+      {n < files.length && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={`/images/${files[n]}`}
+          alt=""
+          onError={() => setN((x) => x + 1)}
+          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", transform: `translateX(${shift}%) scale(1.12)` }}
+        />
+      )}
+    </div>
+  );
+}
+
 const whole = (v: string | undefined) => {
   const n = parseInt(v ?? "", 10);
   return Number.isFinite(n) && n > 0 ? n : 0;
 };
+
 export default function BootleggingSection({ onCash }: { onCash: (money: number) => void }) {
   const [data, setData] = useState<Data | null>(null);
   const [buy, setBuy] = useState<Record<string, string>>({});
@@ -259,26 +278,26 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
             {data.used}
           </strong>
           <br />
-          More crates with every rank. Your shelf refills 1 crate every 3 minutes.
+          Each shelf refills 1 crate every 3 minutes. Rank up to carry more.
         </div>
 
         <div style={subBar}>Buy and sell</div>
         <div style={grid}>
           {data.market.map((m) => (
             <div key={m.key} style={tile}>
-              <GameImage slot={`booze/${m.key}`} width="100%" height={58} />
-              <div style={{ fontSize: 11, lineHeight: 1.2, color: "#f7efdb" }}>{m.name}</div>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "#f7efdb", lineHeight: 1.2 }}>
-                {gbp(m.price)}{" "}
-                <span style={{ fontSize: 10, fontWeight: 400, color: tagColour[m.tag] }}>{tagLabel[m.tag]}</span>
+              <BoozePic k={m.key} />
+              <div style={{ fontSize: 12, lineHeight: 1.2, color: "#f7efdb", fontFamily: "Georgia, serif", marginTop: 2 }}>{m.name}</div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: "#f7efdb", lineHeight: 1.1 }}>{gbp(m.price)}</div>
+              <div style={{ fontSize: 9, letterSpacing: 0.8, textTransform: "uppercase", fontWeight: 700, color: tagColour[m.tag], lineHeight: 1 }}>
+                {tagLabel[m.tag]}
               </div>
 
               {!data.jailed && (
                 <>
-                  <div style={{ fontSize: 10, color: m.stock === 0 ? "#e08f7f" : "#b7ad93", lineHeight: 1.2 }}>
-                    {m.stock === 0 ? "Sold out" : `${m.stock} in stock`}
+                  <div style={{ fontSize: 10, color: m.stock === 0 ? "#e08f7f" : "#9fa795", lineHeight: 1.2 }}>
+                    {m.stock === 0 ? "Sold out" : `${m.stock} left`}
                   </div>
-                  <div style={{ fontSize: 10, color: "#7fe08f", fontWeight: 700, marginTop: 3 }}>BUY</div>
+                  <div style={{ fontSize: 9, letterSpacing: 0.8, color: "#7fe08f", fontWeight: 700, marginTop: 3, lineHeight: 1 }}>BUY</div>
                   <input
                     aria-label={`Buy crates of ${m.name}`}
                     inputMode="numeric"
@@ -287,8 +306,8 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
                     style={input}
                   />
 
-                  <div style={{ fontSize: 10, color: "#e4c04d", fontWeight: 700, marginTop: 3 }}>
-                    SELL <span style={{ fontWeight: 400, color: "#b7ad93" }}>({m.held})</span>
+                  <div style={{ fontSize: 9, letterSpacing: 0.8, color: "#e4c04d", fontWeight: 700, marginTop: 3, lineHeight: 1 }}>
+                    SELL <span style={{ fontWeight: 400, color: "#9fa795" }}>({m.held})</span>
                   </div>
                   <input
                     aria-label={`Sell crates of ${m.name}`}
@@ -308,20 +327,6 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
             </div>
           ))}
         </div>
-
-        {data.upcoming.length > 0 && (
-          <div style={{ padding: "5px 10px", fontSize: 11, lineHeight: 1.5, color: "#b7ad93", borderTop: "1px solid #3d4a41" }}>
-            <strong style={{ color: "#f7efdb" }}>Price spikes (30 min, same for everyone):</strong>
-            {data.upcoming
-              .filter((u) => u.endsAt > now)
-              .slice(0, 5)
-              .map((u) => (
-                <div key={`${u.city}-${u.startsAt}`}>
-                  {clock(u.startsAt ?? 0)} · {u.name} in {u.city}
-                </div>
-              ))}
-          </div>
-        )}
 
         <div
           style={{
