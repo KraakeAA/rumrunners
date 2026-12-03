@@ -75,21 +75,17 @@ const SB_CX = [341, 451, 562, 673, 785, 898, 1008, 1118, 1213, 1301];
 const SB_CY = 138;
 const SB_COUNT = 10;
 
-// The arch above the table: five pockets round half a ring, the middle one is the result.
-const AR = { cx: 300, cy: 250, ro: 240, ri: 150, n: 5, span: 36 };
-const archPt = (r: number, deg: number) => {
-  const a = (deg * Math.PI) / 180;
-  return `${(AR.cx + r * Math.cos(a)).toFixed(1)} ${(AR.cy - r * Math.sin(a)).toFixed(1)}`;
-};
-const archPath = (i: number) => {
-  const a0 = 180 - AR.span * i;
-  const a1 = a0 - AR.span;
-  return `M${archPt(AR.ro, a0)} A${AR.ro} ${AR.ro} 0 0 1 ${archPt(AR.ro, a1)} L${archPt(AR.ri, a1)} A${AR.ri} ${AR.ri} 0 0 0 ${archPt(AR.ri, a0)} Z`;
-};
-const archText = (i: number): [number, number] => {
-  const [x, y] = archPt((AR.ro + AR.ri) / 2, 180 - AR.span * i - AR.span / 2).split(" ").map(Number);
-  return [x, y];
-};
+// The half-wheel picture above the table (1600 x 900): the centre of its five empty pockets, left to right,
+// and the plate in the middle where the SPIN button sits.
+const AW = 1600;
+const AH = 900;
+const AR_POCKETS: [number, number][] = [
+  [238, 657],
+  [470, 389],
+  [799, 294],
+  [1125, 391],
+  [1352, 659]
+];
 
 type P = [number, number];
 type Spot = { key: string; type: string; number?: number; label: string; pts: P[] };
@@ -141,11 +137,17 @@ const css = `
 .rl-board { position: relative; width: 100%; aspect-ratio: ${TW} / ${TH}; }
 .rl-board > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .rl-board > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.rl-arch { display: block; width: 100%; margin: 0 0 6px; overflow: visible; }
+.rl-arch { position: relative; width: 62%; aspect-ratio: ${AW} / ${AH}; margin: 0 auto 4px; }
+.rl-arch > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.rl-arch > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .rl-arch .go { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .rl-sb { position: relative; width: 100%; aspect-ratio: ${SB_W} / ${SB_H}; margin-top: 6px; }
 .rl-sb > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .rl-sb > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.rl-res { display: flex; align-items: center; justify-content: center; gap: 10px; width: max-content; max-width: 94%; margin: 8px auto 0; padding: 5px 18px 5px 6px; border-radius: 999px; border: 2px solid; }
+.rl-res-n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #f7efdb; font: 700 14px Georgia, serif; border: 2px solid #f4c63c; }
+.rl-res-w { font: 700 17px Georgia, serif; letter-spacing: 1.5px; }
+.rl-res-a { font: 700 17px Georgia, serif; }
 .rl-status { margin: 8px 0 0; min-height: 18px; text-align: center; font-size: 12px; font-family: system-ui, sans-serif; color: #d9b45a; }
 .rl-chips { display: flex; gap: 6px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 8px; padding: 0 10px; }
 .rl-chip { position: relative; width: 30px; height: 30px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; transition: transform .12s; }
@@ -334,36 +336,40 @@ export default function RouletteGame({
       <style>{css}</style>
 
       <div className="rl">
-        {/* The arch: five pockets round half a ring. The middle one is the result. */}
-        <svg className="rl-arch" viewBox="0 -26 600 290" role="group" aria-label="Roulette wheel">
-          <defs>
-            <linearGradient id="rlGo" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#e9937f" />
-              <stop offset="0.55" stopColor="#d9532a" />
-              <stop offset="1" stopColor="#c2431f" />
-            </linearGradient>
-          </defs>
-          {Array.from({ length: AR.n }, (_, i) => {
-            const n = WHEEL[(idx + i - 2 + WHEEL.length * 2) % WHEEL.length];
-            const mid = i === 2;
-            const [tx, ty] = archText(i);
-            return (
-              <g key={i}>
-                <path d={archPath(i)} fill={colourOf(n)} stroke={mid ? "#ffe08a" : "#c69a48"} strokeWidth={mid ? 6 : 3} opacity={mid ? 1 : 0.85} />
-                <text x={tx} y={ty} textAnchor="middle" dominantBaseline="central" fontSize={mid ? 58 : 40} fill="#f7efdb" style={{ fontFamily: "Georgia, serif", fontWeight: 700 }}>
-                  {n}
-                </text>
-              </g>
-            );
-          })}
-          <path d="M300 4 L286 -22 L314 -22 Z" fill="#f4c63c" stroke="#5a4306" strokeWidth="2" />
-          <g className={busy ? undefined : "go"} role="button" aria-label="Spin" onClick={spin} style={{ pointerEvents: busy ? "none" : "all" }}>
-            <path d="M180 250 A120 120 0 0 1 420 250 Z" fill={busy ? "#4a4a4a" : "url(#rlGo)"} stroke="#f4c63c" strokeWidth="4" />
-            <text x="300" y="212" textAnchor="middle" dominantBaseline="central" fontSize="46" fill={busy ? "#8a8a8a" : "#fff"} style={{ fontFamily: "system-ui, sans-serif", fontWeight: 700, letterSpacing: 2 }}>
-              {busy ? "…" : "SPIN"}
-            </text>
-          </g>
-        </svg>
+        {/* The half wheel: five pockets, the middle one is the result. Tap SPIN on the plate. */}
+        <div className="rl-arch">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/casino/roulette-arch.webp" alt="" draggable={false} />
+          <svg viewBox={`0 0 ${AW} ${AH}`} preserveAspectRatio="none" role="group" aria-label="Roulette wheel">
+            <defs>
+              <linearGradient id="rlGo" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#e9937f" />
+                <stop offset="0.55" stopColor="#d9532a" />
+                <stop offset="1" stopColor="#c2431f" />
+              </linearGradient>
+            </defs>
+            {AR_POCKETS.map(([x, y], i) => {
+              const n = WHEEL[(idx + i - 2 + WHEEL.length * 2) % WHEEL.length];
+              const mid = i === 2;
+              const w = mid ? 270 : 230;
+              const h = mid ? 190 : 170;
+              return (
+                <g key={i}>
+                  <rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx="30" fill={colourOf(n)} stroke={mid ? "#ffe08a" : "#c69a48"} strokeWidth={mid ? 8 : 5} />
+                  <text x={x} y={y + 4} textAnchor="middle" dominantBaseline="central" fontSize={mid ? 130 : 108} fill="#f7efdb" style={{ fontFamily: "Georgia, serif", fontWeight: 700 }}>
+                    {n}
+                  </text>
+                </g>
+              );
+            })}
+            <g className={busy ? undefined : "go"} role="button" aria-label="Spin" onClick={spin} style={{ pointerEvents: busy ? "none" : "all" }}>
+              <rect x="590" y="615" width="420" height="160" rx="36" fill={busy ? "#4a4a4a" : "url(#rlGo)"} stroke="#f4c63c" strokeWidth="7" />
+              <text x="800" y="697" textAnchor="middle" dominantBaseline="central" fontSize="92" fill={busy ? "#8a8a8a" : "#fff"} style={{ fontFamily: "system-ui, sans-serif", fontWeight: 700, letterSpacing: 3 }}>
+                {busy ? "…" : "SPIN"}
+              </text>
+            </g>
+          </svg>
+        </div>
 
         <div className="rl-board">
           {/* The whole table in one picture */}
@@ -437,9 +443,27 @@ export default function RouletteGame({
           </svg>
         </div>
 
-        <div className="rl-status" style={{ color: statusColour }} role="status">
-          {status}
-        </div>
+        {shown && !busy ? (
+          <div
+            className="rl-res"
+            role="status"
+            style={{ borderColor: net > 0 ? "#3fae5a" : net < 0 ? "#a8473d" : "#c9a43a", background: net > 0 ? "#12261a" : net < 0 ? "#2a1412" : "#25211a" }}
+          >
+            <span className="rl-res-n" style={{ background: colourOf(shown.result) }}>
+              {shown.result}
+            </span>
+            <span className="rl-res-w" style={{ color: statusColour }}>
+              {net > 0 ? "WIN" : net < 0 ? "LOSS" : "EVEN"}
+            </span>
+            <span className="rl-res-a" style={{ color: statusColour }}>
+              {net === 0 ? "£0" : gbp(Math.abs(net))}
+            </span>
+          </div>
+        ) : (
+          <div className="rl-status" style={{ color: statusColour }} role="status">
+            {status}
+          </div>
+        )}
 
         {message && (
           <p role="alert" className="notice" style={{ margin: "8px 10px 0", textAlign: "center" }}>
