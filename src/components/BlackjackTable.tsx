@@ -52,31 +52,98 @@ const css = `
 .bj img.bj-table { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .bj-hand { --u: 1cqw; position: absolute; display: flex; transform: translateX(-50%); }
 .bj-hand.sm { --u: .8cqw; }
-.bj-card { position: relative; width: calc(11 * var(--u)); height: calc(15.4 * var(--u)); border-radius: calc(1.1 * var(--u)); background: #fbf7ec; border: 1px solid #b9ad8a; box-shadow: 0 1px 3px rgba(0,0,0,.6); font-family: Georgia, serif; animation: bjDeal .32s ease-out both; flex-shrink: 0; }
+.bj-card { position: relative; width: calc(11 * var(--u)); height: calc(15.4 * var(--u)); border-radius: calc(1.1 * var(--u)); background: #fbf7ec; border: 1px solid #b9ad8a; box-shadow: 0 1px 3px rgba(0,0,0,.6); font-family: Georgia, serif; animation: bjDeal .42s cubic-bezier(.2,.7,.3,1) both; flex-shrink: 0; }
 .bj-card + .bj-card { margin-left: calc(-6 * var(--u)); }
 .bj-back { background: repeating-linear-gradient(45deg, #8c2f2f 0 calc(1.1 * var(--u)), #6a2020 calc(1.1 * var(--u)) calc(2.2 * var(--u))); border: calc(.55 * var(--u)) solid #fbf7ec; box-sizing: border-box; }
 .bj-card .rk { position: absolute; left: calc(.9 * var(--u)); top: calc(.5 * var(--u)); font-size: calc(3.4 * var(--u)); font-weight: 700; line-height: 1; text-align: center; }
 .bj-card .st { display: block; font-size: calc(2.9 * var(--u)); font-weight: 400; }
 .bj-card .pip { position: absolute; right: calc(1.1 * var(--u)); bottom: calc(.4 * var(--u)); font-size: calc(6.8 * var(--u)); line-height: 1; }
-.bj-bubble { position: absolute; left: calc(-5 * var(--u)); top: calc(-4 * var(--u)); width: calc(8.6 * var(--u)); height: calc(8.6 * var(--u)); border-radius: 50%; display: grid; place-items: center; font-size: calc(4.4 * var(--u)); font-weight: 700; color: #fff; background: radial-gradient(circle at 35% 30%, #7fa5b4, #3d6676); border: 1px solid #1d3540; box-shadow: 0 1px 4px rgba(0,0,0,.6); z-index: 3; transition: background .3s; font-family: system-ui, sans-serif; }
+.bj-bubble { position: absolute; left: calc(-6.5 * var(--u)); top: calc(-1 * var(--u)); width: calc(7.4 * var(--u)); height: calc(7.4 * var(--u)); border-radius: 50%; display: grid; place-items: center; font-size: calc(3.8 * var(--u)); font-weight: 700; color: #fff; background: radial-gradient(circle at 35% 30%, #7fa5b4, #3d6676); border: 1px solid #1d3540; box-shadow: 0 1px 4px rgba(0,0,0,.6); z-index: 3; transition: background .3s; font-family: system-ui, sans-serif; animation: bjPop .35s ease-out both; animation-delay: var(--pd, 0s); }
 .bj-bubble.on { box-shadow: 0 0 0 calc(.6 * var(--u)) #e4c04d, 0 1px 4px rgba(0,0,0,.6); }
 .bj-bubble.win { background: radial-gradient(circle at 35% 30%, #7cc27c, #2f7a2f); }
 .bj-bubble.bad { background: radial-gradient(circle at 35% 30%, #d36a5e, #8c2a22); }
-.bj-ribbon { position: absolute; left: calc(-1 * var(--u)); top: calc(3 * var(--u)); height: calc(3.6 * var(--u)); padding: 0 calc(1.4 * var(--u)) 0 calc(5 * var(--u)); display: flex; align-items: center; font-size: calc(2.4 * var(--u)); font-weight: 700; letter-spacing: calc(.15 * var(--u)); color: #fff; z-index: 2; opacity: .94; animation: bjFade .3s ease-out both; font-family: system-ui, sans-serif; }
-.bj-bet { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(-1.8 * var(--u)); font-size: calc(2.6 * var(--u)); color: #f7efdb; background: rgba(0,0,0,.6); padding: calc(.2 * var(--u)) calc(1.6 * var(--u)); border-radius: 3cqw; white-space: nowrap; z-index: 3; font-family: system-ui, sans-serif; }
-.bj-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px 6px 0; }
-.bj-btn { appearance: none; -webkit-appearance: none; border: 0; border-radius: 10px; padding: 9px 0; font-size: 14px; font-weight: 700; letter-spacing: .5px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); background: linear-gradient(180deg, #e9937f, #d9532a 55%, #c2431f); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 4px rgba(0,0,0,.5); cursor: pointer; font-family: system-ui, sans-serif; }
+.bj-ribbon { position: absolute; left: calc(-3 * var(--u)); top: calc(7 * var(--u)); height: calc(3.6 * var(--u)); padding: 0 calc(1.4 * var(--u)) 0 calc(2.4 * var(--u)); display: flex; align-items: center; font-size: calc(2.4 * var(--u)); font-weight: 700; letter-spacing: calc(.15 * var(--u)); color: #fff; z-index: 2; opacity: .94; animation: bjFade .3s ease-out both; font-family: system-ui, sans-serif; }
+.bj-chips { position: absolute; z-index: 4; pointer-events: none; }
+.bj-chips.side { left: calc(100% + 3 * var(--u)); top: 0; width: calc(12 * var(--u)); }
+.bj-chips.top { left: 50%; top: calc(-11 * var(--u)); transform: translateX(-50%); display: flex; gap: calc(4 * var(--u)); }
+.bj-stack { display: flex; flex-direction: column; align-items: center; }
+.bj-chips.side .bj-stack { position: absolute; left: 0; }
+.bj-chips.side .bj-stack.bet { top: calc(4 * var(--u)); }
+.bj-chips.side .bj-stack.win { top: calc(-7 * var(--u)); }
+.bj-cols { display: flex; gap: calc(.8 * var(--u)); align-items: flex-end; }
+.bj-col { position: relative; width: calc(5 * var(--u)); height: calc((2.7 + (var(--n) - 1) * .55) * var(--u)); }
+.bj-chip { position: absolute; left: 0; bottom: calc(var(--i) * .55 * var(--u)); width: calc(5 * var(--u)); height: calc(2.7 * var(--u)); border-radius: 50%; background: radial-gradient(ellipse at 50% 40%, var(--c) 0 55%, var(--cd) 100%); box-shadow: 0 calc(.45 * var(--u)) 0 var(--cd), 0 calc(.7 * var(--u)) calc(.6 * var(--u)) rgba(0,0,0,.45); }
+.bj-chip::after { content: ""; position: absolute; inset: 20% 16%; border: 1px dashed rgba(255,255,255,.75); border-radius: 50%; }
+.bj-chiplabel { margin-top: calc(1.3 * var(--u)); font-size: calc(2.3 * var(--u)); line-height: 1.3; color: #f7efdb; background: rgba(0,0,0,.65); padding: 0 calc(1.2 * var(--u)); border-radius: 3cqw; white-space: nowrap; font-family: system-ui, sans-serif; }
+.bj-chiplabel.w { color: #8be28b; }
+.bj-stack.drop { animation: bjChipDrop .4s ease-out both; animation-delay: var(--sd, 0s); }
+.bj-stack.win { animation: bjChipDrop .45s ease-out both; animation-delay: var(--sd, 0s); }
+.bj-stack.sweep { animation: bjChipSweep .55s ease-in both; animation-delay: var(--sd, 0s); }
+.bj-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; padding: 6px 14px 0; }
+.bj-btn { appearance: none; -webkit-appearance: none; border: 0; border-radius: 8px; padding: 6px 0; font-size: 12px; font-weight: 700; letter-spacing: .4px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); background: linear-gradient(180deg, #e9937f, #d9532a 55%, #c2431f); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 4px rgba(0,0,0,.5); cursor: pointer; font-family: system-ui, sans-serif; }
 .bj-btn:disabled { background: linear-gradient(180deg, #5a5a5a, #3a3a3a); color: #8a8a8a; cursor: default; box-shadow: none; }
 .bj-btn:active:not(:disabled) { transform: scale(.97); }
-.bj-ins { position: absolute; left: 7cqw; top: 9cqw; display: grid; gap: 1.4cqw; width: 28cqw; z-index: 5; }
-.bj-ins .bj-btn { padding: 1.8cqw 0; font-size: 3.2cqw; border-radius: 2.6cqw; }
-.bj-bet-row { display: flex; gap: 8px; justify-content: center; align-items: center; padding: 10px 6px 0; }
-.bj-bet-row input { width: 52%; height: 32px; box-sizing: border-box; border: 0; border-radius: 6px; padding: 0 10px; font-size: 16px; background: #fff; color: #111; }
-.bj-go { appearance: none; -webkit-appearance: none; border: 1px solid #1d4fb8; border-radius: 999px; padding: 6px 16px; font-size: 15px; background: #3b82f6; color: #fff; cursor: pointer; font-family: system-ui, sans-serif; }
+.bj-ins { position: absolute; left: 10cqw; top: 11cqw; display: grid; gap: 1.2cqw; width: 27cqw; z-index: 5; }
+.bj-ins .bj-btn { padding: 1.3cqw 0; font-size: 2.7cqw; border-radius: 2cqw; letter-spacing: .2px; }
+.bj-bet-row { display: flex; gap: 8px; justify-content: center; align-items: center; padding: 6px 6px 0; }
+.bj-bet-row input { width: 42%; height: 28px; box-sizing: border-box; border: 0; border-radius: 6px; padding: 0 10px; font-size: 16px; background: #fff; color: #111; }
+.bj-go { appearance: none; -webkit-appearance: none; border: 1px solid #1d4fb8; border-radius: 999px; padding: 4px 14px; font-size: 14px; background: #3b82f6; color: #fff; cursor: pointer; font-family: system-ui, sans-serif; }
 .bj-go:disabled { opacity: .55; }
-@keyframes bjDeal { from { transform: translate(6cqw, -12cqw) rotate(10deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes bjDeal {
+  0% { transform: translate(var(--fx, 40cqw), var(--fy, -20cqw)) rotate(28deg) scale(.85); opacity: 0; }
+  15% { opacity: 1; }
+  72% { transform: translate(-.8cqw, .6cqw) rotate(-3deg) scale(1); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes bjChipDrop { 0% { transform: translateY(-9cqw) scale(1.25); opacity: 0; } 60% { transform: translateY(.6cqw) scale(1); opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes bjChipSweep { 0% { transform: none; opacity: 1; } 100% { transform: translateY(-34cqw) scale(.8); opacity: 0; } }
+@keyframes bjPop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
 @keyframes bjFade { from { opacity: 0; } to { opacity: .94; } }
 `;
+
+const DENOMS = [
+  { v: 25000, c: "#2b2b2b", d: "#0e0e0e" },
+  { v: 5000, c: "#2aa6a0", d: "#16706b" },
+  { v: 1000, c: "#8a4fc0", d: "#5a2d85" },
+  { v: 500, c: "#e0a63a", d: "#a8751a" },
+  { v: 100, c: "#3b6fb8", d: "#24457a" },
+  { v: 25, c: "#3f9a46", d: "#256a2b" },
+  { v: 5, c: "#c0392b", d: "#8a2418" },
+  { v: 1, c: "#e8e8e8", d: "#a8a8a8" }
+];
+
+// Chips are only for show: the real money is taken and paid in cash.
+function chipsFor(amount: number) {
+  const out: { c: string; d: string; n: number }[] = [];
+  let rest = Math.max(0, Math.floor(amount));
+  for (const d of DENOMS) {
+    const n = Math.floor(rest / d.v);
+    if (n > 0) {
+      out.push({ c: d.c, d: d.d, n: Math.min(n, 6) });
+      rest -= n * d.v;
+    }
+    if (out.length === 3) break;
+  }
+  return out;
+}
+
+function ChipStack({ kind, amount, label, cls, delay }: { kind: "bet" | "win"; amount: number; label: string; cls: string; delay: number }) {
+  const cols = chipsFor(amount);
+  return (
+    <div className={`bj-stack ${kind} ${cls}`} style={{ ["--sd"]: `${delay}s` } as CSSProperties}>
+      <div className="bj-cols">
+        {cols.map((col, ci) => (
+          <div key={ci} className="bj-col" style={{ ["--n"]: col.n } as CSSProperties}>
+            {Array.from({ length: col.n }).map((_, i) => (
+              <i key={i} className="bj-chip" style={{ ["--c"]: col.c, ["--cd"]: col.d, ["--i"]: i } as CSSProperties} />
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className={`bj-chiplabel${kind === "win" ? " w" : ""}`}>{label}</div>
+    </div>
+  );
+}
 
 function CardView({ card, delay = 0 }: { card?: Card; delay?: number }) {
   const style: CSSProperties = delay ? { animationDelay: `${delay}s` } : {};
@@ -185,6 +252,11 @@ export default function BlackjackTable({
   const revealDelay = view?.done ? Math.max(0, dealerCards.length - 2) * 0.4 + 0.55 : 0;
   const dealerBust = !!view?.done && (view?.dealerTotal ?? 0) > 21;
 
+  // Where cards fly in from: the dealer's shoe, top right of the table.
+  const fly = (fx: string, fy: string) => ({ ["--fx"]: fx, ["--fy"]: fy }) as CSSProperties;
+  const pd = (sec: number) => ({ ["--pd"]: `${sec}s` }) as CSSProperties;
+  const dealerPop = view?.done ? Math.max(0, dealerCards.length - 2) * 0.4 + 0.55 : 0.4;
+
   const dealerOffset = (i: number) => (view?.done && i >= 1 ? (i - 1) * 0.4 : i * 0.18);
 
   return (
@@ -198,8 +270,10 @@ export default function BlackjackTable({
         {view && (
           <>
             {/* Dealer */}
-            <div className="bj-hand" style={{ left: "50%", top: "17%" }}>
-              <div className={`bj-bubble${dealerBust ? " bad" : ""}`}>{view.dealerTotal}</div>
+            <div className="bj-hand" style={{ left: "50%", top: "20%", ...fly("38cqw", "-14cqw") }}>
+              <div key={`dt${view.dealerTotal}`} className={`bj-bubble${dealerBust ? " bad" : ""}`} style={pd(dealerPop)}>
+                {view.dealerTotal}
+              </div>
               {dealerCards.map((c, i) => (
                 <CardView key={`d${i}`} card={c} delay={dealerOffset(i)} />
               ))}
@@ -211,21 +285,33 @@ export default function BlackjackTable({
               const res = view.results?.[i];
               const ribbon = res ? RIBBON[res] : null;
               const on = myTurn && split && view.active === i;
+              const lost = res === "lose" || res === "bust";
+              const profit = res === "blackjack" ? Math.floor(h.bet * 1.5) : res === "win" ? h.bet : 0;
               const tone = res ? (res === "win" || res === "blackjack" ? " win" : res === "push" ? "" : " bad") : "";
               return (
-                <div key={i} className={`bj-hand${split ? " sm" : ""}`} style={{ left: split ? (i === 0 ? "35%" : "65%") : "50%", top: split ? "54%" : "57%" }}>
-                  <div className={`bj-bubble${tone}${on ? " on" : ""}`}>{h.total}</div>
+                <div
+                  key={i}
+                  className={`bj-hand${split ? " sm" : ""}`}
+                  style={{
+                    left: split ? (i === 0 ? "35%" : "65%") : "50%",
+                    top: split ? "54%" : "55%",
+                    ...fly(split ? (i === 0 ? "52cqw" : "25cqw") : "38cqw", split ? "-34cqw" : "-36cqw")
+                  }}
+                >
+                  <div key={`pt${i}-${h.total}`} className={`bj-bubble${tone}${on ? " on" : ""}`} style={pd(h.cards.length <= 2 ? 0.18 * h.cards.length + 0.25 : 0.3)}>
+                    {h.total}
+                  </div>
                   {ribbon && (
                     <div className="bj-ribbon" style={{ background: ribbon.bg, animationDelay: `${revealDelay}s` }}>
                       {ribbon.text}
                     </div>
                   )}
                   {h.cards.map((c, j) => (
-                    <CardView key={`p${i}-${j}`} card={c} delay={j * 0.18} />
+                    <CardView key={`p${i}-${j}`} card={c} delay={h.cards.length <= 2 ? j * 0.18 : 0} />
                   ))}
-                  <div className="bj-bet">
-                    {gbp(h.bet)}
-                    {h.doubled ? " · doubled" : ""}
+                  <div className={`bj-chips ${split ? "top" : "side"}`}>
+                    <ChipStack kind="bet" amount={h.bet} label={gbp(h.bet)} cls={lost ? "sweep" : "drop"} delay={lost ? revealDelay + 0.5 : 0} />
+                    {profit > 0 && <ChipStack kind="win" amount={profit} label={`+${gbp(profit)}`} cls="win" delay={revealDelay + 0.5} />}
                   </div>
                 </div>
               );
@@ -282,25 +368,6 @@ export default function BlackjackTable({
         </p>
       )}
 
-      {view?.done && (
-        <div
-          style={{
-            margin: "10px 10px 0",
-            padding: "8px 10px",
-            borderRadius: 6,
-            background: "#403b38",
-            textAlign: "center",
-            fontSize: 13,
-            fontWeight: 700,
-            color: (view.fullPayout ?? view.payout ?? 0) >= view.bet && (view.fullPayout ?? 0) > 0 ? "#7fe08f" : "#f0c2b8",
-            animation: "bjFade .3s ease-out both",
-            animationDelay: `${revealDelay}s`
-          }}
-        >
-          {view.label ?? "Hand over"}
-          {(view.fullPayout ?? view.payout) ? ` · you get back ${gbp(view.fullPayout ?? view.payout ?? 0)}` : ""}
-        </div>
-      )}
     </div>
   );
 }
