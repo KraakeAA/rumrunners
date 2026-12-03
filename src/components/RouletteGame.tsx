@@ -28,7 +28,7 @@ const REDS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32,
 const WHEEL = [
   0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26
 ];
-const SPIN_MS = 3000;
+const SPIN_MS = 2000;
 
 const CHIPS = [1, 10, 100, 1_000, 10_000, 100_000, 1_000_000, 10_000_000, 100_000_000, 1_000_000_000];
 const CHIP_COLOURS: Record<number, string> = {
@@ -49,7 +49,6 @@ const short = (n: number) =>
   n >= 1_000_000_000 ? `${+(n / 1_000_000_000).toFixed(1)}b` : n >= 1_000_000 ? `${+(n / 1_000_000).toFixed(1)}m` : n >= 1_000 ? `${+(n / 1_000).toFixed(1)}k` : String(n);
 
 const colourOf = (n: number) => (n === 0 ? "#1f6b3a" : REDS.has(n) ? "#a31f1f" : "#161616");
-const colourName = (n: number) => (n === 0 ? "Green" : REDS.has(n) ? "Red" : "Black");
 
 const keyOf = (type: string, number?: number) => (type === "number" ? `number:${number}` : type);
 
@@ -77,17 +76,12 @@ const SB_CX = [341, 451, 562, 673, 785, 898, 1008, 1118, 1213, 1301];
 const SB_CY = 138;
 const SB_COUNT = 10;
 
-// The half-wheel picture above the table (1600 x 900): the centre of its five empty pockets, left to right,
-// and the plate in the middle where the SPIN button sits.
+// The half-wheel picture above the table (1600 x 900). Its five pockets sit on a circle (measured on the picture):
+// the numbers slide round that circle, each one tilted to follow the arch.
 const AW = 1600;
 const AH = 900;
-const AR_POCKETS: [number, number][] = [
-  [238, 657],
-  [470, 389],
-  [799, 294],
-  [1125, 391],
-  [1352, 659]
-];
+const ARC = { cx: 799, cy: 901, r: 607, step: 33.2 };
+const FREE_SPEED = 30; // pockets per second while the server answers
 
 type P = [number, number];
 type Spot = { key: string; type: string; number?: number; label: string; pts: P[] };
@@ -154,20 +148,23 @@ const css = `
 .rl-own-c a { color: #f7efdb; text-decoration: none; border-bottom: 1px solid rgba(247,239,219,.4); }
 .rl-i { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1px solid #c9a43a; background: transparent; color: #d9b45a; font: italic 700 11px Times New Roman, Times, serif; padding: 0; cursor: pointer; line-height: 1; }
 .rl-slot { min-height: 48px; display: flex; align-items: center; justify-content: center; margin: 4px 0 0; }
-.rl-slot .rl-status { margin: 0; }
-.rl-res { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0 14px; padding: 4px 14px; border-radius: 10px; animation: rlpop .35s ease-out; }
-.rl-res.win { background: linear-gradient(180deg, #fff3a0, #ffd23c 50%, #f2a900); box-shadow: 0 0 14px rgba(255,214,60,.8); border: 1px solid #fff0a8; color: #2a1c00; animation: rlpop .35s ease-out, rlglow 1.2s ease-in-out .35s 3; }
-.rl-res.win::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -50%; background: linear-gradient(100deg, rgba(255,255,255,0), rgba(255,255,255,.55), rgba(255,255,255,0)); animation: rlshine 1.1s ease-in-out .3s 2; }
-.rl-res.lose { background: linear-gradient(180deg, #ff6a55, #d92b1c 55%, #a81408); border: 1px solid #ffb3a8; color: #fff; box-shadow: 0 0 12px rgba(255,80,60,.6); }
-.rl-res.even { background: linear-gradient(180deg, #3b4a66, #223049); border: 1px solid #8fb0e8; color: #fff; }
-.rl-pk { flex: none; min-width: 34px; height: 34px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; display: flex; align-items: center; justify-content: center; border: 2px solid #ffe08a; color: #f7efdb; font: 700 20px/1 Times New Roman, Times, serif; }
+.rl-status { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; margin: 0; padding: 0 14px; box-sizing: border-box; font: italic 600 16px/1.2 Times New Roman, Times, serif; letter-spacing: .6px; color: #ecd9a2; text-shadow: 0 1px 2px rgba(0,0,0,.7); }
+.rl-status::before, .rl-status::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(201,164,58,0), #c9a43a); }
+.rl-status::after { background: linear-gradient(270deg, rgba(201,164,58,0), #c9a43a); }
+.rl-status.go { animation: rlfade 1.1s ease-in-out infinite alternate; color: #ffe08a; }
+@keyframes rlfade { from { opacity: .55; } to { opacity: 1; } }
+.rl-res { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0 14px; padding: 5px 18px; border-radius: 8px; border: 1px solid rgba(255,255,255,.28); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 2px 8px rgba(0,0,0,.5); color: #fff; animation: rlpop .3s ease-out; }
+.rl-res.win { background: linear-gradient(180deg, #2fb34f, #17802f); animation: rlpop .3s ease-out, rlglow 1.3s ease-in-out .3s 2; }
+.rl-res.win::after { content: ""; position: absolute; top: 0; bottom: 0; width: 35%; left: -50%; background: linear-gradient(100deg, rgba(255,255,255,0), rgba(255,255,255,.4), rgba(255,255,255,0)); animation: rlshine 1s ease-in-out .3s 1; }
+.rl-res.lose { background: linear-gradient(180deg, #d63a2c, #a02218); }
+.rl-res.even { background: linear-gradient(180deg, #46556f, #2c3a52); }
+.rl-pk { flex: none; min-width: 34px; height: 34px; padding: 0 4px; box-sizing: border-box; border-radius: 7px; display: flex; align-items: center; justify-content: center; border: 2px solid rgba(255,255,255,.85); color: #f7efdb; font: 700 20px/1 Times New Roman, Times, serif; }
 .rl-amt { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
-.rl-amt small { font: 700 9px/1.3 system-ui, sans-serif; letter-spacing: 2px; opacity: .8; }
+.rl-amt small { font: 700 9px/1.3 system-ui, sans-serif; letter-spacing: 2.5px; opacity: .85; }
 .rl-amt b { font: 700 24px/1.1 Times New Roman, Times, serif; letter-spacing: 1px; }
 @keyframes rlpop { 0% { transform: scale(.7); opacity: 0; } 70% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1); } }
-@keyframes rlglow { 0%,100% { box-shadow: 0 0 6px rgba(244,198,60,.4); } 50% { box-shadow: 0 0 22px rgba(255,224,138,.95); } }
+@keyframes rlglow { 0%,100% { box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 0 6px rgba(70,220,110,.4); } 50% { box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 0 20px rgba(120,255,160,.9); } }
 @keyframes rlshine { from { left: -50%; } to { left: 120%; } }
-.rl-status { margin: 8px 0 0; min-height: 18px; text-align: center; font-size: 12px; font-family: system-ui, sans-serif; color: #d9b45a; }
 .rl-chips { display: flex; gap: 5px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 14px; padding: 0 6px; }
 .rl-chip { position: relative; width: 28px; height: 28px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; transition: transform .12s; }
 .rl-chip:disabled { cursor: default; }
@@ -198,19 +195,17 @@ export default function RouletteGame({
   const [chip, setChip] = useState(10);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [idx, setIdx] = useState(0);
+  const [pos, setPos] = useState(0);
   const [shown, setShown] = useState<Spin | null>(null);
   const [history, setHistory] = useState<number[]>([]);
   const [lastStack, setLastStack] = useState<PlacedChip[]>([]);
   const [removeMode, setRemoveMode] = useState(false);
   const [counted, setCounted] = useState(0);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const ticks = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const raf = useRef(0);
 
   useEffect(
     () => () => {
-      if (timer.current) clearTimeout(timer.current);
-      ticks.current.forEach(clearTimeout);
+      cancelAnimationFrame(raf.current);
       releaseBalance();
     },
     []
@@ -225,14 +220,14 @@ export default function RouletteGame({
       return;
     }
     const start = performance.now();
-    let raf = 0;
+    let frame = 0;
     const step = (t: number) => {
       const k = Math.min(1, (t - start) / 900);
       setCounted(Math.round(target * (1 - Math.pow(1 - k, 3))));
-      if (k < 1) raf = requestAnimationFrame(step);
+      if (k < 1) frame = requestAnimationFrame(step);
     };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
   }, [shown]);
 
   // Every chip on the table, added up spot by spot.
@@ -299,15 +294,38 @@ export default function RouletteGame({
     holdBalance(SPIN_MS + 4000);
     setShown(null);
 
-    // The 3 seconds run from the tap: the arch spins freely while the server answers.
+    // The 2 seconds run from the tap: the numbers spin freely while the server answers,
+    // then glide to a stop on the winning pocket.
+    const N = WHEEL.length;
     const t0 = Date.now();
-    ticks.current.forEach(clearTimeout);
-    ticks.current = [];
-    let free = idx;
-    const freeTimer = setInterval(() => {
-      free = (free + 1) % WHEEL.length;
-      setIdx(free);
-    }, 70);
+    let cur = pos;
+    let last = performance.now();
+    let phase: "free" | "ease" | "stop" = "free";
+    let from = 0;
+    let dist = 0;
+    let start = 0;
+    let dur = 1;
+    let onDone: (() => void) | null = null;
+    const tick = (now: number) => {
+      if (phase === "free") {
+        cur += (FREE_SPEED * (now - last)) / 1000;
+        last = now;
+      } else if (phase === "ease") {
+        const k = Math.min(1, (now - start) / dur);
+        cur = from + dist * (1 - Math.pow(1 - k, 3));
+        if (k >= 1) {
+          phase = "stop";
+          setPos((((Math.round(cur) % N) + N) % N));
+          onDone?.();
+          return;
+        }
+      } else {
+        return;
+      }
+      setPos(cur);
+      raf.current = requestAnimationFrame(tick);
+    };
+    raf.current = requestAnimationFrame(tick);
 
     let d: (Spin & { error?: string }) | null = null;
     try {
@@ -326,8 +344,10 @@ export default function RouletteGame({
       setMessage("Unable to connect. Please try again.");
     }
 
-    clearInterval(freeTimer);
     if (!d) {
+      phase = "stop";
+      cancelAnimationFrame(raf.current);
+      setPos((((Math.round(cur) % N) + N) % N));
       releaseBalance();
       setBusy(false);
       return;
@@ -336,20 +356,15 @@ export default function RouletteGame({
     // The stake leaves the pocket straight away; the winnings arrive when the wheel stops.
     onCash(Math.max(0, cash - total));
 
-    // Run the numbers round the arch: quick at first, slowing to a stop on the winning pocket.
-    const target = WHEEL.indexOf(d.result);
-    const from = free;
-    const dur = Math.max(1500, SPIN_MS - (Date.now() - t0));
-    const dist = WHEEL.length + ((target - from + WHEEL.length) % WHEEL.length);
-    ticks.current.forEach(clearTimeout);
-    ticks.current = [];
-    for (let k = 1; k <= dist; k++) {
-      const at = dur * (1 - Math.pow(1 - k / dist, 1.7));
-      ticks.current.push(setTimeout(() => setIdx((from + k) % WHEEL.length), at));
-    }
-
     const result = d;
-    timer.current = setTimeout(() => {
+    const target = WHEEL.indexOf(result.result);
+    const base = Math.ceil(cur) + 12;
+    const end = base + ((((target - base) % N) + N) % N);
+    from = cur;
+    dist = end - cur;
+    dur = Math.max(1000, SPIN_MS - (Date.now() - t0));
+    start = performance.now();
+    onDone = () => {
       setShown(result);
       setHistory((h) => [result.result, ...h].slice(0, SB_COUNT));
       if (typeof result.money === "number") onCash(result.money);
@@ -360,7 +375,8 @@ export default function RouletteGame({
         payout: result.payout ?? 0
       });
       setBusy(false);
-    }, dur + 20);
+    };
+    phase = "ease";
   }
 
   const amountOn = (key: string) => {
@@ -371,15 +387,12 @@ export default function RouletteGame({
   const landed = shown ? shown.result : null;
   const net = shown ? shown.payout - shown.bet : 0;
 
-  let status = "Place your chips on the table";
-  let statusColour = "#d9b45a";
-  if (busy && !shown) {
-    status = "No more bets…";
-  } else if (shown) {
-    status = `${shown.result} ${colourName(shown.result)} · ${net === 0 ? "EVEN £0" : `${net > 0 ? "WIN" : "LOSS"} ${gbp(Math.abs(net))}`}`;
-    statusColour = net > 0 ? "#7fe08f" : net < 0 ? "#f0a39a" : "#d9b45a";
+  // The dealer speaks.
+  let status = "Place your bets, please";
+  if (busy) {
+    status = "No more bets, please";
   } else if (total > 0) {
-    status = `Bet ${gbp(total)} · Tap SPIN`;
+    status = `${gbp(total)} on the table. Spin when ready`;
   }
 
   return (
@@ -423,7 +436,7 @@ export default function RouletteGame({
               </div>
             </div>
           ) : (
-            <div className="rl-status" style={{ color: statusColour }} role="status">
+            <div className={`rl-status${busy ? " go" : ""}`} role="status">
               {status}
             </div>
           )}
@@ -481,7 +494,7 @@ export default function RouletteGame({
           </svg>
         </div>
 
-        {/* The half wheel: five pockets, the middle one is the result. Tap SPIN on the plate. */}
+        {/* The half wheel: the numbers glide round the arch, the middle one is the result. Tap SPIN on the plate. */}
         <div className="rl-arch">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/images/casino/roulette-arch.webp" alt="" draggable={false} />
@@ -493,15 +506,24 @@ export default function RouletteGame({
                 <stop offset="1" stopColor="#c2431f" />
               </linearGradient>
             </defs>
-            {AR_POCKETS.map(([x, y], i) => {
-              const n = WHEEL[(idx + i - 2 + WHEEL.length * 2) % WHEEL.length];
-              const mid = i === 2;
-              const w = mid ? 270 : 230;
-              const h = mid ? 190 : 170;
+            {[-3, -2, -1, 0, 1, 2, 3].map((j) => {
+              const k = Math.floor(pos) + j;
+              const o = k - pos;
+              const ao = Math.abs(o);
+              if (ao > 2.7) return null;
+              const n = WHEEL[((k % WHEEL.length) + WHEEL.length) % WHEEL.length];
+              const th = o * ARC.step;
+              const rad = (th * Math.PI) / 180;
+              const x = ARC.cx + ARC.r * Math.sin(rad);
+              const y = ARC.cy - ARC.r * Math.cos(rad);
+              const near = Math.max(0, 1 - ao);
+              const sc = 1 + 0.28 * near;
+              const w = 210 * sc;
+              const h = 135 * sc;
               return (
-                <g key={i}>
-                  <rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx="30" fill={colourOf(n)} stroke={mid ? "#ffe08a" : "#c69a48"} strokeWidth={mid ? 8 : 5} />
-                  <text x={x} y={y + 4} textAnchor="middle" dominantBaseline="central" fontSize={mid ? 130 : 108} fill="#f7efdb" style={{ fontFamily: "Times New Roman, Times, serif", fontWeight: 700 }}>
+                <g key={k} transform={`translate(${x} ${y}) rotate(${th})`} opacity={ao <= 2.05 ? 1 : Math.max(0, (2.7 - ao) / 0.65)}>
+                  <rect x={-w / 2} y={-h / 2} width={w} height={h} rx="26" fill={colourOf(n)} stroke={near > 0.5 ? "#ffe08a" : "#c69a48"} strokeWidth={near > 0.5 ? 8 : 5} />
+                  <text transform={`rotate(${-th * 0.6})`} x="0" y="4" textAnchor="middle" dominantBaseline="central" fontSize={100 * sc} fill="#f7efdb" style={{ fontFamily: "Times New Roman, Times, serif", fontWeight: 700 }}>
                     {n}
                   </text>
                 </g>
