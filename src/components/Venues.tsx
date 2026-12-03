@@ -69,6 +69,35 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+const mgmtCellL: CSSProperties = {
+  padding: "6px 8px",
+  fontSize: 13,
+  color: "#f1e8d3",
+  background: "rgba(0,0,0,.22)",
+  borderBottom: "1px solid rgba(185,163,106,.35)",
+  borderRight: "1px solid rgba(185,163,106,.35)",
+  display: "flex",
+  alignItems: "center",
+};
+const mgmtCellR: CSSProperties = {
+  padding: "6px 8px",
+  fontSize: 13,
+  color: "#f1e8d3",
+  background: "rgba(0,0,0,.12)",
+  borderBottom: "1px solid rgba(185,163,106,.35)",
+  minWidth: 0,
+};
+
+// One row of the casino owner's management table (label on the left, value on the right).
+function MRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "42% 1fr" }}>
+      <div style={mgmtCellL}>{label}</div>
+      <div style={mgmtCellR}>{children}</div>
+    </div>
+  );
+}
+
 function useVenues() {
   const [data, setData] = useState<VenueData | null>(null);
   const [error, setError] = useState("");
@@ -229,7 +258,7 @@ export function CasinoSection({
           <strong style={{ color: "#7fe08f" }}>{gbp(takenOver.payout)}</strong>
         </div>
         <div style={{ padding: "5px 8px", color: "#b7ad93", lineHeight: 1.4 }}>
-          {takenOver.win > takenOver.payout
+                    {takenOver.win > takenOver.payout
             ? "The casino could not cover the full win, so you were paid everything it had left."
             : "Your win took every chip the casino had, so it is now yours."}
         </div>
@@ -254,111 +283,166 @@ export function CasinoSection({
 
   if (casino.isMine) {
     const profit = casino.profit ?? 0;
+    const since = casino.ownedSince ? new Date(casino.ownedSince) : null;
+    const days = since ? Math.floor((Date.now() - since.getTime()) / 86_400_000) : 0;
+    const sinceText = since
+      ? `${since.toISOString().slice(0, 10)} (${days < 1 ? "< 1 day" : `${days} day${days === 1 ? "" : "s"}`})`
+      : "-";
+    const mgmtBar: CSSProperties = {
+      padding: "8px 8px",
+      textAlign: "center",
+      fontFamily: "system-ui, -apple-system, Arial, sans-serif",
+      fontSize: 14,
+      fontWeight: 500,
+      color: "#f7efdb",
+      background: "linear-gradient(180deg, #2a6b47, #123a25)",
+      borderBottom: "2px solid #b9a36a",
+      textShadow: "0 1px 2px #000",
+    };
+    const subBar: CSSProperties = {
+      padding: "4px 8px",
+      textAlign: "center",
+      fontSize: 13,
+      color: "#f1e8d3",
+      background: "rgba(0,0,0,.35)",
+      borderTop: "1px solid rgba(185,163,106,.55)",
+      borderBottom: "1px solid rgba(185,163,106,.55)",
+    };
+    const mInput: CSSProperties = {
+      width: "100%",
+      boxSizing: "border-box",
+      height: 30,
+      padding: "0 8px",
+      border: 0,
+      borderRadius: 4,
+      background: "#f1e8d3",
+      color: "#1b1b18",
+      fontSize: 16,
+    };
+    const mBtn: CSSProperties = {
+      padding: "3px 10px",
+      border: "2px solid #9a9a94",
+      borderRadius: 0,
+      background: "#e4e4e0",
+      color: "#111",
+      fontSize: 13,
+      cursor: "pointer",
+    };
     return (
       <div>
         {takeoverPopup}
-        <div style={panel}>
-          <Bar>
-            {casino.label} - {casino.city} (You own this casino)
-          </Bar>
-          <Row label="Profit / loss">
+        <div
+          style={{
+            border: "2px solid #b9a36a",
+            borderRadius: 6,
+            overflow: "hidden",
+            background: "radial-gradient(ellipse at 50% 30%, #1f5a3a 0%, #123a25 70%, #0c2a1a 100%)",
+            boxShadow: "0 2px 12px rgba(0,0,0,.65)",
+            color: "#f1e8d3",
+            marginBottom: 8,
+          }}
+        >
+          <div style={mgmtBar}>Casino Management</div>
+          <div style={subBar}>
+            {casino.label} - {casino.city}
+          </div>
+          {openLeft > 0 && (
+            <div style={{ padding: "6px 8px", textAlign: "center", color: "#ddc18d", fontSize: 13, background: "rgba(0,0,0,.3)" }}>
+              Closed to players for {Math.floor(openLeft / 60)}m {String(openLeft % 60).padStart(2, "0")}s. Stock it with chips.
+            </div>
+          )}
+          <MRow label="Owned since:">{sinceText}</MRow>
+          <MRow label="Maximum bet:">{betText(casino.maxBet)}</MRow>
+          <MRow label="Chip supply:">{gbp(casino.chips ?? 0)}</MRow>
+          <div style={subBar}>Info</div>
+          <MRow label="Profit all:">
             <strong style={{ color: profit >= 0 ? GREEN : RED }}>
               {profit >= 0 ? "+" : "-"}
               {gbp(Math.abs(profit))} {profit >= 0 ? "▲" : "▼"}
             </strong>
-          </Row>
-          <Row label="Casino chips (the bankroll)">
-            <strong>{gbp(casino.chips ?? 0)}</strong>
-          </Row>
-          <Row label="Wealth">{casino.ownerWealth ?? "Bankrupt"}</Row>
-          {openLeft > 0 && (
-            <div style={{ padding: "6px 8px", textAlign: "center", color: "#ddc18d", borderBottom: "1px solid #6b5d3a" }}>
-              Closed to players for {Math.floor(openLeft / 60)}m {String(openLeft % 60).padStart(2, "0")}s. Stock it with chips.
-            </div>
-          )}
-          <div style={{ padding: 8, borderBottom: "1px solid #6b5d3a" }}>
-            <div style={{ marginBottom: 6, color: "#c9bfa6" }}>Deposit or withdraw chips</div>
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          </MRow>
+          <MRow label="Games played:">{(casino.plays ?? 0).toLocaleString("en-GB")}</MRow>
+          <MRow label="Total wagered:">{gbp(casino.wagered ?? 0)}</MRow>
+          <MRow label="Wealth:">{casino.ownerWealth ?? "Bankrupt"}</MRow>
+          <MRow label="Update chip supply:">
+            <div style={{ display: "flex", alignItems: "center", gap: 4, marginBottom: 6 }}>
+              <span>£</span>
               <input
-                style={input}
+                style={mInput}
                 inputMode="numeric"
-                placeholder="Amount"
                 value={chipInput}
                 onChange={(e) => setChipInput(e.target.value.replace(/[^0-9]/g, ""))}
               />
+            </div>
+            <div style={{ display: "flex", gap: 6 }}>
               <button
                 type="button"
-                style={btn}
+                style={mBtn}
                 disabled={busy}
                 onClick={async () => {
                   await act({ action: "deposit", city: casino.city, game, amount: Number(chipInput) });
                   setChipInput("");
                 }}
               >
-                Deposit
+                Deposit!
               </button>
               <button
                 type="button"
-                style={btn}
+                style={mBtn}
                 disabled={busy}
                 onClick={async () => {
                   await act({ action: "withdraw", city: casino.city, game, amount: Number(chipInput) });
                   setChipInput("");
                 }}
               >
-                Withdraw
+                Withdraw!
               </button>
             </div>
-            <p style={{ fontSize: 11, color: "#c9bfa6", margin: "6px 0 0", lineHeight: 1.4 }}>
-              Depositing turns your cash into casino chips. Withdrawing turns chips back into cash.
-            </p>
-          </div>
-          <Row label="Games played">{(casino.plays ?? 0).toLocaleString("en-GB")}</Row>
-          <Row label="Total wagered">{gbp(casino.wagered ?? 0)}</Row>
-          <Row label="Current maximum bet">{betText(casino.maxBet)}</Row>
-          <div style={{ padding: 8 }}>
-            <div style={{ marginBottom: 6, color: "#c9bfa6" }}>Set the maximum bet</div>
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          </MRow>
+          <MRow label="Update maximum bet:">
+            <div style={{ display: "flex", alignItems: "center", gap: 4, marginBottom: 6 }}>
+              <span>£</span>
               <input
-                style={input}
+                style={mInput}
                 inputMode="numeric"
                 value={noLimit ? "" : maxBetInput}
                 placeholder={noLimit ? "No limit" : ""}
                 disabled={noLimit}
                 onChange={(e) => setMaxBetInput(e.target.value.replace(/[^0-9]/g, ""))}
               />
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
               <button
-                                type="button"
-                style={btn}
+                type="button"
+                style={mBtn}
                 disabled={busy}
                 onClick={() =>
                   act({ action: "setMaxBet", city: casino.city, game, maxBet: Number(maxBetInput), unlimited: noLimit })
                 }
               >
-                Save
+                Update!
               </button>
+              <label style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12 }}>
+                <input type="checkbox" checked={noLimit} onChange={(e) => setNoLimit(e.target.checked)} />
+                No limit
+              </label>
             </div>
-            <label style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6, fontSize: 12, color: "#c9bfa6" }}>
-              <input type="checkbox" checked={noLimit} onChange={(e) => setNoLimit(e.target.checked)} />
-              No limit
-            </label>
-            <p style={{ fontSize: 12, color: "#c9bfa6", margin: "8px 0 0", lineHeight: 1.5 }}>
-              Players bet with their own cash, against your chips. If a player wins more
-              than the chips you hold, they only get what is left. Top prize here is{" "}
-              {casino.topMultiplier.toLocaleString("en-GB")}x the bet, so keep enough chips
-              in the casino. When the casino is sold, its chips are returned to you as cash.
-            </p>
-            {msg && <p style={{ color: "#ddc18d", margin: "8px 0 0" }}>{msg}</p>}
-            <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid #6b5d3a" }}>
-              <button
-                type="button"
-                style={{ ...btn, background: "linear-gradient(180deg, #7a2a22, #4a1814)", borderColor: "#b3584c" }}
-                disabled={busy}
-                onClick={() => setConfirmDrop(true)}
-              >
-                Drop casino
-              </button>
-            </div>
+          </MRow>
+          <div style={{ padding: "8px 10px", fontSize: 11, lineHeight: 1.5, color: "#cfe3d4", background: "rgba(0,0,0,.22)" }}>
+            Players bet with their own cash, against your chips. If a player wins more than the chips you hold, they only
+            get what is left. Top prize here is {casino.topMultiplier.toLocaleString("en-GB")}x the bet, so keep enough
+            chips in the casino. When the casino is sold, its chips are returned to you as cash.
+          </div>
+          {msg && <div style={{ padding: "6px 10px", color: "#ddc18d", fontSize: 13, textAlign: "center" }}>{msg}</div>}
+          <div style={{ padding: "8px 10px", textAlign: "center", borderTop: "1px solid rgba(185,163,106,.35)" }}>
+            <button
+              type="button"
+              style={{ ...mBtn, background: "#e8b4ac", borderColor: "#b3584c", color: "#3a0f0a" }}
+              disabled={busy}
+              onClick={() => setConfirmDrop(true)}
+            >
+              Drop casino
+            </button>
           </div>
         </div>
 
@@ -433,7 +517,7 @@ export function CasinoSection({
               No one owns the {casino.city} {casino.label} casino, so it is shut. Buy it for{" "}
               <strong>{gbp(casino.price)}</strong> to open it and run it yourself.
             </p>
-            <p style={{ margin: "0 0 10px", fontSize: 12, color: "#c9bfa6" }}>
+                        <p style={{ margin: "0 0 10px", fontSize: 12, color: "#c9bfa6" }}>
               Your cash on hand: {gbp(cash)}
             </p>
             <button type="button" style={btn} disabled={busy} onClick={() => act({ action: "buy", city: casino.city, game })}>
@@ -648,7 +732,7 @@ export function CitiesSection() {
               {(() => {
                 const casinoRow = (game: string) => {
                   const c = rows.find((r) => r.game === game);
-                                    if (!c) return null;
+                  if (!c) return null;
                   return (
                     <CityRow key={c.id} label={`${c.label} Owner`}>
                       <OwnerLine
@@ -704,7 +788,7 @@ function countdown(iso: string | null, now: number): string {
 export function BulletFactorySection({
   onCash,
   onBullets,
-}: {
+  }: {
   onCash: (cash: number) => void;
   onBullets: (bullets: number) => void;
 }) {
