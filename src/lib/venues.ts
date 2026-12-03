@@ -15,7 +15,7 @@ export const CITY_LIST: CityInfo[] = [
 
 export const CITIES = CITY_LIST.map((c) => c.name);
 
-export type CasinoGameKey = "Slots" | "Keno" | "Blackjack" | "Roulette" | "War";
+export type CasinoGameKey = "Slots" | "Keno" | "Blackjack" | "Roulette" | "Poker";
 
 export type CasinoGameDef = {
   key: CasinoGameKey;
@@ -30,7 +30,7 @@ export const CASINO_GAMES: CasinoGameDef[] = [
   { key: "Keno", label: "Keno", price: 2_500, topMultiplier: 10_000 },
   { key: "Blackjack", label: "Blackjack", price: 2_500, topMultiplier: 2.5 },
   { key: "Roulette", label: "Roulette", price: 2_500, topMultiplier: 36 },
-  { key: "War", label: "War", price: 2_500, topMultiplier: 2 }
+  { key: "Poker", label: "Video Poker", price: 2_500, topMultiplier: 800 }
 ];
 
 export function casinoDef(key: string): CasinoGameDef {
