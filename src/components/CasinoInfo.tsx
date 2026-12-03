@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 
-export type InfoGame = "Keno" | "Slots" | "Roulette" | "Blackjack" | "War";
+export type InfoGame = "Keno" | "Slots" | "Roulette" | "Blackjack" | "Poker";
 
 const OWNED =
   "This casino is player-owned. Any money won or lost comes from or is added to the owner's chip supply. If the owner is unable to pay out a winning, the casino will be transferred to you and you will now own the casino.";
@@ -53,12 +53,22 @@ const RULES: Record<InfoGame, { title: string; intro: string[]; lines?: string[]
     intro: ["Get closer to 21 than the dealer without going over. Hit to take a card, stand to keep your hand. The dealer stands on 17. Double down for one more card on a doubled bet, or split a pair into two hands (once). If the dealer shows an ace you can take insurance for half your bet."],
     lines: ["Blackjack will pay out your bet x 2.5", "A winning hand will pay out your bet x 2", "A push returns your bet", "Insurance pays 2 to 1 if the dealer has blackjack", "A 21 after a split is not a blackjack"]
   },
-  War: {
-    title: "War",
+  Poker: {
+    title: "Video Poker",
     intro: [
-      "You and the dealer each draw a card. The higher card wins, and aces are high. On a tie it's war: a second card each, and you win if yours is equal or higher."
+      "Jacks or Better. Place your bet and you are dealt five cards. Tap the cards you want to keep, then draw: the others are replaced once. You are paid for the hand you finish with."
     ],
-    lines: ["A higher card will pay out your bet x 2", "Winning a war will pay out your bet x 1.5"]
+    lines: [
+      "Royal Flush pays out your bet x 800",
+      "Straight Flush pays out your bet x 50",
+      "Four of a Kind pays out your bet x 25",
+      "Full House pays out your bet x 8",
+      "Flush pays out your bet x 5",
+      "Straight pays out your bet x 4",
+      "Three of a Kind pays out your bet x 3",
+      "Two Pair pays out your bet x 2",
+      "Jacks or Better (a pair of jacks or higher) returns your bet x 1"
+    ]
   }
 };
 
