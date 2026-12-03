@@ -30,8 +30,8 @@ const RULES: Record<InfoGame, { title: string; intro: string[]; lines?: string[]
       "BAR BAR BAR will pay out your bet x 100",
       "Three oranges will pay out your bet x 50",
       "Three cherries will pay out your bet x 20",
-      "Two 7s will pay out your bet x 10",
-      "A single 7 will pay out your bet x 5",
+      "7 7 on the first two reels will pay out your bet x 10",
+      "A 7 on the first reel will pay out your bet x 5",
       "Two cherries, anywhere, will pay out your bet x 2"
     ]
   },
