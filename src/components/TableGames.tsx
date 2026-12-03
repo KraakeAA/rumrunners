@@ -211,8 +211,8 @@ export default function TableGames({ game, cash, onCash, ownerName, ownerCrewCol
           <InfoButton game={game} />
         </div>
       )}
-      {!bj && <OwnerBar ownerName={ownerName} crewColor={ownerCrewColor} wealth={game === "Roulette" ? null : wealth} />}
-      {!bj && game !== "Roulette" && (
+      {!bj && <OwnerBar ownerName={ownerName} crewColor={ownerCrewColor} wealth={wealth} />}
+      {!bj && (
         <div style={{ textAlign: "center", fontSize: 12, color: "#b7ad93", margin: "6px 0 0" }}>Max bet {limit >= 2_000_000_000 ? "No limit" : gbp(limit)}</div>
       )}
 
