@@ -12,6 +12,7 @@ type Data = {
   showOcStatus: boolean;
   showProfileViews: boolean;
   showOrganization: boolean;
+  bustNotices: boolean;
 };
 
 const OPTIONS: { key: keyof Data; label: string }[] = [
@@ -19,7 +20,8 @@ const OPTIONS: { key: keyof Data; label: string }[] = [
   { key: "friendsOnlyImages", label: "Only show images in messages from friends?" },
   { key: "showOcStatus", label: "Display OC status on profile?" },
   { key: "showProfileViews", label: "Display profile views on profile?" },
-  { key: "showOrganization", label: "Display crew on profile?" }
+  { key: "showOrganization", label: "Display crew on profile?" },
+  { key: "bustNotices", label: "Get an inbox message when someone busts you out of prison?" }
 ];
 
 const bar: CSSProperties = {
@@ -216,7 +218,8 @@ export default function ProfileEditor() {
                   friendsOnlyImages: d.friendsOnlyImages,
                   showOcStatus: d.showOcStatus,
                   showProfileViews: d.showProfileViews,
-                  showOrganization: d.showOrganization
+                  showOrganization: d.showOrganization,
+                  bustNotices: d.bustNotices
                 })
               }
             >
