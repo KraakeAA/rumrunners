@@ -91,8 +91,8 @@ function HeatBars({ heat }: { heat: number }) {
   const colour = zone === "red" ? "#e0584f" : zone === "amber" ? "#e0a24f" : "#6fcf6f";
   return (
     <span
-      title={`Heat ${zone}`}
-      aria-label={`Heat ${zone}`}
+      title={`Heat: ${zone === "red" ? "high" : zone === "amber" ? "medium" : "low"}`}
+      aria-label={`Heat: ${zone === "red" ? "high" : zone === "amber" ? "medium" : "low"}`}
       style={{ display: "inline-flex", alignItems: "center", gap: 2, height: 13, flexShrink: 0 }}
     >
       {[0, 1, 2].map((i) => (
@@ -213,7 +213,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
     if (lastMoney !== null) onCash?.(lastMoney);
     setPicked([]);
     await loadCars();
-    setBusy(false);
+        setBusy(false);
   }
 
   const chosen = cars.filter((c) => picked.includes(c.id));
