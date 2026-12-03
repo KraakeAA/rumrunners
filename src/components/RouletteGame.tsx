@@ -146,17 +146,27 @@ const css = `
 .rl-sb { position: relative; width: 100%; aspect-ratio: ${SB_W} / ${SB_H}; }
 .rl-sb > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .rl-sb > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.rl-own { display: flex; align-items: center; gap: 8px; margin: 2px 10px 8px; padding: 5px 8px 5px 10px; border-radius: 8px; background: linear-gradient(180deg, #26231e, #191714); border: 1px solid #4a4030; box-shadow: inset 0 1px 0 rgba(244,198,60,.14); }
+.rl-own { display: flex; align-items: center; gap: 8px; margin: 12px 10px 0; padding: 5px 8px 5px 10px; border-radius: 8px; background: linear-gradient(180deg, #26231e, #191714); border: 1px solid #4a4030; box-shadow: inset 0 1px 0 rgba(244,198,60,.14); }
 .rl-own-c { display: flex; flex-direction: column; align-items: center; flex: 1; min-width: 0; }
 .rl-own-c + .rl-own-c { border-left: 1px solid #3d3a35; }
 .rl-own-c small { font: 600 9px/1.3 system-ui, sans-serif; letter-spacing: 1.3px; text-transform: uppercase; color: #b8944a; }
 .rl-own-c span { max-width: 100%; font: 600 13px/1.3 Times New Roman, Times, serif; color: #f7efdb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rl-own-c a { color: #f7efdb; text-decoration: none; border-bottom: 1px solid rgba(247,239,219,.4); }
 .rl-i { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1px solid #c9a43a; background: transparent; color: #d9b45a; font: italic 700 11px Times New Roman, Times, serif; padding: 0; cursor: pointer; line-height: 1; }
-.rl-res { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px 12px 0; }
-.rl-res i { flex: 1; height: 1px; background: linear-gradient(90deg, rgba(201,164,58,0), #c9a43a); }
-.rl-res i:last-child { background: linear-gradient(270deg, rgba(201,164,58,0), #c9a43a); }
-.rl-res span { font: 700 15px Times New Roman, Times, serif; letter-spacing: 2px; text-transform: uppercase; white-space: nowrap; }
+.rl-slot { min-height: 48px; display: flex; align-items: center; justify-content: center; margin: 4px 0 0; }
+.rl-slot .rl-status { margin: 0; }
+.rl-res { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0 14px; padding: 4px 14px; border-radius: 10px; animation: rlpop .35s ease-out; }
+.rl-res.win { background: linear-gradient(180deg, #fff3a0, #ffd23c 50%, #f2a900); box-shadow: 0 0 14px rgba(255,214,60,.8); border: 1px solid #fff0a8; color: #2a1c00; animation: rlpop .35s ease-out, rlglow 1.2s ease-in-out .35s 3; }
+.rl-res.win::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -50%; background: linear-gradient(100deg, rgba(255,255,255,0), rgba(255,255,255,.55), rgba(255,255,255,0)); animation: rlshine 1.1s ease-in-out .3s 2; }
+.rl-res.lose { background: linear-gradient(180deg, #ff6a55, #d92b1c 55%, #a81408); border: 1px solid #ffb3a8; color: #fff; box-shadow: 0 0 12px rgba(255,80,60,.6); }
+.rl-res.even { background: linear-gradient(180deg, #3b4a66, #223049); border: 1px solid #8fb0e8; color: #fff; }
+.rl-pk { flex: none; min-width: 34px; height: 34px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; display: flex; align-items: center; justify-content: center; border: 2px solid #ffe08a; color: #f7efdb; font: 700 20px/1 Times New Roman, Times, serif; }
+.rl-amt { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.rl-amt small { font: 700 9px/1.3 system-ui, sans-serif; letter-spacing: 2px; opacity: .8; }
+.rl-amt b { font: 700 24px/1.1 Times New Roman, Times, serif; letter-spacing: 1px; }
+@keyframes rlpop { 0% { transform: scale(.7); opacity: 0; } 70% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes rlglow { 0%,100% { box-shadow: 0 0 6px rgba(244,198,60,.4); } 50% { box-shadow: 0 0 22px rgba(255,224,138,.95); } }
+@keyframes rlshine { from { left: -50%; } to { left: 120%; } }
 .rl-status { margin: 8px 0 0; min-height: 18px; text-align: center; font-size: 12px; font-family: system-ui, sans-serif; color: #d9b45a; }
 .rl-chips { display: flex; gap: 5px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 14px; padding: 0 6px; }
 .rl-chip { position: relative; width: 28px; height: 28px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; transition: transform .12s; }
@@ -193,6 +203,7 @@ export default function RouletteGame({
   const [history, setHistory] = useState<number[]>([]);
   const [lastStack, setLastStack] = useState<PlacedChip[]>([]);
   const [removeMode, setRemoveMode] = useState(false);
+  const [counted, setCounted] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ticks = useRef<ReturnType<typeof setTimeout>[]>([]);
 
@@ -204,6 +215,25 @@ export default function RouletteGame({
     },
     []
   );
+
+  // Winnings count up quickly when the result appears.
+  useEffect(() => {
+    if (!shown) return;
+    const target = Math.abs(shown.payout - shown.bet);
+    if (shown.payout - shown.bet <= 0) {
+      setCounted(target);
+      return;
+    }
+    const start = performance.now();
+    let raf = 0;
+    const step = (t: number) => {
+      const k = Math.min(1, (t - start) / 900);
+      setCounted(Math.round(target * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [shown]);
 
   // Every chip on the table, added up spot by spot.
   const bets: Bet[] = [];
@@ -357,25 +387,6 @@ export default function RouletteGame({
       <style>{css}</style>
 
       <div className="rl">
-        {/* Who owns the table, the top bet and how rich it is */}
-        <div className="rl-own">
-          <div className="rl-own-c">
-            <small>Owner</small>
-            <span>{ownerName ? <a href={`/profile/${encodeURIComponent(ownerName)}`}>{ownerName}</a> : "Rumrunners"}</span>
-          </div>
-          <div className="rl-own-c">
-            <small>Max bet</small>
-            <span>{limit >= 2_000_000_000 ? "No limit" : gbp(limit)}</span>
-          </div>
-          {wealth ? (
-            <div className="rl-own-c">
-              <small>Wealth</small>
-              <span>{wealth}</span>
-            </div>
-          ) : null}
-          <InfoButton game="Roulette" bare className="rl-i" />
-        </div>
-
         {/* The last 10 numbers */}
         <div className="rl-sb">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -394,6 +405,28 @@ export default function RouletteGame({
               );
             })}
           </svg>
+        </div>
+
+        {/* The result sits between the last 10 and the table; the slot keeps its height so nothing jumps. */}
+        <div className="rl-slot">
+          {shown && !busy ? (
+            <div className={`rl-res ${net > 0 ? "win" : net < 0 ? "lose" : "even"}`} role="status">
+              <div className="rl-pk" style={{ background: colourOf(shown.result) }}>
+                {shown.result}
+              </div>
+              <div className="rl-amt">
+                <small>{net > 0 ? "YOU WON" : net < 0 ? "YOU LOST" : "BET RETURNED"}</small>
+                <b>
+                  {net > 0 ? "+" : net < 0 ? "-" : ""}
+                  {gbp(counted)}
+                </b>
+              </div>
+            </div>
+          ) : (
+            <div className="rl-status" style={{ color: statusColour }} role="status">
+              {status}
+            </div>
+          )}
         </div>
 
         <div className="rl-board">
@@ -483,20 +516,6 @@ export default function RouletteGame({
           </svg>
         </div>
 
-        {shown && !busy ? (
-          <div className="rl-res" role="status">
-            <i />
-            <span style={{ color: net > 0 ? "#f4c63c" : net < 0 ? "#b9a99a" : "#d9b45a" }}>
-              {shown.result} {colourName(shown.result)} · {net > 0 ? `Won ${gbp(net)}` : net < 0 ? `Lost ${gbp(-net)}` : "Bet returned"}
-            </span>
-            <i />
-          </div>
-        ) : (
-          <div className="rl-status" style={{ color: statusColour }} role="status">
-            {status}
-          </div>
-        )}
-
         {message && (
           <p role="alert" className="notice" style={{ margin: "4px 10px 0", textAlign: "center" }}>
             {message}
@@ -561,6 +580,24 @@ export default function RouletteGame({
           </button>
         </div>
 
+        {/* Who owns the table, the top bet and how rich it is */}
+        <div className="rl-own">
+          <div className="rl-own-c">
+            <small>Owner</small>
+            <span>{ownerName ? <a href={`/profile/${encodeURIComponent(ownerName)}`}>{ownerName}</a> : "Rumrunners"}</span>
+          </div>
+          <div className="rl-own-c">
+            <small>Max bet</small>
+            <span>{limit >= 2_000_000_000 ? "No limit" : gbp(limit)}</span>
+          </div>
+          {wealth ? (
+            <div className="rl-own-c">
+              <small>Wealth</small>
+              <span>{wealth}</span>
+            </div>
+          ) : null}
+          <InfoButton game="Roulette" bare className="rl-i" />
+        </div>
       </div>
     </div>
   );
