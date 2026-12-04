@@ -99,6 +99,7 @@ export default function OrganisedCrimeSection() {
   const [names, setNames] = useState<Record<string, string>>({});
   const [shares, setShares] = useState<Record<string, string>>({});
   const [carId, setCarId] = useState("");
+  const [pick, setPick] = useState("");
   const [confirmDisband, setConfirmDisband] = useState(false);
   const [editPct, setEditPct] = useState(false);
 
@@ -474,8 +475,8 @@ export default function OrganisedCrimeSection() {
                       </div>
 
                       {/* The player's own drop-down, for their position */}
-                      {s.mine && s.role === "driver" && (
-                        cars.length === 0 && s.state !== "ready" ? (
+                                            {s.mine && s.role === "driver" && (
+                        s.choice ? null : cars.length === 0 ? (
                           <div style={{ ...cellSmall, color: "#e08f7f" }}>
                             You need a mid-range or better car with no damage.
                           </div>
@@ -484,13 +485,10 @@ export default function OrganisedCrimeSection() {
                             aria-label="Car"
                             value={carId}
                             disabled={busy}
-                            onChange={(e) => {
-                              setCarId(e.target.value);
-                              if (e.target.value) act({ action: "choose", carId: e.target.value });
-                            }}
+                            onChange={(e) => setCarId(e.target.value)}
                             style={{ ...input, width: "100%", boxSizing: "border-box", height: 30, fontSize: 14 }}
                           >
-                                                        <option value="">Choose a car…</option>
+                            <option value="">Choose a car…</option>
                             {cars.map((c) => (
                               <option key={c.id} value={c.id}>
                                 {`${c.name}${c.plate ? ` (${c.plate})` : ""} · ${ocOdds(choiceForCarTier(c.tier))}% · £${ocCost("driver", choiceForCarTier(c.tier)).toLocaleString("en-GB")}`}
@@ -499,14 +497,22 @@ export default function OrganisedCrimeSection() {
                           </select>
                         )
                       )}
-                      {s.mine && s.role !== "driver" && (
+                      {s.mine && s.role === "driver" && !s.choice && carId !== "" && cars.some((c) => c.id === carId) && (
+                        <button
+                          className="oc-pill"
+                          style={{ ...small, padding: "3px 14px", fontSize: 11 }}
+                          disabled={busy}
+                          onClick={() => act({ action: "choose", carId })}
+                        >
+                          Buy
+                        </button>
+                      )}
+                      {s.mine && s.role !== "driver" && !s.choice && (
                         <select
                           aria-label="Equipment"
-                          value={s.choice ?? ""}
+                          value={pick}
                           disabled={busy}
-                          onChange={(e) => {
-                            if (e.target.value) act({ action: "choose", choice: e.target.value });
-                          }}
+                          onChange={(e) => setPick(e.target.value)}
                           style={{ ...input, width: "100%", boxSizing: "border-box", height: 30, fontSize: 14 }}
                         >
                           <option value="">Choose…</option>
@@ -517,8 +523,22 @@ export default function OrganisedCrimeSection() {
                           ))}
                         </select>
                       )}
-                      {!s.mine && s.choiceLabel && <div style={{ ...cellSmall, color: "#7fe08f" }}>{s.choiceLabel}</div>}
-                      {s.choice && <div style={cellSmall}>{ocOdds(s.choice)}% · Equipment £{ocCost(s.role, s.choice).toLocaleString("en-GB")}</div>}
+                      {s.mine && s.role !== "driver" && !s.choice && pick !== "" && (
+                        <button
+                          className="oc-pill"
+                          style={{ ...small, padding: "3px 14px", fontSize: 11 }}
+                          disabled={busy}
+                          onClick={() => {
+                            const choice = pick;
+                            setPick("");
+                            act({ action: "choose", choice });
+                          }}
+                        >
+                          Buy
+                        </button>
+                      )}
+                      {s.choiceLabel && <div style={{ ...cellSmall, color: "#7fe08f" }}>{s.choiceLabel}</div>}
+                      {s.choice && <div style={cellSmall}>{ocOdds(s.choice)}% · Paid £{ocCost(s.role, s.choice).toLocaleString("en-GB")}</div>}
 
                       <div style={{ ...cellSmall, color: "#e4c04d" }}>Share {pct(s.percent)}</div>
                       {oc.isLeader && editPct && s.percent === null && (
