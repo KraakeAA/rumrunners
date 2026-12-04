@@ -1879,3 +1879,171 @@ export default function GameShell({
           </>
           )}
         </main>
+        {/* MENU */}
+        <aside
+          className="sidebar"
+        >
+          {view === "desktop" ? (
+            <div className="desk-menu">
+              {groups.map((group) => (
+                <div key={group.title} className="desk-group">
+                  <p className="desk-title">{group.title}</p>
+                  {group.items.map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      className={
+                        item === "Logout"
+                          ? "desk-item logout-menu-item"
+                          : section === item
+                            ? "desk-item active"
+                            : "desk-item"
+                      }
+                      onClick={() => navigate(group.title === "Messaging" && item === "Crew" ? "Crew Forum" : item)}
+                    >
+                      {itemLabel(item)}
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
+          ) : selectedGroup === "" ? (
+            <>
+              <p className="side-heading">MENU</p>
+
+              <div className="category-grid">
+                {groups.map((group) => (
+                  <button
+                    key={group.title}
+                    className="nav-category"
+                    onClick={() => setSelectedGroup(group.title)}
+                  >
+                    {group.title}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className="category-content">
+              <button
+                className="category-back"
+                onClick={() => setSelectedGroup("")}
+              >
+                « {selectedGroup}
+              </button>
+
+              <div className="nav-buttons">
+                {groups
+                  .find((g) => g.title === selectedGroup)
+                  ?.items.map((item) => (
+                    <button
+                      key={item}
+                      className={
+                        item === "Logout"
+                          ? "nav-item logout-menu-item"
+                          : section === item
+                            ? "nav-item active"
+                            : "nav-item"
+                      }
+                      onClick={() => navigate(selectedGroup === "Messaging" && item === "Crew" ? "Crew Forum" : item)}
+                    >
+                      {itemLabel(item)}
+                    </button>
+                  ))}
+              </div>
+            </div>
+          )}
+        </aside>
+
+                {/* INFORMATION COLUMN — DESKTOP VIEW ONLY */}
+        <aside className="rightcol">
+          <div className="rc-box">
+            <p className="rc-head">Information</p>
+            <div className="rc-center">
+              <span>{ukDate.split(" ")[0]} {ukClock.slice(0, 5)}</span>
+              <small>UK Time</small>
+              <span style={{ marginTop: 6 }}>{currentCity}</span>
+              <small>{currentCity === "London" ? "Greater London" : "Britain"}</small>
+              <small style={{ marginTop: 4 }}>Overcast</small>
+            </div>
+             <div className="rc-icons">
+              <button type="button" className="rc-ico" title="Messages" onClick={() => navigate("Mailbox")}>
+                ✉{(liveUnread ?? status.unreadMail) > 0 && <b>{(liveUnread ?? status.unreadMail) > 99 ? "99+" : (liveUnread ?? status.unreadMail)}</b>}
+              </button>
+              <button type="button" className="rc-ico" title="Jail" onClick={() => navigate("Jail")}>
+                ⛓{jailCount > 0 && <b>{jailCount > 99 ? "99+" : jailCount}</b>}
+              </button>
+            </div>
+          </div>
+          <div className="rc-box">
+            <p className="rc-head">Character</p>
+            <button type="button" className="rc-face" onClick={() => setCharacterOpen(true)} aria-label="Character">
+              <span className="rc-faceimg"><FaceIcon bottom={0} /></span>
+              <small>{rank}</small>
+            </button>
+            <div className="info-bar" title="Health">
+              <span style={{ width: `${Math.max(0, Math.min(100, player.health))}%`, background: player.health > 50 ? "#3f9a46" : player.health > 25 ? "#c9923a" : "#b3342a" }} />
+              <em>{player.health}%</em>
+            </div>
+            <div className="rc-line"><i className="rc-cash" />£{money.toLocaleString("en-GB")}</div>
+            <div className="rc-line"><i className="rc-gold" />{gold.toLocaleString("en-GB")}</div>
+            <div className="info-bar" title="Energy">
+              <span style={{ width: `${Math.max(0, Math.min(100, (energy / Math.max(1, status.maxEnergy)) * 100))}%`, background: "linear-gradient(180deg, #c9a43a, #7a6016)" }} />
+              <em>{energy} / {status.maxEnergy}</em>
+            </div>
+          </div>
+          <div className="rc-box">
+            <p className="rc-head">Organization</p>
+            <button type="button" className="rc-link" onClick={() => navigate("Crew")}>Crew</button>
+          </div>
+          <div className="rc-box">
+            <p className="rc-head">Gun</p>
+            <div className="rc-line">{side.gun ?? "None"}</div>
+          </div>
+          <div className="rc-box">
+            <p className="rc-head">Bullets</p>
+            <div className="rc-line">{bullets.toLocaleString("en-GB")}</div>
+          </div>
+          <div className="rc-box">
+            <p className="rc-head">Vest</p>
+            <div className="rc-line">{side.vest ?? (player.protection > 0 ? `Level ${player.protection}` : "None")}</div>
+          </div>
+          <div className="rc-box">
+            <p className="rc-head">Casinos</p>
+            {side.casinos.length === 0 ? (
+              <div className="rc-line">None</div>
+            ) : (
+              side.casinos.map((c) => (
+                <div key={`${c.city}-${c.game}`} style={{ padding: "2px 8px 3px", fontSize: 11 }}>
+                  <div style={{ color: "#f1e8d3" }}>
+                    <span aria-hidden="true" style={{ color: "#4aa8ff", marginRight: 5 }}>◆</span>
+                    {c.city} {c.game.toLowerCase()}
+                  </div>
+                  <div
+                    style={{
+                      display: "inline-block",
+                      marginTop: 2,
+                      padding: "0 8px",
+                      fontWeight: 700,
+                      borderRadius: 8,
+                      color: c.profit < 0 ? "#f3b3a6" : "#a9e8b0",
+                      background: c.profit < 0 ? "rgba(168,48,47,0.28)" : "rgba(47,138,66,0.28)",
+                      border: `1px solid ${c.profit < 0 ? "rgba(224,115,95,0.55)" : "rgba(95,191,106,0.55)"}`
+                    }}
+                  >
+                    {c.profit < 0 ? "−" : "+"}£{Math.abs(Math.round(c.profit)).toLocaleString("en-GB")}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </aside>
+      </div>
+
+      <footer className="footer">
+        RUMRUNNERS · A CITY WITH ITS OWN RULES
+      </footer>
+    </div>
+    </GameContext.Provider>
+  );
+}
