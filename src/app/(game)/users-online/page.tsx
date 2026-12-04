@@ -75,15 +75,14 @@ export default function UsersOnlinePage() {
   useEffect(() => {
     refreshPlayers();
 
-    const interval = window.setInterval(refreshPlayers, 30000);
+    const interval = window.setInterval(refreshPlayers, 5 * 60 * 1000);
 
     return () => window.clearInterval(interval);
   }, [refreshPlayers]);
-
-  return (
+    return (
     <div style={{ fontSize: 13 }}>
       <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-        <div style={bar}>Users Online · Last 2 Minutes</div>
+        <div style={bar}>Users Online · Last 5 Minutes</div>
 
         <div style={{ ...box, minHeight: 60 }}>
           {loading ? (
@@ -139,7 +138,7 @@ export default function UsersOnlinePage() {
         </div>
 
         <p style={{ color: "#8a8470", fontSize: 11, textAlign: "center", margin: "8px 0 0" }}>
-          The list refreshes automatically every 30 seconds.
+          The list refreshes automatically every 5 minutes.
         </p>
       </div>
     </div>
