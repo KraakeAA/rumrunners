@@ -5,6 +5,7 @@ import "./pwa.css";
 import "./app-only.css";
 import PresenceHeartbeat from "@/components/PresenceHeartbeat";
 import InstallHint from "@/components/InstallHint";
+import AndroidInstallBanner from "@/components/AndroidInstallBanner";
 import AppTabBar from "@/components/AppTabBar";
 import AppSplash from "@/components/AppSplash";
 import AppServiceWorker from "@/components/AppServiceWorker";
@@ -103,6 +104,7 @@ export default function RootLayout({
         <PresenceHeartbeat />
         {children}
         <InstallHint />
+        <AndroidInstallBanner />
         <AppTabBar />
         <AppSplash />
         <AppServiceWorker />
