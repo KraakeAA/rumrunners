@@ -3,14 +3,14 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 
 type Row = { id: string; category: string; subject: string; status: string; from: string; createdAt: string; updatedAt: string };
-type Overview = { level: number; staffName: string; categories: { key: string; label: string }[]; mine: Row[]; queue: Row[] };
+type Overview = { level: number; staff?: { name: string; level: number }[]; staffName: string; categories: { key: string; label: string }[]; mine: Row[]; queue: Row[] };
 type Detail = Row & { mine: boolean; messages: { id: string; authorName: string; isStaff: boolean; body: string; createdAt: string }[] };
 
 const bar: CSSProperties = {
-  padding: "6px 8px",
+  padding: "3px 8px",
   textAlign: "center",
   fontFamily: "Georgia, serif",
-  fontSize: 15,
+  fontSize: 13,
   color: "#f7efdb",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
   borderTop: "1px solid #b0904a",
@@ -286,11 +286,51 @@ export default function HelpDesk() {
       </div>
       {notices}
 
+      <div style={{ ...bar, marginTop: 8 }}>Help Desk Operators</div>
+      <div style={{ border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25" }}>
+        {(data.staff ?? []).length === 0 ? (
+          <div style={{ ...box, border: 0, color: "#b7ad93" }}>No operators listed.</div>
+        ) : (
+          (data.staff ?? []).map((u) => (
+            <div key={u.name} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "3px 10px", fontSize: 12, borderTop: "1px solid #2f3b34" }}>
+              <strong style={{ color: u.level >= 3 ? "#e0735f" : u.level === 2 ? "#7fe08f" : "#e4c04d" }}>{u.name}</strong>
+              <span style={{ color: "#b7ad93" }}>{u.level >= 3 ? "Admin" : u.level === 2 ? "Moderator" : "Help Desk Operator"}</span>
+            </div>
+          ))
+        )}
+      </div>
+
       <div style={{ ...bar, marginTop: 8 }}>Your tickets</div>
       {data.mine.length === 0 ? (
         <div style={{ ...box, color: "#b7ad93" }}>You have not sent any tickets.</div>
       ) : (
-        list(data.mine, false)
+        data.mine.map((t) => (
+          <div key={t.id} style={{ border: "1px solid #6b5d3a", borderTop: 0, background: "#17201c", padding: "5px 10px", fontSize: 12 }}>
+            <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
+              <strong style={{ flex: 1, minWidth: 0, color: "#f7efdb" }}>#{t.id.slice(-5).toUpperCase()} · {t.category}</strong>
+              <span style={{ color: t.status === "answered" ? "#9be39f" : t.status === "closed" ? "#b7ad93" : "#e4c04d", flexShrink: 0 }}>
+                {STATUS[t.status] ?? t.status}
+              </span>
+            </div>
+            <div style={sub}>Submitted {when(t.createdAt)} · Updated {when(t.updatedAt)}</div>
+            <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
+              <button type="button" className="button" onClick={() => open(t.id)} style={{ padding: "2px 14px", fontSize: 12 }}>
+                Open
+              </button>
+              {t.status === "closed" && t.category !== "Report a Player" && (
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={busy}
+                  onClick={() => post({ action: "remove", id: t.id })}
+                  style={{ padding: "2px 14px", fontSize: 12 }}
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+          </div>
+        ))
       )}
     </div>
   );
