@@ -23,6 +23,7 @@ export async function GET() {
         title: u.title,
         body: u.body,
         authorName: u.authorName,
+        kind: u.kind,
         createdAt: u.createdAt.toISOString()
       }))
     });
@@ -51,8 +52,9 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
+    const kind = ["Announcement", "Feature", "Update"].includes(String(body.kind)) ? String(body.kind) : "Update";
     await prisma.update.create({
-      data: { title, body: text, authorName: me.player?.username ?? "Admin" }
+      data: { title, body: text, kind, authorName: me.player?.username ?? "Admin" }
     });
     return NextResponse.json({ ok: true });
   } catch (error) {
