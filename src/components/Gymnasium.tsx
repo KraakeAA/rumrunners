@@ -51,6 +51,22 @@ export default function GymnasiumSection({
   const [message, setMessage] = useState("");
   const [good, setGood] = useState(false);
   const [active, setActive] = useState<Stat["key"]>("strength");
+  const [shown, setShown] = useState(false);
+
+  // A result floats in the middle of the screen and fades, so the page never jumps.
+  useEffect(() => {
+    if (!message) {
+      setShown(false);
+      return;
+    }
+    setShown(true);
+    const fade = window.setTimeout(() => setShown(false), 2800);
+    const gone = window.setTimeout(() => setMessage(""), 3500);
+    return () => {
+      window.clearTimeout(fade);
+      window.clearTimeout(gone);
+    };
+  }, [message]);
 
   const load = useCallback(async () => {
     try {
@@ -73,8 +89,8 @@ export default function GymnasiumSection({
   }, [load]);
 
   async function train(stat: string, session: string) {
+    if (busy) return;
     setBusy(true);
-    setMessage("");
     try {
       const r = await fetch("/api/gym", {
         method: "POST",
@@ -143,19 +159,31 @@ export default function GymnasiumSection({
       </div>
 
       {message && (
-        <p
+        <div
+          role="status"
           style={{
-            margin: "6px 0 0",
-            padding: "6px 8px",
-            fontSize: 12,
+            position: "fixed",
+            top: "42%",
+            left: "50%",
+            transform: "translate(-50%, -50%)",
+            zIndex: 60,
+            maxWidth: "92vw",
+            width: "max-content",
+            padding: "6px 12px",
             textAlign: "center",
-            border: `1px solid ${good ? "#6b5d3a" : "#6b3a33"}`,
-            background: good ? "#171d1a" : "#2e1d1a",
-            color: good ? "#e3d3a8" : "#f09a8c"
+            fontSize: 11,
+            lineHeight: 1.3,
+            color: "#fff",
+            background: good ? "#24472b" : "#682a26",
+            border: `1px solid ${good ? "#3f8f4e" : "#b13f38"}`,
+            boxShadow: "0 4px 18px rgba(0,0,0,0.65)",
+            opacity: shown ? 1 : 0,
+            transition: "opacity 0.7s ease",
+            pointerEvents: "none"
           }}
         >
           {message}
-        </p>
+        </div>
       )}
 
       <div style={{ marginTop: 6, border: "1px solid #6b5d3a", background: "#1a221e" }}>
@@ -225,7 +253,6 @@ export default function GymnasiumSection({
                 </div>
                 <button
                   type="button"
-                  disabled={busy}
                   onClick={() => train(s.key, x.key)}
                   style={{
                     width: "100%",
@@ -238,7 +265,7 @@ export default function GymnasiumSection({
                     fontWeight: 700,
                     letterSpacing: 0.5,
                     cursor: "pointer",
-                    opacity: busy ? 0.55 : 1
+                    opacity: 1
                   }}
                 >
                   Train
