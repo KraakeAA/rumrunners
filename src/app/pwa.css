@@ -13,6 +13,11 @@ nav a {
   user-select: none;
 }
 
+/* Top bar: a little more room underneath so the "+10 IN 0:40" energy timer is not cut off. */
+html:not([data-view="desktop"]) .topbar {
+  padding-bottom: 13px !important;
+}
+
 @media all and (display-mode: standalone) {
   body {
     padding-bottom: env(safe-area-inset-bottom);
