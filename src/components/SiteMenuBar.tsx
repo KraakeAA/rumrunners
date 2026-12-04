@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { MENU_GROUPS, menuHref } from "@/lib/menu";
 import { skyFor, SKYLINE } from "@/lib/sky";
 import { clock, useActionStatus } from "@/components/EnergyBar";
+import { CashIcon, GoldIcon } from "@/components/CurrencyIcons";
 
 type Balance = {
   money: number;
@@ -147,7 +148,7 @@ export default function SiteMenuBar() {
             title="Back to the game"
             style={{
               position: "relative",
-              width: 38,
+                            width: 38,
               height: 44,
               flexShrink: 0,
               overflow: "hidden",
@@ -183,27 +184,13 @@ export default function SiteMenuBar() {
           <div style={{ minWidth: 0, flex: 1, maxWidth: 150 }}>
             <div style={{ display: "grid", gap: 1, padding: "2px 6px", background: "rgba(0, 0, 0, 0.55)", borderRadius: 2, color: "#f1e8d3" }}>
               <span style={{ display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", minWidth: 0 }}>
-                <span
-                  aria-hidden="true"
-                  style={{ width: 14, height: 8, borderRadius: 2, border: "1px solid #3f8a4d", background: "linear-gradient(135deg, #4f9a5a, #2a5c34)", flexShrink: 0 }}
-                />
+                <CashIcon width={14} />
                 <strong style={{ fontSize: 12, fontWeight: 400, color: "#f7efdb", overflow: "hidden", textOverflow: "ellipsis" }}>
                   {bal ? `£${bal.money.toLocaleString("en-GB")}` : "…"}
                 </strong>
               </span>
               <span style={{ display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", fontSize: 12 }}>
-                <span
-                  aria-hidden="true"
-                  style={{
-                    width: 10,
-                    height: 10,
-                    borderRadius: "50%",
-                    background: "radial-gradient(circle at 35% 30%, #fff2a8, #e4b822 55%, #9a7410)",
-                    border: "1px solid #7a5a0c",
-                    flexShrink: 0,
-                    marginLeft: 2
-                  }}
-                />
+                <GoldIcon size={11} />
                 <strong style={{ fontWeight: 400, color: "#f7efdb" }}>{bal ? bal.gold.toLocaleString("en-GB") : "…"}</strong>
               </span>
             </div>
