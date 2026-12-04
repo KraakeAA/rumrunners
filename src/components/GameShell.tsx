@@ -588,6 +588,25 @@ export default function GameShell({
       /* storage unavailable */
     }
   }
+    // Opening another page can make the browser forget the zoomed-out desktop width,
+  // so keep putting it back while desktop view is on.
+  useEffect(() => {
+    if (view !== "desktop") return;
+    const want = "width=1200";
+    const keep = () => {
+      const m = document.querySelector('meta[name="viewport"]');
+      if (!m) setViewport("desktop");
+      else if (m.getAttribute("content") !== want) m.setAttribute("content", want);
+    };
+    keep();
+    const t = window.setTimeout(keep, 200);
+    const mo = new MutationObserver(keep);
+    mo.observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ["content"] });
+    return () => {
+      window.clearTimeout(t);
+      mo.disconnect();
+    };
+  }, [view, pathname]);
   const itemLabel = (item: string) =>
     item === "Full Site" ? (view === "desktop" ? "Mobile view" : "Desktop view") : item;
   const [staminaLevel, setStaminaLevel] = useState(training?.stamina ?? 0);
