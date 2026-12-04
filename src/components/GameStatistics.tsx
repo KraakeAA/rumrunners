@@ -4,72 +4,69 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 
 type Stats = {
   takenAt: string;
-  players: { total: number; alive: number };
-  money: { cash: number; bank: number; crewBanks: number; total: number; gold: number; previousTotal: number | null };
-  crimes: { total: number; succeeded: number; failed: number; cashEarned: number };
-  autoTheft: { stolen: number; failed: number; carsNow: number };
-  organisedCrime: { jobs: number; earned: number };
-  kills: number;
-  ranks?: { rank: string; players: number }[];
-  topBusters?: { username: string; busts: number }[];
-  busts?: { won: number; failed: number };
-  crews: { id: string; name: string; color: string; members: number }[];
+  players: { total: number; alive: number; dead: number };
+  site: { peakOnline: number; online24h: number; registered24h: number; deaths24h: number };
+  money: { cash: number; bank: number; crewBanks: number; casinoChips: number; total: number };
+  crimes: { crimes: number; cars: number; organised: number; total: number };
+  busts: { won: number; failed: number; bestStreak: number; worstStreak: number };
+  booze: { bought: number; sold: number };
+  messages: number;
+  bullets: { onHand: number; factories: number; total: number };
+  crews: { id: string; name: string; color: string; leader: string }[];
+  ranks: { rank: string; players: number }[];
+  topBusters: { username: string; busts: number; success: number; picture: string | null }[];
+  items: { name: string; total: number; mostCarried: number }[];
 };
 
+const MAX_CREWS = 10;
+
 const bar: CSSProperties = {
-  padding: "1px 6px",
+  padding: "6px 8px",
   textAlign: "center",
   fontFamily: "Georgia, serif",
-  fontSize: 11,
+  fontSize: 15,
   color: "#f7efdb",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
   borderTop: "1px solid #b0904a",
   borderBottom: "1px solid #b0904a",
   textShadow: "0 1px 2px #000"
 };
-const cell: CSSProperties = {
-  padding: "1px 6px",
-  borderBottom: "1px solid #3a3320",
-  fontSize: 11,
-  lineHeight: 1.25
-};
 const table: CSSProperties = {
   width: "100%",
   borderCollapse: "collapse",
+  tableLayout: "fixed",
   border: "1px solid #6b5d3a",
   borderTop: 0,
   background: "#1f2a25"
 };
+const cell: CSSProperties = {
+  padding: "4px 8px",
+  border: "1px solid #3a4a40",
+  fontSize: 13,
+  lineHeight: 1.3,
+  overflowWrap: "anywhere"
+};
+const head: CSSProperties = { ...cell, textAlign: "center", fontWeight: 700, background: "#2a3630", color: "#e4dac3" };
 
-const n = (v: number) => v.toLocaleString("en-GB");
-const gbp = (v: number) => `£${v.toLocaleString("en-GB")}`;
-const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 1000) / 10}%` : "0%");
+const n = (v: number) => Math.round(v).toLocaleString("en-GB");
+const gbp = (v: number) => `£${n(v)}`;
+const pc = (a: number, b: number) => `${b > 0 ? (Math.round((a / b) * 10000) / 100).toFixed(2) : "0"}%`;
 
-function Section({ title, children, first }: { title: string; children: ReactNode; first?: boolean }) {
+function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <>
-      <div style={{ ...bar, marginTop: first ? 0 : 4 }}>{title}</div>
-      <table style={table}>
-        <tbody>{children}</tbody>
-      </table>
-    </>
+    <div style={{ marginTop: 14 }}>
+      <div style={bar}>{title}</div>
+      {children}
+    </div>
   );
 }
 
-function Row({ label, value, tone }: { label: string; value: string; tone?: "good" | "bad" }) {
+// A two-column row: label on the left, value on the right. "sub" rows are indented.
+function Row({ label, value, sub }: { label: string; value: ReactNode; sub?: boolean }) {
   return (
     <tr>
-      <td style={{ ...cell, color: "#c9bfa6" }}>{label}</td>
-      <td
-        style={{
-          ...cell,
-          textAlign: "right",
-          fontWeight: 600,
-          color: tone === "good" ? "#7fe08f" : tone === "bad" ? "#f09a8c" : "#f7efdb"
-        }}
-      >
-        {value}
-      </td>
+      <td style={{ ...cell, width: "50%", paddingLeft: sub ? 22 : 8, background: "#17201c" }}>{label}</td>
+      <td style={{ ...cell, paddingLeft: sub ? 22 : 8 }}>{value}</td>
     </tr>
   );
 }
@@ -91,110 +88,173 @@ export default function GameStatistics() {
   if (error) return <p className="notice" style={{ color: "#f09a8c" }}>{error}</p>;
   if (!s) return <p className="flavour">Loading…</p>;
 
-  const change = s.money.previousTotal == null ? null : s.money.total - s.money.previousTotal;
-  const ranks = s.ranks ?? [];
-  const busters = s.topBusters ?? [];
+  const m = s.money;
+  const perPlayer = s.players.alive > 0 ? m.total / s.players.alive : 0;
+  const bu = s.bullets;
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-      <div style={{ ...bar, fontSize: 12, padding: "2px 6px" }}>Statistics</div>
-      <div style={{ ...cell, textAlign: "center", fontSize: 9, color: "#b7ad93", border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25" }}>
+      <div style={bar}>Site Statistics</div>
+      <table style={table}>
+        <tbody>
+          <Row label="Total Players:" value={n(s.players.total)} />
+          <Row sub label="Alive:" value={`${n(s.players.alive)} (${pc(s.players.alive, s.players.total)} of players)`} />
+          <Row sub label="Dead:" value={`${n(s.players.dead)} (${pc(s.players.dead, s.players.total)} of players)`} />
+          <Row label="Most players online this round:" value={n(s.site.peakOnline)} />
+          <Row label="Players online in the past 24 hours:" value={n(s.site.online24h)} />
+          <Row label="Registrations in the past 24 hours:" value={n(s.site.registered24h)} />
+          <Row label="Deaths in the past 24 hours:" value={n(s.site.deaths24h)} />
+        </tbody>
+      </table>
+
+      <Block title="Organizations">
+        <div style={{ border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25", padding: 8 }}>
+          <div style={{ textAlign: "center", fontSize: 14, marginBottom: 8 }}>
+            <strong>Crews</strong> ({s.crews.length}/{MAX_CREWS} total)
+          </div>
+          {s.crews.length === 0 ? (
+            <div style={{ textAlign: "center", color: "#b7ad93", fontStyle: "italic", fontSize: 13 }}>There are no crews yet.</div>
+          ) : (
+            <div style={{ display: "grid", gap: 4 }}>
+              {s.crews.map((c) => (
+                <a
+                  key={c.id}
+                  href={`/crew/${c.id}`}
+                  style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 12px", background: "#2a3630", border: "1px solid #3a4a40", textDecoration: "none", color: "#f7efdb" }}
+                >
+                  <span aria-hidden="true" style={{ width: 22, height: 22, borderRadius: "50%", background: c.color, border: "2px solid #0e1411", flexShrink: 0 }} />
+                  <span style={{ minWidth: 0 }}>
+                    <span style={{ display: "block", fontWeight: 700, fontSize: 15, overflowWrap: "anywhere" }}>{c.name}</span>
+                    <span style={{ display: "block", fontSize: 13, color: "#d4cab2", overflowWrap: "anywhere" }}>{c.leader}</span>
+                  </span>
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
+      </Block>
+
+      <Block title="Game Statistics">
+        <table style={table}>
+          <tbody>
+            <Row label="Total Money:" value={gbp(m.total)} />
+            <Row sub label="Per Player:" value={`~${gbp(perPlayer)}`} />
+            <Row sub label="Cash On Hand:" value={`${gbp(m.cash)} (${pc(m.cash, m.total)})`} />
+            <Row sub label="Bank Accounts:" value={`${gbp(m.bank)} (${pc(m.bank, m.total)})`} />
+            <Row sub label="Crew Cash:" value={`${gbp(m.crewBanks)} (${pc(m.crewBanks, m.total)})`} />
+            <Row sub label="Casino Chips:" value={`${gbp(m.casinoChips)} (${pc(m.casinoChips, m.total)})`} />
+            <Row label="Total crimes committed:" value={n(s.crimes.total)} />
+            <Row sub label="Crimes:" value={n(s.crimes.crimes)} />
+            <Row sub label="Cars Stolen:" value={n(s.crimes.cars)} />
+            <Row sub label="Organised Crimes:" value={n(s.crimes.organised)} />
+            <Row label="Total Busts:" value={n(s.busts.won)} />
+            <Row label="Total Failed Busts:" value={n(s.busts.failed)} />
+            <Row label="Highest bust success streak:" value={n(s.busts.bestStreak)} />
+            <Row label="Highest bust fail streak:" value={n(s.busts.worstStreak)} />
+            <Row label="Total Booze Crates Bought:" value={`${n(s.booze.bought)} crates`} />
+            <Row label="Total Booze Crates Sold:" value={`${n(s.booze.sold)} crates`} />
+            <Row label="Total Messages Sent:" value={n(s.messages)} />
+            <Row
+              label="Total Bullets:"
+              value={`${n(bu.total)}${s.players.alive > 0 ? ` (~${n(bu.onHand / s.players.alive)} per player)` : ""}`}
+            />
+            <Row sub label="On hand:" value={`${n(bu.onHand)} (${pc(bu.onHand, bu.total)})`} />
+            <Row sub label="In factories:" value={`${n(bu.factories)} (${pc(bu.factories, bu.total)})`} />
+          </tbody>
+        </table>
+      </Block>
+
+      {s.ranks.length > 0 && (
+        <Block title="Ranks">
+          <table style={table}>
+            <thead>
+              <tr>
+                <th style={head}>Rank</th>
+                <th style={head}>Total Alive</th>
+              </tr>
+            </thead>
+            <tbody>
+              {s.ranks.map((r) => (
+                <tr key={r.rank}>
+                  <td style={cell}>{r.rank}</td>
+                  <td style={cell}>
+                    {n(r.players)} ({pc(r.players, s.players.alive)})
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Block>
+      )}
+
+      {s.topBusters.length > 0 && (
+        <Block title="Top 10 Busters">
+          <table style={table}>
+            <thead>
+              <tr>
+                <th style={{ ...head, width: "58%" }}>Player</th>
+                <th style={head}>Busts</th>
+                <th style={head}>Success</th>
+              </tr>
+            </thead>
+            <tbody>
+              {s.topBusters.map((b, i) => (
+                <tr key={b.username}>
+                  <td style={cell}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <span style={{ width: 18, textAlign: "right", flexShrink: 0 }}>{i + 1}</span>
+                      <span
+                        style={{ width: 28, height: 28, flexShrink: 0, background: "#0e1411", border: "1px solid #3a4a40", overflow: "hidden", display: "block" }}
+                      >
+                        {b.picture && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={b.picture} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                        )}
+                      </span>
+                      <a
+                        href={`/profile/${encodeURIComponent(b.username)}`}
+                        style={{ color: "#f7efdb", textDecoration: "none", padding: "2px 8px", background: "#2a3630", border: "1px solid #3a4a40", minWidth: 0, overflowWrap: "anywhere" }}
+                      >
+                        {b.username}
+                      </a>
+                    </div>
+                  </td>
+                  <td style={cell}>{n(b.busts)}</td>
+                  <td style={cell}>{b.success.toFixed(2)}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Block>
+      )}
+
+      {s.items.length > 0 && (
+        <Block title="Items">
+          <table style={table}>
+            <thead>
+              <tr>
+                <th style={{ ...head, width: "50%" }}>Name</th>
+                <th style={head}>Total</th>
+                <th style={head}>Most Carried</th>
+              </tr>
+            </thead>
+            <tbody>
+              {s.items.map((i) => (
+                <tr key={i.name}>
+                  <td style={cell}>{i.name}</td>
+                  <td style={cell}>{n(i.total)}</td>
+                  <td style={cell}>{n(i.mostCarried)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Block>
+      )}
+
+      <div style={{ textAlign: "center", fontSize: 11, color: "#9d9580", margin: "10px 0 4px" }}>
         Updated every hour · last at{" "}
-        {new Date(s.takenAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
+        {new Date(s.takenAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })}
       </div>
-
-      <Section title="Crews">
-        {s.crews.length === 0 ? (
-          <tr>
-            <td style={{ ...cell, color: "#b7ad93" }}>There are no crews yet.</td>
-          </tr>
-        ) : (
-          s.crews.map((c) => (
-            <tr key={c.id}>
-              <td style={cell}>
-                <a href={`/crew/${c.id}`} style={{ color: "#f7efdb", textDecoration: "none", display: "flex", alignItems: "center", gap: 6 }}>
-                  <span aria-hidden="true" style={{ width: 8, height: 8, background: c.color, border: "1px solid #000", flexShrink: 0 }} />
-                  <span style={{ overflowWrap: "anywhere" }}>{c.name}</span>
-                </a>
-              </td>
-              <td style={{ ...cell, textAlign: "right", color: "#b7ad93", whiteSpace: "nowrap" }}>{c.members}</td>
-            </tr>
-          ))
-        )}
-      </Section>
-
-      <Section title="Players">
-        <Row label="Players alive" value={n(s.players.alive)} />
-        <Row label="Players in total" value={n(s.players.total)} />
-        <Row label="Kills" value={n(s.kills)} />
-      </Section>
-
-      <Section title="Money in the game">
-        <Row label="Cash in hand" value={gbp(s.money.cash)} />
-        <Row label="In banks" value={gbp(s.money.bank)} />
-        <Row label="In crew banks" value={gbp(s.money.crewBanks)} />
-        <Row label="Total money" value={gbp(s.money.total)} />
-        {change !== null && (
-          <Row
-            label="Change since last update"
-            value={`${change > 0 ? "+" : change < 0 ? "-" : ""}${gbp(Math.abs(change))}`}
-            tone={change > 0 ? "good" : change < 0 ? "bad" : undefined}
-          />
-        )}
-        <Row label="Gold held" value={n(s.money.gold)} />
-      </Section>
-
-      <Section title="Crimes">
-        <Row label="Crimes committed" value={n(s.crimes.total)} />
-        <Row label="Succeeded" value={n(s.crimes.succeeded)} />
-        <Row label="Failed" value={n(s.crimes.failed)} />
-        <Row label="Success rate" value={pct(s.crimes.succeeded, s.crimes.total)} />
-        <Row label="Cash earned" value={gbp(s.crimes.cashEarned)} />
-      </Section>
-
-      <Section title="Auto theft">
-        <Row label="Cars stolen" value={n(s.autoTheft.stolen)} />
-        <Row label="Thefts failed" value={n(s.autoTheft.failed)} />
-        <Row label="Success rate" value={pct(s.autoTheft.stolen, s.autoTheft.stolen + s.autoTheft.failed)} />
-        <Row label="Cars in garages" value={n(s.autoTheft.carsNow)} />
-      </Section>
-
-      <Section title="Organised crime">
-        <Row label="Jobs completed" value={n(s.organisedCrime.jobs)} />
-        <Row label="Total paid out" value={gbp(s.organisedCrime.earned)} />
-      </Section>
-
-      {s.busts && (
-        <Section title="Jail busts">
-          <Row label="Successful busts" value={n(s.busts.won)} />
-          <Row label="Failed busts" value={n(s.busts.failed)} />
-          <Row label="Success rate" value={pct(s.busts.won, s.busts.won + s.busts.failed)} />
-        </Section>
-      )}
-
-      {ranks.length > 0 && (
-        <Section title="Ranks">
-          {ranks.map((r) => (
-            <Row key={r.rank} label={r.rank} value={n(r.players)} />
-          ))}
-        </Section>
-      )}
-
-      {busters.length > 0 && (
-        <Section title="Top 10 busters">
-          {busters.map((b, i) => (
-            <tr key={b.username}>
-              <td style={cell}>
-                <span style={{ color: "#b7ad93", display: "inline-block", width: 18 }}>{i + 1}.</span>
-                <a href={`/profile/${encodeURIComponent(b.username)}`} style={{ color: "#f7efdb", textDecoration: "none" }}>
-                  {b.username}
-                </a>
-              </td>
-              <td style={{ ...cell, textAlign: "right", fontWeight: 600, color: "#f7efdb" }}>{n(b.busts)}</td>
-            </tr>
-          ))}
-        </Section>
-      )}
     </div>
   );
 }
