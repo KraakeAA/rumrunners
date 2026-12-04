@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./theme.css";
 import "./pwa.css";
+import "./app-only.css";
 import PresenceHeartbeat from "@/components/PresenceHeartbeat";
 import InstallHint from "@/components/InstallHint";
 import AppTabBar from "@/components/AppTabBar";
