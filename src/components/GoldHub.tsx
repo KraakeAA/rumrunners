@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useGame } from "@/components/GameContext";
 import { GoldIcon } from "@/components/CurrencyIcons";
+import { GoldItemIcon } from "@/components/GoldItemIcons";
 import { GOLD_PACKS, GOLD_SHOP, type GoldShopItem } from "@/lib/goldshop";
 import { bar, cell, GOLD_MUTED, panel, radio, rowBg, table, tabStyle, th } from "@/components/goldStyles";
 
@@ -27,7 +28,7 @@ const stamp = (iso: string) => new Date(iso).toLocaleString("sv-SE", { timeZone:
 export function GoldTabs({ active }: { active: GoldTab }) {
   const router = useRouter();
   return (
-    <div style={{ display: "flex", flexWrap: "nowrap", gap: 3, overflowX: "auto", marginBottom: 6 }}>
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 3, marginBottom: 6 }}>
       {TABS.map((t) => (
         <button
           key={t.name}
@@ -103,7 +104,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
   const gold = info?.gold ?? g.gold;
 
   return (
-    <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
+    <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' }}>
       <GoldTabs active={tab} />
 
       <div style={{ margin: "6px 2px", fontSize: 12, color: GOLD_MUTED, display: "flex", alignItems: "center", flexWrap: "wrap", gap: 4 }}>
@@ -118,7 +119,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
         <p className="notice" style={{ color: good ? "#7fe08f" : "#f09a8c", margin: "0 0 8px" }}>
           {message}
         </p>
-            )}
+      )}
 
       {tab === "Gold Shop" && (
         <>
@@ -126,21 +127,31 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
           <table style={table}>
             <thead>
               <tr>
-                <th style={{ ...th, width: 28 }} />
-                <th style={{ ...th, width: 46, textAlign: "center", whiteSpace: "nowrap" }}>Cost</th>
-                <th style={th}>Name / Description</th>
+                <th style={{ ...th, width: 30 }} />
+                <th style={{ ...th, width: 50, textAlign: "center" }}>Cost</th>
+                <th style={th}>Item</th>
               </tr>
             </thead>
             <tbody>
               {GOLD_SHOP.map((i, k) => (
                 <tr key={i.key} onClick={() => setPick(i.key)} style={{ cursor: "pointer", ...rowBg(k, pick === i.key) }}>
-                  <td style={{ ...cell, textAlign: "center", width: 28 }}>
+                  <td style={{ ...cell, textAlign: "center", padding: "8px 4px 8px 10px" }}>
                     <span aria-hidden="true" style={radio(pick === i.key)} />
                   </td>
-                  <td style={{ ...cell, textAlign: "center", fontSize: 13, color: "#e4c04d" }}>{i.cost}</td>
-                  <td style={cell}>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: "#f7efdb" }}>{i.name}</div>
-                    <div style={{ color: GOLD_MUTED }}>{i.note}</div>
+                  <td style={{ ...cell, textAlign: "center", padding: "8px 4px" }}>
+                    <div style={{ display: "grid", justifyItems: "center", gap: 2 }}>
+                      <GoldIcon size={13} />
+                      <span style={{ fontSize: 14, fontWeight: 600, color: "#e4c04d" }}>{i.cost}</span>
+                    </div>
+                  </td>
+                  <td style={{ ...cell, padding: "8px 10px 8px 6px" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <GoldItemIcon k={i.key} />
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontFamily: "Georgia, serif", fontSize: 15, color: "#f7efdb", letterSpacing: 0.2 }}>{i.name}</div>
+                        <div style={{ fontSize: 12, lineHeight: 1.45, color: GOLD_MUTED, marginTop: 2 }}>{i.note}</div>
+                      </div>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -149,16 +160,25 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
           <div
             style={{
               display: "flex",
-              justifyContent: "flex-end",
-              alignItems: "flex-end",
-              minHeight: 56,
-              padding: "6px 8px",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: 8,
+              padding: "10px 10px",
               background: "#17201c",
               border: "1px solid #6b5d3a",
               borderTop: 0,
               borderRadius: "0 0 3px 3px"
             }}
           >
+            <span style={{ fontSize: 12, color: GOLD_MUTED, minWidth: 0 }}>
+              {chosen ? (
+                <>
+                  <span style={{ color: "#f7efdb" }}>{chosen.name}</span> for {chosen.cost} gold
+                </>
+              ) : (
+                "Choose an item"
+              )}
+            </span>
             <button
               type="button"
               disabled={busy}
@@ -176,12 +196,14 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
                 buy(chosen);
               }}
               style={{
-                padding: "4px 18px",
+                flexShrink: 0,
+                padding: "6px 20px",
                 fontSize: 14,
+                fontWeight: 600,
                 color: "#fff",
-                background: "#0a62f0",
+                background: "linear-gradient(180deg, #2f7af5 0%, #0a58d8 100%)",
                 border: "1px solid #0b4fc4",
-                borderRadius: 14,
+                borderRadius: 16,
                 cursor: "pointer",
                 opacity: busy ? 0.55 : 1
               }}
@@ -191,8 +213,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
           </div>
         </>
       )}
-
-      {tab === "Purchase Gold" && (
+            {tab === "Purchase Gold" && (
         <>
           <div style={bar}>Purchase Gold</div>
           <div style={panel}>
