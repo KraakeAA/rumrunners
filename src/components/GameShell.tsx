@@ -448,7 +448,7 @@ function FaceIcon({ bottom = 10 }: { bottom?: number }) {
       <svg viewBox="0 0 40 44" width="24" height="27" aria-hidden="true" style={{ display: "block", margin: "2px auto 0" }}>
         <ellipse cx="20" cy="8" rx="12" ry="2.5" fill="#cbb98a" />
         <rect x="13" y="1" width="14" height="8" rx="2" fill="#e8d7b6" />
-                <circle cx="20" cy="16" r="6" fill="#c9b48a" />
+                        <circle cx="20" cy="16" r="6" fill="#c9b48a" />
         <path d="M6 42 Q8 26 20 24 Q32 26 34 42 Z" fill="#8a7a58" />
       </svg>
     );
@@ -471,6 +471,21 @@ function FaceIcon({ bottom = 10 }: { bottom?: number }) {
         }}
       />
     </>
+  );
+}
+
+// Desktop view on a small screen: ask the browser for a 1200px wide page, so the
+// phone shows the whole desktop layout zoomed out. Mobile view puts it back.
+function setViewport(v: "mobile" | "desktop") {
+  let m = document.querySelector('meta[name="viewport"]');
+  if (!m) {
+    m = document.createElement("meta");
+    m.setAttribute("name", "viewport");
+    document.head.appendChild(m);
+  }
+  m.setAttribute(
+    "content",
+    v === "desktop" ? "width=1200" : "width=device-width, initial-scale=1"
   );
 }
 
@@ -556,6 +571,7 @@ export default function GameShell({
       const v = saved() === "desktop" || saved() === "mobile" ? (saved() as "mobile" | "desktop") : wide();
       setView(v);
       document.documentElement.setAttribute("data-view", v);
+      setViewport(v);
     };
     apply();
     window.addEventListener("resize", apply);
@@ -565,6 +581,7 @@ export default function GameShell({
     const next = view === "desktop" ? "mobile" : "desktop";
     setView(next);
     document.documentElement.setAttribute("data-view", next);
+    setViewport(next);
     try {
       localStorage.setItem("rr-view", next);
     } catch {
@@ -893,6 +910,11 @@ export default function GameShell({
 
     if (item === "Logout") {
       window.location.href = "/logout";
+      return;
+    }
+
+    if (item === "Profile") {
+      window.location.href = "/profile-edit";
       return;
     }
 
