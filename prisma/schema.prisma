@@ -168,6 +168,10 @@ model Player {
   crewDonations    CrewDonation[]
   tickets          Ticket[]
 
+  // Friends: requests sent and received.
+  friendsSent     Friend[] @relation("FriendFrom")
+  friendsReceived Friend[] @relation("FriendTo")
+
   @@index([crewId])
 }
 
@@ -497,6 +501,7 @@ model PastLife {
   diedAt    DateTime  @default(now())
   killedBy  String?
   revivedAt DateTime?
+
   @@index([userId])
 }
 
@@ -721,4 +726,19 @@ model Statement {
   createdAt  DateTime @default(now())
 
   @@index([ownerId])
+}
+
+// A friend link. "accepted" is false while the request is waiting for the other player.
+model Friend {
+  id        String   @id @default(cuid())
+  fromId    String
+  toId      String
+  accepted  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  from Player @relation("FriendFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  to   Player @relation("FriendTo", fields: [toId], references: [id], onDelete: Cascade)
+
+  @@unique([fromId, toId])
+  @@index([toId])
 }
