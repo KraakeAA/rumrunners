@@ -19,6 +19,12 @@ const box: CSSProperties = { border: "1px solid #6b5d3a", background: "#1f2a25",
 
 const dayKey = (d: Date) => d.toISOString().slice(0, 10);
 
+const ordinal = (n: number) => {
+  const t = n % 100;
+  const suffix = t >= 11 && t <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10 > 3 ? 0 : n % 10];
+  return `${n}${suffix}`;
+};
+
 // The last seven days, newest first.
 function lastSevenDays(): { key: string; label: string }[] {
   const out: { key: string; label: string }[] = [];
@@ -27,7 +33,7 @@ function lastSevenDays(): { key: string; label: string }[] {
     d.setUTCDate(d.getUTCDate() - i);
     out.push({
       key: dayKey(d),
-      label: d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", timeZone: "UTC" })
+      label: `${d.toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })} ${ordinal(d.getUTCDate())}`
     });
   }
   return out;
@@ -101,18 +107,20 @@ export default function GraveyardSection() {
       <div style={{ ...bar, marginTop: 6 }}>{search ? `Results for "${search}"` : "Recent deaths"}</div>
 
       {!search && (
-        <div style={{ display: "flex", flexWrap: "wrap" }}>
+        <div style={{ display: "flex", border: "1px solid #3d4a40" }}>
           {days.map((d, i) => (
             <button
               key={d.key}
               type="button"
               onClick={() => setDay(i)}
               style={{
-                flex: "1 1 25%",
+                flex: "1 1 0",
                 minWidth: 0,
-                padding: "4px 2px",
-                fontSize: 11,
-                border: "1px solid #3d4a40",
+                padding: "5px 1px",
+                fontSize: 10,
+                lineHeight: 1.2,
+                border: 0,
+                borderRight: "1px solid #3d4a40",
                 background: i === day ? "#2f6b3a" : "#2a3630",
                 color: i === day ? "#fff" : "#c9bfa6",
                 cursor: "pointer"
