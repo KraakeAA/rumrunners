@@ -328,7 +328,7 @@ const menuGroups = [
   },
   {
     title: "Messaging",
-    items: [
+        items: [
       "Forums", "Crew", "Game", "Classifieds",
       "Off Topic", "Mailbox", "Saved Mail", "Send Letter"
     ]
@@ -607,8 +607,70 @@ export default function GameShell({
       mo.disconnect();
     };
   }, [view, pathname]);
+  // Right-hand column (desktop): the gun and protection worn, and the casinos owned.
+  const [side, setSide] = useState<{ gun: string | null; vest: string | null; casinos: { city: string; game: string; profit: number }[] }>({
+    gun: null,
+    vest: null,
+    casinos: []
+  });
+  useEffect(() => {
+    if (view !== "desktop") return;
+    let alive = true;
+    const load = () =>
+      fetch("/api/sidebar", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (alive && d) setSide({ gun: d.gun ?? null, vest: d.vest ?? null, casinos: Array.isArray(d.casinos) ? d.casinos : [] });
+        })
+        .catch(() => {});
+    load();
+    const t = window.setInterval(load, 30000);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+    };
+  }, [view, section]);
+  // "Updates" in the menu turns yellow until the newest update has been opened.
+  const [latestUpdate, setLatestUpdate] = useState("");
+  const [seenUpdate, setSeenUpdate] = useState("");
+  useEffect(() => {
+    try {
+      setSeenUpdate(localStorage.getItem("rr-updates-seen") ?? "");
+    } catch {}
+  }, []);
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      fetch("/api/updates", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (alive && d?.updates?.[0]) setLatestUpdate(String(d.updates[0].createdAt));
+        })
+        .catch(() => {});
+    load();
+    const t = window.setInterval(load, 120000);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+    };
+  }, [section]);
+  useEffect(() => {
+    if (section === "Updates" && latestUpdate) {
+      try {
+        localStorage.setItem("rr-updates-seen", latestUpdate);
+      } catch {}
+      setSeenUpdate(latestUpdate);
+    }
+  }, [section, latestUpdate]);
+  const hasNewUpdate = latestUpdate !== "" && latestUpdate !== seenUpdate;
   const itemLabel = (item: string) =>
-    item === "Full Site" ? (view === "desktop" ? "Mobile view" : "Desktop view") : item;
+    item === "Full Site" ? (
+      view === "desktop" ? "Mobile view" : "Desktop view"
+    ) : item === "Updates" && hasNewUpdate && section !== "Updates" ? (
+      <span style={{ color: "#f2cf5a", fontWeight: 700 }}>Updates</span>
+    ) : (
+      item
+    );
   const [staminaLevel, setStaminaLevel] = useState(training?.stamina ?? 0);
   const onTrainingLevels = useCallback(
     (l: { strength: number; stamina: number; agility: number }) => setStaminaLevel(l.stamina),
@@ -636,7 +698,7 @@ export default function GameShell({
   }
   const noteRankRef = useRef(noteRank);
   noteRankRef.current = noteRank;
-  const checkBalanceRef = useRef<() => void>(() => {});
+    const checkBalanceRef = useRef<() => void>(() => {});
   useEffect(() => {
     let alive = true;
     let inFlight = false;
@@ -937,11 +999,6 @@ export default function GameShell({
       return;
     }
 
-    if (item === "Profile") {
-      window.location.href = "/profile-edit";
-            return;
-    }
-
     if (item === "Users Online") {
       window.location.href = "/users-online";
       return;
@@ -1001,7 +1058,7 @@ export default function GameShell({
               width: "100%",
               height: 30,
               padding: "0 8px",
-              border: "1px solid #a08340",
+                            border: "1px solid #a08340",
               borderRadius: 14,
               background: "#161d19",
               color: "#f1e8d3",
@@ -1361,7 +1418,7 @@ export default function GameShell({
                 style={{ display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", minWidth: 0 }}
               >
                 <span
-                  aria-hidden="true"
+                                    aria-hidden="true"
                   style={{
                     width: 12,
                     height: 7,
@@ -1614,7 +1671,7 @@ export default function GameShell({
               cursor: "pointer"
             }}
           >
-            Menu
+            <span style={hasNewUpdate ? { color: "#f2cf5a", fontWeight: 700, textShadow: "0 0 6px #e4b822" } : undefined}>Menu</span>
           </button>
         </nav>
       </header>
@@ -1661,7 +1718,7 @@ export default function GameShell({
                   ? "Greater London"
                   : "Britain"}
               </span>
-            </div>
+                          </div>
 
             <div
               className="city-weather"
@@ -1901,7 +1958,7 @@ export default function GameShell({
           </div>
           <div className="rc-box">
             <p className="rc-head">Gun</p>
-            <div className="rc-line">None</div>
+            <div className="rc-line">{side.gun ?? "None"}</div>
           </div>
           <div className="rc-box">
             <p className="rc-head">Bullets</p>
@@ -1909,11 +1966,22 @@ export default function GameShell({
           </div>
           <div className="rc-box">
             <p className="rc-head">Vest</p>
-            <div className="rc-line">{player.protection > 0 ? `Level ${player.protection}` : "None"}</div>
+            <div className="rc-line">{side.vest ?? (player.protection > 0 ? `Level ${player.protection}` : "None")}</div>
           </div>
           <div className="rc-box">
             <p className="rc-head">Casinos</p>
-            <button type="button" className="rc-link" onClick={() => navigate("Slot Machines")}>Visit the casinos</button>
+            {side.casinos.length === 0 ? (
+              <div className="rc-line">None</div>
+            ) : (
+              side.casinos.map((c) => (
+                <div key={`${c.city}-${c.game}`} style={{ padding: "2px 8px 3px", fontSize: 11 }}>
+                  <div style={{ color: "#f1e8d3" }}>{c.city} {c.game.toLowerCase()}</div>
+                  <div style={{ color: c.profit < 0 ? "#e0735f" : "#5fbf6a", fontWeight: 700 }}>
+                    {c.profit < 0 ? "-" : ""}£{Math.abs(Math.round(c.profit)).toLocaleString("en-GB")}
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </aside>
       </div>
