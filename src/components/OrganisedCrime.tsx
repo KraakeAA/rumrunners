@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { Banner } from "@/components/GameImage";
 import { OC_CHOICES, OC_ITEMS, type OcChoice } from "@/lib/oc";
 
 type Slot = {
@@ -50,6 +51,8 @@ type Data = {
   history?: HistoryRow[];
   me: { city: string; money: number; jailed: boolean };
   startCost: number;
+  minRank?: number;
+  rankLevel?: number;
   oc: Oc | null;
   invites: Invite[];
   cars: Car[];
@@ -182,6 +185,8 @@ export default function OrganisedCrimeSection() {
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={{ ...bar, textAlign: "center", fontSize: 14 }}>Organised Crime{oc ? ` · ${oc.city}` : ""}</div>
 
+      <Banner slot="banners/organised-crime" />
+
       {message && (
         <p
           className="notice"
@@ -254,6 +259,17 @@ export default function OrganisedCrimeSection() {
               open the vault, collect the money and get away without being caught.
             </div>
             <div style={subBar}>Team</div>
+            <div style={{ padding: "8px 8px 0" }}>
+              <img
+                src="/images/oc-car.webp"
+                alt=""
+                onError={(e) => {
+                  const el = e.currentTarget;
+                  if (!el.src.endsWith("/images/cars/ford_v8.webp")) el.src = "/images/cars/ford_v8.webp";
+                }}
+                style={{ display: "block", margin: "0 auto", width: "100%", maxWidth: 240, height: "auto", objectFit: "contain" }}
+              />
+            </div>
             <div style={{ padding: "8px", textAlign: "center", fontSize: 12, color: "#d4cab2", lineHeight: 1.5 }}>
               A leader, a weapons expert, an explosive expert and a driver.
               <br />
@@ -265,10 +281,15 @@ export default function OrganisedCrimeSection() {
                 It will cost £{data.startCost.toLocaleString("en-GB")} for a safe house to plan the organised crime
                 in {me.city}.
               </div>
+              {(data.rankLevel ?? 99) < (data.minRank ?? 0) && (
+                <div style={{ fontSize: 12, color: "#e08f7f", marginBottom: 8 }}>
+                  You need to be a Crook (rank {data.minRank}) to start one.
+                </div>
+              )}
               <button
                 className="button"
-                style={{ padding: "6px 26px", fontSize: 13, opacity: busy || me.jailed ? 0.55 : 1 }}
-                disabled={busy || me.jailed}
+                style={{ padding: "6px 26px", fontSize: 13, opacity: busy || me.jailed || (data.rankLevel ?? 99) < (data.minRank ?? 0) ? 0.55 : 1 }}
+                disabled={busy || me.jailed || (data.rankLevel ?? 99) < (data.minRank ?? 0)}
                 onClick={() => act({ action: "start" })}
               >
                 Do it!
@@ -287,7 +308,7 @@ export default function OrganisedCrimeSection() {
               {/* The leader */}
               <div style={cell}>
                 <div style={cellRole}>Leader</div>
-                <div style={cellName}>{oc.leader}</div>
+                                <div style={cellName}>{oc.leader}</div>
                 <div style={{ ...cellSmall, color: "#e4c04d" }}>Share {oc.leaderPercent}%</div>
               </div>
 
@@ -298,7 +319,7 @@ export default function OrganisedCrimeSection() {
                   {s.state === "empty" ? (
                     oc.isLeader ? (
                       <>
-                                            <input
+                        <input
                           aria-label={`Player to invite as ${s.roleName}`}
                           placeholder="Player name"
                           value={names[s.role] ?? ""}
@@ -582,4 +603,4 @@ export default function OrganisedCrimeSection() {
       </div>
     </div>
   );
-}    
+}
