@@ -501,10 +501,12 @@ model PastLife {
   diedAt    DateTime  @default(now())
   killedBy  String?
   revivedAt DateTime?
+  // Where they died and the picture they had, kept for the Graveyard.
+  diedCity  String?
+  pictureUrl String? @db.Text
 
   @@index([userId])
 }
-
 // A detective hired to find another player. When found there is a window to shoot them.
 // status: searching, found, done, lost, expired.
 model Hunt {
@@ -741,4 +743,15 @@ model Friend {
 
   @@unique([fromId, toId])
   @@index([toId])
+}
+
+// Gold a player has spent in the Gold Shop. Shown under Transactions.
+model GoldSpend {
+  id        String   @id @default(cuid())
+  playerId  String
+  item      String
+  amount    Int
+  createdAt DateTime @default(now())
+
+  @@index([playerId, createdAt])
 }
