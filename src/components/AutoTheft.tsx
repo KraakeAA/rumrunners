@@ -264,7 +264,6 @@ function LevelBanner({ level, name, locked, unlock }: { level: number; name: str
     </div>
   );
 }
-
 // A bar that fills as far as the chance goes, with the 50% cap as full.
 function ChanceBar({ chance }: { chance: number }) {
   const pct = Math.round(chance * 100);
@@ -307,6 +306,7 @@ function ChanceBar({ chance }: { chance: number }) {
     </div>
   );
 }
+
 export default function AutoTheftSection({
   rankLevel,
   energy,
@@ -444,14 +444,44 @@ export default function AutoTheftSection({
       )}
 
       {notices.length > 0 && (
-        <div style={{ ...panel, padding: 8, color: "#e08f7f", border: "1px solid #a0443c" }}>
-          {notices.map((n, i) => (
-            <div key={i}>{n}</div>
-          ))}
+        <div
+          role="alert"
+          style={{
+            position: "fixed",
+            top: "38%",
+            left: "50%",
+            transform: "translate(-50%, -50%)",
+            zIndex: 70,
+            width: "min(300px, 88vw)",
+            textAlign: "center",
+            background: "#2a1715",
+            border: "1px solid #b13f38",
+            boxShadow: "0 6px 24px rgba(0,0,0,0.75)"
+          }}
+        >
+          <div
+            style={{
+              padding: "3px 8px",
+              fontFamily: "Georgia, serif",
+              fontSize: 13,
+              color: "#fff",
+              background: "#682a26",
+              borderBottom: "1px solid #b13f38"
+            }}
+          >
+            {notices.some((n) => n.includes("arrested")) ? "Impounded and arrested!" : "Car impounded!"}
+          </div>
+          <div style={{ padding: "7px 10px", fontSize: 12, lineHeight: 1.35, color: "#f0c2b8" }}>
+            {notices.map((n, i) => (
+              <div key={i} style={{ marginTop: i ? 5 : 0 }}>
+                {n}
+              </div>
+            ))}
+          </div>
           <button
             type="button"
             onClick={() => setNotices([])}
-            style={{ ...btn, padding: "2px 8px", fontSize: 11, marginTop: 4 }}
+            style={{ ...btn, padding: "2px 22px", fontSize: 12, margin: "0 0 8px" }}
           >
             OK
           </button>
