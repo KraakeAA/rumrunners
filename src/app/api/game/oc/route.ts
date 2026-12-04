@@ -19,7 +19,7 @@ import {
 
 const ROLE_KEYS = OC_ROLES.map((r) => r.key as string);
 
-// Finds the crew a player belongs to: the one they lead, or the one they
+// Finds the team a player belongs to: the one they lead, or the one they
 // have joined (accepted slots only, not pending invitations).
 async function findMyOc(playerId: string) {
   const led = await prisma.organisedCrime.findUnique({
@@ -72,7 +72,7 @@ export async function GET() {
     percent: s.percent
   }));
 
-  // Undamaged cars the player owns that no crew is already using.
+  // Undamaged cars the player owns that no team is already using.
   const used = await prisma.ocSlot.findMany({
     where: { carId: { not: null }, NOT: { playerId: me.id } },
     select: { carId: true }
@@ -94,6 +94,22 @@ export async function GET() {
     const m = carModel(c.model);
     return m ? [{ id: c.id, name: m.name, plate: c.plate, tier: m.tier }] : [];
   });
+
+  // The player's last ten finished jobs.
+  const recent = await prisma.ocRecord.findMany({
+    where: { playerId: me.id },
+    orderBy: { createdAt: "desc" },
+    take: 10
+  });
+  const history = recent.map((r) => ({
+    at: r.createdAt.toISOString(),
+    city: r.city,
+    leader: r.leaderName,
+    roleName: r.role === "leader" ? "Leader" : roleName(r.role),
+    percent: r.percent,
+    vault: r.vault,
+    amount: r.amount
+  }));
 
   let view = null;
 
@@ -146,7 +162,8 @@ export async function GET() {
     startCost: OC_START_COST,
     oc: view,
     invites,
-    cars
+    cars,
+    history
   });
 }
 
@@ -213,7 +230,7 @@ export async function POST(req: Request) {
           }
         });
 
-        return `You have started a crew in ${me.currentCity}. It cost £${OC_START_COST.toLocaleString("en-GB")}.`;
+        return `You have started a team in ${me.currentCity}. It cost £${OC_START_COST.toLocaleString("en-GB")}.`;
       }
 
       // ---------- ACCEPT / DECLINE ----------
@@ -235,7 +252,7 @@ export async function POST(req: Request) {
             slot.oc.leader.id,
             me.username,
             "Invitation declined",
-            `${me.username} turned down the ${roleName(slot.role)} position in your crew.`,
+            `${me.username} turned down the ${roleName(slot.role)} position in your team.`,
             slot.ocId
           );
           return "You turned the offer down.";
@@ -261,11 +278,11 @@ export async function POST(req: Request) {
           slot.oc.leader.id,
           me.username,
           "Invitation accepted",
-          `${me.username} has joined your crew as ${roleName(slot.role)}.`,
+          `${me.username} has joined your team as ${roleName(slot.role)}.`,
           slot.ocId
         );
 
-        return `You have joined ${slot.oc.leader.username}'s crew as ${roleName(slot.role)}.`;
+        return `You have joined ${slot.oc.leader.username}'s team as ${roleName(slot.role)}.`;
       }
 
       // ---------- CHOOSE ITEMS ----------
@@ -311,7 +328,7 @@ export async function POST(req: Request) {
         const leader = await tx.player.findUnique({
           where: { id: joined.oc.leaderId },
           select: { id: true }
-        });
+                  });
 
         await tx.ocSlot.update({
           where: { id: joined.id },
@@ -323,12 +340,12 @@ export async function POST(req: Request) {
             tx,
             leader.id,
             me.username,
-            "Crew member left",
-            `${me.username} has left your crew. The ${roleName(joined.role)} position is open again.`,
+            "Team member left",
+            `${me.username} has left your team. The ${roleName(joined.role)} position is open again.`,
             joined.ocId
           );
         }
-        return "You have left the crew.";
+        return "You have left the team.";
       }
             // Everything below belongs to the leader.
       if (!led) throw new Error("NOT_LEADER");
@@ -361,7 +378,7 @@ export async function POST(req: Request) {
         if (crewmen.length !== 3 || crewmen.some((c) => c.health <= 0)) throw new Error("MEMBER_DEAD");
 
         // Members may travel after they are ready, but every one of them has to be
-        // back in the crew's city when the job is committed.
+        // back in the team's city when the job is committed.
         const away = crewmen.filter((c) => c.currentCity !== led.city);
         if (away.length > 0) throw new Error("MEMBER_ELSEWHERE:" + away.map((c) => c.username).join(", "));
 
@@ -407,6 +424,18 @@ export async function POST(req: Request) {
             }
           });
 
+          await tx.ocRecord.create({
+            data: {
+              playerId: p.playerId,
+              leaderName: me.username,
+              city: led.city,
+              role: p.role,
+              percent: p.percent,
+              vault: take.vault,
+              amount: Math.max(0, p.amount)
+            }
+          });
+
           await mail(
             tx,
             p.playerId,
@@ -438,12 +467,12 @@ export async function POST(req: Request) {
             tx,
             s.playerId as string,
             me.username,
-            "Crew disbanded",
-            `${me.username} has disbanded their crew in ${led.city}.`
+            "Team disbanded",
+            `${me.username} has disbanded their team in ${led.city}.`
           );
         }
         await tx.organisedCrime.delete({ where: { id: led.id } });
-        return "The crew has been disbanded.";
+        return "The team has been disbanded.";
       }
 
       const role = String(body.role ?? "");
@@ -486,13 +515,13 @@ export async function POST(req: Request) {
           tx,
           slot.playerId,
           me.username,
-          wasInvite ? "Invitation withdrawn" : "Removed from crew",
+          wasInvite ? "Invitation withdrawn" : "Removed from team",
           wasInvite
             ? `${me.username} has withdrawn the ${roleName(role)} invitation.`
-            : `${me.username} has removed you from their crew in ${led.city}.`,
+            : `${me.username} has removed you from their team in ${led.city}.`,
           led.id
         );
-        return wasInvite ? "Invitation withdrawn." : "They have been removed from the crew.";
+        return wasInvite ? "Invitation withdrawn." : "They have been removed from the team.";
       }
 
       // ---------- INVITE ----------
@@ -559,7 +588,7 @@ export async function POST(req: Request) {
     if (m.startsWith("MEMBER_ELSEWHERE:")) {
       const names = m.slice("MEMBER_ELSEWHERE:".length);
       return NextResponse.json(
-        { error: `Everyone has to be in the crew's city to commit. Not there yet: ${names}.` },
+        { error: `Everyone has to be in the team's city to commit. Not there yet: ${names}.` },
         { status: 400 }
       );
     }
@@ -574,31 +603,31 @@ export async function POST(req: Request) {
     const map: Record<string, [string, number]> = {
       PLAYER_NOT_FOUND: ["Player not found.", 404],
       JAILED: ["You can't do that from a prison cell.", 403],
-      ALREADY_IN_OC: ["You are already part of a crew.", 400],
-      INSUFFICIENT_FUNDS: ["You do not have enough cash to start a crew.", 400],
+      ALREADY_IN_OC: ["You are already part of a team.", 400],
+      INSUFFICIENT_FUNDS: ["You do not have enough cash to start a team.", 400],
       NO_INVITE: ["That invitation is no longer open.", 400],
-      NOT_IN_OC: ["You are not in a crew.", 400],
+      NOT_IN_OC: ["You are not in a team.", 400],
       NOT_LEADER: ["Only the leader can do that.", 403],
       NO_CAR: ["You do not own that car.", 400],
-      CAR_TAKEN: ["That car is already committed to a crew.", 400],
+      CAR_TAKEN: ["That car is already committed to a team.", 400],
       BAD_CHOICE: ["Pick one of the three options.", 400],
       CAR_IN_TRANSIT: ["That car is still on a train. Wait for it to arrive.", 400],
       CAR_DAMAGED: ["That car is damaged. Only cars at 0% damage can be driven on a job.", 400],
       NOT_READY: ["Everyone has to be ready before you can commit.", 400],
-      SHARES_UNSET: ["Set a share for every crew member first.", 400],
-      LEADER_ELSEWHERE: ["You have to be in the crew's city to commit.", 400],
+      SHARES_UNSET: ["Set a share for every team member first.", 400],
+      LEADER_ELSEWHERE: ["You have to be in the team's city to commit.", 400],
       DRIVER_CAR_BAD: ["The driver's car is no longer fit to drive. Ask them to pick another.", 400],
       BAD_ROLE: ["Unknown position.", 400],
       BAD_PERCENT: ["A share must be a whole number from 0 to 100.", 400],
       SHARE_LOCKED: ["That share was agreed when they joined. Remove them and invite them again to change it.", 400],
-      MEMBER_DEAD: ["One of your crew has died. Remove them and invite someone else.", 400],
+      MEMBER_DEAD: ["One of your team has died. Remove them and invite someone else.", 400],
       PERCENT_TOTAL: ["The shares can't add up to more than 100%.", 400],
       SLOT_EMPTY: ["That position is empty.", 400],
       SLOT_TAKEN: ["That position is already filled or offered.", 400],
       NO_NAME: ["Type the name of the player to invite.", 400],
       NO_SUCH_PLAYER: ["There is no player with that name.", 404],
       SELF_INVITE: ["You are already the leader.", 400],
-      TARGET_BUSY: ["That player is already in a crew.", 400],
+      TARGET_BUSY: ["That player is already in a team.", 400],
       ALREADY_ASKED: ["That player already has an offer from you.", 400],
       BAD_ACTION: ["Unknown action.", 400]
     };
