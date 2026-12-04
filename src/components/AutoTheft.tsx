@@ -307,3 +307,210 @@ function ChanceBar({ chance }: { chance: number }) {
     </div>
   );
 }
+export default function AutoTheftSection({
+  rankLevel,
+  energy,
+  staminaLevel = 0,
+  theftLeft,
+  jailLeft,
+  isAdmin = false,
+  onActed,
+  currentCity,
+  onResult,
+}: Props) {
+  const [notices, setNotices] = useState<string[]>([]);
+  const [practice, setPractice] = useState<Record<string, number>>({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [result, setResult] = useState<TheftResult | null>(null);
+  // A failed job shows a small message on the page; only a stolen car gets the full-screen pop-up.
+  const [failed, setFailed] = useState<TheftResult | null>(null);
+
+  // The red toast shows for a moment, fades, then clears itself.
+  const [failedShown, setFailedShown] = useState(false);
+  useEffect(() => {
+    if (!failed) {
+      setFailedShown(false);
+      return;
+    }
+    setFailedShown(true);
+    const fade = window.setTimeout(() => setFailedShown(false), 2800);
+    const gone = window.setTimeout(() => setFailed(null), 3500);
+    return () => {
+      window.clearTimeout(fade);
+      window.clearTimeout(gone);
+    };
+  }, [failed]);
+
+  // Load the car pictures quietly in the background, so they appear at once when you win.
+  useEffect(() => {
+    CARS.forEach((c) => {
+      const img = new Image();
+      img.src = `/images/cars/${c.key}.webp`;
+    });
+  }, []);
+
+  // Your chance on each job grows with every attempt, so fetch how many you have made.
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/game/autotheft", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (alive && d && d.practice && typeof d.practice === "object") setPractice(d.practice);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  async function steal(level: number) {
+    setBusy(true);
+    setError("");
+    setFailed(null);
+    try {
+      const response = await fetch("/api/game/autotheft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ level }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setResult(null);
+        onActed();
+        setError(
+          data.error === "COOLDOWN"
+            ? `You can't try that again yet. Wait ${data.remaining ?? "a few"} seconds.`
+            : data.error || "The job failed."
+        );
+        return;
+      }
+      if ((data as TheftResult).success) {
+        setResult(data as TheftResult);
+      } else {
+        setResult(null);
+        setFailed(data as TheftResult);
+      }
+      if (data.practice && typeof data.practice === "object") setPractice(data.practice);
+      if (Array.isArray(data.notices) && data.notices.length > 0) setNotices(data.notices);
+      onActed();
+      onResult({
+        energy: data.energy,
+        money: data.money,
+        experience: data.experience,
+        rank: data.rank,
+        rankLevel: data.rankLevel,
+      });
+    } catch {
+      setError("Unable to connect. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
+      {result && <TheftPopup result={result} onClose={() => setResult(null)} />}
+
+      {failed && (
+        <div
+          role="alert"
+          style={{
+            position: "fixed",
+            top: "42%",
+            left: "50%",
+            transform: "translate(-50%, -50%)",
+            zIndex: 300,
+            maxWidth: "92vw",
+            width: "max-content",
+            padding: "6px 12px",
+            textAlign: "center",
+            fontSize: 11,
+            lineHeight: 1.3,
+            color: "#fff",
+            background: "#682a26",
+            border: "1px solid #b13f38",
+            boxShadow: "0 4px 18px rgba(0,0,0,0.65)",
+            opacity: failedShown ? 1 : 0,
+            transition: "opacity 0.7s ease",
+            pointerEvents: "none"
+          }}
+        >
+          Caught!
+          {failed.jailSeconds
+            ? ` Locked up for ${failed.jailSeconds >= 60 ? `${Math.ceil(failed.jailSeconds / 60)} minutes` : `${failed.jailSeconds} seconds`}.`
+            : ""}
+        </div>
+      )}
+
+      {notices.length > 0 && (
+        <div style={{ ...panel, padding: 8, color: "#e08f7f", border: "1px solid #a0443c" }}>
+          {notices.map((n, i) => (
+            <div key={i}>{n}</div>
+          ))}
+          <button
+            type="button"
+            onClick={() => setNotices([])}
+            style={{ ...btn, padding: "2px 8px", fontSize: 11, marginTop: 4 }}
+          >
+            OK
+          </button>
+        </div>
+      )}
+
+      {error && (
+        <div style={{ ...panel, padding: 8, textAlign: "center", color: "#e0584f" }}>{error}</div>
+      )}
+
+      <div style={{ ...panel, marginBottom: 6 }}>
+        <div style={barStyle}>Auto Theft</div>
+        {THEFT_LEVELS.map((l) => {
+          const locked = !isAdmin && rankLevel < l.minRank;
+          const wait = isAdmin ? 0 : theftLeft(l.level);
+          const levelEnergy = energyCostFor(l.energy, staminaLevel);
+          const tired = !isAdmin && energy < levelEnergy;
+          const jailed = !isAdmin && jailLeft > 0;
+          const disabled = busy || locked || wait > 0 || tired || jailed || CARS.length === 0;
+          const label = jailed ? "Jailed" : wait > 0 ? countdown(wait) : tired ? "No energy" : "Steal";
+          const chance = theftChance(l, practice[String(l.level)] ?? 0);
+          return (
+            <div key={l.level} style={{ borderBottom: "1px solid #3d4a40" }}>
+              <LevelBanner level={l.level} name={l.name} locked={locked} unlock={rankForLevel(l.minRank)} />
+              <div style={{ padding: "5px 8px 6px", opacity: locked ? 0.5 : 1 }}>
+                <div style={{ fontSize: 10, lineHeight: 1.25, color: "#a89f86", marginBottom: 5 }}>{l.blurb}</div>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ fontSize: 10, color: "#c9bfa6", whiteSpace: "nowrap", flexShrink: 0 }}>
+                    {levelEnergy} energy
+                  </span>
+                  <span style={{ fontSize: 10, color: "#c9bfa6", whiteSpace: "nowrap", flexShrink: 0 }}>
+                    {waitWords(THEFT_COOLDOWNS[l.level] ?? 180)} wait
+                  </span>
+                  <ChanceBar chance={chance} />
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => steal(l.level)}
+                    style={{
+                      ...btn,
+                      width: 66,
+                      padding: "3px 0",
+                      fontSize: 12,
+                      flexShrink: 0,
+                      opacity: disabled ? 0.5 : 1,
+                      cursor: disabled ? "default" : "pointer",
+                    }}
+                  >
+                    {locked ? "Locked" : label}
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+        <div style={{ fontSize: 10, color: "#c9bfa6", padding: "4px 8px", textAlign: "center" }}>
+          {currentCity} streets · your cars are in the Cars tab of your Character
+        </div>
+      </div>
+    </div>
+  );
+}
