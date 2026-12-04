@@ -48,13 +48,19 @@ body {
 .main-content p, .flavour { color: #e4dac3; }
 
 .button {
-  background: linear-gradient(180deg, #2f4a3c 0%, #1a2b22 100%);
-  border: 2px solid #b0904a;
-  color: #f7efdb;
-  border-radius: 0;
+  background: linear-gradient(180deg, #2f7af5 0%, #0a58d8 100%);
+  border: 1px solid #0b4fc4;
+  color: #fff;
+  border-radius: 14px;
+  font-weight: 600;
 }
-.button:hover { background: linear-gradient(180deg, #3a5a49 0%, #213629 100%); }
-.button.secondary { background: linear-gradient(180deg, #2a3832, #1c2622); }
+.button:hover { background: linear-gradient(180deg, #4a8cf7 0%, #1a66e0 100%); }
+.button.secondary {
+  background: linear-gradient(180deg, #5a5d5a 0%, #3a3d3b 100%);
+  border: 1px solid #6b6b66;
+  color: #f1e8d3;
+}
+.button.secondary:hover { background: linear-gradient(180deg, #6a6d6a 0%, #454845 100%); }
 
 .menu-screen { padding: 4px 0; }
 .side-heading { display: none; }
@@ -171,31 +177,57 @@ body {
 .cooldown-banner, .notice { font-size: 12px; padding: 6px 8px; }
 .bank-panel { padding: 10px; }
 
+/* Desktop view: switched on from the Menu ("Desktop view" / "Mobile view"). */
+
+
 /* ---------- Desktop view: menu left, page centre, information right ---------- */
 .rightcol { display: none; }
 html[data-view="desktop"] .game { max-width: none; width: 100%; margin: 0; }
 html[data-view="desktop"] .game-layout {
   display: grid;
-  grid-template-columns: clamp(130px, 12.5vw, 190px) minmax(0, 1fr) clamp(130px, 12.5vw, 190px);
-  gap: 8px;
+  grid-template-columns: clamp(170px, 16vw, 260px) minmax(0, 1fr) clamp(190px, 18vw, 300px);
+  gap: 12px;
   align-items: start;
-  padding: 6px 6px 0;
+  padding: 8px 12px 0;
 }
-html[data-view="desktop"] .sidebar { display: block !important; grid-column: 1; grid-row: 1; order: 0; border: 1px solid #3a3a2a; background: #0e1411; padding-bottom: 2px; }
-html[data-view="desktop"] .main-content > *:not(.forum-wrap) { width: 100% !important; max-width: 740px !important; margin-left: auto !important; margin-right: auto !important; margin-top: 28px !important; zoom: 0.85; }
-html[data-view="desktop"] .rightcol { display: block; grid-column: 3; grid-row: 1; order: 0; }
+html[data-view="desktop"] .sidebar { display: block !important; background: #121a16; border: 1px solid #a08340; }
+html[data-view="desktop"] .rightcol { display: block; }
 html[data-view="desktop"] .mobile-menu-toggle { display: none !important; }
 html[data-view="desktop"] .menu-screen { display: none; }
-html[data-view="desktop"] .main-content [style*="max-width: 560px"] { max-width: none !important; }
+html[data-view="desktop"] .main-content { padding: 0 0 16px; min-width: 0; }
+html[data-view="desktop"] .main-content > *:not(.forum-wrap) { width: 100% !important; max-width: 740px !important; margin-left: auto !important; margin-right: auto !important; margin-top: 28px !important; zoom: 0.85; }
+.desk-title { margin: 0; padding: 4px 8px; text-align: center; font: 13px Georgia, serif; color: #f7efdb; text-shadow: 0 1px 2px #000; background: linear-gradient(180deg, #8a7038, #4d3d1c); border-top: 1px solid #b0904a; border-bottom: 1px solid #b0904a; }
+.desk-item { display: block; width: 100%; padding: 4px 10px; border: 0; border-bottom: 1px solid #2a3a30; background: transparent; color: #e4dac3; font-size: 12px; text-align: left; cursor: pointer; }
+.desk-item:hover { background: #1f2a25; color: #f7efdb; }
+.desk-item.active { background: #2a3a30; color: #e4c04d; }
+.desk-item.logout-menu-item { color: #f09a8c; }
+.info-box { margin-bottom: 10px; background: #121a16; border: 1px solid #a08340; }
+.info-row { display: flex; justify-content: space-between; gap: 8px; padding: 3px 8px; font-size: 11px; border-bottom: 1px solid #2a3a30; color: #d4cab2; }
+.info-row strong { font-weight: 400; color: #f1e8d3; text-align: right; }
+html[data-view="desktop"] .sidebar { grid-column: 1; grid-row: 1; order: 0; }
+html[data-view="desktop"] .main-content { grid-column: 2; grid-row: 1; order: 0; }
+html[data-view="desktop"] .rightcol { grid-column: 3; grid-row: 1; order: 0; }
+.desk-title { text-transform: uppercase; letter-spacing: 1px; font-size: 11px; }
+.desk-group + .desk-group { margin-top: 6px; }
+.desk-item { padding: 3px 10px; font-size: 12px; line-height: 1.5; }
+.info-face { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border: 0; border-bottom: 1px solid #2a3a30; background: transparent; color: #f1e8d3; text-align: left; cursor: pointer; }
+.info-faceimg { position: relative; flex: none; width: 52px; height: 60px; overflow: hidden; border: 1px solid #7d7a70; background: linear-gradient(180deg, #393126, #211c16); }
+.info-facetext { display: grid; gap: 1px; min-width: 0; font-size: 11px; color: #d4cab2; }
+.info-facetext strong { font: 14px Georgia, serif; color: #f7efdb; font-weight: 400; overflow: hidden; text-overflow: ellipsis; }
+.info-bar { position: relative; height: 15px; margin: 4px 8px; background: #0b0f0d; border: 1px solid #6b5d3a; overflow: hidden; }
+.info-bar span { position: absolute; left: 0; top: 0; bottom: 0; }
+.info-bar em { position: relative; display: block; text-align: center; font: 600 10px/13px system-ui, sans-serif; color: #fff; text-shadow: 0 1px 2px #000; }
 html[data-view="desktop"] .topbar { padding-left: 12px; padding-right: 12px; }
 html[data-view="desktop"] .footer { margin-top: 12px; }
-
-.desk-title { margin: 0; padding: 2px 6px; text-align: left; font: 700 10px/1.4 system-ui, sans-serif; text-transform: uppercase; letter-spacing: .8px; color: #f1e8d3; background: linear-gradient(180deg, #4a4a3a, #26261c); border-top: 1px solid #6b5d3a; border-bottom: 1px solid #1a1a14; text-shadow: none; }
-.desk-item { display: block; width: 100%; padding: 0 6px; border: 0; background: transparent; font-size: 11px; line-height: 1.55; color: #e4dac3; text-align: left; cursor: pointer; }
+/* ---------- Desktop view, finished to the Bootleggers proportions ---------- */
+html[data-view="desktop"] .game-layout { grid-template-columns: clamp(130px, 12.5vw, 190px) minmax(0, 1fr) clamp(130px, 12.5vw, 190px); gap: 8px; padding: 6px 6px 0; }
+html[data-view="desktop"] .sidebar { border: 1px solid #3a3a2a; background: #0e1411; padding-bottom: 2px; }
+.desk-title { padding: 2px 6px; text-align: left; font: 700 10px/1.4 system-ui, sans-serif; letter-spacing: .8px; color: #f1e8d3; background: linear-gradient(180deg, #4a4a3a, #26261c); border-top: 1px solid #6b5d3a; border-bottom: 1px solid #1a1a14; text-shadow: none; }
+.desk-group + .desk-group { margin-top: 0; }
+.desk-item { padding: 0 6px; border: 0; font-size: 11px; line-height: 1.55; color: #e4dac3; }
 .desk-item::before { content: "\203A  "; color: #8a8470; }
 .desk-item:hover, .desk-item.active { background: transparent; color: #e4c04d; }
 .desk-item.logout-menu-item { color: #f09a8c; }
-
 .rc-box { margin-bottom: 6px; border: 1px solid #3a3a2a; background: #0e1411; }
 .rc-head { margin: 0; padding: 2px 6px; font: 700 10px/1.4 system-ui, sans-serif; letter-spacing: .8px; text-transform: uppercase; color: #f1e8d3; background: linear-gradient(180deg, #4a4a3a, #26261c); border-bottom: 1px solid #1a1a14; }
 .rc-center { display: grid; justify-items: center; gap: 0; padding: 5px 4px 6px; font-size: 11px; color: #f1e8d3; text-align: center; }
@@ -209,9 +241,9 @@ html[data-view="desktop"] .footer { margin-top: 12px; }
 .rc-link { display: block; width: 100%; padding: 1px 8px 3px; border: 0; background: transparent; color: #e4dac3; font-size: 11px; text-align: left; cursor: pointer; }
 .rc-link::before { content: "\203A  "; color: #8a8470; }
 .rc-link:hover { color: #e4c04d; }
-.info-bar { position: relative; height: 13px; margin: 3px 6px; background: #0b0f0d; border: 1px solid #6b5d3a; overflow: hidden; }
-.info-bar span { position: absolute; left: 0; top: 0; bottom: 0; }
-.info-bar em { position: relative; display: block; text-align: center; font: 600 9px/11px system-ui, sans-serif; color: #fff; text-shadow: 0 1px 2px #000; }
+.info-bar { height: 13px; margin: 3px 6px; }
+.info-bar em { font-size: 9px; line-height: 11px; }
+
 /* ---------- Forums: list on the left, the open topic on the right (desktop) ---------- */
 .forum-wrap { width: 100%; max-width: 560px; margin: 0 auto; }
 html[data-view="desktop"] .main-content > .forum-wrap {
@@ -225,6 +257,7 @@ html[data-view="desktop"] .main-content > .forum-wrap {
 }
 html[data-view="desktop"] .forum-wrap > .fl { grid-column: 1; min-width: 0; }
 html[data-view="desktop"] .forum-wrap > .fr { grid-column: 2; grid-row: 1 / -1; margin-top: 0 !important; min-width: 0; }
+
 /* ---------- Desktop background: a square net on black ---------- */
 html[data-view="desktop"] .game-layout {
   background-color: #0b0f0d;
@@ -235,8 +268,10 @@ html[data-view="desktop"] .game-layout {
   background-repeat: repeat, repeat;
   background-position: 0 0, 0 0;
 }
+
 /* Desktop: the character strip in the top bar is hidden; it lives in the right column */
 html[data-view="desktop"] .top-char { display: none !important; }
+
 /* Desktop: the right column stretches down to match the menu on the left */
 html[data-view="desktop"] .rightcol {
   align-self: stretch;
@@ -245,10 +280,9 @@ html[data-view="desktop"] .rightcol {
   padding: 0;
 }
 html[data-view="desktop"] .rightcol .rc-box { margin-bottom: 0; border-left: 0; border-right: 0; border-top: 0; }
+
 /* Desktop: messages and jail move into the Information box */
 html[data-view="desktop"] .top-nav { display: none !important; }
 .rc-icons { display: flex; justify-content: center; gap: 14px; padding: 4px 0 6px; }
 .rc-ico { position: relative; width: 30px; height: 26px; border: 1px solid #3a3a2a; background: #151d19; color: #e8d7b6; font-size: 15px; line-height: 24px; cursor: pointer; }
 .rc-ico b { position: absolute; top: -6px; right: -6px; min-width: 14px; height: 14px; padding: 0 3px; box-sizing: border-box; border-radius: 8px; background: #c0392b; color: #fff; font: 700 9px/14px system-ui, sans-serif; }
-/* Stop Android browsers enlarging text at random on the zoomed-out desktop view */
-html, body { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
