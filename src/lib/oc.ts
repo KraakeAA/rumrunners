@@ -18,27 +18,27 @@ export function roleName(key: string): string {
 
 export type OcChoice = "cheap" | "middle" | "high";
 
-export const OC_CHOICES: OcChoice[] = ["cheap", "middle", "high"];
+// Only two options are offered: the 70% kit ("cheap") or the 99% kit ("high").
+export const OC_CHOICES: OcChoice[] = ["cheap", "high"];
 
 // What each expert can bring. The driver's choice comes from the car instead.
 export const OC_ITEMS: Record<"weapons" | "explosives", Record<OcChoice, string>> = {
   weapons: {
-    cheap: "Old service revolvers",
-    middle: "Sawn-off shotguns",
-    high: "Thompson submachine guns"
+    cheap: "2 Thompson submachine guns",
+    middle: "3 Thompson submachine guns",
+    high: "4 Thompson submachine guns"
   },
   explosives: {
-    cheap: "Quarry blasting powder",
-    middle: "Gelignite and fuse",
-    high: "Nitroglycerine charges"
+    cheap: "Dynamite",
+    middle: "TNT charges",
+    high: "Gelignite charges"
   }
 };
 
-// A driver's car decides the level: cheap runabouts, middling saloons, or the grand cars.
+// A driver brings a mid car (70%) or a good car (99%). Cheap runabouts aren't allowed.
+export const OC_MIN_CAR_TIER = 2;
 export function choiceForCarTier(tier: number): OcChoice {
-  if (tier >= 4) return "high";
-  if (tier >= 2) return "middle";
-  return "cheap";
+  return tier >= 4 ? "high" : "cheap";
 }
 
 // ---- The vault ----
@@ -50,9 +50,9 @@ export const VAULT_MAX = 200000;
 // What each person pays for their own kit, charged to them when the leader commits the job.
 // The driver pays running costs (fuel, false plates, bribes) by the class of car they bring.
 export const OC_COSTS: Record<"weapons" | "explosives" | "driver", Record<OcChoice, number>> = {
-  weapons: { cheap: 2500, middle: 6000, high: 12000 },
-  explosives: { cheap: 2000, middle: 5000, high: 10000 },
-  driver: { cheap: 1500, middle: 3000, high: 6000 }
+  weapons: { cheap: 17500, middle: 26000, high: 35000 }, // £8,750 a Thompson
+  explosives: { cheap: 15000, middle: 22000, high: 30000 },
+  driver: { cheap: 15000, middle: 22000, high: 30000 }
 };
 
 export function ocCost(role: string, choice: string | null | undefined): number {
