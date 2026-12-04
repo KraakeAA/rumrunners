@@ -182,7 +182,7 @@ html[data-view="desktop"] .game-layout {
   padding: 6px 6px 0;
 }
 html[data-view="desktop"] .sidebar { display: block !important; grid-column: 1; grid-row: 1; order: 0; border: 1px solid #3a3a2a; background: #0e1411; padding-bottom: 2px; }
-html[data-view="desktop"] .main-content { grid-column: 2; grid-row: 1; order: 0; padding: 0 0 16px; min-width: 0; }
+html[data-view="desktop"] .main-content > * { max-width: 760px; margin-left: auto; margin-right: auto; }
 html[data-view="desktop"] .rightcol { display: block; grid-column: 3; grid-row: 1; order: 0; }
 html[data-view="desktop"] .mobile-menu-toggle { display: none !important; }
 html[data-view="desktop"] .menu-screen { display: none; }
