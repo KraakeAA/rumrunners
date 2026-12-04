@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { clock } from "@/components/EnergyBar";
+import { GameImage } from "@/components/GameImage";
 
 type Inmate = {
   username: string;
@@ -134,13 +135,9 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
 
       {/* The prison picture, with the result of what you just tried sitting on top of it. */}
       <div style={{ position: "relative", height: 130, overflow: "hidden", background: "#14110d", border: "1px solid #6b5d3a", borderTop: 0 }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/images/jail.jpg"
-          alt=""
-          draggable={false}
-          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 0.85 }}
-        />
+        <div style={{ position: "absolute", inset: 0, opacity: 0.85 }}>
+          <GameImage slot="banners/jail" width="100%" height="100%" bare />
+        </div>
         {message && (
           <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 14px" }}>
             <div
@@ -174,7 +171,8 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
           ⟳
         </button>
       </div>
-            <div style={{ border: "1px solid #6b5d3a", borderTop: 0 }}>
+
+      <div style={{ border: "1px solid #6b5d3a", borderTop: 0 }}>
         {visible.length === 0 && (
           <div style={{ padding: 10, textAlign: "center", fontSize: 12, color: "#b7ad93" }}>
             The cells are empty.
