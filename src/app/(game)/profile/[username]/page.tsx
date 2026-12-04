@@ -4,8 +4,8 @@ import type { CSSProperties } from "react";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { renderBB } from "@/lib/bbcode";
-import { wealthStatus } from "@/lib/wealth";
 import { staffLevel } from "@/lib/staff";
+import { OC_COOLDOWN_MS } from "@/lib/oc";
 
 const ONLINE_MS = 5 * 60 * 1000;
 
@@ -79,10 +79,6 @@ export default async function PlayerProfile({
       experience: true,
       health: true,
       protection: true,
-      money: true,
-      bank: true,
-      kills: true,
-      createdAt: true,
       updatedAt: true,
       profileQuote: true,
       profilePictureUrl: true,
@@ -127,6 +123,14 @@ export default async function PlayerProfile({
     })
   ]);
   const inCrew = Boolean(led || slot);
+  const lastOc = await prisma.ocRecord.findFirst({
+    where: { playerId: player.id },
+    orderBy: { createdAt: "desc" },
+    select: { createdAt: true }
+  });
+  const ocWaitMs = lastOc ? Math.max(0, lastOc.createdAt.getTime() + OC_COOLDOWN_MS - Date.now()) : 0;
+  const ocMins = Math.ceil(ocWaitMs / 60000);
+  const ocWait = `${Math.floor(ocMins / 60) > 0 ? `${Math.floor(ocMins / 60)} hour${Math.floor(ocMins / 60) === 1 ? "" : "s"} ` : ""}${ocMins % 60} minute${ocMins % 60 === 1 ? "" : "s"}`;
 
   const level = staffLevel(player.user);
   const staffTitle = level === 3 ? "Admin" : level === 2 ? "Mod" : level === 1 ? "Help Desk" : "";
@@ -141,17 +145,20 @@ export default async function PlayerProfile({
 
   const iconStyle: CSSProperties = {
     flex: 1,
-    textAlign: "center",
-    padding: "6px 0",
+    display: "grid",
+    justifyItems: "center",
+    gap: 2,
+    padding: "8px 0",
     color: "#f1e8d3",
     textDecoration: "none",
-    fontSize: 12,
+    fontSize: 11,
     borderRight: "1px solid #6b5d3a"
   };
-  return (
+  const glyph: CSSProperties = { fontSize: 22, lineHeight: 1 };
+    return (
     <div style={{ fontSize: 13 }}>
       <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-        <div style={bar}>Profile For {player.username}</div>
+        <div style={bar}>Profile For {player.username}:</div>
 
         {statusLive && (
           <div style={{ ...row, justifyContent: "center", padding: "5px 8px", background: "#4d3d1c", color: "#ffe3b0", textAlign: "center" }}>
@@ -164,8 +171,6 @@ export default async function PlayerProfile({
             background: "#17201c",
             border: "1px solid #6b5d3a",
             borderTop: 0,
-            display: "grid",
-            placeItems: "center",
             padding: 6,
             boxSizing: "border-box"
           }}
@@ -175,19 +180,18 @@ export default async function PlayerProfile({
             <img
               src={player.profilePictureUrl as string}
               alt={`${player.username}'s picture`}
-              style={{ maxWidth: "100%", maxHeight: 200, objectFit: "contain", display: "block" }}
+              style={{ width: "100%", aspectRatio: "1 / 1", objectFit: "cover", display: "block" }}
             />
           ) : (
             <div
               style={{
-                width: 64,
-                height: 64,
-                borderRadius: "50%",
+                width: "100%",
+                aspectRatio: "1 / 1",
                 display: "grid",
                 placeItems: "center",
-                border: "2px solid #b0904a",
+                background: "#0e1411",
                 fontFamily: "Georgia, serif",
-                fontSize: 28,
+                fontSize: 90,
                 color: "#d2b783"
               }}
             >
@@ -211,82 +215,70 @@ export default async function PlayerProfile({
           </div>
         )}
 
-        {player.crew && player.showOrganization && (
-          <div
-            style={{
-              ...row,
-              justifyContent: "center",
-              padding: "5px 8px",
-              background: player.crew.color,
-              color: "#fff",
-              textShadow: "0 1px 2px #000",
-              borderColor: player.crew.color
-            }}
-          >
-            <span>
-              Member of{" "}
-              <Link
-                href={`/crew/${player.crew.id}`}
-                style={{ color: "#fff", fontWeight: 700, textDecoration: "underline" }}
-              >
-                {player.crew.name}
-              </Link>
-            </span>
-          </div>
-        )}
-
         {player.showOcStatus && (
           <div
             style={{
               ...row,
               justifyContent: "center",
-              padding: "4px 8px",
-              background: inCrew ? "#4d3d1c" : "#1e3a22"
+              padding: "6px 8px",
+              background: inCrew ? "#4d3d1c" : ocWaitMs > 0 ? "#5a4444" : "#1e3a22"
             }}
           >
-            OC status:&nbsp;<strong>{inCrew ? "In a crew" : "Available"}</strong>
+            OC status:&nbsp;<strong>{inCrew ? "In a crew" : ocWaitMs > 0 ? ocWait : "Available"}</strong>
           </div>
         )}
 
         <div style={row}>
           {!isMe ? (
             <a href={`/?to=${encodeURIComponent(player.username)}`} style={iconStyle}>
-              ✉ Message
+              <span style={glyph}>✉</span>Message
             </a>
           ) : (
             <Link href="/profile-edit" style={iconStyle}>
-              ✎ Edit
+              <span style={glyph}>✎</span>Edit
             </Link>
           )}
-          {!isMe && (
+          {!isMe ? (
             <a href={`/helpdesk?report=${encodeURIComponent(player.username)}`} style={iconStyle}>
-              ⚑ Report
+              <span style={glyph}>⚑</span>Report
             </a>
+          ) : (
+            <Link href="/?go=Mailbox" style={iconStyle}>
+              <span style={glyph}>☷</span>Mailbox
+            </Link>
           )}
+          <Link href="/?go=Find%20Player" style={iconStyle}>
+            <span style={glyph}>⌕</span>Find
+          </Link>
           <Link href="/users-online" style={{ ...iconStyle, borderRight: "none" }}>
-            ☰ Users online
+            <span style={glyph}>☰</span>Online
           </Link>
         </div>
+
+        {player.showProfileViews && (
+          <div style={{ ...row, display: "grid", justifyItems: "center", padding: "6px 8px", textAlign: "center" }}>
+            <div style={{ fontSize: 13, color: "#d4cab2" }}>Profile views:</div>
+            <div style={{ fontSize: 22, fontWeight: 700, color: "#f7efdb" }}>{views.toLocaleString("en-GB")}</div>
+          </div>
+        )}
 
         <div>
           <div style={row}>
             <div style={label}>Name:</div>
             <div style={value}>{player.username}</div>
           </div>
-          {player.showOrganization && (
-            <div style={row}>
-              <div style={label}>Crew:</div>
-              <div style={value}>
-                {player.crew ? (
-                  <Link href={`/crew/${player.crew.id}`} style={{ color: "#e4c04d" }}>
-                    {player.crew.name}
-                  </Link>
-                ) : (
-                  "None"
-                )}
-              </div>
+          <div style={row}>
+            <div style={label}>Organization:</div>
+            <div style={value}>
+              {player.crew && player.showOrganization ? (
+                <Link href={`/crew/${player.crew.id}`} style={{ color: "#e4c04d" }}>
+                  {player.crew.name}
+                </Link>
+              ) : (
+                "Not a part of any organization"
+              )}
             </div>
-          )}
+          </div>
           <div style={row}>
             <div style={label}>Status:</div>
             <div style={value}>
@@ -300,39 +292,20 @@ export default async function PlayerProfile({
             <div style={value}>{shownRank}</div>
           </div>
           <div style={row}>
-            <div style={label}>Wealth:</div>
-            <div style={value}>{wealthStatus(player.money, player.bank)}</div>
-          </div>
-          <div style={row}>
-            <div style={label}>Kills:</div>
-            <div style={value}>{player.kills.toLocaleString("en-GB")}</div>
-          </div>
-          <div style={row}>
-            <div style={label}>Last seen:</div>
+            <div style={label}>Last Seen:</div>
             <div style={value}>{lastSeen(player.updatedAt, online)}</div>
           </div>
           <div style={row}>
             <div style={label}>Messages:</div>
             <div style={value}>{messages.toLocaleString("en-GB")}</div>
           </div>
-          {player.showProfileViews && (
-            <div style={row}>
-              <div style={label}>Profile views:</div>
-              <div style={value}>{views.toLocaleString("en-GB")}</div>
-            </div>
-          )}
-          <div style={row}>
-            <div style={label}>Joined:</div>
-            <div style={value}>
-              {player.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
-            </div>
-          </div>
         </div>
 
-        <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>Quote</div>
+        <div style={{ ...bar, fontSize: 13, padding: "6px 8px", marginTop: 6 }}>Quote:</div>
         <div
           style={{
             ...row,
+            display: "block",
             padding: "8px 10px",
             minHeight: 36,
             overflowWrap: "anywhere",
