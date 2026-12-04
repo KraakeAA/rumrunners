@@ -144,7 +144,20 @@ export default function OrganisedCrimeSection() {
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-      <div style={bar}>Organised Crime{oc ? ` · ${oc.city}` : ""}</div>
+      <div style={{ ...bar, textAlign: "center", fontSize: 14 }}>Organised Crime{oc ? ` · ${oc.city}` : ""}</div>
+
+      <div style={{ border: "1px solid #6b5d3a", borderTop: 0, background: "#0e1411" }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/organised-crime.jpg"
+          alt=""
+          style={{ display: "block", width: "100%", height: 96, objectFit: "cover" }}
+          onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
+        />
+        <div style={{ padding: "4px 8px", fontSize: 12, color: "#d4cab2", lineHeight: 1.4, textAlign: "center" }}>
+          Bank jobs need a crew of four: a leader, a weapons expert, an explosive expert and a driver.
+        </div>
+      </div>
 
       {message && (
         <p
@@ -227,8 +240,9 @@ export default function OrganisedCrimeSection() {
           </div>
         </div>
       )}
-            {/* ---------- IN A CREW ---------- */}
-      {oc && (
+
+      {/* ---------- IN A CREW ---------- */}
+            {oc && (
         <div style={{ display: "grid", gap: 4, marginTop: 6 }}>
           <div style={{ ...box, display: "flex", justifyContent: "space-between", fontSize: 13 }}>
             <span>
