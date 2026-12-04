@@ -15,9 +15,12 @@ nav a {
 
 @media all and (display-mode: standalone) {
   body {
-    /* Newer iPhones fade and blur the top of a home screen app. This space keeps
-       the game's top bar below that blurred strip. Make 26px bigger or smaller to taste. */
-    padding-top: 26px;
     padding-bottom: env(safe-area-inset-bottom);
+  }
+  /* Newer iPhones fade and blur the top of a home screen app. Instead of an empty
+     gap, the night sky is made taller so the blur falls on empty sky and the money,
+     avatar and Menu sit below it. Change 44px to make the sky taller or shorter. */
+  .topbar {
+    padding-top: 44px !important;
   }
 }
