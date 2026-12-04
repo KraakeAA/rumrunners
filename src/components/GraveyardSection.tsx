@@ -1,23 +1,32 @@
 "use client";
 
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 
-type Grave = { name: string; rank: string; diedAt: string; killedBy: string | null; revived: boolean };
+type Grave = {
+  name: string;
+  rank: string;
+  diedAt: string;
+  killedBy: string | null;
+  revived: boolean;
+  city: string | null;
+  picture: string | null;
+};
 
 const bar: CSSProperties = {
-  padding: "3px 8px",
+  padding: "6px 8px",
   textAlign: "center",
   fontFamily: "Georgia, serif",
-  fontSize: 13,
+  fontSize: 15,
   color: "#f7efdb",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
   borderTop: "1px solid #b0904a",
   borderBottom: "1px solid #b0904a",
   textShadow: "0 1px 2px #000"
 };
-const box: CSSProperties = { border: "1px solid #6b5d3a", background: "#1f2a25", padding: "7px 9px", fontSize: 13 };
+const box: CSSProperties = { border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25", padding: "8px 10px", fontSize: 13 };
 
-const dayKey = (d: Date) => d.toISOString().slice(0, 10);
+const LONDON = "Europe/London";
+const dayKey = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: LONDON });
 
 const ordinal = (n: number) => {
   const t = n % 100;
@@ -29,11 +38,11 @@ const ordinal = (n: number) => {
 function lastSevenDays(): { key: string; label: string }[] {
   const out: { key: string; label: string }[] = [];
   for (let i = 0; i < 7; i++) {
-    const d = new Date();
-    d.setUTCDate(d.getUTCDate() - i);
+    const d = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
+    const dom = Number(d.toLocaleDateString("en-GB", { day: "numeric", timeZone: LONDON }));
     out.push({
       key: dayKey(d),
-      label: `${d.toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })} ${ordinal(d.getUTCDate())}`
+      label: `${d.toLocaleDateString("en-GB", { weekday: "short", timeZone: LONDON })} ${ordinal(dom)}`
     });
   }
   return out;
@@ -49,65 +58,84 @@ export default function GraveyardSection() {
   const [day, setDay] = useState(0);
   const [q, setQ] = useState("");
   const [search, setSearch] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async (term: string) => {
+    setBusy(true);
+    setError("");
+    try {
+      const r = await fetch(`/api/graveyard${term ? `?q=${encodeURIComponent(term)}` : ""}`, { cache: "no-store" });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) setError(String(d.error ?? "The graveyard could not be reached."));
+      else {
+        setGraves(d.graves ?? []);
+        setSearch(term);
+      }
+    } catch {
+      setError("Unable to connect. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }, []);
 
   useEffect(() => {
-    fetch("/api/graveyard", { cache: "no-store" })
-      .then(async (r) => {
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok) setError(String(d.error ?? "The graveyard could not be reached."));
-        else setGraves(d.graves ?? []);
-      })
-      .catch(() => setError("Unable to connect. Please try again."));
-  }, []);
+    load("");
+  }, [load]);
 
   const days = useMemo(lastSevenDays, []);
   const shown = useMemo(() => {
     if (!graves) return [];
-    if (search.trim()) {
-      const s = search.trim().toLowerCase();
-      return graves.filter((g) => g.name.toLowerCase().includes(s));
-    }
+    if (search) return graves;
     return graves.filter((g) => dayKey(new Date(g.diedAt)) === days[day].key);
   }, [graves, day, days, search]);
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={bar}>Graveyard</div>
-      <div style={{ ...box, borderTop: 0, color: "#c9bfa6", fontSize: 12 }}>
-        Those who have fallen. Death is final: a name that comes back starts again from nothing.
-      </div>
 
-      <div style={{ ...box, borderTop: 0, display: "flex", gap: 6, alignItems: "center" }}>
-        <input
-          value={q}
-          placeholder="Search records"
-          onChange={(e) => setQ(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") setSearch(q);
+      <div style={{ ...box, textAlign: "center", color: "#d4cab2", lineHeight: 1.45, fontSize: 12 }}>
+        Those who have fallen across Britain. Below are the deaths of the last seven days, and the search finds the
+        grave of anyone who has ever died. Death is final: a name that comes back starts again from nothing, and
+        its grave stays here.
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            load(q.trim());
           }}
-          style={{ flex: 1, minWidth: 0, boxSizing: "border-box", padding: "4px 8px", border: "1px solid #a08340", borderRadius: 0, background: "#0e1411", color: "#f7efdb", fontSize: 16, fontFamily: "inherit" }}
-        />
-        <button type="button" className="button" onClick={() => setSearch(q)} style={{ padding: "4px 10px", fontSize: 12 }}>
-          Search
-        </button>
+          style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "center", marginTop: 10 }}
+        >
+          <label htmlFor="grave-search" style={{ fontSize: 13 }}>
+            Search records:
+          </label>
+          <input
+            id="grave-search"
+            value={q}
+            maxLength={30}
+            onChange={(e) => setQ(e.target.value)}
+            style={{ flex: "0 1 170px", minWidth: 0, boxSizing: "border-box", height: 30, padding: "0 8px", border: "1px solid #a08340", borderRadius: 0, background: "#fff", color: "#111", fontSize: 16, fontFamily: "inherit" }}
+          />
+          <button type="submit" className="button" disabled={busy} style={{ padding: "4px 12px", fontSize: 13, opacity: busy ? 0.6 : 1 }}>
+            Search!
+          </button>
+        </form>
         {search && (
           <button
             type="button"
             onClick={() => {
               setQ("");
-              setSearch("");
+              load("");
             }}
-            style={{ background: "none", border: 0, color: "#e4c04d", textDecoration: "underline", cursor: "pointer", fontSize: 11 }}
+            style={{ marginTop: 6, background: "none", border: 0, color: "#e4c04d", textDecoration: "underline", cursor: "pointer", fontSize: 12 }}
           >
-            Clear
+            Clear search
           </button>
         )}
       </div>
 
-      <div style={{ ...bar, marginTop: 6 }}>{search ? `Results for "${search}"` : "Recent deaths"}</div>
+      <div style={{ ...bar, marginTop: 8 }}>{search ? `Records for "${search}"` : "Recent deaths"}</div>
 
       {!search && (
-        <div style={{ display: "flex", border: "1px solid #3d4a40" }}>
+        <div style={{ display: "flex", border: "1px solid #6b5d3a", borderTop: 0 }}>
           {days.map((d, i) => (
             <button
               key={d.key}
@@ -116,11 +144,11 @@ export default function GraveyardSection() {
               style={{
                 flex: "1 1 0",
                 minWidth: 0,
-                padding: "5px 1px",
-                fontSize: 10,
+                padding: "7px 1px",
+                fontSize: 11,
                 lineHeight: 1.2,
                 border: 0,
-                borderRight: "1px solid #3d4a40",
+                borderRight: i < days.length - 1 ? "1px solid #3d4a40" : 0,
                 background: i === day ? "#2f6b3a" : "#2a3630",
                 color: i === day ? "#fff" : "#c9bfa6",
                 cursor: "pointer"
@@ -132,27 +160,75 @@ export default function GraveyardSection() {
         </div>
       )}
 
-      {error && <p className="notice" style={{ color: "#f09a8c" }}>{error}</p>}
-      {!graves && !error && <div style={{ ...box, borderTop: 0, color: "#b7ad93" }}>Loading…</div>}
+      {error && <div role="alert" style={{ ...box, color: "#fff", background: "#b3261e", textAlign: "center" }}>{error}</div>}
+      {!graves && !error && <div style={{ ...box, color: "#b7ad93" }}>Loading…</div>}
       {graves && shown.length === 0 && (
-        <div style={{ ...box, borderTop: 0, color: "#c9bfa6", textAlign: "center" }}>
+        <div style={{ ...box, color: "#c9bfa6", textAlign: "center" }}>
           {search ? "No records found." : "No one died on this day."}
         </div>
       )}
+
       {shown.map((g) => (
-        <div key={g.name + g.diedAt} style={{ ...box, borderTop: 0 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>
-            <strong style={{ fontFamily: "Georgia, serif", overflowWrap: "anywhere" }}>† {g.name}</strong>
-            <em style={{ fontSize: 11, color: "#b7ad93", flexShrink: 0 }}>{g.rank}</em>
+        <div key={g.name + g.diedAt} style={{ marginTop: 8, border: "1px solid #6b5d3a", background: "#1f2a25" }}>
+          <div style={{ display: "flex", gap: 10, padding: 8, alignItems: "center", borderBottom: "1px solid #3d4a40" }}>
+            <div
+              style={{
+                width: 72,
+                height: 72,
+                flexShrink: 0,
+                display: "grid",
+                placeItems: "center",
+                background: "#0e1411",
+                border: "1px solid #3d4a40",
+                overflow: "hidden",
+                textAlign: "center",
+                fontFamily: "Georgia, serif",
+                fontSize: 10,
+                color: "#6f6a5a",
+                letterSpacing: 1
+              }}
+            >
+              {g.picture ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={g.picture} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+              ) : (
+                <span>
+                  NO
+                  <br />
+                  PICTURE
+                </span>
+              )}
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontFamily: "Georgia, serif", fontSize: 17, color: "#f7efdb", overflowWrap: "anywhere" }}>† {g.name}</div>
+              <div style={{ fontStyle: "italic", fontSize: 13, color: "#d2b783" }}>{g.rank}</div>
+              {g.revived && <div style={{ fontSize: 11, color: "#7fe08f", marginTop: 2 }}>Name since revived</div>}
+            </div>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", columnGap: 10, rowGap: 1, marginTop: 3, fontSize: 12 }}>
-            <span style={{ color: "#9d9580" }}>Cause</span>
-            <span style={{ color: "#e4dac3" }}>{cause(g)}{g.revived ? " · name revived" : ""}</span>
-            <span style={{ color: "#9d9580" }}>Time</span>
-            <span style={{ color: "#e4dac3" }}>
-              {new Date(g.diedAt).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
-            </span>
-          </div>
+          {(
+            [
+              ["Location", g.city ?? "Unknown"],
+              [
+                "Time",
+                new Date(g.diedAt).toLocaleString("en-GB", {
+                  weekday: "long",
+                  day: "numeric",
+                  month: "long",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  timeZone: LONDON
+                })
+              ],
+              ["Cause", cause(g)]
+            ] as const
+          ).map(([label, value]) => (
+            <div key={label} style={{ display: "flex", borderTop: "1px solid #2f3b34", fontSize: 12 }}>
+              <div style={{ width: "26%", flexShrink: 0, padding: "4px 8px", fontWeight: 700, color: "#d4cab2", background: "#17201c", borderRight: "1px solid #2f3b34" }}>
+                {label}:
+              </div>
+              <div style={{ flex: 1, minWidth: 0, padding: "4px 8px", color: "#e4dac3", textAlign: "center" }}>{value}</div>
+            </div>
+          ))}
         </div>
       ))}
     </div>
