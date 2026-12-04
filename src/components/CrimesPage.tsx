@@ -199,7 +199,7 @@ function ChanceBar({ chance }: { chance: number }) {
   );
 }
 
-// Desktop view only: a taller card, like the Bootleggers one, with Take, Heat and Success meters.
+// Desktop view only: a taller card, like the Bootleggers one, same details as the phone.
 function useDesktopView() {
   const [desk, setDesk] = useState(false);
   useEffect(() => {
@@ -212,23 +212,11 @@ function useDesktopView() {
   return desk;
 }
 
-function Segs({ level, colour }: { level: number; colour: string }) {
-  return (
-    <span style={{ display: "inline-flex", gap: 2 }}>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <span key={n} style={{ width: 11, height: 15, background: n <= level ? colour : "#2a2f2c", border: "1px solid #101412" }} />
-      ))}
-    </span>
-  );
-}
-
 function TallCrime({
   slot,
   name,
   text,
   locked,
-  takeLevel,
-  heatLevel,
   chance,
   energy,
   wait,
@@ -241,8 +229,6 @@ function TallCrime({
   name: string;
   text: string;
   locked: boolean;
-  takeLevel: number;
-  heatLevel: number;
   chance: number;
   energy: number;
   wait: string;
@@ -251,30 +237,8 @@ function TallCrime({
   disabled: boolean;
   onClick: () => void;
 }) {
-  const sLevel = chance >= 0.9 ? 5 : chance >= 0.75 ? 4 : chance >= 0.6 ? 3 : chance >= 0.4 ? 2 : 1;
-  const sWord = ["", "Risky", "Dicey", "Fair", "Likely", "Safe"][sLevel];
-  const takeWord = ["", "Petty", "Modest", "Decent", "Rich", "Huge"][takeLevel];
-  const heatWord = ["", "Quiet", "Mild", "Medium", "High", "Extreme"][heatLevel];
-  const chip: CSSProperties = {
-    display: "inline-flex",
-    alignItems: "center",
-        gap: 4,
-    padding: "2px 9px",
-    border: "1px solid #6b6b60",
-    borderRadius: 12,
-    background: "#202824",
-    color: "#f1e8d3",
-    fontSize: 12
-  };
-  const row = (lab: string, level: number, colour: string, word: string) => (
-    <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
-      <strong style={{ width: 62, color: "#f7efdb" }}>{lab}:</strong>
-      <Segs level={level} colour={colour} />
-      <span style={{ color: "#d8cfb8" }}>{word}</span>
-    </div>
-  );
   return (
-    <div style={{ borderBottom: "1px solid #3d4a40", margin: "0 0 6px", border: "1px solid #6b5d3a", background: "#1f2a25", opacity: locked ? 0.7 : 1 }}>
+    <div style={{ margin: "0 0 6px", border: "1px solid #6b5d3a", background: "#1f2a25", opacity: locked ? 0.7 : 1 }}>
       <div style={{ padding: "6px 10px", background: "#2a3630", borderBottom: "1px solid #3d4a41" }}>
         <div style={{ fontFamily: "Georgia, serif", fontSize: 15, fontWeight: 700, color: locked ? "#8a8470" : "#f7efdb" }}>{name}</div>
         <div style={{ fontSize: 12, color: "#b7ad93", lineHeight: 1.3 }}>{text}</div>
@@ -285,16 +249,17 @@ function TallCrime({
             <div style={{ fontSize: 12, color: "#8a8470" }}>Locked</div>
           ) : (
             <>
-              {row("Take", takeLevel, "#2fa83a", takeWord)}
-              {row("Heat", heatLevel, "#a8302f", heatWord)}
-              {row("Success", sLevel, "#2fa83a", `${sWord} ${Math.round(chance * 100)}%`)}
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 2 }}>
-                <strong style={{ width: 62, fontSize: 13, color: "#f7efdb" }}>Cost:</strong>
-                <span style={chip}>⏱ {wait}</span>
-                <span style={{ ...chip, color: needsEnergy ? "#f09a8c" : "#f1e8d3" }}>
-                  <span style={{ color: "#d9473b" }}>⚡</span> {energy}
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span title={`${energy} energy`} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 13, fontWeight: 700, color: needsEnergy ? "#f09a8c" : "#f2cf5a", whiteSpace: "nowrap" }}>
+                  <BoltIcon color={needsEnergy ? "#e0735f" : "#f2cf5a"} />
+                  {energy}
+                </span>
+                <span title="Wait before you can do it again" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 13, color: "#d8cfb6", whiteSpace: "nowrap" }}>
+                  <ClockIcon />
+                  {wait}
                 </span>
               </div>
+              <ChanceBar chance={chance} />
             </>
           )}
         </div>
@@ -314,7 +279,6 @@ function TallCrime({
     </div>
   );
 }
-
 // The Crimes page, at /crimes.
 export default function CrimesPage() {
   const g = useGame();
@@ -427,10 +391,6 @@ export default function CrimesPage() {
           const label = jailed ? "Jailed" : wait > 0 ? clock(wait) : needsEnergy ? "No energy" : "Commit!";
 
           if (desk) {
-            const mc = baseCrime.maxCash;
-            const takeLevel = mc < 150 ? 1 : mc < 700 ? 2 : mc < 2500 ? 3 : mc < 12000 ? 4 : 5;
-            const hv = baseCrime.heat;
-            const heatLevel = hv <= 3 ? 1 : hv <= 6 ? 2 : hv <= 10 ? 3 : hv <= 15 ? 4 : 5;
             return (
               <TallCrime
                 key={crime.id}
@@ -438,8 +398,6 @@ export default function CrimesPage() {
                 name={crime.name}
                 text={locked ? `Unlocks at ${rankForLevel(crime.minRankLevel)}` : PLAIN[crime.id] ?? crime.description}
                 locked={locked}
-                takeLevel={takeLevel}
-                heatLevel={heatLevel}
                 chance={crimeChance(baseCrime, practice[crime.id] ?? 0)}
                 energy={crimeEnergy}
                 wait={waitWords(crimeCooldownSeconds(crime.energyCost))}
