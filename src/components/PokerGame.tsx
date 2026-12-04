@@ -155,7 +155,6 @@ function Chips({ amount, label, win, popDelay }: { amount: number; label?: strin
     </>
   );
 }
-
 export default function PokerGame({
   wealth,
   limit,
@@ -171,7 +170,7 @@ export default function PokerGame({
   onCash: (cash: number) => void;
   onPlayed?: (info: Played) => void;
 }) {
-  const [bet, setBet] = useState("10");
+  const [bet, setBet] = useState("");
   const [phase, setPhase] = useState<"bet" | "hold" | "done">("bet");
   const [hand, setHand] = useState<Card[]>([]);
   const [held, setHeld] = useState<boolean[]>([false, false, false, false, false]);
