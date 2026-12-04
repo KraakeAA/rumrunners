@@ -1,6 +1,7 @@
 "use client";
 
 import { GoldIcon } from "@/components/CurrencyIcons";
+import { bar, cell, field, GOLD_MUTED, rowBg, table, th } from "@/components/goldStyles";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 
 type Listing = {
@@ -22,32 +23,7 @@ type Data = {
   listings: Listing[];
 };
 
-const bar: CSSProperties = {
-  padding: "4px 8px",
-  textAlign: "center",
-  fontFamily: "Georgia, serif",
-  fontSize: 14,
-  color: "#f7efdb",
-  background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-  borderTop: "1px solid #b0904a",
-  borderBottom: "1px solid #b0904a",
-  textShadow: "0 1px 2px #000"
-};
-const table: CSSProperties = { width: "100%", borderCollapse: "collapse", background: "#3a3d3b", border: "1px solid #6b6b66" };
-const cell: CSSProperties = { padding: "3px 6px", border: "1px solid #232625", fontSize: 12, lineHeight: 1.3, verticalAlign: "middle" };
-const th: CSSProperties = { ...cell, background: "#4a4d4a", textAlign: "center", color: "#e4dac3", fontWeight: 700 };
-const input: CSSProperties = {
-  height: 26,
-  padding: "0 6px",
-  border: "1px solid #6b6b66",
-  borderRadius: 3,
-  background: "#fff",
-  color: "#111",
-  fontSize: 16,
-  minWidth: 0,
-  width: "100%",
-  boxSizing: "border-box"
-};
+const input = field;
 const small: CSSProperties = { padding: "3px 10px", fontSize: 11, flexShrink: 0 };
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
 const digits = (v: string) => v.replace(/\D/g, "");
@@ -133,11 +109,11 @@ export default function GoldMarketplace({
   const nPrice = Number(price) || 0;
   const gross = nAmount * nPrice;
   const net = gross - Math.floor((gross * data.feePercent) / 100);
-  const lab: CSSProperties = { ...cell, background: "#2f322f", width: 92, color: "#d4cab2" };
+  const lab: CSSProperties = { ...cell, background: "#1f2a25", width: 92, color: GOLD_MUTED };
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-      <div style={{ margin: "6px 2px", fontSize: 12, color: "#e4dac3", display: "flex", alignItems: "center", flexWrap: "wrap", gap: 4 }}>
+      <div style={{ margin: "6px 2px", fontSize: 12, color: GOLD_MUTED, display: "flex", alignItems: "center", flexWrap: "wrap", gap: 4 }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 3, verticalAlign: "middle" }}><GoldIcon size={11} /><strong style={{ color: "#e4c04d" }}>{data.gold.toLocaleString("en-GB")}</strong></span> &nbsp; Recent Value:{" "}
         {data.recentValue ? `${gbp(data.recentValue)} per gold` : "no sales yet"}
       </div>
@@ -150,7 +126,7 @@ export default function GoldMarketplace({
 
       <div style={bar}>Gold marketplace</div>
       {data.listings.length === 0 ? (
-        <div style={{ ...cell, border: "1px solid #6b6b66", borderTop: 0, background: "#3a3d3b", textAlign: "center", color: "#b7ad93", padding: 12 }}>
+        <div style={{ ...cell, border: "1px solid #6b5d3a", borderTop: 0, background: "#17201c", textAlign: "center", color: GOLD_MUTED, padding: 14 }}>
           No gold is for sale right now.
         </div>
       ) : (
@@ -169,15 +145,15 @@ export default function GoldMarketplace({
             </tr>
           </thead>
           <tbody>
-            {data.listings.map((l) => {
+            {data.listings.map((l, k) => {
               const together = l.batchSize === l.remaining;
               const q = Number(qty[l.id]) || 0;
               return (
-                <tr key={l.id} style={{ opacity: l.mine ? 0.7 : 1 }}>
+                <tr key={l.id} style={{ ...rowBg(k), opacity: l.mine ? 0.7 : 1 }}>
                   <td style={cell}>
-                    <span style={{ fontSize: 17, fontWeight: 700 }}>{l.remaining.toLocaleString("en-GB")}</span>{" "}
-                    <strong>gold coins</strong>
-                    <div style={{ fontStyle: "italic", color: "#d4cab2" }}>
+                    <span style={{ fontSize: 16, fontWeight: 600, color: "#f7efdb" }}>{l.remaining.toLocaleString("en-GB")}</span>{" "}
+                    <span style={{ color: GOLD_MUTED }}>gold coins</span>
+                    <div style={{ fontStyle: "italic", color: GOLD_MUTED }}>
                       {l.batchSize === 1
                         ? "Sold individually"
                         : together
@@ -186,9 +162,9 @@ export default function GoldMarketplace({
                     </div>
                   </td>
                   <td style={cell}>
-                    <strong style={{ fontSize: 14 }}>{gbp(l.price)}</strong> each
+                    <span style={{ fontSize: 14, fontWeight: 600, color: "#e4c04d" }}>{gbp(l.price)}</span> <span style={{ color: GOLD_MUTED }}>each</span>
                     {l.batchSize > 1 && (
-                      <div style={{ fontStyle: "italic", color: "#d4cab2" }}>{gbp(l.price * l.batchSize)} per batch</div>
+                      <div style={{ fontStyle: "italic", color: GOLD_MUTED }}>{gbp(l.price * l.batchSize)} per batch</div>
                     )}
                     {!together && q > 0 && (
                       <div style={{ color: "#e4c04d" }}>Total {gbp(q * l.batchSize * l.price)}</div>
@@ -247,7 +223,7 @@ export default function GoldMarketplace({
           </button>
         </div>
       )}
-      <p style={{ margin: "4px 0 0", fontSize: 10, color: "#b7ad93", textAlign: "center" }}>
+      <p style={{ margin: "4px 0 0", fontSize: 10, color: GOLD_MUTED, textAlign: "center" }}>
         Greyed rows are your own listings. Cheapest first.
       </p>
 
@@ -274,7 +250,7 @@ export default function GoldMarketplace({
           </tr>
         </tbody>
       </table>
-      <div style={{ fontSize: 11, color: "#b7ad93", lineHeight: 1.4, margin: "4px 2px" }}>
+      <div style={{ fontSize: 11, color: GOLD_MUTED, lineHeight: 1.4, margin: "4px 2px" }}>
         Batch size 1 lets buyers take any amount. Set it equal to the amount to sell it all together.
         {gross > 0 && (
           <>
@@ -293,7 +269,7 @@ export default function GoldMarketplace({
           List!
         </button>
       </div>
-      <p style={{ margin: "6px 0 0", fontSize: 10, color: "#b7ad93", textAlign: "center", lineHeight: 1.4 }}>
+      <p style={{ margin: "6px 0 0", fontSize: 10, color: GOLD_MUTED, textAlign: "center", lineHeight: 1.4 }}>
         The gold leaves your account and is held on the Marketplace once listed. Press Remove to get the unsold gold back.
       </p>
     </div>
