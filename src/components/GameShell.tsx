@@ -13,6 +13,7 @@ import { GameContext } from "@/components/GameContext";
 import JailSection from "@/components/Jail";
 import { useActionStatus, clock } from "@/components/EnergyBar";
 import CharacterPanel from "@/components/CharacterPanel";
+import { CashIcon, GoldIcon } from "@/components/CurrencyIcons";
 import CrimePopup from "@/components/CrimePopup";
 import PromotionPopup from "@/components/PromotionPopup";
 import BreakoutPopup from "@/components/BreakoutPopup";
@@ -257,8 +258,8 @@ function StatTable({
           color: "#d9b45f",
           background: "#161d19",
           borderBottom: "1px solid #6b5d3a"
-        }}
-              >
+                  }}
+      >
         {columns.map((c, i) => (
           <span key={c} style={cell(i)}>
             {c}
@@ -306,7 +307,7 @@ const BANNER_PAGES = new Set([
   "Local Bank",
   "Whack", "Rackets",
   "Marketplace", "Railway", "Garage", "Bullet Factory", "Escrow",
-  "Hospital", "Store", "Gold",
+  "Hospital", "Store",
   "Pawn Shop", "Stock Market", "Brothel", "Crew", "Find Player"
 ]);
 
@@ -367,7 +368,10 @@ const slugOf = (name: string) => {
 // Finds the page that matches a name or a web address. Anything unknown opens Home.
 const OWN_ROUTE = /^\/(?:(?:profile|profile-edit)(?:\/|$)|crew\/.)/;
 
+const GOLD_SUBPAGE = /^\/gold\/./;
+
 function sectionFromAddress(groups: { items: string[] }[], value: string) {
+  if (GOLD_SUBPAGE.test(value)) return "Gold";
   if (OWN_ROUTE.test(value)) return "Profile";
   const wanted = slugOf(value);
   if (wanted === "crewforum") return "Crew Forum";
@@ -514,11 +518,11 @@ export default function GameShell({
   const router = useRouter();
   const pathname = usePathname() ?? "/";
   const search = useSearchParams();
-  // /?to=Name opens a letter to that player; /?go=Forums opens a page by name.
+    // /?to=Name opens a letter to that player; /?go=Forums opens a page by name.
   const composeTo = pathname === "/" ? (search?.get("to") ?? "").slice(0, 40) : "";
   const startSection = pathname === "/" ? (search?.get("go") ?? "").slice(0, 40) : pathname;
   const [section, setSection] = useState(composeTo ? "Send Letter" : sectionFromAddress(groups, startSection));
-    const [letterTo, setLetterTo] = useState(composeTo);
+  const [letterTo, setLetterTo] = useState(composeTo);
   const [letterQuote, setLetterQuote] = useState<{ from: string; at: string; body: string } | null>(null);
   const [selectedGroup, setSelectedGroup] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -773,12 +777,11 @@ export default function GameShell({
 
     updateClock();
     const clockTimer = window.setInterval(updateClock, 1000);
-
-    return () => window.clearInterval(clockTimer);
+        return () => window.clearInterval(clockTimer);
   }, []);
 
   useEffect(() => {
-        let active = true;
+    let active = true;
 
     async function loadLocation() {
       try {
@@ -1034,11 +1037,11 @@ export default function GameShell({
     const casinoBiggest = stats.casinoByGame.reduce(
       (n, g) => Math.max(n, g.biggestPayout),
       0
-    );
+          );
 
     const sortedCrimes = [...crimeByType].sort((a, b) =>
       a.crimeType.localeCompare(b.crimeType)
-           );
+    );
 
     return (
       <div style={{ width: "100%", minWidth: 0 }}>
@@ -1294,11 +1297,11 @@ export default function GameShell({
         refresh: status.refresh,
         showBreakout: () => setBrokeOut(true),
         playerId,
-        staffLevel,
+                staffLevel,
         latestMailId,
         mailChanged: () => {
           status.refresh();
-                    checkBalanceRef.current();
+          checkBalanceRef.current();
         },
         letterTo,
         letterQuote,
@@ -1418,17 +1421,7 @@ export default function GameShell({
                 aria-label={`Cash £${money.toLocaleString("en-GB")}`}
                 style={{ display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", minWidth: 0 }}
               >
-                <span
-                  aria-hidden="true"
-                  style={{
-                    width: 12,
-                    height: 7,
-                    borderRadius: 2,
-                    border: "1px solid #3f8a4d",
-                    background: "linear-gradient(135deg, #4f9a5a, #2a5c34)",
-                    flexShrink: 0
-                  }}
-                />
+                <CashIcon width={14} />
                 <strong
                   style={{
                     fontSize: 10,
@@ -1444,18 +1437,7 @@ export default function GameShell({
               </span>
 
               <span style={{ display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", fontSize: 10, lineHeight: 1.15 }}>
-                <span
-                  aria-hidden="true"
-                  style={{
-                                        width: 8,
-                    height: 8,
-                    borderRadius: "50%",
-                    background: "radial-gradient(circle at 35% 30%, #fff2a8, #e4b822 55%, #9a7410)",
-                    border: "1px solid #7a5a0c",
-                    flexShrink: 0,
-                    marginLeft: 2
-                  }}
-                />
+                <GoldIcon size={11} />
                 <strong style={{ fontWeight: 400, color: "#f7efdb" }}>{gold.toLocaleString("en-GB")}</strong>
               </span>
             </div>
@@ -1558,7 +1540,7 @@ export default function GameShell({
           >
             <svg
               aria-hidden="true"
-                            width="18"
+              width="18"
               height="32"
               viewBox="0 0 18 32"
               style={{
@@ -1575,7 +1557,7 @@ export default function GameShell({
                 d="M7 5 h4 v6 c0 2 4 3 4 7 v11 c0 1.2 -0.8 2 -2 2 h-8 c-1.2 0 -2 -0.8 -2 -2 v-11 c0 -4 4 -5 4 -7 z"
                 fill={(liveUnread ?? status.unreadMail) > 0 ? "#5f9a5a" : "#3f5a3c"}
                 stroke="#1e2a1a"
-                strokeWidth="1"
+                                strokeWidth="1"
               />
               <rect x="4.2" y="16.5" width="9.6" height="9" rx="1" fill="#efe2bd" stroke="#3a2610" strokeWidth="0.6" />
               <path d="M5.8 19 h6.4 M5.8 21 h6.4 M5.8 23 h3.4" stroke="#8a6d3a" strokeWidth="0.7" fill="none" />
@@ -1798,7 +1780,7 @@ export default function GameShell({
                           <div style={{ fontSize: 14, fontStyle: "italic", color: c.profit < 0 ? "#e0584f" : "#6fcf6f", paddingLeft: 20 }}>
                             {c.profit < 0 ? "-" : "+"}£{Math.abs(Math.round(c.profit)).toLocaleString("en-GB")}
                           </div>
-                                                  </div>
+                        </div>
                       ))}
                     </div>
                   )}
@@ -1815,7 +1797,7 @@ export default function GameShell({
 
                   <div className="nav-buttons">
                     {groups
-                      .find((g) => g.title === menuGroup)
+                                            .find((g) => g.title === menuGroup)
                       ?.items.map((item) => (
                         <button
                           key={item}
@@ -1851,7 +1833,7 @@ export default function GameShell({
           {section === "Home" && renderStatistics()}
 
           {section !== "Home" &&
-            (OWN_ROUTE.test(pathname) || slugOf(pathname) === slugOf(section) ? children : <p className="flavour">Loading...</p>)}
+            (OWN_ROUTE.test(pathname) || GOLD_SUBPAGE.test(pathname) || slugOf(pathname) === slugOf(section) ? children : <p className="flavour">Loading...</p>)}
 
           {section !== "Home" &&
             section !== "Crimes" &&
@@ -1971,8 +1953,8 @@ export default function GameShell({
               <span style={{ width: `${Math.max(0, Math.min(100, player.health))}%`, background: player.health > 50 ? "#3f9a46" : player.health > 25 ? "#c9923a" : "#b3342a" }} />
               <em>{player.health}%</em>
             </div>
-            <div className="rc-line"><i className="rc-cash" />£{money.toLocaleString("en-GB")}</div>
-            <div className="rc-line"><i className="rc-gold" />{gold.toLocaleString("en-GB")}</div>
+            <div className="rc-line"><CashIcon width={14} />£{money.toLocaleString("en-GB")}</div>
+            <div className="rc-line"><GoldIcon size={11} />{gold.toLocaleString("en-GB")}</div>
             <div className="info-bar" title="Energy">
               <span style={{ width: `${Math.max(0, Math.min(100, (energy / Math.max(1, status.maxEnergy)) * 100))}%`, background: "linear-gradient(180deg, #c9a43a, #7a6016)" }} />
               <em>{energy} / {status.maxEnergy}</em>
