@@ -258,7 +258,7 @@ function StatTable({
           background: "#161d19",
           borderBottom: "1px solid #6b5d3a"
         }}
-      >
+              >
         {columns.map((c, i) => (
           <span key={c} style={cell(i)}>
             {c}
@@ -298,6 +298,7 @@ function StatTable({
     </div>
   );
 }
+
 // Anything that acts on the game world is shut while you are in jail.
 // Pages that get a wide picture across the top. The picture file is
 // public/images/banners/<page-name>.jpg, for example banners/local-bank.jpg
@@ -305,7 +306,7 @@ const BANNER_PAGES = new Set([
   "Local Bank",
   "Whack", "Rackets",
   "Marketplace", "Railway", "Garage", "Bullet Factory", "Escrow",
-  "Hospital", "Graveyard", "Store", "Gold",
+  "Hospital", "Store", "Gold",
   "Pawn Shop", "Stock Market", "Brothel", "Crew", "Find Player"
 ]);
 
@@ -517,7 +518,7 @@ export default function GameShell({
   const composeTo = pathname === "/" ? (search?.get("to") ?? "").slice(0, 40) : "";
   const startSection = pathname === "/" ? (search?.get("go") ?? "").slice(0, 40) : pathname;
   const [section, setSection] = useState(composeTo ? "Send Letter" : sectionFromAddress(groups, startSection));
-  const [letterTo, setLetterTo] = useState(composeTo);
+    const [letterTo, setLetterTo] = useState(composeTo);
   const [letterQuote, setLetterQuote] = useState<{ from: string; at: string; body: string } | null>(null);
   const [selectedGroup, setSelectedGroup] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -597,7 +598,7 @@ export default function GameShell({
       if (!m) setViewport("desktop");
       else if (m.getAttribute("content") !== want) m.setAttribute("content", want);
     };
-        keep();
+    keep();
     const t = window.setTimeout(keep, 200);
     const mo = new MutationObserver(keep);
     mo.observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ["content"] });
@@ -777,7 +778,7 @@ export default function GameShell({
   }, []);
 
   useEffect(() => {
-    let active = true;
+        let active = true;
 
     async function loadLocation() {
       try {
@@ -897,7 +898,7 @@ export default function GameShell({
                 successes: c.successes + won,
                 cashEarned: c.cashEarned + wonCash
               }
-                      : c
+            : c
         );
       });
 
@@ -1037,7 +1038,7 @@ export default function GameShell({
 
     const sortedCrimes = [...crimeByType].sort((a, b) =>
       a.crimeType.localeCompare(b.crimeType)
-    );
+           );
 
     return (
       <div style={{ width: "100%", minWidth: 0 }}>
@@ -1197,7 +1198,8 @@ export default function GameShell({
               <StatRow label="Cash and bank total" value={gbp(money + bank)} />
               <StatRow label="Wealth status" value={wealthStatus(money, bank)} />
               <StatRow label="Gold" value={gold.toLocaleString("en-GB")} />
-                            <StatGroup title="Earnings" />
+
+              <StatGroup title="Earnings" />
               <StatRow label="Cash earned from crimes" value={gbp(cashEarned)} />
               <StatRow label="Earned from selling booze" value={gbp(stats.boozeEarned)} />
               <StatRow label="Earned from organised crime" value={gbp(stats.ocEarned)} />
@@ -1296,7 +1298,7 @@ export default function GameShell({
         latestMailId,
         mailChanged: () => {
           status.refresh();
-          checkBalanceRef.current();
+                    checkBalanceRef.current();
         },
         letterTo,
         letterQuote,
@@ -1496,7 +1498,7 @@ export default function GameShell({
                 {energy} / {status.maxEnergy}
               </div>
             </div>
-                        {energy < status.maxEnergy && (
+            {energy < status.maxEnergy && (
               <div
                 style={{
                   position: "absolute",
@@ -1556,7 +1558,7 @@ export default function GameShell({
           >
             <svg
               aria-hidden="true"
-              width="18"
+                            width="18"
               height="32"
               viewBox="0 0 18 32"
               style={{
