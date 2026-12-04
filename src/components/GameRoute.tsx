@@ -7,6 +7,7 @@ import AutoTheftSection from "@/components/AutoTheft";
 import BankSection from "@/components/BankSection";
 import CrewSection from "@/components/CrewSection";
 import EscrowSection from "@/components/EscrowSection";
+import GoldHub from "@/components/GoldHub";
 import GoldMarketplace from "@/components/GoldMarketplace";
 import GymnasiumSection from "@/components/Gymnasium";
 import JailSection from "@/components/Jail";
@@ -23,6 +24,7 @@ export type GamePage =
   | "Bullet Factory"
   | "Crew"
   | "Escrow"
+  | "Gold"
   | "Gymnasium"
   | "Jail"
   | "Local Bank"
@@ -83,6 +85,7 @@ export default function GameRoute({ page }: { page: GamePage }) {
   if (page === "Local Bank") {
     return <BankSection money={g.money} bank={g.bank} onMoney={g.setMoney} onBank={g.setBank} />;
   }
+  if (page === "Gold") return <GoldHub />;
   if (page === "Marketplace") return <GoldMarketplace onCash={g.setMoney} onGold={g.setGold} />;
   if (page === "Organised Crime") return <OrganisedCrimeSection />;
   if (page === "Railway") return <TravelSection onArrive={g.setCurrentCity} isAdmin={g.isAdmin} />;
