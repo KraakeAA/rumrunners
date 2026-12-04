@@ -34,13 +34,17 @@ export async function POST(req: Request) {
           rank: me.rank,
           rankLevel: me.rankLevel,
           diedAt: me.diedAt ?? new Date(),
-          killedBy: me.killedBy
+          killedBy: me.killedBy,
+          diedCity: me.currentCity,
+          pictureUrl: me.profilePictureUrl ?? null
         },
         update: {
           rank: me.rank,
           rankLevel: me.rankLevel,
           diedAt: me.diedAt ?? new Date(),
           killedBy: me.killedBy,
+          diedCity: me.currentCity,
+          pictureUrl: me.profilePictureUrl ?? null,
           revivedAt: null
         }
       });
@@ -111,7 +115,8 @@ export async function POST(req: Request) {
           crimeCash: { increment: crimeCash }
         }
       });
-            // Wipe everything the old life owned.
+
+      // Wipe everything the old life owned.
       await tx.inventoryItem.deleteMany({ where: { playerId: me.id } });
       await tx.car.deleteMany({ where: { ownerId: me.id } });
       await tx.crimeLog.deleteMany({ where: { playerId: me.id } });
