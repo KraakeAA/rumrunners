@@ -1465,6 +1465,7 @@ export default function GameShell({
 
         {/* MESSAGES, JAIL AND MENU — TOP RIGHT */}
         <nav
+          className="top-nav"
           aria-label="Game shortcuts"
           style={{
             display: "flex",
@@ -1867,6 +1868,14 @@ export default function GameShell({
               <span style={{ marginTop: 6 }}>{currentCity}</span>
               <small>{currentCity === "London" ? "Greater London" : "Britain"}</small>
               <small style={{ marginTop: 4 }}>Overcast</small>
+            </div>
+             <div className="rc-icons">
+              <button type="button" className="rc-ico" title="Messages" onClick={() => navigate("Mailbox")}>
+                ✉{(liveUnread ?? status.unreadMail) > 0 && <b>{(liveUnread ?? status.unreadMail) > 99 ? "99+" : (liveUnread ?? status.unreadMail)}</b>}
+              </button>
+              <button type="button" className="rc-ico" title="Jail" onClick={() => navigate("Jail")}>
+                ⛓{jailCount > 0 && <b>{jailCount > 99 ? "99+" : jailCount}</b>}
+              </button>
             </div>
           </div>
           <div className="rc-box">
