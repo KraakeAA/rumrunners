@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { Banner } from "@/components/GameImage";
 
 type Row = {
@@ -139,14 +139,21 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
   const [message, setMessage] = useState("");
   const [good, setGood] = useState(false);
   const [now, setNow] = useState(() => Date.now());
-  const topRef = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(false);
 
-  // A result shows on the picture at the top, so bring it into view and let it fade after a while.
+  // A result appears in the middle of the screen, then fades away.
   useEffect(() => {
-    if (!message) return;
-    topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    const t = window.setTimeout(() => setMessage(""), 9000);
-    return () => window.clearTimeout(t);
+    if (!message) {
+      setShown(false);
+      return;
+    }
+    setShown(true);
+    const fade = window.setTimeout(() => setShown(false), 3200);
+    const gone = window.setTimeout(() => setMessage(""), 3900);
+    return () => {
+      window.clearTimeout(fade);
+      window.clearTimeout(gone);
+    };
   }, [message]);
 
   const load = useCallback(async () => {
@@ -267,30 +274,36 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
   const sellTotal = data.market.reduce((n, m) => n + whole(sell[m.key]) * m.price, 0);
 
   return (
-    <div ref={topRef} style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, scrollMarginTop: 8 }}>
+    <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
+      {message && (
+        <div
+          role="status"
+          style={{
+            position: "fixed",
+            top: "42%",
+            left: "50%",
+            transform: "translate(-50%, -50%)",
+            zIndex: 60,
+            maxWidth: "74vw",
+            padding: "7px 14px",
+            textAlign: "center",
+            fontSize: 13,
+            lineHeight: 1.3,
+            color: "#fff",
+            background: good ? "rgba(30, 96, 48, 0.95)" : "rgba(104, 34, 34, 0.95)",
+            border: `1px solid ${good ? "#4fae66" : "#c4503f"}`,
+            boxShadow: "0 4px 18px rgba(0,0,0,0.65)",
+            opacity: shown ? 1 : 0,
+            transition: "opacity 0.7s ease",
+            pointerEvents: "none"
+          }}
+        >
+          {message}
+        </div>
+      )}
       <div style={bar}>Bootlegging · {data.city}</div>
-      <div style={{ marginBottom: -6, position: "relative" }}>
+      <div style={{ marginBottom: -6 }}>
         <Banner slot="banners/bootlegging" />
-        {message && (
-          <div style={{ position: "absolute", inset: 0, bottom: 6, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 14px" }}>
-            <div
-              role="status"
-              style={{
-                maxWidth: "88%",
-                padding: "8px 16px",
-                textAlign: "center",
-                fontSize: 14,
-                lineHeight: 1.3,
-                color: "#fff",
-                background: good ? "rgba(30, 96, 48, 0.92)" : "rgba(104, 34, 34, 0.92)",
-                border: `1px solid ${good ? "#4fae66" : "#c4503f"}`,
-                boxShadow: "0 2px 10px rgba(0,0,0,0.6)"
-              }}
-            >
-              {message}
-            </div>
-          </div>
-        )}
       </div>
 
       <div style={{ border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25" }}>
