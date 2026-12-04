@@ -236,10 +236,10 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
                   key={p.gold}
                   style={{
                     position: "relative",
-                    minHeight: 98,
+                    aspectRatio: "600 / 560",
                     display: "flex",
                     alignItems: "flex-end",
-                    background: `#262928 url(/images/gold/gold-${i + 1}.webp) center top / 100% auto no-repeat`,
+                    background: `#262928 url(/images/gold/gold-${i + 1}.webp) center / cover no-repeat`,
                     border: "1px solid #4a4d4a",
                     borderRadius: 3,
                     overflow: "hidden"
@@ -250,8 +250,8 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
                       width: "100%",
                       padding: "5px 2px 6px",
                       textAlign: "center",
-                      background: "rgba(0, 0, 0, 0.55)",
-                      textShadow: "0 1px 3px #000"
+                      background: "rgba(0, 0, 0, 0.3)",
+                      textShadow: "0 1px 3px #000, 0 0 6px #000"
                     }}
                   >
                     <div style={{ fontWeight: 700, fontSize: 13 }}>{n(p.gold)} gold</div>
