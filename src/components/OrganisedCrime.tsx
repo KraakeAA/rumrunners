@@ -95,7 +95,7 @@ export default function OrganisedCrimeSection() {
   const [data, setData] = useState<Data | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [good, setGood] = useState(false);
+  const [, setGood] = useState(false);
   const [names, setNames] = useState<Record<string, string>>({});
   const [shares, setShares] = useState<Record<string, string>>({});
   const [carId, setCarId] = useState("");
@@ -129,8 +129,9 @@ export default function OrganisedCrimeSection() {
       });
       const j = await r.json().catch(() => ({}));
       setGood(r.ok && !j.failed);
-      // Starting or disbanding a team needs no notice: the page change says it all. Errors still show.
-      const quiet = r.ok && (payload.action === "start" || payload.action === "disband");
+      // A successful action needs no notice: the page updates with the answer (the job's result
+      // also arrives in the player's mail). Only errors are shown.
+      const quiet = r.ok;
       setMessage(quiet ? "" : r.ok ? String(j.message ?? "Done.") : String(j.error ?? "That did not work."));
       await load();
     } catch {
@@ -192,11 +193,11 @@ export default function OrganisedCrimeSection() {
         setNames((n) => ({ ...n, [s.role]: "" }));
       } else {
         allGood = false;
+        lines.push(res.msg);
       }
-      lines.push(res.msg);
     }
     setGood(allGood);
-    setMessage(lines.join(" "));
+    setMessage(allGood ? "" : lines.join(" "));
     await load();
     setBusy(false);
   }
@@ -242,7 +243,7 @@ export default function OrganisedCrimeSection() {
     for (const s of unsetSlots) percents[s.role] = Number(shares[s.role]);
     const res = await post({ action: "percents", percents });
     setGood(res.ok);
-    setMessage(res.msg);
+    setMessage(res.ok ? "" : res.msg);
     if (res.ok) {
       setEditPct(false);
       setShares({});
@@ -304,12 +305,21 @@ export default function OrganisedCrimeSection() {
       )}
 
       {message && (
-        <p
-          className="notice"
-          style={{ margin: "6px 0", color: good ? "#7fe08f" : "#f09a8c" }}
+        <div
+          role="alert"
+          style={{
+            margin: "6px 0",
+            padding: "8px 10px",
+            textAlign: "center",
+            fontSize: 13,
+            lineHeight: 1.35,
+            color: "#fff",
+            background: "#b3261e",
+            border: "1px solid #7a1812"
+          }}
         >
           {message}
-        </p>
+        </div>
       )}
 
       {/* ---------- NOT IN A TEAM ---------- */}
@@ -478,9 +488,9 @@ export default function OrganisedCrimeSection() {
                               setCarId(e.target.value);
                               if (e.target.value) act({ action: "choose", carId: e.target.value });
                             }}
-                                                     style={{ ...input, width: "100%", boxSizing: "border-box", height: 30, fontSize: 14 }}
+                            style={{ ...input, width: "100%", boxSizing: "border-box", height: 30, fontSize: 14 }}
                           >
-                            <option value="">Choose a car…</option>
+                                                        <option value="">Choose a car…</option>
                             {cars.map((c) => (
                               <option key={c.id} value={c.id}>
                                 {`${c.name}${c.plate ? ` (${c.plate})` : ""} · ${ocOdds(choiceForCarTier(c.tier))}% · £${ocCost("driver", choiceForCarTier(c.tier)).toLocaleString("en-GB")}`}
@@ -696,4 +706,4 @@ export default function OrganisedCrimeSection() {
       )}
     </div>
   );
-}   
+}
