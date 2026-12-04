@@ -1,21 +1,28 @@
 "use client";
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useRouter } from "next/navigation";
 import { useGame } from "@/components/GameContext";
-import GoldMarketplace from "@/components/GoldMarketplace";
 import { GOLD_PACKS, GOLD_SHOP, type GoldShopItem } from "@/lib/goldshop";
 
 type Tx = { at: string; who: string; amount: number };
 type Info = { gold: number; money: number; bullets: number; recentValue: number | null; incoming?: Tx[]; outgoing?: Tx[] };
 
-const TABS = ["Gold Shop", "Purchase Gold", "Transactions", "Reclaim", "Marketplace"] as const;
-type Tab = (typeof TABS)[number];
+const TABS = [
+  { name: "Gold Shop", href: "/gold" },
+  { name: "Purchase Gold", href: "/gold/purchase" },
+  { name: "Transactions", href: "/gold/transactions" },
+  { name: "Reclaim", href: "/gold/reclaim" },
+  { name: "Marketplace", href: "/marketplace" }
+] as const;
+export type GoldTab = (typeof TABS)[number]["name"];
+type Tab = Exclude<GoldTab, "Marketplace">;
 
 const bar: CSSProperties = {
-  padding: "7px 8px",
+  padding: "4px 8px",
   textAlign: "center",
   fontFamily: "Georgia, serif",
-  fontSize: 17,
+  fontSize: 14,
   color: "#f7efdb",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
   borderTop: "1px solid #b0904a",
@@ -23,15 +30,43 @@ const bar: CSSProperties = {
   textShadow: "0 1px 2px #000"
 };
 const table: CSSProperties = { width: "100%", borderCollapse: "collapse", background: "#3a3d3b", border: "1px solid #6b6b66" };
-const cell: CSSProperties = { padding: "6px 8px", border: "1px solid #232625", fontSize: 13, lineHeight: 1.35, overflowWrap: "anywhere" };
+const cell: CSSProperties = { padding: "3px 6px", border: "1px solid #232625", fontSize: 12, lineHeight: 1.3, overflowWrap: "anywhere" };
 const th: CSSProperties = { ...cell, background: "#4a4d4a", textAlign: "left", color: "#e4dac3" };
 
 const n = (v: number) => v.toLocaleString("en-GB");
 const stamp = (iso: string) => new Date(iso).toLocaleString("sv-SE", { timeZone: "Europe/London" });
 
-export default function GoldHub() {
+// Each tab is its own page, so the browser's Back button steps back through them.
+export function GoldTabs({ active }: { active: GoldTab }) {
+  const router = useRouter();
+  return (
+    <div style={{ display: "flex", flexWrap: "nowrap", gap: 2, overflowX: "auto", marginBottom: 2 }}>
+      {TABS.map((t) => (
+        <button
+          key={t.name}
+          type="button"
+          onClick={() => router.push(t.href)}
+          style={{
+            padding: "4px 6px",
+            fontSize: 11,
+            whiteSpace: "nowrap",
+            flexShrink: 0,
+            color: "#f7efdb",
+            background: t.name === active ? "#5a5d5a" : "#3a3d3b",
+            border: "1px solid #6b6b66",
+            borderRadius: 0,
+            cursor: "pointer"
+          }}
+        >
+          {t.name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
   const g = useGame();
-  const [tab, setTab] = useState<Tab>("Gold Shop");
   const [info, setInfo] = useState<Info | null>(null);
   const [pick, setPick] = useState("");
   const [busy, setBusy] = useState(false);
@@ -57,6 +92,7 @@ export default function GoldHub() {
   );
 
   useEffect(() => {
+    setMessage("");
     load(tab);
   }, [tab, load]);
 
@@ -91,30 +127,9 @@ export default function GoldHub() {
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-        {TABS.map((t) => (
-          <button
-            key={t}
-            onClick={() => {
-              setTab(t);
-              setMessage("");
-            }}
-            style={{
-              padding: "6px 9px",
-              fontSize: 13,
-              color: "#f7efdb",
-              background: t === tab ? "#5a5d5a" : "#3a3d3b",
-              border: "1px solid #6b6b66",
-              borderRadius: 0,
-              cursor: "pointer"
-            }}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
+      <GoldTabs active={tab} />
 
-      <div style={{ margin: "10px 2px", fontSize: 14, color: "#e4dac3" }}>
+      <div style={{ margin: "6px 2px", fontSize: 12, color: "#e4dac3" }}>
         <strong style={{ color: "#e4c04d" }}>{n(gold)}</strong> gold &nbsp; Recent Value:{" "}
         {info?.recentValue ? `£${n(info.recentValue)} per gold` : "no sales yet"}
       </div>
@@ -131,8 +146,8 @@ export default function GoldHub() {
           <table style={table}>
             <thead>
               <tr>
-                <th style={{ ...th, width: 34 }} />
-                <th style={{ ...th, width: 54, textAlign: "center" }}>Cost</th>
+                <th style={{ ...th, width: 28 }} />
+                <th style={{ ...th, width: 40, textAlign: "center" }}>Cost</th>
                 <th style={th}>Name / Description</th>
               </tr>
             </thead>
@@ -144,28 +159,28 @@ export default function GoldHub() {
                       aria-hidden="true"
                       style={{
                         display: "inline-block",
-                        width: 22,
-                        height: 22,
+                        width: 15,
+                        height: 15,
                         borderRadius: "50%",
                         background: pick === i.key ? "#d9a63c" : "#f4f1ea",
-                        border: "2px solid #232625",
+                        border: "1px solid #232625",
                         verticalAlign: "middle"
                       }}
                     />
                   </td>
-                  <td style={{ ...cell, textAlign: "center", fontSize: 15 }}>{i.cost}</td>
+                  <td style={{ ...cell, textAlign: "center", fontSize: 13 }}>{i.cost}</td>
                   <td style={cell}>
-                    <strong style={{ fontSize: 15 }}>{i.name}</strong>
+                    <strong style={{ fontSize: 13 }}>{i.name}</strong>
                     <div style={{ color: "#d4cab2" }}>{i.note}</div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <div style={{ textAlign: "center", marginTop: 10 }}>
+          <div style={{ textAlign: "center", marginTop: 6 }}>
             <button
               className="button"
-              style={{ opacity: busy || !chosen ? 0.55 : 1 }}
+              style={{ padding: "4px 12px", fontSize: 12, opacity: busy || !chosen ? 0.55 : 1 }}
               disabled={busy || !chosen}
               onClick={() => chosen && buy(chosen)}
             >
@@ -252,7 +267,6 @@ export default function GoldHub() {
         </>
       )}
 
-      {tab === "Marketplace" && <GoldMarketplace onCash={g.setMoney} onGold={g.setGold} />}
     </div>
   );
 }
