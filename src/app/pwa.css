@@ -1,1 +1,23 @@
-/* Test: app-mode styles switched off to find the blur. */
+/* Makes the game feel like an app when it is added to the home screen. */
+html {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  overscroll-behavior-y: none;
+}
+
+button,
+.button,
+nav a {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media all and (display-mode: standalone) {
+  body {
+    /* Newer iPhones fade and blur the top of a home screen app. This space keeps
+       the game's top bar below that blurred strip. Make 26px bigger or smaller to taste. */
+    padding-top: 26px;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
