@@ -87,7 +87,18 @@ export async function GET(req: Request) {
       queue = rows.map(summary);
     }
 
+    // The people who answer tickets, shown to players: admins first, then moderators, then helpers.
+    const staffUsers = await prisma.user.findMany({
+      where: { OR: [{ isAdmin: true }, { staffRole: { in: ["MODERATOR", "HELPER"] } }], player: { isNot: null } },
+      select: { isAdmin: true, staffRole: true, player: { select: { username: true } } }
+    });
+    const staff = staffUsers
+      .map((u) => ({ name: u.player?.username ?? "", level: staffLevel(u) }))
+      .filter((u) => u.name && u.level >= 1)
+      .sort((a, b) => b.level - a.level || a.name.localeCompare(b.name));
+
     return NextResponse.json({
+      staff,
       level: who.level,
       staffName: STAFF_NAMES[who.level],
       categories: TICKET_CATEGORIES.map((c) => ({ key: c.key, label: c.label })),
@@ -198,6 +209,13 @@ export async function POST(req: Request) {
         }
         message = "Reply sent.";
       }
+    } else if (action === "remove") {
+      const t = await prisma.ticket.findUnique({ where: { id: ticketId } });
+      if (!t || t.playerId !== who.playerId) throw new Refuse("That ticket isn't there.");
+      if (t.status !== "closed") throw new Refuse("Close the ticket before removing it.");
+      if (t.category === "report") throw new Refuse("Reports are kept for staff and can't be removed.");
+      await prisma.ticket.delete({ where: { id: t.id } });
+      message = "Ticket removed.";
     } else {
       throw new Refuse("Unknown action.");
     }
