@@ -129,7 +129,7 @@ export default function AppTabBar() {
         .rr-app-bar { display: none; }
         @media (display-mode: standalone) and (max-width: 900px) {
           body.rr-app-bar-on .rr-app-bar { display: block; }
-          body.rr-app-bar-on .game { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+          body.rr-app-bar-on .game { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
           body.rr-app-bar-on .top-mail,
           body.rr-app-bar-on .mobile-menu-toggle { display: none !important; }
         }
@@ -142,7 +142,7 @@ export default function AppTabBar() {
           position: "fixed",
           left: 8,
           right: 8,
-          bottom: "calc(8px + env(safe-area-inset-bottom))",
+          bottom: "max(26px, calc(8px + env(safe-area-inset-bottom)))",
           height: 56,
           zIndex: 900,
           borderRadius: 14,
