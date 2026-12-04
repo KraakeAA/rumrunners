@@ -150,6 +150,7 @@ model Player {
   // Organised crime: at most one crew led, any number of invitations.
   ocLed    OrganisedCrime?
   ocSlots  OcSlot[]  @relation("OcMember")
+  ocRecords OcRecord[]
   inbox    Message[] @relation("MailTo")
   mailBlocksMade     MailBlock[] @relation("MailBlocker")
   mailBlocksReceived MailBlock[] @relation("MailBlocked")
@@ -386,6 +387,23 @@ model OcSlot {
   @@index([playerId])
 }
 
+// One line in a player's history of finished organised crimes (one row per person on the job).
+model OcRecord {
+  id         String   @id @default(cuid())
+  playerId   String
+  leaderName String
+  city       String
+  role       String
+  percent    Int
+  vault      Float
+  amount     Float
+  createdAt  DateTime @default(now())
+
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@index([playerId, createdAt])
+}
+
 // A letter in a player's mailbox.
 model Message {
   id        String    @id @default(cuid())
@@ -479,7 +497,6 @@ model PastLife {
   diedAt    DateTime  @default(now())
   killedBy  String?
   revivedAt DateTime?
-
   @@index([userId])
 }
 
