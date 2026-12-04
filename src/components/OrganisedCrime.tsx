@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { Banner } from "@/components/GameImage";
-import { OC_CHOICES, OC_ITEMS, type OcChoice } from "@/lib/oc";
+import { OC_CHOICES, OC_DEFAULT_SHARE, OC_ITEMS, choiceForCarTier, jobChance, ocCost, ocOdds, type OcChoice } from "@/lib/oc";
 
 type Slot = {
   role: string;
@@ -53,6 +53,7 @@ type Data = {
   startCost: number;
   minRank?: number;
   rankLevel?: number;
+  cooldownLeft?: number;
   oc: Oc | null;
   invites: Invite[];
   cars: Car[];
@@ -90,13 +91,6 @@ const small: CSSProperties = { padding: "5px 10px", fontSize: 12, flexShrink: 0 
 
 const pct = (n: number | null) => (n === null ? "Not set" : `${n}%`);
 
-const stateLabel: Record<Slot["state"], string> = {
-  empty: "Open",
-  invited: "Invited",
-  selecting: "Selecting items",
-  ready: "Ready"
-};
-
 export default function OrganisedCrimeSection() {
   const [data, setData] = useState<Data | null>(null);
   const [busy, setBusy] = useState(false);
@@ -106,6 +100,7 @@ export default function OrganisedCrimeSection() {
   const [shares, setShares] = useState<Record<string, string>>({});
   const [carId, setCarId] = useState("");
   const [confirmDisband, setConfirmDisband] = useState(false);
+  const [editPct, setEditPct] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -133,7 +128,7 @@ export default function OrganisedCrimeSection() {
         body: JSON.stringify(payload)
       });
       const j = await r.json().catch(() => ({}));
-      setGood(r.ok);
+      setGood(r.ok && !j.failed);
       setMessage(r.ok ? String(j.message ?? "Done.") : String(j.error ?? "That did not work."));
       await load();
     } catch {
@@ -141,6 +136,21 @@ export default function OrganisedCrimeSection() {
       setMessage("Could not reach the server.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  // Sends one request without touching the page message, so several can be sent in a row.
+  async function post(payload: Record<string, unknown>) {
+    try {
+      const r = await fetch("/api/game/oc", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const j = await r.json().catch(() => ({}));
+      return { ok: r.ok, msg: r.ok ? String(j.message ?? "Done.") : String(j.error ?? "That did not work.") };
+    } catch {
+      return { ok: false, msg: "Could not reach the server." };
     }
   }
 
@@ -154,10 +164,71 @@ export default function OrganisedCrimeSection() {
   }
 
   const { oc, invites, cars, me } = data;
-  const mySlot = oc?.slots.find((s) => s.mine);
+  const wait = data.cooldownLeft ?? 0;
+  const waitText = `${Math.floor(wait / 3600) > 0 ? `${Math.floor(wait / 3600)}h ` : ""}${Math.ceil((wait % 3600) / 60)}m`;
+
+  // Invites every empty box that has a name typed in it.
+  async function inviteAll() {
+    if (!oc) return;
+    const todo = oc.slots.filter((s) => s.state === "empty" && (names[s.role] ?? "").trim() !== "");
+    if (todo.length === 0) {
+      setGood(false);
+      setMessage("Type a player's name in a box first.");
+      return;
+    }
+    setBusy(true);
+    setMessage("");
+    const lines: string[] = [];
+    let allGood = true;
+    for (const s of todo) {
+      const res = await post({
+        action: "invite",
+        role: s.role,
+        username: names[s.role] ?? "",
+        percent: shares[s.role] ?? ""
+      });
+      if (res.ok) {
+        setNames((n) => ({ ...n, [s.role]: "" }));
+        setShares((n) => ({ ...n, [s.role]: "" }));
+      } else {
+        allGood = false;
+      }
+      lines.push(res.msg);
+    }
+    setGood(allGood);
+    setMessage(lines.join(" "));
+    await load();
+    setBusy(false);
+  }
+
+  // First press shows the percent boxes; the second saves any that were changed.
+  async function percentClick() {
+    if (!oc) return;
+    if (!editPct) {
+      setEditPct(true);
+      return;
+    }
+    const todo = oc.slots.filter((s) => s.state === "invited" && (shares[s.role] ?? "") !== "");
+    setEditPct(false);
+    if (todo.length === 0) return;
+    setBusy(true);
+    setMessage("");
+    const lines: string[] = [];
+    let allGood = true;
+    for (const s of todo) {
+      const res = await post({ action: "percent", role: s.role, percent: shares[s.role] ?? "" });
+      if (res.ok) setShares((n) => ({ ...n, [s.role]: "" }));
+      else allGood = false;
+      lines.push(res.msg);
+    }
+    setGood(allGood);
+    setMessage(lines.join(" "));
+    await load();
+    setBusy(false);
+  }
 
   const subBar: CSSProperties = {
-    padding: "3px 8px",
+        padding: "3px 8px",
     textAlign: "center",
     fontSize: 12,
     color: "#d9c9a0",
@@ -179,15 +250,33 @@ export default function OrganisedCrimeSection() {
   const cellRole: CSSProperties = { fontFamily: "Georgia, serif", fontSize: 13, color: "#d9c9a0", lineHeight: 1.2 };
   const cellName: CSSProperties = { fontSize: 14, fontWeight: 700, color: "#f7efdb", lineHeight: 1.2, overflowWrap: "anywhere" };
   const cellSmall: CSSProperties = { fontSize: 11, color: "#b7ad93", lineHeight: 1.25 };
-  const cellInput: CSSProperties = { ...input, width: "100%", boxSizing: "border-box", height: 28, textAlign: "center" };
+  const whiteInput: CSSProperties = {
+    ...input,
+    width: "100%",
+    boxSizing: "border-box",
+    height: 30,
+    textAlign: "center",
+    background: "#ffffff",
+    color: "#111111",
+    border: "1px solid #a08340"
+  };
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-      <div style={{ ...bar, textAlign: "center", fontSize: 14 }}>Organised Crime{oc ? ` · ${oc.city}` : ""}</div>
+      <style>{`
+        .oc-pill { border: 2px solid #0f56d9; background: #2b7fff; color: #fff; border-radius: 999px; font-weight: 400; font-family: inherit; cursor: pointer; line-height: 1.2; }
+        .oc-pill:hover { background: #4391ff; }
+        .oc-pill:disabled { opacity: 0.55; cursor: default; }
+      `}</style>
+      {!oc && (
+        <>
+          <div style={{ ...bar, textAlign: "center", fontSize: 14 }}>Organised Crime</div>
 
-      <div style={{ marginBottom: -4 }}>
-        <Banner slot="banners/organised-crime" />
-      </div>
+          <div style={{ marginBottom: -4 }}>
+            <Banner slot="banners/organised-crime" />
+          </div>
+        </>
+      )}
 
       {message && (
         <p
@@ -233,15 +322,15 @@ export default function OrganisedCrimeSection() {
                     </div>
 
                     <button
-                      className="button"
-                      style={{ ...small, opacity: !here || busy || me.jailed ? 0.55 : 1 }}
-                      disabled={!here || busy || me.jailed}
+                      className="oc-pill"
+                      style={{ ...small, opacity: !here || busy || me.jailed || wait > 0 ? 0.55 : 1 }}
+                      disabled={!here || busy || me.jailed || wait > 0}
                       onClick={() => act({ action: "accept", ocId: i.ocId })}
                     >
                       Accept
                     </button>
                     <button
-                      className="button secondary"
+                      className="oc-pill"
                       style={small}
                       disabled={busy}
                       onClick={() => act({ action: "decline", ocId: i.ocId })}
@@ -276,6 +365,8 @@ export default function OrganisedCrimeSection() {
               A leader, a weapons expert, an explosive expert and a driver.
               <br />
               1 car, 4 members
+              <br />
+              Everyone gets {OC_DEFAULT_SHARE}% unless you agree otherwise, and each member pays for their own equipment.
             </div>
             <div style={subBar}>Information</div>
             <div style={{ padding: "10px 8px", textAlign: "center" }}>
@@ -283,15 +374,20 @@ export default function OrganisedCrimeSection() {
                 It will cost £{data.startCost.toLocaleString("en-GB")} for a safe house to plan the organised crime
                 in {me.city}.
               </div>
+              {wait > 0 && (
+                <div style={{ fontSize: 12, color: "#e08f7f", marginBottom: 8 }}>
+                  You can only do an organised crime every 8 hours. You can do another in {waitText}.
+                </div>
+              )}
               {(data.rankLevel ?? 99) < (data.minRank ?? 0) && (
                 <div style={{ fontSize: 12, color: "#e08f7f", marginBottom: 8 }}>
                   You need to be a Crook (rank {data.minRank}) to start one.
                 </div>
               )}
               <button
-                className="button"
-                style={{ padding: "6px 26px", fontSize: 13, opacity: busy || me.jailed || (data.rankLevel ?? 99) < (data.minRank ?? 0) ? 0.55 : 1 }}
-                disabled={busy || me.jailed || (data.rankLevel ?? 99) < (data.minRank ?? 0)}
+                className="oc-pill"
+                style={{ padding: "6px 26px", fontSize: 13, opacity: busy || me.jailed || wait > 0 || (data.rankLevel ?? 99) < (data.minRank ?? 0) ? 0.55 : 1 }}
+                disabled={busy || me.jailed || wait > 0 || (data.rankLevel ?? 99) < (data.minRank ?? 0)}
                 onClick={() => act({ action: "start" })}
               >
                 Do it!
@@ -301,20 +397,23 @@ export default function OrganisedCrimeSection() {
         </div>
       )}
 
-      {/* ---------- IN A TEAM ---------- */}
+      {/* ---------- IN A TEAM: one large box, a box in each corner ---------- */}
       {oc && (
-        <div style={{ display: "grid", gap: 4 }}>
-          <div style={{ border: "1px solid #6b5d3a", background: "#1f2a25" }}>
-            <div style={{ ...subBar, borderTop: 0 }}>Rob the {oc.city} City Bank</div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 4, padding: 4 }}>
-              {/* The leader */}
-              <div style={cell}>
-                <div style={cellRole}>Leader</div>
-                                <div style={cellName}>{oc.leader}</div>
-                <div style={{ ...cellSmall, color: "#e4c04d" }}>Share {oc.leaderPercent}%</div>
-              </div>
+        <div style={{ border: "1px solid #6b5d3a", background: "#1f2a25", marginTop: message ? 0 : 6 }}>
+          <div style={{ ...subBar, borderTop: 0 }}>Rob the {oc.city} City Bank</div>
 
-              {oc.slots.map((s) => (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 4, padding: 4 }}>
+            {/* The leader */}
+            <div style={cell}>
+              <div style={cellRole}>Leader</div>
+              <div style={cellName}>{oc.leader}</div>
+              <div style={{ ...cellSmall, color: "#e4c04d" }}>Share {oc.leaderPercent}%</div>
+            </div>
+
+            {oc.slots.map((s) => {
+              const sent = s.state === "invited";
+
+              return (
                 <div key={s.role} style={cell}>
                   <div style={cellRole}>{s.roleName}</div>
 
@@ -323,227 +422,200 @@ export default function OrganisedCrimeSection() {
                       <>
                         <input
                           aria-label={`Player to invite as ${s.roleName}`}
-                          placeholder="Player name"
+                          placeholder="Type name"
                           value={names[s.role] ?? ""}
                           onChange={(e) => setNames({ ...names, [s.role]: e.target.value })}
-                          style={cellInput}
+                          style={whiteInput}
                         />
-                        <div style={{ display: "grid", gridTemplateColumns: "44px 1fr", gap: 4, width: "100%" }}>
+                        {editPct && (
                           <input
-                            aria-label="Share percent"
-                            placeholder="%"
+                            aria-label={`Share for ${s.roleName}`}
+                            placeholder={`${OC_DEFAULT_SHARE}%`}
                             inputMode="numeric"
                             value={shares[s.role] ?? ""}
                             onChange={(e) => setShares({ ...shares, [s.role]: e.target.value.replace(/\D/g, "") })}
-                            style={{ ...cellInput, paddingLeft: 2, paddingRight: 2 }}
+                            style={{ ...whiteInput, width: 64 }}
                           />
-                          <button
-                            className="button"
-                            style={{ ...small, padding: "4px 0", opacity: busy ? 0.55 : 1 }}
-                            disabled={busy}
-                            onClick={async () => {
-                              await act({
-                                action: "invite",
-                                role: s.role,
-                                username: names[s.role] ?? "",
-                                percent: shares[s.role] ?? ""
-                              });
-                              setNames((n) => ({ ...n, [s.role]: "" }));
-                            }}
-                          >
-                            Invite player
-                          </button>
-                        </div>
+                        )}
                       </>
                     ) : (
                       <div style={cellSmall}>Open</div>
                     )
                   ) : (
                     <>
-                      <div style={cellName}>{s.username ?? "—"}</div>
-                      <div style={cellSmall}>{stateLabel[s.state]}</div>
-                      {s.choiceLabel && <div style={{ ...cellSmall, color: "#7fe08f" }}>{s.choiceLabel}</div>}
-                      <div style={{ ...cellSmall, color: "#e4c04d" }}>Share {pct(s.percent)}</div>
+                      <div style={{ ...cellName, color: sent ? "#e0584f" : "#f7efdb" }}>{s.username ?? "—"}</div>
+                      <div style={{ ...cellSmall, color: sent ? "#e0584f" : s.state === "ready" ? "#7fe08f" : "#d9c9a0" }}>
+                        {sent ? "Invite sent" : s.state === "selecting" ? "Choosing items" : "Ready"}
+                      </div>
 
-                      {oc.isLeader && (
-                        <>
-                          <div style={{ display: "grid", gridTemplateColumns: "44px 1fr", gap: 4, width: "100%" }}>
-                            <input
-                              aria-label={`Share for ${s.roleName}`}
-                              placeholder={s.percent === null ? "%" : String(s.percent)}
-                              inputMode="numeric"
-                              value={shares[s.role] ?? ""}
-                              onChange={(e) => setShares({ ...shares, [s.role]: e.target.value.replace(/\D/g, "") })}
-                              style={{ ...cellInput, paddingLeft: 2, paddingRight: 2 }}
-                            />
-                            <button
-                              className="button secondary"
-                              style={{ ...small, padding: "4px 0" }}
-                              disabled={busy || (shares[s.role] ?? "") === ""}
-                              onClick={async () => {
-                                await act({ action: "percent", role: s.role, percent: shares[s.role] ?? "" });
-                                setShares((n) => ({ ...n, [s.role]: "" }));
-                              }}
-                            >
-                              Set share
-                            </button>
+                      {/* The player's own drop-down, for their position */}
+                      {s.mine && s.role === "driver" && (
+                        cars.length === 0 && s.state !== "ready" ? (
+                          <div style={{ ...cellSmall, color: "#e08f7f" }}>
+                            You have no undamaged car free. Repair one or steal another.
                           </div>
-                          <button
-                            className="button secondary"
-                            style={{ ...small, width: "100%", padding: "4px 0" }}
-                            disabled={busy}
-                            onClick={() => act({ action: "kick", role: s.role })}
+                        ) : (
+                          <select
+                            aria-label="Car"
+                            value={carId}
+                                                        disabled={busy}
+                            onChange={(e) => {
+                              setCarId(e.target.value);
+                              if (e.target.value) act({ action: "choose", carId: e.target.value });
+                            }}
+                            style={{ ...input, width: "100%", boxSizing: "border-box", height: 30, fontSize: 14 }}
                           >
-                            {s.state === "invited" ? "Withdraw" : "Kick"}
-                          </button>
-                        </>
+                            <option value="">Choose a car…</option>
+                            {cars.map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {`${c.name}${c.plate ? ` (${c.plate})` : ""} · ${ocOdds(choiceForCarTier(c.tier))}% · £${ocCost("driver", choiceForCarTier(c.tier)).toLocaleString("en-GB")}`}
+                              </option>
+                            ))}
+                          </select>
+                        )
+                      )}
+                      {s.mine && s.role !== "driver" && (
+                        <select
+                          aria-label="Equipment"
+                          value={s.choice ?? ""}
+                          disabled={busy}
+                          onChange={(e) => {
+                            if (e.target.value) act({ action: "choose", choice: e.target.value });
+                          }}
+                          style={{ ...input, width: "100%", boxSizing: "border-box", height: 30, fontSize: 14 }}
+                        >
+                          <option value="">Choose…</option>
+                          {OC_CHOICES.map((c) => (
+                            <option key={c} value={c}>
+                              {`${OC_ITEMS[s.role as "weapons" | "explosives"][c]} · ${ocOdds(c)}% · £${ocCost(s.role, c).toLocaleString("en-GB")}`}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                      {!s.mine && s.choiceLabel && <div style={{ ...cellSmall, color: "#7fe08f" }}>{s.choiceLabel}</div>}
+                      {s.choice && <div style={cellSmall}>{ocOdds(s.choice)}% · Equipment £{ocCost(s.role, s.choice).toLocaleString("en-GB")}</div>}
+
+                      <div style={{ ...cellSmall, color: "#e4c04d" }}>Share {pct(s.percent)}</div>
+                      {oc.isLeader && editPct && sent && (
+                        <input
+                          aria-label={`Share for ${s.roleName}`}
+                          placeholder={s.percent === null ? "%" : `${s.percent}%`}
+                          inputMode="numeric"
+                          value={shares[s.role] ?? ""}
+                          onChange={(e) => setShares({ ...shares, [s.role]: e.target.value.replace(/\D/g, "") })}
+                          style={{ ...whiteInput, width: 64 }}
+                        />
+                      )}
+                      {oc.isLeader && (
+                        <button
+                          className="oc-pill"
+                          style={{ ...small, padding: "2px 10px", fontSize: 11 }}
+                          disabled={busy}
+                          onClick={() => act({ action: "kick", role: s.role })}
+                        >
+                          {sent ? "Withdraw" : "Kick"}
+                        </button>
                       )}
                     </>
                   )}
                 </div>
-              ))}
-            </div>
+              );
+            })}
           </div>
 
-          {/* ---------- MY ITEMS ---------- */}
-          {mySlot && (
-            <div style={box}>
-              <div style={{ fontFamily: "Georgia, serif", fontSize: 14, marginBottom: 6 }}>
-                {mySlot.state === "ready" ? "Your choice" : "Select your items"}
-              </div>
-
-              {mySlot.role === "driver" ? (
-                cars.length === 0 && mySlot.state !== "ready" ? (
-                  <p style={{ margin: 0, fontSize: 12, color: "#e08f7f" }}>
-                    You have no undamaged car free to use. Damaged cars can&apos;t be
-                    driven on a job. Repair them on the Auto Theft page, or steal another.
-                  </p>
-                ) : (
-                  <div style={{ display: "flex", gap: 6 }}>
-                    <select
-                      aria-label="Car"
-                      value={carId}
-                      onChange={(e) => setCarId(e.target.value)}
-                      style={{ ...input, flex: 1 }}
-                    >
-                      <option value="">Choose a car…</option>
-                      {cars.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}{c.plate ? ` (${c.plate})` : ""}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      className="button"
-                      style={{ ...small, opacity: !carId || busy ? 0.55 : 1 }}
-                      disabled={!carId || busy}
-                      onClick={() => act({ action: "choose", carId })}
-                    >
-                      Confirm
-                    </button>
+          {/* Bottom of the box, in the middle */}
+          <div style={{ display: "grid", gap: 6, justifyItems: "center", padding: "6px 8px 10px" }}>
+            {oc.isLeader ? (
+              <>
+                {oc.everyoneReady && (
+                  <div style={{ fontSize: 12, color: "#d9c9a0", textAlign: "center" }}>
+                    Chance of success: {jobChance(oc.slots.map((x) => x.choice))}%
                   </div>
-                )
-              ) : (
-                <div style={{ display: "grid", gap: 4 }}>
-                  {OC_CHOICES.map((c) => {
-                    const label = OC_ITEMS[mySlot.role as "weapons" | "explosives"][c];
-                    const picked = mySlot.choice === c;
+                )}
+                <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
+                  <button
+                    className="oc-pill"
+                    style={{ ...small, padding: "6px 14px", fontSize: 13, opacity: busy ? 0.55 : 1 }}
+                    disabled={busy}
+                    onClick={inviteAll}
+                  >
+                    Invite player
+                  </button>
+                  <button
+                    className="oc-pill"
+                    style={{ ...small, padding: "6px 14px", fontSize: 13, opacity: busy ? 0.55 : 1 }}
+                    disabled={busy}
+                    onClick={percentClick}
+                  >
+                    {editPct ? "Save percent" : "Set percent"}
+                  </button>
+                </div>
 
-                    return (
+                {confirmDisband ? (
+                  <div style={{ display: "grid", gap: 6, width: "100%" }}>
+                    <div style={{ fontSize: 12, color: "#f0c2b8", textAlign: "center", lineHeight: 1.4 }}>
+                      Disband the team? Everyone is sent home and the start fee is not refunded.
+                    </div>
+                    <div style={{ display: "flex", gap: 6, justifyContent: "center" }}>
                       <button
-                        key={c}
-                        className="button"
+                        className="oc-pill"
+                        style={{ ...small, padding: "6px 14px", opacity: busy ? 0.55 : 1 }}
                         disabled={busy}
-                        onClick={() => act({ action: "choose", choice: c })}
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          padding: "7px 10px",
-                          fontSize: 13,
-                          textAlign: "left",
-                          borderColor: picked ? "#7fe08f" : undefined
+                        onClick={() => {
+                          setConfirmDisband(false);
+                          act({ action: "disband" });
                         }}
                       >
-                        <span>{label}</span>
-                        <span style={{ color: picked ? "#7fe08f" : "#b7ad93", textTransform: "capitalize" }}>
-                          {picked ? "Chosen" : c}
-                        </span>
+                        Yes, disband
                       </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-
-          {oc.isLeader && (
-            <div style={box}>
-              <button
-                className="button"
-                style={{
-                  width: "100%",
-                  padding: "8px 0",
-                  fontSize: 14,
-                  opacity: busy || !oc.everyoneReady || !oc.sharesSet ? 0.55 : 1
-                }}
-                disabled={busy || !oc.everyoneReady || !oc.sharesSet}
-                onClick={() => act({ action: "commit" })}
-              >
-                Commit OC
-              </button>
-              {(!oc.everyoneReady || !oc.sharesSet) && (
-                <div style={{ marginTop: 4, fontSize: 11, color: "#b7ad93", textAlign: "center" }}>
-                  {!oc.everyoneReady
-                    ? "Everyone has to be ready before you can commit."
-                    : "Set a share for every team member first."}
-                </div>
-              )}
-            </div>
-          )}
-
-          <div style={box}>
-            {oc.isLeader ? (
-              confirmDisband ? (
-                <div style={{ display: "grid", gap: 6 }}>
-                  <div style={{ fontSize: 12, color: "#f0c2b8", textAlign: "center", lineHeight: 1.4 }}>
-                    Disband the team? Everyone is sent home and the start fee is not refunded.
+                      <button
+                        className="oc-pill"
+                        style={{ ...small, padding: "6px 14px" }}
+                        disabled={busy}
+                        onClick={() => setConfirmDisband(false)}
+                      >
+                        Keep team
+                      </button>
+                    </div>
                   </div>
-                  <div style={{ display: "flex", gap: 6 }}>
+                ) : (
+                  <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
                     <button
-                      className="button"
-                      style={{ ...small, flex: 1, padding: "8px 0", opacity: busy ? 0.55 : 1 }}
-                      disabled={busy}
-                      onClick={() => {
-                        setConfirmDisband(false);
-                        act({ action: "disband" });
+                      className="oc-pill"
+                      style={{
+                        ...small,
+                        padding: "6px 14px",
+                        fontSize: 13,
+                        opacity: busy || !oc.everyoneReady || !oc.sharesSet ? 0.55 : 1
                       }}
+                      disabled={busy || !oc.everyoneReady || !oc.sharesSet}
+                      onClick={() => act({ action: "commit" })}
                     >
-                      Yes, disband
+                      Commit OC
                     </button>
                     <button
-                      className="button secondary"
-                      style={{ ...small, flex: 1, padding: "8px 0" }}
+                      className="oc-pill"
+                      style={{ ...small, padding: "6px 14px", fontSize: 13 }}
                       disabled={busy}
-                      onClick={() => setConfirmDisband(false)}
+                      onClick={() => setConfirmDisband(true)}
                     >
-                      Keep team
+                      Disband team
                     </button>
                   </div>
-                </div>
-              ) : (
-                <button
-                  className="button secondary"
-                  style={{ width: "100%", padding: "8px 0", fontSize: 13 }}
-                  disabled={busy}
-                  onClick={() => setConfirmDisband(true)}
-                >
-                  Disband team
-                </button>
-              )
+                )}
+
+                {!confirmDisband && (!oc.everyoneReady || !oc.sharesSet) && (
+                  <div style={{ fontSize: 11, color: "#b7ad93", textAlign: "center" }}>
+                    {!oc.everyoneReady
+                      ? "Everyone has to be ready before you can commit."
+                      : "Set a share for every team member first."}
+                  </div>
+                )}
+              </>
             ) : (
               <button
-                className="button secondary"
-                style={{ width: "100%", padding: "8px 0", fontSize: 13 }}
+                className="oc-pill"
+                style={{ ...small, padding: "6px 14px", fontSize: 13 }}
                 disabled={busy}
                 onClick={() => act({ action: "leave" })}
               >
@@ -554,6 +626,8 @@ export default function OrganisedCrimeSection() {
         </div>
       )}
 
+      {!oc && (
+        <>
       <div style={{ ...bar, textAlign: "center", marginTop: 8 }}>Recent organised crimes</div>
       <div style={{ border: "1px solid #6b5d3a", borderTop: 0, fontSize: 11 }}>
         <div
@@ -599,10 +673,14 @@ export default function OrganisedCrimeSection() {
               })}
             </span>
             <span style={{ textAlign: "center" }}>{h.city}</span>
-            <span style={{ textAlign: "right", color: "#7fe08f" }}>£{h.amount.toLocaleString("en-GB")}</span>
+            <span style={{ textAlign: "right", color: h.amount < 0 ? "#e08f7f" : "#7fe08f" }}>
+              {h.amount < 0 ? "-" : ""}£{Math.abs(h.amount).toLocaleString("en-GB")}
+            </span>
           </div>
         ))}
       </div>
+        </>
+      )}
     </div>
   );
 }
