@@ -331,7 +331,7 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
 
         <div style={subBar}>Market</div>
         <div style={grid}>
-          {data.market.map((m) => (
+                    {[...data.market].sort((a, b) => a.price - b.price).map((m) => (
             <div key={m.key} style={tile}>
               <BoozePic k={m.key} />
               <div style={{ display: "flex", justifyContent: "center", margin: "3px 0 3px" }}>
