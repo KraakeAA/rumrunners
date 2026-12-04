@@ -1656,7 +1656,7 @@ export default function GameShell({
         </div>
         </>
       )}
-            <div className="game-layout">
+                  <div className="game-layout">
         <main className="main-content">
           {/* MENU SCREEN */}
           {menuOpen && (
@@ -1744,7 +1744,31 @@ export default function GameShell({
         <aside
           className="sidebar"
         >
-          {selectedGroup === "" ? (
+          {view === "desktop" ? (
+            <div className="desk-menu">
+              {groups.map((group) => (
+                <div key={group.title} className="desk-group">
+                  <p className="desk-title">{group.title}</p>
+                  {group.items.map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      className={
+                        item === "Logout"
+                          ? "desk-item logout-menu-item"
+                          : section === item
+                            ? "desk-item active"
+                            : "desk-item"
+                      }
+                      onClick={() => navigate(group.title === "Messaging" && item === "Crew" ? "Crew Forum" : item)}
+                    >
+                      {itemLabel(item)}
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
+          ) : selectedGroup === "" ? (
             <>
               <p className="side-heading">MENU</p>
 
@@ -1790,6 +1814,26 @@ export default function GameShell({
               </div>
             </div>
           )}
+        </aside>
+
+        {/* INFORMATION COLUMN — DESKTOP VIEW ONLY */}
+        <aside className="rightcol">
+          <div className="info-box">
+            <p className="desk-title">Information</p>
+            <div className="info-row"><span>Rank</span><strong>{rank}</strong></div>
+            <div className="info-row"><span>Location</span><strong>{currentCity}</strong></div>
+            <div className="info-row"><span>Wealth</span><strong>{wealthStatus(money, bank)}</strong></div>
+            <div className="info-row"><span>UK time</span><strong>{ukClock}</strong></div>
+          </div>
+          <div className="info-box">
+            <p className="desk-title">Character</p>
+            <div className="info-row"><span>Cash</span><strong>£{money.toLocaleString("en-GB")}</strong></div>
+            <div className="info-row"><span>Bank</span><strong>£{bank.toLocaleString("en-GB")}</strong></div>
+            <div className="info-row"><span>Gold</span><strong>{gold.toLocaleString("en-GB")}</strong></div>
+            <div className="info-row"><span>Energy</span><strong>{energy} / {status.maxEnergy}</strong></div>
+            <div className="info-row"><span>Health</span><strong>{player.health}%</strong></div>
+            <div className="info-row"><span>Bullets</span><strong>{bullets.toLocaleString("en-GB")}</strong></div>
+          </div>
         </aside>
       </div>
 
