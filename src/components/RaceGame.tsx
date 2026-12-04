@@ -52,7 +52,7 @@ function Horse({ silk, coat, edge }: { silk: string; coat: string; edge: string 
 
 export default function RaceGame({ cash, onCash, ownerName, ownerCrewColor, wealth, maxBet, onPlayed }: Props) {
   const limit = maxBet ?? 2_000_000_000;
-  const [bet, setBet] = useState("10");
+  const [bet, setBet] = useState("");
   const [pick, setPick] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -175,8 +175,7 @@ export default function RaceGame({ cash, onCash, ownerName, ownerCrewColor, weal
       setBusy(false);
     }
   }
-
-  const won = (result?.fullPayout ?? result?.payout ?? 0) > 0;
+    const won = (result?.fullPayout ?? result?.payout ?? 0) > 0;
   const pickedName = raceColour(result?.pick ?? "")?.label;
   const winnerName = raceColour(result?.winner ?? "")?.label;
   const panelBg = "radial-gradient(ellipse at 50% 30%, #1f5a3a 0%, #123a25 70%, #0c2a1a 100%)";
@@ -287,7 +286,8 @@ export default function RaceGame({ cash, onCash, ownerName, ownerCrewColor, weal
           <span>{pick ? `You picked ${raceColour(pick)?.label}.` : "Pick a colour and place your bet!"}</span>
         )}
       </div>
-            <div
+
+      <div
         style={{
           position: "relative",
           margin: "0 auto",
@@ -424,6 +424,7 @@ export default function RaceGame({ cash, onCash, ownerName, ownerCrewColor, weal
           value={bet}
           onChange={(e) => setBet(e.target.value)}
           disabled={busy}
+          placeholder="Bet"
           aria-label="Racetrack bet amount"
           style={{
             width: "min(52%, 200px)",
