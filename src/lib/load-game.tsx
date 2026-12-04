@@ -142,7 +142,9 @@ export async function loadGame(): Promise<GameLoad> {
         rank: player.rank,
         rankLevel: player.rankLevel,
         diedAt: player.diedAt ?? new Date(),
-        killedBy: player.killedBy
+        killedBy: player.killedBy,
+        diedCity: player.currentCity,
+        pictureUrl: player.profilePictureUrl ?? null
       },
       update: {}
     });
