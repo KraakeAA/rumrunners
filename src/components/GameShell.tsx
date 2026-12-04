@@ -1838,23 +1838,50 @@ export default function GameShell({
           )}
         </aside>
 
-        {/* INFORMATION COLUMN — DESKTOP VIEW ONLY */}
+                {/* INFORMATION COLUMN — DESKTOP VIEW ONLY */}
         <aside className="rightcol">
-          <div className="info-box">
-            <p className="desk-title">Information</p>
-            <div className="info-row"><span>Rank</span><strong>{rank}</strong></div>
-            <div className="info-row"><span>Location</span><strong>{currentCity}</strong></div>
-            <div className="info-row"><span>Wealth</span><strong>{wealthStatus(money, bank)}</strong></div>
-            <div className="info-row"><span>UK time</span><strong>{ukClock}</strong></div>
+          <div className="rc-box">
+            <p className="rc-head">Information</p>
+            <div className="rc-center">
+              <span>{ukDate.split(" ")[0]} {ukClock.slice(0, 5)}</span>
+              <small>UK Time</small>
+              <span style={{ marginTop: 6 }}>{currentCity}</span>
+              <small>{currentCity === "London" ? "Greater London" : "Britain"}</small>
+              <small style={{ marginTop: 4 }}>Overcast</small>
+            </div>
           </div>
-          <div className="info-box">
-            <p className="desk-title">Character</p>
-            <div className="info-row"><span>Cash</span><strong>£{money.toLocaleString("en-GB")}</strong></div>
-            <div className="info-row"><span>Bank</span><strong>£{bank.toLocaleString("en-GB")}</strong></div>
-            <div className="info-row"><span>Gold</span><strong>{gold.toLocaleString("en-GB")}</strong></div>
-            <div className="info-row"><span>Energy</span><strong>{energy} / {status.maxEnergy}</strong></div>
-            <div className="info-row"><span>Health</span><strong>{player.health}%</strong></div>
-            <div className="info-row"><span>Bullets</span><strong>{bullets.toLocaleString("en-GB")}</strong></div>
+          <div className="rc-box">
+            <p className="rc-head">Character</p>
+            <button type="button" className="rc-face" onClick={() => setCharacterOpen(true)} aria-label="Character">
+              <span className="rc-faceimg"><FaceIcon bottom={0} /></span>
+              <small>{rank}</small>
+            </button>
+            <div className="info-bar" title="Health">
+              <span style={{ width: `${Math.max(0, Math.min(100, player.health))}%`, background: player.health > 50 ? "#3f9a46" : player.health > 25 ? "#c9923a" : "#b3342a" }} />
+              <em>{player.health}%</em>
+            </div>
+            <div className="rc-line"><i className="rc-cash" />£{money.toLocaleString("en-GB")}</div>
+            <div className="rc-line"><i className="rc-gold" />{gold.toLocaleString("en-GB")}</div>
+            <div className="info-bar" title="Energy">
+              <span style={{ width: `${Math.max(0, Math.min(100, (energy / Math.max(1, status.maxEnergy)) * 100))}%`, background: "linear-gradient(180deg, #c9a43a, #7a6016)" }} />
+              <em>{energy} / {status.maxEnergy}</em>
+            </div>
+          </div>
+          <div className="rc-box">
+            <p className="rc-head">Organization</p>
+            <button type="button" className="rc-link" onClick={() => navigate("Crew")}>Crew</button>
+          </div>
+          <div className="rc-box">
+            <p className="rc-head">Bullets</p>
+            <div className="rc-line">{bullets.toLocaleString("en-GB")}</div>
+          </div>
+          <div className="rc-box">
+            <p className="rc-head">Vest</p>
+            <div className="rc-line">{player.protection > 0 ? `Level ${player.protection}` : "None"}</div>
+          </div>
+          <div className="rc-box">
+            <p className="rc-head">Casinos</p>
+            <button type="button" className="rc-link" onClick={() => navigate("Slot Machines")}>Visit the casinos</button>
           </div>
         </aside>
       </div>
