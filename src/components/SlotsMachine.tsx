@@ -110,13 +110,12 @@ function Cell({ s, hit }: { s: string; hit?: boolean }) {
     </div>
   );
 }
-
 export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, onPlayed }: Props) {
   const limit = maxBet ?? 2_000_000_000;
-  const [bet, setBet] = useState(10);
+  const [bet, setBet] = useState(0); // starts blank; the player chooses
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
-    const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [stopped, setStopped] = useState(3);
   const [reels, setReels] = useState<string[]>(["7", "BAR", "🍒"]);
   const [around, setAround] = useState<string[][]>([
@@ -300,18 +299,18 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
             aria-label={`Bet ${bet}. Tap to type a bet.`}
             disabled={busy}
             onClick={() => {
-              setDraft(String(bet));
+              setDraft(bet > 0 ? String(bet) : "");
               setEditing(true);
             }}
           >
             <span className="t">BET</span>
-            <span className="n">{short(bet)}</span>
+            <span className="n">{bet > 0 ? short(bet) : ""}</span>
           </button>
         )}
 
         <div className="sl-disp cash" style={{ left: "52%", width: "31.6%" }}>
           <span className="t">777</span>
-          <span className="n">{short(bet * 500)}</span>
+          <span className="n">{bet > 0 ? short(bet * 500) : ""}</span>
         </div>
       </div>
 
