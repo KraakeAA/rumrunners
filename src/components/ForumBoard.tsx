@@ -247,6 +247,7 @@ function Smiley({ name, size = 20 }: { name: SmileyName; size?: number }) {
     </svg>
   );
 }
+
 // Plain text with :name: swapped for the matching smiley.
 function withSmileys(text: string, keyBase: string): ReactNode[] {
   return text.split(/(:(?:smile|sad|shock|tongue|unsure|nerd|grin|happy|cool|laugh|up|down):)/g).map((part, i) => {
@@ -327,7 +328,7 @@ export default function ForumBoard({
   const [selected, setSelected] = useState<Topic | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+    const [error, setError] = useState("");
   const [page, setPage] = useState(0);
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
@@ -417,7 +418,8 @@ export default function ForumBoard({
       setError(e instanceof Error ? e.message : "Could not open that topic.");
     }
   }
-    async function createTopic() {
+
+  async function createTopic() {
     setBusy(true);
     setError("");
     try {
@@ -490,8 +492,7 @@ export default function ForumBoard({
       setError("Unable to connect. Please try again.");
     }
   }
-
-  async function deleteTopic() {
+    async function deleteTopic() {
     if (!selected) return;
     if (!window.confirm("Delete this topic and all its replies?")) return;
     setError("");
@@ -612,8 +613,10 @@ export default function ForumBoard({
       </div>
     );
   }
-    return (
-    <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, fontSize: SIZE.row }}>
+
+  return (
+    <div className="forum-wrap" style={{ width: "100%", minWidth: 0, fontSize: SIZE.row }}>
+      <div className="fl">
       {error && (
         <p className="notice" style={{ margin: "0 0 6px", color: "#f09a8c" }}>
           {error}
@@ -635,7 +638,7 @@ export default function ForumBoard({
                   maxLength={5000}
                   value={reply}
                   onChange={(e) => setReply(e.target.value)}
-                  style={whiteBox}
+                                    style={whiteBox}
                 />
                 <div style={{ display: "flex", justifyContent: "flex-end", margin: "6px 4px 0" }}>
                   <button
@@ -818,9 +821,11 @@ export default function ForumBoard({
         </div>
       </div>
 
-      {/* ---------- THE OPEN TOPIC, BELOW THE LIST ---------- */}
+      </div>
+
+      {/* ---------- THE OPEN TOPIC (beside the list on desktop, below it on a phone) ---------- */}
       {selected && (
-        <div ref={topicRef} style={{ marginTop: 10, scrollMarginTop: 8 }}>
+        <div className="fr" ref={topicRef} style={{ marginTop: 10, scrollMarginTop: 8 }}>
           <div style={{ ...bar, textAlign: "left", paddingLeft: 6 }}>
             <strong>
               {selected.locked ? <Padlock size={13} /> : null}
@@ -912,6 +917,7 @@ export default function ForumBoard({
         </div>
       )}
 
+      <div className="fl">
       <div style={{ ...bar, marginTop: 6 }}>Search</div>
       <div style={{ ...panel, display: "flex", gap: 6, alignItems: "center" }}>
         <input
@@ -937,6 +943,7 @@ export default function ForumBoard({
         >
           Search!
         </button>
+      </div>
       </div>
     </div>
   );
