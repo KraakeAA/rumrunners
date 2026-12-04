@@ -64,7 +64,7 @@ export async function POST(req: Request) {
       await lockPlayer(tx, userId);
       const me = await tx.player.findUnique({ where: { userId } });
       if (!me) throw new Refuse("Player not found.");
-      if (me.gold < item.cost) throw new Refuse("You do not have enough gold.");
+      if (me.gold < item.cost) throw new Refuse("You can't afford this.");
 
       const data: Prisma.PlayerUpdateInput = { gold: { decrement: item.cost } };
       let text = "";
