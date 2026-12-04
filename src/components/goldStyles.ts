@@ -77,12 +77,12 @@ export const field: CSSProperties = {
 };
 
 export const tabStyle = (active: boolean): CSSProperties => ({
-  padding: "5px 9px",
-  fontSize: 11,
+  padding: "5px 6px",
+  fontSize: 10.5,
   fontFamily: "Georgia, serif",
-  letterSpacing: 0.2,
   whiteSpace: "nowrap",
-  flexShrink: 0,
+  flex: "1 1 auto",
+  textAlign: "center",
   color: active ? "#fff" : "#e4dac3",
   background: active
     ? "linear-gradient(180deg, rgba(255,255,255,0.1), rgba(0,0,0,0.2)), #35503f"
