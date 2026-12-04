@@ -7,6 +7,7 @@ type Row = {
   key: string;
   name: string;
   price: number;
+  sold: boolean;
   held: number;
   sellable: number;
   stock: number;
@@ -67,16 +68,14 @@ const tile: CSSProperties = {
   border: "1px solid #3d4a41"
 };
 
-// The same light pill as the Search! button on the forum.
-const pillBtn: CSSProperties = {
-  padding: "7px 16px",
-  border: "1px solid #d6d6d6",
-  borderRadius: 999,
-  background: "#f2f2f2",
-  color: "#111111",
-  fontSize: 14,
+const tradeBtn: CSSProperties = {
+  padding: "4px 0",
+  border: "1px solid #5fbf74",
+  borderRadius: 3,
+  background: "#2f6b3a",
+  color: "#f7efdb",
+  fontSize: 11,
   lineHeight: 1.2,
-  whiteSpace: "nowrap",
   cursor: "pointer",
   WebkitAppearance: "none"
 };
@@ -96,11 +95,9 @@ const input: CSSProperties = {
   WebkitAppearance: "none"
 };
 
-// Placeholders are the labels (BUY / SELL), kept small while the typed number stays at 16px so iPhones don't zoom.
+// The placeholder is kept small while the typed number stays at 16px so iPhones don't zoom.
 const PLACEHOLDER_CSS = `
 .bt-in::placeholder { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: #7d8a7f; opacity: 1; }
-.bt-buy { border-left: 3px solid #5fbf74 !important; }
-.bt-sell { border-left: 3px solid #d2ac42 !important; }
 .bt-in:focus { outline: none; border-color: #b0904a; }
 `;
 
@@ -133,8 +130,7 @@ const whole = (v: string | undefined) => {
 
 export default function BootleggingSection({ onCash }: { onCash: (money: number) => void }) {
   const [data, setData] = useState<Data | null>(null);
-  const [buy, setBuy] = useState<Record<string, string>>({});
-  const [sell, setSell] = useState<Record<string, string>>({});
+  const [qty, setQty] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [good, setGood] = useState(false);
@@ -180,81 +176,27 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
     };
   }, [load]);
 
-  async function complete() {
-    if (!data) return;
-
-    const sells = data.market
-      .map((m) => ({ m, n: whole(sell[m.key]) }))
-      .filter((x) => x.n > 0);
-    const buys = data.market
-      .map((m) => ({ m, n: whole(buy[m.key]) }))
-      .filter((x) => x.n > 0);
-
-    if (sells.length === 0 && buys.length === 0) {
+  // Buy or sell one booze straight away, using the number typed in its own box.
+  async function trade(action: "buy" | "sell", key: string) {
+    const n = whole(qty[key]);
+    if (n < 1) {
       setGood(false);
-      setMessage("Enter how many crates to buy or sell first.");
+      setMessage("Enter how many crates first.");
       return;
-    }
-
-    const sellCount = sells.reduce((n, x) => n + x.n, 0);
-    const buyCount = buys.reduce((n, x) => n + x.n, 0);
-    if (data.used - sellCount + buyCount > data.capacity) {
-      setGood(false);
-      setMessage("That is more crates than you can carry.");
-      return;
-    }
-
-    for (const b of buys) {
-      if (b.n > b.m.stock) {
-        setGood(false);
-        setMessage(b.m.stock > 0 ? `Only ${b.m.stock} crates of ${b.m.name} on your shelf here.` : `Your ${b.m.name} shelf is empty here.`);
-        return;
-      }
-    }
-
-    for (const s of sells) {
-      if (s.n > s.m.sellable) {
-        setGood(false);
-        setMessage(`You can't sell ${s.n} crates of ${s.m.name} here.`);
-        return;
-      }
     }
 
     setBusy(true);
     setMessage("");
-    const done: string[] = [];
-
     try {
-      // Sell first so the room and the cash are free for the buying.
-      const jobs = [
-        ...sells.map((x) => ({ action: "sell" as const, booze: x.m.key, qty: x.n })),
-        ...buys.map((x) => ({ action: "buy" as const, booze: x.m.key, qty: x.n }))
-      ];
-
-      for (const job of jobs) {
-        const r = await fetch("/api/game/bootlegging", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: job.action, booze: job.booze, qty: String(job.qty) })
-        });
-        const j = await r.json().catch(() => ({}));
-
-        if (!r.ok) {
-          setGood(false);
-          setMessage(
-            [...done, String(j.error ?? "That did not work.")].join(" ")
-          );
-          await load();
-          return;
-        }
-
-        done.push(String(j.message ?? "Done."));
-      }
-
-      setGood(true);
-      setMessage(done.join(" "));
-      setBuy({});
-      setSell({});
+      const r = await fetch("/api/game/bootlegging", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, booze: key, qty: String(n) })
+      });
+      const j = await r.json().catch(() => ({}));
+      setGood(r.ok);
+      setMessage(String(r.ok ? j.message ?? "Done." : j.error ?? "That did not work."));
+      if (r.ok) setQty((q) => ({ ...q, [key]: "" }));
       await load();
     } catch {
       setGood(false);
@@ -263,7 +205,8 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
       setBusy(false);
     }
   }
-    if (!data) {
+
+  if (!data) {
     return (
       <div style={{ width: "100%", maxWidth: 560, margin: "0 auto" }}>
         <div style={bar}>Bootlegging</div>
@@ -271,13 +214,6 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
       </div>
     );
   }
-
-  // Soonest shelf to get a crate back, counted down like the energy timer.
-  const waits = data.market.filter((m) => m.nextInSec > 0).map((m) => m.nextInSec);
-  const refillIn = waits.length ? Math.max(0, Math.min(...waits) - Math.floor((now - fetchedAt) / 1000)) : 0;
-
-  const buyTotal = data.market.reduce((n, m) => n + whole(buy[m.key]) * m.price, 0);
-  const sellTotal = data.market.reduce((n, m) => n + whole(sell[m.key]) * m.price, 0);
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
@@ -324,79 +260,67 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
           <div style={{ fontSize: 11 }}>
             Carrying <strong style={{ color: "#f7efdb" }}>{data.used} / {data.capacity}</strong> crates
           </div>
-          <div style={{ fontSize: 9, letterSpacing: "0.14em", textTransform: "uppercase", color: "#a8935a", marginTop: 2, fontVariantNumeric: "tabular-nums" }}>
-            {waits.length ? `Refill · +1 in ${Math.floor(refillIn / 60)}:${String(refillIn % 60).padStart(2, "0")}` : "Shelves full"}
-          </div>
         </div>
 
         <div style={subBar}>Market</div>
         <div style={grid}>
-                    {[...data.market].sort((a, b) => a.price - b.price).map((m) => (
+          {[...data.market].sort((a, b) => a.price - b.price).map((m) => (
             <div key={m.key} style={tile}>
-              <BoozePic k={m.key} />
-              <div style={{ display: "flex", justifyContent: "center", margin: "3px 0 3px" }}>
-                <span style={{ fontSize: 12, fontWeight: 700, color: "#f7efdb", lineHeight: 1.1 }}>{gbp(m.price)}</span>
+              <div style={{ width: "100%", opacity: m.sold ? 1 : 0.3, filter: m.sold ? "none" : "grayscale(1)" }}>
+                <BoozePic k={m.key} />
               </div>
+              <div style={{ fontSize: 10, color: m.sold ? "#d4cab2" : "#7d8a7f", lineHeight: 1.1 }}>{m.name}</div>
 
-              {!data.jailed && (
+              {!m.sold ? (
+                <div style={{ fontSize: 10, lineHeight: 1.25, color: "#7d8a7f", padding: "6px 0 8px" }}>Not sold here</div>
+              ) : (
                 <>
-                  <input
-                    className="bt-in bt-buy"
-                    aria-label={`Buy crates of ${m.name}`}
-                    placeholder={m.stock === 0 ? "Sold out" : `Buy · ${m.stock}`}
-                    inputMode="numeric"
-                    disabled={m.stock === 0}
-                    value={buy[m.key] ?? ""}
-                    onChange={(e) => setBuy({ ...buy, [m.key]: e.target.value.replace(/\D/g, "") })}
-                    style={{ ...input, opacity: m.stock === 0 ? 0.4 : 1 }}
-                  />
-                  <input
-                    className="bt-in bt-sell"
-                    aria-label={`Sell crates of ${m.name}`}
-                    placeholder={`Sell · ${m.sellable}`}
-                    inputMode="numeric"
-                    disabled={m.sellable === 0}
-                    value={sell[m.key] ?? ""}
-                    onChange={(e) => setSell({ ...sell, [m.key]: e.target.value.replace(/\D/g, "") })}
-                    style={{ ...input, opacity: m.sellable === 0 ? 0.4 : 1 }}
-                  />
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "#f7efdb", lineHeight: 1.1 }}>{gbp(m.price)}</span>
+                  <div style={{ fontSize: 9, lineHeight: 1.25, color: "#a8935a", fontVariantNumeric: "tabular-nums" }}>
+                    Shelf {m.stock}
+                    {m.nextInSec > 0 && (() => {
+                      const left = Math.max(0, m.nextInSec - Math.floor((now - fetchedAt) / 1000));
+                      return ` · +1 ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+                    })()}
+                  </div>
+                  <div style={{ fontSize: 9, lineHeight: 1.25, color: "#b7ad93" }}>Carrying {m.held}</div>
+
+                  {!data.jailed && (
+                    <>
+                      <input
+                        className="bt-in"
+                        aria-label={`Crates of ${m.name}`}
+                        placeholder="Crates"
+                        inputMode="numeric"
+                        value={qty[m.key] ?? ""}
+                        onChange={(e) => setQty({ ...qty, [m.key]: e.target.value.replace(/\D/g, "") })}
+                        style={input}
+                      />
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 3, width: "100%" }}>
+                        <button type="button" disabled={busy} onClick={() => trade("buy", m.key)} style={{ ...tradeBtn, opacity: busy ? 0.55 : 1 }}>
+                          Buy
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => trade("sell", m.key)}
+                          style={{ ...tradeBtn, background: "#6b5520", borderColor: "#d2ac42", opacity: busy ? 0.55 : 1 }}
+                        >
+                          Sell
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </>
               )}
             </div>
           ))}
         </div>
 
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 8,
-            padding: "8px 10px",
-            borderTop: "1px solid #3d4a41"
-          }}
-        >
-          <div style={{ fontSize: 12, lineHeight: 1.5, color: "#d4cab2" }}>
-            You pay: <strong style={{ color: "#f7efdb" }}>{gbp(buyTotal)}</strong>
-            <br />
-            You get: <strong style={{ color: "#7fe08f" }}>{gbp(sellTotal)}</strong>
-          </div>
-          {!data.jailed && (
-            <button
-              type="button"
-              style={{ ...pillBtn, opacity: busy ? 0.55 : 1 }}
-              disabled={busy}
-              onClick={complete}
-            >
-              Confirm trade
-            </button>
-          )}
-        </div>
-
       </div>
 
       <p style={{ margin: "6px 0 0", fontSize: 11, color: "#b7ad93", textAlign: "center", lineHeight: 1.4 }}>
-        Prices differ in every city, and they don&apos;t stay put. Work out your routes.
+        Prices differ in every city, and not every city deals in every booze. Work out your routes.
         Crates can&apos;t be sold in the city where you bought them.
       </p>
     </div>
