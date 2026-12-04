@@ -49,6 +49,12 @@ const TABS: { key: string; label: string; href: string; icon: ReactNode }[] = [
 // Pages that are not part of the game itself, so they get no tab bar.
 const NO_BAR = /^\/(login|register|lost-password|logout|contact|privacy|reviews|screenshots)(\/|$)/;
 
+// The bar only exists in the installed home screen app. In Safari none of the code
+// below should run, so the normal website is untouched.
+const isInstalled = () =>
+  window.matchMedia("(display-mode: standalone)").matches ||
+  (navigator as unknown as { standalone?: boolean }).standalone === true;
+
 const menuIsOpen = () => !!document.querySelector(".menu-screen");
 const pressMenuButton = () => document.querySelector<HTMLButtonElement>(".mobile-menu-toggle")?.click();
 
@@ -63,6 +69,7 @@ export default function AppTabBar() {
 
   // Mail count, and whether the player is signed in at all.
   useEffect(() => {
+    if (!isInstalled()) return;
     let alive = true;
     async function check() {
       if (document.hidden) return;
@@ -90,12 +97,14 @@ export default function AppTabBar() {
 
   // Tell the page's own styles that the bar is there (they hide the top Menu button).
   useEffect(() => {
+    if (!isInstalled()) return;
     document.body.classList.toggle("rr-app-bar-on", show);
     return () => document.body.classList.remove("rr-app-bar-on");
   }, [show]);
 
   // Notice when the full menu screen opens and closes.
   useEffect(() => {
+    if (!isInstalled()) return;
     let frame = 0;
     const update = () => {
       frame = 0;
