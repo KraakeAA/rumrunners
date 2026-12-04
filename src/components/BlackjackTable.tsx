@@ -224,7 +224,7 @@ export default function BlackjackTable({
     money?: number;
   }) => void;
 }) {
-  const [bet, setBet] = useState("10");
+  const [bet, setBet] = useState("");
   const [view, setView] = useState<View | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
