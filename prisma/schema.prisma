@@ -29,6 +29,8 @@ model Update {
   title      String
   body       String   @db.Text
   authorName String
+  // Announcement, Feature or Update: shown as the coloured label on the Updates page.
+  kind       String   @default("Update")
   createdAt  DateTime @default(now())
 
   @@index([createdAt])
@@ -238,6 +240,7 @@ model Car {
   // Set while the car is held by the Escrow agent; it can't be used or sold until the trade ends.
   escrowId   String?
   createdAt DateTime @default(now())
+
   owner Player @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
   @@index([ownerId])
@@ -476,6 +479,7 @@ model PastLife {
   diedAt    DateTime  @default(now())
   killedBy  String?
   revivedAt DateTime?
+
   @@index([userId])
 }
 
