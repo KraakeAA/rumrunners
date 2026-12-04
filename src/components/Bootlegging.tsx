@@ -276,12 +276,14 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
               ) : (
                 <>
                   <span style={{ fontSize: 12, fontWeight: 700, color: "#f7efdb", lineHeight: 1.1 }}>{gbp(m.price)}</span>
-                  <div style={{ fontSize: 9, lineHeight: 1.25, color: "#a8935a", fontVariantNumeric: "tabular-nums" }}>
-                    Shelf {m.stock}
-                    {m.nextInSec > 0 && (() => {
-                      const left = Math.max(0, m.nextInSec - Math.floor((now - fetchedAt) / 1000));
-                      return ` · +1 ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
-                    })()}
+                  <div style={{ fontSize: 9, lineHeight: 1.25, color: "#a8935a", fontVariantNumeric: "tabular-nums" }}>Shelf {m.stock}</div>
+                  <div style={{ fontSize: 9, lineHeight: 1.25, minHeight: 11, color: "#a8935a", fontVariantNumeric: "tabular-nums" }}>
+                    {m.nextInSec > 0
+                      ? (() => {
+                          const left = Math.max(0, m.nextInSec - Math.floor((now - fetchedAt) / 1000));
+                          return `+1 in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+                        })()
+                      : ""}
                   </div>
                   <div style={{ fontSize: 9, lineHeight: 1.25, color: "#b7ad93" }}>Carrying {m.held}</div>
 
