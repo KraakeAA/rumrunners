@@ -7,7 +7,7 @@ import AutoTheftSection from "@/components/AutoTheft";
 import BankSection from "@/components/BankSection";
 import CrewSection from "@/components/CrewSection";
 import EscrowSection from "@/components/EscrowSection";
-import GoldHub from "@/components/GoldHub";
+import GoldHub, { GoldTabs, type GoldTab } from "@/components/GoldHub";
 import GoldMarketplace from "@/components/GoldMarketplace";
 import GymnasiumSection from "@/components/Gymnasium";
 import JailSection from "@/components/Jail";
@@ -36,7 +36,7 @@ export type GamePage =
   | "Whack";
 
 // A page that needs more from the game frame than cash, for example /railway.
-export default function GameRoute({ page }: { page: GamePage }) {
+export default function GameRoute({ page, tab }: { page: GamePage; tab?: GoldTab }) {
   const g = useGame();
 
   if (page === "Auto Theft") {
@@ -85,8 +85,15 @@ export default function GameRoute({ page }: { page: GamePage }) {
   if (page === "Local Bank") {
     return <BankSection money={g.money} bank={g.bank} onMoney={g.setMoney} onBank={g.setBank} />;
   }
-  if (page === "Gold") return <GoldHub />;
-  if (page === "Marketplace") return <GoldMarketplace onCash={g.setMoney} onGold={g.setGold} />;
+  if (page === "Gold") return <GoldHub tab={tab === "Marketplace" ? undefined : tab} />;
+  if (page === "Marketplace") {
+    return (
+      <>
+        <GoldTabs active="Marketplace" />
+        <GoldMarketplace onCash={g.setMoney} onGold={g.setGold} />
+      </>
+    );
+  }
   if (page === "Organised Crime") return <OrganisedCrimeSection />;
   if (page === "Railway") return <TravelSection onArrive={g.setCurrentCity} isAdmin={g.isAdmin} />;
   return <WhackSection onCash={g.setMoney} isAdmin={g.isAdmin} />;
