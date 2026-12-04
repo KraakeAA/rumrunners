@@ -36,7 +36,18 @@ type Invite = {
 
 type Car = { id: string; name: string; plate: string; tier: number };
 
+type HistoryRow = {
+  at: string;
+  city: string;
+  leader: string;
+  roleName: string;
+  percent: number;
+  vault: number;
+  amount: number;
+};
+
 type Data = {
+  history?: HistoryRow[];
   me: { city: string; money: number; jailed: boolean };
   startCost: number;
   oc: Oc | null;
@@ -142,22 +153,34 @@ export default function OrganisedCrimeSection() {
   const { oc, invites, cars, me } = data;
   const mySlot = oc?.slots.find((s) => s.mine);
 
+  const subBar: CSSProperties = {
+    padding: "3px 8px",
+    textAlign: "center",
+    fontSize: 12,
+    color: "#d9c9a0",
+    background: "#2a3630",
+    borderTop: "1px solid #3d4a41",
+    borderBottom: "1px solid #3d4a41"
+  };
+  const cell: CSSProperties = {
+    minWidth: 0,
+    display: "grid",
+    gap: 3,
+    alignContent: "start",
+    justifyItems: "center",
+    textAlign: "center",
+    padding: "5px 5px 7px",
+    background: "#17201c",
+    border: "1px solid #3d4a41"
+  };
+  const cellRole: CSSProperties = { fontFamily: "Georgia, serif", fontSize: 13, color: "#d9c9a0", lineHeight: 1.2 };
+  const cellName: CSSProperties = { fontSize: 14, fontWeight: 700, color: "#f7efdb", lineHeight: 1.2, overflowWrap: "anywhere" };
+  const cellSmall: CSSProperties = { fontSize: 11, color: "#b7ad93", lineHeight: 1.25 };
+  const cellInput: CSSProperties = { ...input, width: "100%", boxSizing: "border-box", height: 28, textAlign: "center" };
+
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={{ ...bar, textAlign: "center", fontSize: 14 }}>Organised Crime{oc ? ` · ${oc.city}` : ""}</div>
-
-      <div style={{ border: "1px solid #6b5d3a", borderTop: 0, background: "#0e1411" }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/images/organised-crime.jpg"
-          alt=""
-          style={{ display: "block", width: "100%", height: 96, objectFit: "cover" }}
-          onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
-        />
-        <div style={{ padding: "4px 8px", fontSize: 12, color: "#d4cab2", lineHeight: 1.4, textAlign: "center" }}>
-          Bank jobs need a crew of four: a leader, a weapons expert, an explosive expert and a driver.
-        </div>
-      </div>
 
       {message && (
         <p
@@ -168,11 +191,11 @@ export default function OrganisedCrimeSection() {
         </p>
       )}
 
-      {/* ---------- NOT IN A CREW ---------- */}
+      {/* ---------- NOT IN A TEAM ---------- */}
       {!oc && (
-        <div style={{ display: "grid", gap: 6, marginTop: 6 }}>
+        <div style={{ marginTop: 6 }}>
           {invites.length > 0 && (
-            <div style={box}>
+            <div style={{ ...box, marginBottom: 6 }}>
               <div style={{ fontFamily: "Georgia, serif", fontSize: 14, marginBottom: 4 }}>
                 Invitations
               </div>
@@ -224,125 +247,140 @@ export default function OrganisedCrimeSection() {
             </div>
           )}
 
-          <div style={box}>
-            <p style={{ margin: "0 0 6px", fontSize: 12, color: "#d4cab2", lineHeight: 1.4 }}>
-              A crew is four people: you as leader, a weapons expert, an explosive expert and a
-              driver. It is tied to the city you start it in.
-            </p>
-            <button
-              className="button"
-              style={{ width: "100%", padding: "7px 0", fontSize: 13, opacity: busy || me.jailed ? 0.55 : 1 }}
-              disabled={busy || me.jailed}
-              onClick={() => act({ action: "start" })}
-            >
-              Start a crew in {me.city} · £{data.startCost.toLocaleString("en-GB")}
-            </button>
+          <div style={{ border: "1px solid #6b5d3a", background: "#1f2a25" }}>
+            <div style={{ ...subBar, borderTop: 0 }}>Rob the {me.city} City Bank</div>
+            <div style={{ padding: "6px 8px", fontSize: 12, color: "#d4cab2", lineHeight: 1.4, textAlign: "center" }}>
+              You will need to organise a team of 4, including yourself. Your team will need to get to the bank,
+              open the vault, collect the money and get away without being caught.
+            </div>
+            <div style={subBar}>Team</div>
+            <div style={{ padding: "8px", textAlign: "center", fontSize: 12, color: "#d4cab2", lineHeight: 1.5 }}>
+              A leader, a weapons expert, an explosive expert and a driver.
+              <br />
+              1 car, 4 members
+            </div>
+            <div style={subBar}>Information</div>
+            <div style={{ padding: "10px 8px", textAlign: "center" }}>
+              <div style={{ fontSize: 12, color: "#d4cab2", lineHeight: 1.4, marginBottom: 8 }}>
+                It will cost £{data.startCost.toLocaleString("en-GB")} for a safe house to plan the organised crime
+                in {me.city}.
+              </div>
+              <button
+                className="button"
+                style={{ padding: "6px 26px", fontSize: 13, opacity: busy || me.jailed ? 0.55 : 1 }}
+                disabled={busy || me.jailed}
+                onClick={() => act({ action: "start" })}
+              >
+                Do it!
+              </button>
+            </div>
           </div>
         </div>
       )}
 
-      {/* ---------- IN A CREW ---------- */}
-            {oc && (
+      {/* ---------- IN A TEAM ---------- */}
+      {oc && (
         <div style={{ display: "grid", gap: 4, marginTop: 6 }}>
-          <div style={{ ...box, display: "flex", justifyContent: "space-between", fontSize: 13 }}>
-            <span>
-              <strong style={{ color: "#f7efdb" }}>{oc.leader}</strong>{" "}
-              <span style={{ color: "#b7ad93" }}>Leader</span>
-            </span>
-            <span style={{ color: "#e4c04d" }}>{oc.leaderPercent}%</span>
-          </div>
-
-          {oc.slots.map((s) => (
-            <div key={s.role} style={box}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontFamily: "Georgia, serif", fontSize: 14, color: "#f7efdb" }}>
-                    {s.roleName}
-                  </div>
-                  <div style={{ fontSize: 11, color: "#b7ad93" }}>
-                    {s.username ? `${s.username} · ` : ""}
-                    {stateLabel[s.state]}
-                    {s.state !== "empty" ? ` · Share ${pct(s.percent)}` : ""}
-                  </div>
-                  {s.choiceLabel && (
-                    <div style={{ fontSize: 11, color: "#7fe08f" }}>{s.choiceLabel}</div>
-                  )}
-                </div>
-
-                {oc.isLeader && s.state !== "empty" && (
-                  <button
-                    className="button secondary"
-                    style={small}
-                    disabled={busy}
-                    onClick={() => act({ action: "kick", role: s.role })}
-                  >
-                    {s.state === "invited" ? "Withdraw" : "Kick"}
-                  </button>
-                )}
+          <div style={{ border: "1px solid #6b5d3a", background: "#1f2a25" }}>
+            <div style={{ ...subBar, borderTop: 0 }}>Rob the {oc.city} City Bank</div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 4, padding: 4 }}>
+              {/* The leader */}
+              <div style={cell}>
+                <div style={cellRole}>Leader</div>
+                <div style={cellName}>{oc.leader}</div>
+                <div style={{ ...cellSmall, color: "#e4c04d" }}>Share {oc.leaderPercent}%</div>
               </div>
 
-              {oc.isLeader && s.state === "empty" && (
-                <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
-                  <input
-                    aria-label={`Player to invite as ${s.roleName}`}
-                    placeholder="Player name"
-                    value={names[s.role] ?? ""}
-                    onChange={(e) => setNames({ ...names, [s.role]: e.target.value })}
-                    style={{ ...input, flex: 1 }}
-                  />
-                  <input
-                    aria-label="Share percent"
-                    placeholder="%"
-                    inputMode="numeric"
-                    value={shares[s.role] ?? ""}
-                    onChange={(e) => setShares({ ...shares, [s.role]: e.target.value.replace(/\D/g, "") })}
-                    style={{ ...input, width: 46, textAlign: "center", paddingLeft: 2, paddingRight: 2 }}
-                  />
-                  <button
-                    className="button"
-                    style={small}
-                    disabled={busy}
-                    onClick={async () => {
-                      await act({
-                        action: "invite",
-                        role: s.role,
-                        username: names[s.role] ?? "",
-                        percent: shares[s.role] ?? ""
-                      });
-                      setNames((n) => ({ ...n, [s.role]: "" }));
-                    }}
-                  >
-                    Invite
-                  </button>
-                </div>
-              )}
+              {oc.slots.map((s) => (
+                <div key={s.role} style={cell}>
+                  <div style={cellRole}>{s.roleName}</div>
 
-              {oc.isLeader && s.state !== "empty" && (
-                <div style={{ display: "flex", gap: 6, marginTop: 6, alignItems: "center" }}>
-                  <span style={{ fontSize: 11, color: "#b7ad93" }}>Share</span>
-                  <input
-                    aria-label={`Share for ${s.roleName}`}
-                    placeholder={s.percent === null ? "%" : String(s.percent)}
-                    inputMode="numeric"
-                    value={shares[s.role] ?? ""}
-                    onChange={(e) => setShares({ ...shares, [s.role]: e.target.value.replace(/\D/g, "") })}
-                    style={{ ...input, width: 52, textAlign: "center", paddingLeft: 2, paddingRight: 2 }}
-                  />
-                  <button
-                    className="button secondary"
-                    style={small}
-                    disabled={busy || (shares[s.role] ?? "") === ""}
-                    onClick={async () => {
-                      await act({ action: "percent", role: s.role, percent: shares[s.role] ?? "" });
-                      setShares((n) => ({ ...n, [s.role]: "" }));
-                    }}
-                  >
-                    Set
-                  </button>
+                  {s.state === "empty" ? (
+                    oc.isLeader ? (
+                      <>
+                                            <input
+                          aria-label={`Player to invite as ${s.roleName}`}
+                          placeholder="Player name"
+                          value={names[s.role] ?? ""}
+                          onChange={(e) => setNames({ ...names, [s.role]: e.target.value })}
+                          style={cellInput}
+                        />
+                        <div style={{ display: "grid", gridTemplateColumns: "44px 1fr", gap: 4, width: "100%" }}>
+                          <input
+                            aria-label="Share percent"
+                            placeholder="%"
+                            inputMode="numeric"
+                            value={shares[s.role] ?? ""}
+                            onChange={(e) => setShares({ ...shares, [s.role]: e.target.value.replace(/\D/g, "") })}
+                            style={{ ...cellInput, paddingLeft: 2, paddingRight: 2 }}
+                          />
+                          <button
+                            className="button"
+                            style={{ ...small, padding: "4px 0", opacity: busy ? 0.55 : 1 }}
+                            disabled={busy}
+                            onClick={async () => {
+                              await act({
+                                action: "invite",
+                                role: s.role,
+                                username: names[s.role] ?? "",
+                                percent: shares[s.role] ?? ""
+                              });
+                              setNames((n) => ({ ...n, [s.role]: "" }));
+                            }}
+                          >
+                            Invite player
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <div style={cellSmall}>Open</div>
+                    )
+                  ) : (
+                    <>
+                      <div style={cellName}>{s.username ?? "—"}</div>
+                      <div style={cellSmall}>{stateLabel[s.state]}</div>
+                      {s.choiceLabel && <div style={{ ...cellSmall, color: "#7fe08f" }}>{s.choiceLabel}</div>}
+                      <div style={{ ...cellSmall, color: "#e4c04d" }}>Share {pct(s.percent)}</div>
+
+                      {oc.isLeader && (
+                        <>
+                          <div style={{ display: "grid", gridTemplateColumns: "44px 1fr", gap: 4, width: "100%" }}>
+                            <input
+                              aria-label={`Share for ${s.roleName}`}
+                              placeholder={s.percent === null ? "%" : String(s.percent)}
+                              inputMode="numeric"
+                              value={shares[s.role] ?? ""}
+                              onChange={(e) => setShares({ ...shares, [s.role]: e.target.value.replace(/\D/g, "") })}
+                              style={{ ...cellInput, paddingLeft: 2, paddingRight: 2 }}
+                            />
+                            <button
+                              className="button secondary"
+                              style={{ ...small, padding: "4px 0" }}
+                              disabled={busy || (shares[s.role] ?? "") === ""}
+                              onClick={async () => {
+                                await act({ action: "percent", role: s.role, percent: shares[s.role] ?? "" });
+                                setShares((n) => ({ ...n, [s.role]: "" }));
+                              }}
+                            >
+                              Set share
+                            </button>
+                          </div>
+                          <button
+                            className="button secondary"
+                            style={{ ...small, width: "100%", padding: "4px 0" }}
+                            disabled={busy}
+                            onClick={() => act({ action: "kick", role: s.role })}
+                          >
+                            {s.state === "invited" ? "Withdraw" : "Kick"}
+                          </button>
+                        </>
+                      )}
+                    </>
+                  )}
                 </div>
-              )}
+              ))}
             </div>
-          ))}
+          </div>
 
           {/* ---------- MY ITEMS ---------- */}
           {mySlot && (
@@ -434,7 +472,7 @@ export default function OrganisedCrimeSection() {
                 <div style={{ marginTop: 4, fontSize: 11, color: "#b7ad93", textAlign: "center" }}>
                   {!oc.everyoneReady
                     ? "Everyone has to be ready before you can commit."
-                    : "Set a share for every crew member first."}
+                    : "Set a share for every team member first."}
                 </div>
               )}
             </div>
@@ -445,7 +483,7 @@ export default function OrganisedCrimeSection() {
               confirmDisband ? (
                 <div style={{ display: "grid", gap: 6 }}>
                   <div style={{ fontSize: 12, color: "#f0c2b8", textAlign: "center", lineHeight: 1.4 }}>
-                    Disband the crew? Everyone is sent home and the start fee is not refunded.
+                    Disband the team? Everyone is sent home and the start fee is not refunded.
                   </div>
                   <div style={{ display: "flex", gap: 6 }}>
                     <button
@@ -465,7 +503,7 @@ export default function OrganisedCrimeSection() {
                       disabled={busy}
                       onClick={() => setConfirmDisband(false)}
                     >
-                      Keep crew
+                      Keep team
                     </button>
                   </div>
                 </div>
@@ -476,7 +514,7 @@ export default function OrganisedCrimeSection() {
                   disabled={busy}
                   onClick={() => setConfirmDisband(true)}
                 >
-                  Disband crew
+                  Disband team
                 </button>
               )
             ) : (
@@ -486,12 +524,62 @@ export default function OrganisedCrimeSection() {
                 disabled={busy}
                 onClick={() => act({ action: "leave" })}
               >
-                Leave crew
+                Leave team
               </button>
             )}
           </div>
         </div>
       )}
+
+      <div style={{ ...bar, textAlign: "center", marginTop: 8 }}>Recent organised crimes</div>
+      <div style={{ border: "1px solid #6b5d3a", borderTop: 0, fontSize: 11 }}>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "36% 1fr 30%",
+            gap: 4,
+            padding: "3px 8px",
+            background: "#2a382f",
+            borderBottom: "1px solid #6b5d3a",
+            color: "#d9c9a0"
+          }}
+        >
+          <span>Date</span>
+          <span style={{ textAlign: "center" }}>Location</span>
+          <span style={{ textAlign: "right" }}>Returns</span>
+        </div>
+        {(data.history ?? []).length === 0 && (
+          <div style={{ padding: 8, textAlign: "center", fontSize: 12, color: "#b7ad93", background: "#222e27" }}>
+            No organised crimes yet.
+          </div>
+        )}
+        {(data.history ?? []).map((h, i) => (
+          <div
+            key={i}
+            style={{
+              display: "grid",
+              gridTemplateColumns: "36% 1fr 30%",
+              gap: 4,
+              padding: "3px 8px",
+              background: "#222e27",
+              borderTop: "1px solid #2b3630",
+              color: "#f1e8d3"
+            }}
+          >
+            <span>
+              {new Date(h.at).toLocaleString("en-GB", {
+                timeZone: "Europe/London",
+                day: "numeric",
+                month: "short",
+                hour: "2-digit",
+                minute: "2-digit"
+              })}
+            </span>
+            <span style={{ textAlign: "center" }}>{h.city}</span>
+            <span style={{ textAlign: "right", color: "#7fe08f" }}>£{h.amount.toLocaleString("en-GB")}</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
-}
+}    
