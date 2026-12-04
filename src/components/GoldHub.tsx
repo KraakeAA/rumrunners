@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useGame } from "@/components/GameContext";
 import { GoldIcon } from "@/components/CurrencyIcons";
 import { GOLD_PACKS, GOLD_SHOP, type GoldShopItem } from "@/lib/goldshop";
+import { bar, cell, GOLD_MUTED, panel, radio, rowBg, table, tabStyle, th } from "@/components/goldStyles";
 
 type Tx = { at: string; who: string; amount: number };
 type Info = { gold: number; money: number; bullets: number; recentValue: number | null; incoming?: Tx[]; outgoing?: Tx[] };
@@ -19,21 +20,6 @@ const TABS = [
 export type GoldTab = (typeof TABS)[number]["name"];
 type Tab = Exclude<GoldTab, "Marketplace">;
 
-const bar: CSSProperties = {
-  padding: "4px 8px",
-  textAlign: "center",
-  fontFamily: "Georgia, serif",
-  fontSize: 14,
-  color: "#f7efdb",
-  background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-  borderTop: "1px solid #b0904a",
-  borderBottom: "1px solid #b0904a",
-  textShadow: "0 1px 2px #000"
-};
-const table: CSSProperties = { width: "100%", borderCollapse: "collapse", background: "#3a3d3b", border: "1px solid #6b6b66" };
-const cell: CSSProperties = { padding: "3px 6px", border: "1px solid #232625", fontSize: 12, lineHeight: 1.3, overflowWrap: "anywhere" };
-const th: CSSProperties = { ...cell, background: "#4a4d4a", textAlign: "left", color: "#e4dac3" };
-
 const n = (v: number) => v.toLocaleString("en-GB");
 const stamp = (iso: string) => new Date(iso).toLocaleString("sv-SE", { timeZone: "Europe/London" });
 
@@ -41,23 +27,13 @@ const stamp = (iso: string) => new Date(iso).toLocaleString("sv-SE", { timeZone:
 export function GoldTabs({ active }: { active: GoldTab }) {
   const router = useRouter();
   return (
-    <div style={{ display: "flex", flexWrap: "nowrap", gap: 2, overflowX: "auto", marginBottom: 2 }}>
+    <div style={{ display: "flex", flexWrap: "nowrap", gap: 3, overflowX: "auto", marginBottom: 6 }}>
       {TABS.map((t) => (
         <button
           key={t.name}
           type="button"
           onClick={() => router.push(t.href)}
-          style={{
-            padding: "4px 6px",
-            fontSize: 11,
-            whiteSpace: "nowrap",
-            flexShrink: 0,
-            color: "#f7efdb",
-            background: t.name === active ? "#5a5d5a" : "#3a3d3b",
-            border: "1px solid #6b6b66",
-            borderRadius: 0,
-            cursor: "pointer"
-          }}
+          style={tabStyle(t.name === active)}
         >
           {t.name}
         </button>
@@ -117,7 +93,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
       }
     } catch {
       setGood(false);
-            setMessage("Could not reach the server.");
+      setMessage("Could not reach the server.");
     } finally {
       setBusy(false);
     }
@@ -130,7 +106,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <GoldTabs active={tab} />
 
-      <div style={{ margin: "6px 2px", fontSize: 12, color: "#e4dac3", display: "flex", alignItems: "center", flexWrap: "wrap", gap: 4 }}>
+      <div style={{ margin: "6px 2px", fontSize: 12, color: GOLD_MUTED, display: "flex", alignItems: "center", flexWrap: "wrap", gap: 4 }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
           <GoldIcon size={11} />
           <strong style={{ color: "#e4c04d" }}>{n(gold)}</strong>
@@ -142,7 +118,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
         <p className="notice" style={{ color: good ? "#7fe08f" : "#f09a8c", margin: "0 0 8px" }}>
           {message}
         </p>
-      )}
+            )}
 
       {tab === "Gold Shop" && (
         <>
@@ -156,26 +132,15 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
               </tr>
             </thead>
             <tbody>
-              {GOLD_SHOP.map((i) => (
-                <tr key={i.key} onClick={() => setPick(i.key)} style={{ cursor: "pointer" }}>
-                  <td style={{ ...cell, textAlign: "center" }}>
-                    <span
-                      aria-hidden="true"
-                      style={{
-                        display: "inline-block",
-                        width: 15,
-                        height: 15,
-                        borderRadius: "50%",
-                        background: pick === i.key ? "#d9a63c" : "#f4f1ea",
-                        border: "1px solid #232625",
-                        verticalAlign: "middle"
-                      }}
-                    />
+              {GOLD_SHOP.map((i, k) => (
+                <tr key={i.key} onClick={() => setPick(i.key)} style={{ cursor: "pointer", ...rowBg(k, pick === i.key) }}>
+                  <td style={{ ...cell, textAlign: "center", width: 28 }}>
+                    <span aria-hidden="true" style={radio(pick === i.key)} />
                   </td>
-                  <td style={{ ...cell, textAlign: "center", fontSize: 13 }}>{i.cost}</td>
+                  <td style={{ ...cell, textAlign: "center", fontSize: 13, color: "#e4c04d" }}>{i.cost}</td>
                   <td style={cell}>
-                    <strong style={{ fontSize: 13 }}>{i.name}</strong>
-                    <div style={{ color: "#d4cab2" }}>{i.note}</div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: "#f7efdb" }}>{i.name}</div>
+                    <div style={{ color: GOLD_MUTED }}>{i.note}</div>
                   </td>
                 </tr>
               ))}
@@ -188,9 +153,10 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
               alignItems: "flex-end",
               minHeight: 56,
               padding: "6px 8px",
-              background: "#3a3d3b",
-              border: "1px solid #6b6b66",
-              borderTop: 0
+              background: "#17201c",
+              border: "1px solid #6b5d3a",
+              borderTop: 0,
+              borderRadius: "0 0 3px 3px"
             }}
           >
             <button
@@ -229,7 +195,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
       {tab === "Purchase Gold" && (
         <>
           <div style={bar}>Purchase Gold</div>
-          <div style={{ background: "#3a3d3b", border: "1px solid #6b6b66", borderTop: 0, padding: 10 }}>
+          <div style={panel}>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
               {GOLD_PACKS.map((p, i) => (
                 <div
@@ -239,9 +205,9 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
                     aspectRatio: "600 / 560",
                     display: "flex",
                     alignItems: "flex-end",
-                    background: `#262928 url(/images/gold/gold-${i + 1}.webp) center / cover no-repeat`,
-                    border: "1px solid #4a4d4a",
-                    borderRadius: 3,
+                    background: `#0e1411 url(/images/gold/gold-${i + 1}.webp) center / cover no-repeat`,
+                    border: "1px solid #6b5d3a",
+                    borderRadius: 4,
                     overflow: "hidden"
                   }}
                 >
@@ -264,7 +230,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
               <button className="button" disabled style={{ opacity: 0.45 }}>
                 Purchase
               </button>
-              <p style={{ fontSize: 12, color: "#d4cab2", margin: "8px 0 0" }}>
+              <p style={{ fontSize: 12, color: GOLD_MUTED, margin: "8px 0 0" }}>
                 Buying gold with real money is not open yet. Gold can be bought from other players on the Marketplace.
               </p>
             </div>
@@ -290,13 +256,13 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
                   <tbody>
                     {rows.length === 0 ? (
                       <tr>
-                        <td colSpan={3} style={{ ...cell, textAlign: "center", color: "#b7ad93", fontStyle: "italic" }}>
+                        <td colSpan={3} style={{ ...cell, textAlign: "center", color: GOLD_MUTED, fontStyle: "italic" }}>
                           {info ? "Nothing yet." : "Loading…"}
                         </td>
                       </tr>
                     ) : (
                       rows.map((t, i) => (
-                        <tr key={i}>
+                        <tr key={i} style={rowBg(i)}>
                           <td style={cell}>{stamp(t.at)}</td>
                           <td style={{ ...cell, fontStyle: "italic" }}>{t.who}</td>
                           <td style={cell}>{n(t.amount)} gold</td>
@@ -314,11 +280,11 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
       {tab === "Reclaim" && (
         <>
           <div style={bar}>Reclaim Gold</div>
-          <div style={{ background: "#3a3d3b", border: "1px solid #6b6b66", borderTop: 0, padding: 10, textAlign: "center" }}>
+          <div style={{ ...panel, textAlign: "center" }}>
             <p style={{ fontSize: 13, margin: "0 0 10px" }}>
               If you purchased gold in a previous round it may be eligible to be reclaimed.
             </p>
-            <div style={{ background: "#2c2f2d", border: "1px solid #6b6b66", padding: "26px 8px", color: "#d4cab2" }}>
+            <div style={{ background: "#0e1411", border: "1px solid #2a3a30", borderRadius: 3, padding: "26px 8px", color: GOLD_MUTED }}>
               No eligible purchases found.
             </div>
           </div>
