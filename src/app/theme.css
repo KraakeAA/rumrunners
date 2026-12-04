@@ -235,3 +235,5 @@ html[data-view="desktop"] .game-layout {
   background-repeat: repeat, repeat;
   background-position: 0 0, 0 0;
 }
+/* Desktop: the character strip in the top bar is hidden; it lives in the right column */
+html[data-view="desktop"] .top-char { display: none !important; }
