@@ -1,0 +1,44 @@
+/* Home screen app only. Nothing here applies on the normal website. */
+@media (display-mode: standalone) {
+  /* Tap feedback: buttons dip and brighten while a finger is on them. */
+  button,
+  .button,
+  nav a {
+    transition: transform 0.12s ease, filter 0.12s ease;
+  }
+  button:not(:disabled):not([style*="transform"]):active,
+  .button:not(:disabled):active {
+    transform: scale(0.96);
+    filter: brightness(1.2);
+  }
+
+  /* Page change: the new page fades up into place. */
+  .main-content > * {
+    animation: rr-page-in 0.2s ease-out both;
+  }
+  @keyframes rr-page-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+@media (display-mode: standalone) and (prefers-reduced-motion: reduce) {
+  button,
+  .button,
+  nav a {
+    transition: none;
+  }
+  button:not(:disabled):not([style*="transform"]):active,
+  .button:not(:disabled):active {
+    transform: none;
+  }
+  .main-content > * {
+    animation: none;
+  }
+}
