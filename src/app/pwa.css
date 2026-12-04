@@ -1,27 +1,29 @@
-/* Makes the game feel like an app when it is added to the home screen. */
-html {
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-  overscroll-behavior-y: none;
-}
-
-button,
-.button,
-nav a {
-  -webkit-touch-callout: none;
-  -webkit-user-select: none;
-  user-select: none;
-}
-
 /* Top bar: a little more room underneath so the "+10 IN 0:40" energy timer is not cut off. */
 html:not([data-view="desktop"]) .topbar {
   padding-bottom: 13px !important;
 }
 
+/* Everything below only applies in the installed home screen app, so the normal
+   website in Safari behaves exactly as it did before. */
 @media all and (display-mode: standalone) {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    overscroll-behavior-y: none;
+  }
+
+  button,
+  .button,
+  nav a {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
   body {
     padding-bottom: env(safe-area-inset-bottom);
   }
+
   /* Newer iPhones fade and blur the top of a home screen app. Instead of an empty
      gap, the night sky is made taller so the blur falls on empty sky and the money,
      avatar and Menu sit below it. Change 38px to make the sky taller or shorter. */
