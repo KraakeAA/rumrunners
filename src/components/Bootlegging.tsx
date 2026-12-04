@@ -7,13 +7,10 @@ type Row = {
   key: string;
   name: string;
   price: number;
-  low: number;
-  high: number;
   held: number;
   sellable: number;
   stock: number;
   nextInSec: number;
-  tag: "low" | "fair" | "high" | "spike";
 };
 
 type SpikeInfo = { city: string; key: string; name: string; endsAt: number };
@@ -87,25 +84,25 @@ const pillBtn: CSSProperties = {
 const input: CSSProperties = {
   width: "100%",
   boxSizing: "border-box",
-  height: 24,
-  padding: "0 2px",
-  border: "1px solid #a08340",
-  borderRadius: 0,
+  height: 28,
+  padding: "0 4px",
+  border: "1px solid #4a5a4f",
+  borderRadius: 3,
   background: "#0e1411",
   color: "#f7efdb",
   fontSize: 16,
   textAlign: "center",
-  minWidth: 0
+  minWidth: 0,
+  WebkitAppearance: "none"
 };
 
-const tagColour: Record<Row["tag"], string> = {
-  low: "#7fe08f",
-  fair: "#b7ad93",
-  high: "#e4c04d",
-  spike: "#ff8a5c"
-};
-
-const tagLabel: Record<Row["tag"], string> = { low: "Low", fair: "Fair", high: "High", spike: "SPIKE" };
+// Placeholders are the labels (BUY / SELL), kept small while the typed number stays at 16px so iPhones don't zoom.
+const PLACEHOLDER_CSS = `
+.bt-in::placeholder { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: #7d8a7f; opacity: 1; }
+.bt-buy { border-left: 3px solid #5fbf74 !important; }
+.bt-sell { border-left: 3px solid #d2ac42 !important; }
+.bt-in:focus { outline: none; border-color: #b0904a; }
+`;
 
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
 // The bottle pictures are square, all drawn with the same frame position.
@@ -268,58 +265,50 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
             {data.spike.name} is spiking in {data.spike.city}! {Math.max(1, Math.ceil((data.spike.endsAt - now) / 60000))} min left
           </div>
         )}
-        <div style={{ padding: "6px 10px", fontSize: 12, lineHeight: 1.5, color: "#d4cab2" }}>
-          <strong style={{ color: "#f7efdb" }}>Crate information:</strong>
-          <br />
-          Able to carry: <strong style={{ color: "#f7efdb" }}>{data.capacity}</strong> · Carrying:{" "}
-          <strong style={{ color: data.used >= data.capacity ? "#e08f7f" : "#f7efdb" }}>
-            {data.used}
-          </strong>
-          <br />
-          Each shelf refills 1 crate every 3 minutes. Rank up to carry more.
+        <style>{PLACEHOLDER_CSS}</style>
+        <div style={{ padding: "8px 10px 6px", textAlign: "center", color: "#d4cab2" }}>
+          <div style={{ fontSize: 13 }}>
+            Carrying{" "}
+            <strong style={{ color: data.used >= data.capacity ? "#e08f7f" : "#f7efdb", fontSize: 15 }}>{data.used}</strong>
+            {" / "}
+            <strong style={{ color: "#f7efdb", fontSize: 15 }}>{data.capacity}</strong> crates
+          </div>
+          <div style={{ fontSize: 11, color: "#8d9a90", marginTop: 2 }}>
+            Each shelf refills 1 crate every 3 minutes. Rank up to carry more.
+          </div>
         </div>
 
-        <div style={subBar}>Buy and sell</div>
+        <div style={subBar}>Market</div>
         <div style={grid}>
           {data.market.map((m) => (
             <div key={m.key} style={tile}>
               <BoozePic k={m.key} />
-              <div style={{ fontSize: 12, lineHeight: 1.2, color: "#f7efdb", fontFamily: "Georgia, serif", marginTop: 2 }}>{m.name}</div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: "#f7efdb", lineHeight: 1.1 }}>{gbp(m.price)}</div>
-              <div style={{ fontSize: 9, letterSpacing: 0.8, textTransform: "uppercase", fontWeight: 700, color: tagColour[m.tag], lineHeight: 1 }}>
-                {tagLabel[m.tag]}
+              <div style={{ display: "flex", justifyContent: "center", margin: "3px 0 3px" }}>
+                <span style={{ fontSize: 14, fontWeight: 700, color: "#f7efdb", lineHeight: 1.1 }}>{gbp(m.price)}</span>
               </div>
 
               {!data.jailed && (
                 <>
-                  <div style={{ fontSize: 10, color: m.stock === 0 ? "#e08f7f" : "#9fa795", lineHeight: 1.2 }}>
-                    {m.stock === 0 ? "Sold out" : `${m.stock} left`}
-                  </div>
-                  <div style={{ fontSize: 9, letterSpacing: 0.8, color: "#7fe08f", fontWeight: 700, marginTop: 3, lineHeight: 1 }}>BUY</div>
                   <input
+                    className="bt-in bt-buy"
                     aria-label={`Buy crates of ${m.name}`}
+                    placeholder={m.stock === 0 ? "Sold out" : `Buy · ${m.stock}`}
                     inputMode="numeric"
+                    disabled={m.stock === 0}
                     value={buy[m.key] ?? ""}
                     onChange={(e) => setBuy({ ...buy, [m.key]: e.target.value.replace(/\D/g, "") })}
-                    style={input}
+                    style={{ ...input, opacity: m.stock === 0 ? 0.4 : 1 }}
                   />
-
-                  <div style={{ fontSize: 9, letterSpacing: 0.8, color: "#e4c04d", fontWeight: 700, marginTop: 3, lineHeight: 1 }}>
-                    SELL <span style={{ fontWeight: 400, color: "#9fa795" }}>({m.held})</span>
-                  </div>
                   <input
+                    className="bt-in bt-sell"
                     aria-label={`Sell crates of ${m.name}`}
+                    placeholder={`Sell · ${m.sellable}`}
                     inputMode="numeric"
                     disabled={m.sellable === 0}
                     value={sell[m.key] ?? ""}
                     onChange={(e) => setSell({ ...sell, [m.key]: e.target.value.replace(/\D/g, "") })}
-                    style={{ ...input, opacity: m.sellable === 0 ? 0.35 : 1 }}
+                    style={{ ...input, opacity: m.sellable === 0 ? 0.4 : 1 }}
                   />
-                  {m.held > 0 && m.sellable < m.held && (
-                    <div style={{ fontSize: 9, lineHeight: 1.2, color: "#e4c04d" }}>
-                      {m.sellable > 0 ? `${m.sellable} sellable here` : "can't sell here"}
-                    </div>
-                  )}
                 </>
               )}
             </div>
@@ -337,9 +326,9 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
           }}
         >
           <div style={{ fontSize: 12, lineHeight: 1.5, color: "#d4cab2" }}>
-            Buying: <strong style={{ color: "#f7efdb" }}>{gbp(buyTotal)}</strong>
+            You pay: <strong style={{ color: "#f7efdb" }}>{gbp(buyTotal)}</strong>
             <br />
-            Selling: <strong style={{ color: "#7fe08f" }}>{gbp(sellTotal)}</strong>
+            You get: <strong style={{ color: "#7fe08f" }}>{gbp(sellTotal)}</strong>
           </div>
           {!data.jailed && (
             <button
@@ -348,7 +337,7 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
               disabled={busy}
               onClick={complete}
             >
-              Complete transaction!
+              Confirm trade
             </button>
           )}
         </div>
@@ -366,8 +355,8 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
       </div>
 
       <p style={{ margin: "6px 0 0", fontSize: 11, color: "#b7ad93", textAlign: "center", lineHeight: 1.4 }}>
-        Prices differ in every city. Buy where it&apos;s low, take the train to another city,
-        and sell where it&apos;s high. Crates can&apos;t be sold in the city where you bought them.
+        Prices differ in every city, and they don&apos;t stay put. Work out your routes.
+        Crates can&apos;t be sold in the city where you bought them.
       </p>
     </div>
   );
