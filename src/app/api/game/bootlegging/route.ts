@@ -16,6 +16,7 @@ import {
   cargoOf,
   cargoTotal,
   sellableHere,
+  soldIn,
   shelfAfterBuy,
   shelfNow,
   stockOf,
@@ -52,6 +53,7 @@ export async function GET() {
       key: b.key,
       name: b.name,
       price,
+      sold: soldIn(b.key, me.currentCity),
       held: cargo[b.key] ?? 0,
       sellable: sellableHere(cargo[b.key] ?? 0, from, b.key, me.currentCity),
       stock: shelf.have,
@@ -111,6 +113,8 @@ export async function POST(req: Request) {
       const from = cargoFromOf(me.cargoFrom);
       const price = boozePrice(booze, me.currentCity, me.rankLevel);
       const capacity = boozeCapacity(me.rankLevel);
+
+      if (!soldIn(booze.key, me.currentCity)) throw new Error("NOT_SOLD");
 
       if (action === "buy") {
         if (cargoTotal(cargo) + qty > capacity) throw new Error("TOO_MUCH");
@@ -188,6 +192,7 @@ export async function POST(req: Request) {
       JAILED: ["There is no bootlegging from a prison cell.", 403],
       TOO_MUCH: ["You can't carry that many crates. Rank up to carry more.", 400],
       INSUFFICIENT_FUNDS: ["You do not have enough cash.", 400],
+      NOT_SOLD: ["That booze is not sold in this city.", 400],
       NOT_ENOUGH: ["You don't have that many crates of that.", 400],
       BOUGHT_HERE: ["You can't sell crates in the city where you bought them. Take them to another city.", 400]
     };
