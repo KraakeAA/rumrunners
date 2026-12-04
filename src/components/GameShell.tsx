@@ -198,7 +198,7 @@ function StatRow({
         lineHeight: 1.25,
         borderBottom: "1px solid #6b5d3a"
       }}
-          >
+    >
       <span
         style={{
           color: "#d4cab2",
@@ -397,6 +397,7 @@ function mixHex(a: string, b: string, t: number) {
   const c = (i: number) => Math.round(n(a, i) + (n(b, i) - n(a, i)) * t);
   return `rgb(${c(0)}, ${c(1)}, ${c(2)})`;
 }
+
 function skyFor(clockText: string) {
   const m = /^(\d{1,2}):(\d{2})/.exec(clockText);
   const mins = m ? Number(m[1]) * 60 + Number(m[2]) : 1080;
@@ -447,7 +448,7 @@ function FaceIcon({ bottom = 10 }: { bottom?: number }) {
       <svg viewBox="0 0 40 44" width="24" height="27" aria-hidden="true" style={{ display: "block", margin: "2px auto 0" }}>
         <ellipse cx="20" cy="8" rx="12" ry="2.5" fill="#cbb98a" />
         <rect x="13" y="1" width="14" height="8" rx="2" fill="#e8d7b6" />
-        <circle cx="20" cy="16" r="6" fill="#c9b48a" />
+                <circle cx="20" cy="16" r="6" fill="#c9b48a" />
         <path d="M6 42 Q8 26 20 24 Q32 26 34 42 Z" fill="#8a7a58" />
       </svg>
     );
@@ -539,6 +540,39 @@ export default function GameShell({
   const [bullets, setBullets] = useState(player.bullets);
   const [bank, setBank] = useState(player.bank);
   const [gold, setGold] = useState(player.gold);
+  // Mobile or desktop view, remembered on this device.
+  const [view, setView] = useState<"mobile" | "desktop">("mobile");
+  useEffect(() => {
+    const wide = () => (window.innerWidth >= 900 ? "desktop" : "mobile");
+    const saved = () => {
+      try {
+        return localStorage.getItem("rr-view");
+      } catch {
+        return null;
+      }
+    };
+    // Automatic: follow the screen. A choice made from the Menu overrides it.
+    const apply = () => {
+      const v = saved() === "desktop" || saved() === "mobile" ? (saved() as "mobile" | "desktop") : wide();
+      setView(v);
+      document.documentElement.setAttribute("data-view", v);
+    };
+    apply();
+    window.addEventListener("resize", apply);
+    return () => window.removeEventListener("resize", apply);
+  }, []);
+  function toggleView() {
+    const next = view === "desktop" ? "mobile" : "desktop";
+    setView(next);
+    document.documentElement.setAttribute("data-view", next);
+    try {
+      localStorage.setItem("rr-view", next);
+    } catch {
+      /* storage unavailable */
+    }
+  }
+  const itemLabel = (item: string) =>
+    item === "Full Site" ? (view === "desktop" ? "Mobile view" : "Desktop view") : item;
   const [staminaLevel, setStaminaLevel] = useState(training?.stamina ?? 0);
   const onTrainingLevels = useCallback(
     (l: { strength: number; stamina: number; agility: number }) => setStaminaLevel(l.stamina),
@@ -597,7 +631,7 @@ export default function GameShell({
     const t = window.setInterval(check, 4000);
     document.addEventListener("visibilitychange", check);
     return () => {
-            alive = false;
+      alive = false;
       window.clearInterval(t);
       document.removeEventListener("visibilitychange", check);
     };
@@ -797,7 +831,7 @@ export default function GameShell({
     }
   }
     async function bankAction(action: "deposit" | "withdraw") {
-          const amount = Number(bankAmount);
+    const amount = Number(bankAmount);
 
     if (!Number.isSafeInteger(amount) || amount < 1) {
       setNotice("Enter a whole number amount.");
@@ -852,6 +886,11 @@ export default function GameShell({
     setSelectedGroup("");
     setMenuGroup("");
 
+    if (item === "Full Site") {
+      toggleView();
+      return;
+    }
+
     if (item === "Logout") {
       window.location.href = "/logout";
       return;
@@ -859,7 +898,7 @@ export default function GameShell({
 
     if (item === "Profile") {
       window.location.href = "/profile-edit";
-      return;
+            return;
     }
 
     if (item === "Users Online") {
@@ -997,7 +1036,7 @@ export default function GameShell({
               ) : (
                 <StatTable
                   columns={["Job", "Tries", "Won", "Earned"]}
-                                    rows={sortedCrimes.map((c) => [
+                  rows={sortedCrimes.map((c) => [
                     c.crimeType,
                     c.attempts.toLocaleString("en-GB"),
                     `${c.successes.toLocaleString("en-GB")} (${pct(c.successes, c.attempts)})`,
@@ -1197,7 +1236,7 @@ export default function GameShell({
           viewBox="0 0 400 20"
           preserveAspectRatio="none"
           style={{ position: "absolute", left: 0, right: 0, bottom: 0, width: "100%", height: 20, pointerEvents: "none" }}
-                  >
+        >
           <path d={SKYLINE.d} fill="#0b0f0d" />
           {SKYLINE.windows.map(([wx, wy]) => (
             <rect key={`${wx}-${wy}`} x={wx} y={wy} width="1.2" height="1.4" fill="#f2c96a" opacity={sky.lights * 0.85} />
@@ -1309,7 +1348,7 @@ export default function GameShell({
                 <span
                   aria-hidden="true"
                   style={{
-                    width: 8,
+                                        width: 8,
                     height: 8,
                     borderRadius: "50%",
                     background: "radial-gradient(circle at 35% 30%, #fff2a8, #e4b822 55%, #9a7410)",
@@ -1397,7 +1436,7 @@ export default function GameShell({
           }}
         >
           <button
-                        type="button"
+            type="button"
             className="top-mail"
             aria-label="Messages"
             title="Messages"
@@ -1596,7 +1635,8 @@ export default function GameShell({
               <span>Overcast</span>
             </div>
           </div>
-                    <div
+
+          <div
             className="city-era"
             style={{
               width: "auto",
@@ -1616,8 +1656,7 @@ export default function GameShell({
         </div>
         </>
       )}
-
-      <div className="game-layout">
+            <div className="game-layout">
         <main className="main-content">
           {/* MENU SCREEN */}
           {menuOpen && (
@@ -1665,7 +1704,7 @@ export default function GameShell({
                           }
                           onClick={() => navigate(menuGroup === "Messaging" && item === "Crew" ? "Crew Forum" : item)}
                         >
-                          {item}
+                          {itemLabel(item)}
                         </button>
                       ))}
                   </div>
@@ -1745,7 +1784,7 @@ export default function GameShell({
                       }
                       onClick={() => navigate(selectedGroup === "Messaging" && item === "Crew" ? "Crew Forum" : item)}
                     >
-                      {item}
+                      {itemLabel(item)}
                     </button>
                   ))}
               </div>
