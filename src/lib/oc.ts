@@ -44,8 +44,51 @@ export function choiceForCarTier(tier: number): OcChoice {
 // ---- The vault ----
 // A job pays a random vault. The gear the team brought changes how big it is,
 // and now and then the take is boosted by a lucky break.
-export const VAULT_MIN = 80;
-export const VAULT_MAX = 160;
+export const VAULT_MIN = 100000;
+export const VAULT_MAX = 200000;
+
+// What each person pays for their own kit, charged to them when the leader commits the job.
+// The driver pays running costs (fuel, false plates, bribes) by the class of car they bring.
+export const OC_COSTS: Record<"weapons" | "explosives" | "driver", Record<OcChoice, number>> = {
+  weapons: { cheap: 2500, middle: 6000, high: 12000 },
+  explosives: { cheap: 2000, middle: 5000, high: 10000 },
+  driver: { cheap: 1500, middle: 3000, high: 6000 }
+};
+
+export function ocCost(role: string, choice: string | null | undefined): number {
+  if (!choice) return 0;
+  const byRole = OC_COSTS[role as "weapons" | "explosives" | "driver"];
+  return byRole?.[choice as OcChoice] ?? 0;
+}
+
+// You can only take part in one organised crime every 8 hours (a failed one counts too).
+export const OC_COOLDOWN_HOURS = 8;
+export const OC_COOLDOWN_MS = OC_COOLDOWN_HOURS * 60 * 60 * 1000;
+
+// Rank comes from experience. Every member of a job that succeeds earns the same XP:
+//   1 XP for every £1,000 in the vault, plus up to double that for a risky team.
+//   xp = round(vault / 1000 x (1 + (1 - chance of success)))
+// e.g. a £150,000 vault with a 97% team gives about 155 XP; with a 34% team, about 249 XP.
+export function ocXp(vault: number, chancePercent: number): number {
+  const risk = 1 - Math.min(100, Math.max(0, chancePercent)) / 100;
+  return Math.max(1, Math.round((vault / 1000) * (1 + risk)));
+}
+
+// Chance (out of 100) that each person's part of the job goes right, by the kit they bring.
+// The job only succeeds if every one of them gets away with it.
+export const OC_ODDS: Record<OcChoice, number> = { cheap: 70, middle: 85, high: 99 };
+
+export function ocOdds(choice: string | null | undefined): number {
+  return OC_ODDS[choice as OcChoice] ?? 0;
+}
+
+// Chance of the whole job going right, as a whole percent, from the three people's choices.
+export function jobChance(choices: (string | null | undefined)[]): number {
+  return Math.round(choices.reduce((p, c) => p * (ocOdds(c) / 100), 1) * 100);
+}
+
+// Each of the four shares the take equally unless the leader agrees otherwise.
+export const OC_DEFAULT_SHARE = 25;
 
 export const GEAR_MULTIPLIER: Record<"weapons" | "explosives" | "driver", Record<OcChoice, number>> = {
   weapons: { cheap: 0.9, middle: 1, high: 1.15 },
@@ -73,7 +116,7 @@ export function rollVault(
         : "";
 
   return {
-    vault: Math.max(5, Math.round((base * equipment * boost) / 5) * 5),
+    vault: Math.max(100, Math.round((base * equipment * boost) / 100) * 100),
     boost,
     boostNote
   };
