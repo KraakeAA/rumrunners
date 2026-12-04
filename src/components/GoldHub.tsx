@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { useGame } from "@/components/GameContext";
+import { GoldIcon } from "@/components/CurrencyIcons";
 import { GOLD_PACKS, GOLD_SHOP, type GoldShopItem } from "@/lib/goldshop";
 
 type Tx = { at: string; who: string; amount: number };
@@ -116,7 +117,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
       }
     } catch {
       setGood(false);
-      setMessage("Could not reach the server.");
+            setMessage("Could not reach the server.");
     } finally {
       setBusy(false);
     }
@@ -129,9 +130,12 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <GoldTabs active={tab} />
 
-      <div style={{ margin: "6px 2px", fontSize: 12, color: "#e4dac3" }}>
-        <strong style={{ color: "#e4c04d" }}>{n(gold)}</strong> gold &nbsp; Recent Value:{" "}
-        {info?.recentValue ? `£${n(info.recentValue)} per gold` : "no sales yet"}
+      <div style={{ margin: "6px 2px", fontSize: 12, color: "#e4dac3", display: "flex", alignItems: "center", flexWrap: "wrap", gap: 4 }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+          <GoldIcon size={11} />
+          <strong style={{ color: "#e4c04d" }}>{n(gold)}</strong>
+        </span>
+        <span>&nbsp; Recent Value: {info?.recentValue ? `£${n(info.recentValue)} per gold` : "no sales yet"}</span>
       </div>
 
       {message && (
@@ -147,7 +151,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
             <thead>
               <tr>
                 <th style={{ ...th, width: 28 }} />
-                <th style={{ ...th, width: 40, textAlign: "center" }}>Cost</th>
+                <th style={{ ...th, width: 46, textAlign: "center", whiteSpace: "nowrap" }}>Cost</th>
                 <th style={th}>Name / Description</th>
               </tr>
             </thead>
@@ -177,14 +181,46 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
               ))}
             </tbody>
           </table>
-          <div style={{ textAlign: "center", marginTop: 6 }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "flex-end",
+              alignItems: "flex-end",
+              minHeight: 56,
+              padding: "6px 8px",
+              background: "#3a3d3b",
+              border: "1px solid #6b6b66",
+              borderTop: 0
+            }}
+          >
             <button
-              className="button"
-              style={{ padding: "4px 12px", fontSize: 12, opacity: busy || !chosen ? 0.55 : 1 }}
-              disabled={busy || !chosen}
-              onClick={() => chosen && buy(chosen)}
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                if (!chosen) {
+                  setGood(false);
+                  setMessage("Choose an item first.");
+                  return;
+                }
+                if (gold < chosen.cost) {
+                  setGood(false);
+                  setMessage("You can't afford this.");
+                  return;
+                }
+                buy(chosen);
+              }}
+              style={{
+                padding: "4px 18px",
+                fontSize: 14,
+                color: "#fff",
+                background: "#0a62f0",
+                border: "1px solid #0b4fc4",
+                borderRadius: 14,
+                cursor: "pointer",
+                opacity: busy ? 0.55 : 1
+              }}
             >
-              {chosen ? `Buy for ${chosen.cost} gold` : "Choose an item"}
+              Purchase!
             </button>
           </div>
         </>
@@ -194,11 +230,33 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
         <>
           <div style={bar}>Purchase Gold</div>
           <div style={{ background: "#3a3d3b", border: "1px solid #6b6b66", borderTop: 0, padding: 10 }}>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-              {GOLD_PACKS.map((p) => (
-                <div key={p.gold} style={{ background: "#262928", border: "1px solid #4a4d4a", padding: "14px 6px", textAlign: "center" }}>
-                  <div style={{ fontWeight: 700, fontSize: 16 }}>{n(p.gold)} gold</div>
-                  <div style={{ fontWeight: 700, fontSize: 14, marginTop: 6 }}>{p.price}</div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
+              {GOLD_PACKS.map((p, i) => (
+                <div
+                  key={p.gold}
+                  style={{
+                    position: "relative",
+                    minHeight: 98,
+                    display: "flex",
+                    alignItems: "flex-end",
+                    background: `#262928 url(/images/gold/gold-${i + 1}.webp) center top / 100% auto no-repeat`,
+                    border: "1px solid #4a4d4a",
+                    borderRadius: 3,
+                    overflow: "hidden"
+                  }}
+                >
+                  <div
+                    style={{
+                      width: "100%",
+                      padding: "5px 2px 6px",
+                      textAlign: "center",
+                      background: "rgba(0, 0, 0, 0.55)",
+                      textShadow: "0 1px 3px #000"
+                    }}
+                  >
+                    <div style={{ fontWeight: 700, fontSize: 13 }}>{n(p.gold)} gold</div>
+                    <div style={{ fontWeight: 700, fontSize: 12, marginTop: 3 }}>{p.price}</div>
+                  </div>
                 </div>
               ))}
             </div>
