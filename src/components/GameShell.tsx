@@ -303,7 +303,7 @@ function StatTable({
 // public/images/banners/<page-name>.jpg, for example banners/local-bank.jpg
 const BANNER_PAGES = new Set([
   "Local Bank",
-  "Organised Crime", "Whack", "Rackets",
+  "Whack", "Rackets",
   "Marketplace", "Railway", "Garage", "Bullet Factory", "Escrow",
   "Hospital", "Graveyard", "Store", "Gold",
   "Pawn Shop", "Stock Market", "Brothel", "Crew", "Find Player"
