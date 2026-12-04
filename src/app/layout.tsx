@@ -6,6 +6,8 @@ import "./app-only.css";
 import PresenceHeartbeat from "@/components/PresenceHeartbeat";
 import InstallHint from "@/components/InstallHint";
 import AppTabBar from "@/components/AppTabBar";
+import AppSplash from "@/components/AppSplash";
+import AppServiceWorker from "@/components/AppServiceWorker";
 
 export const metadata: Metadata = {
   title: "Rumrunners — A life of crime",
@@ -50,6 +52,8 @@ export default function RootLayout({
         {children}
         <InstallHint />
         <AppTabBar />
+        <AppSplash />
+        <AppServiceWorker />
       </body>
     </html>
   );
