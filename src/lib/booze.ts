@@ -89,6 +89,8 @@ function hash01(text: string): number {
   h ^= h >>> 13;
   return ((h >>> 0) % 100000) / 100000;
 }
+
+
 // Price spikes follow a fixed rotation, the same for everyone. Each hour, for its first 30 minutes, one city's
 // own booze spikes in THAT city: London, Birmingham, Manchester, Liverpool, Glasgow, then London again.
 // A city with two dear booze alternates between them each time round (London: Whisky, then Champagne).
@@ -126,14 +128,19 @@ export function upcomingSpikes(now = Date.now(), count = 5): Spike[] {
   return out;
 }
 
+// Prices are rounded to the nearest £5 so they read like real round trade prices.
+function tidy(n: number): number {
+  return Math.max(5, Math.round(n / 5) * 5);
+}
+
 export function boozePrice(b: Booze, city: string, rankLevel = 1, now = Date.now()): number {
   const spike = activeSpike(now);
-  if (spike && spike.city === city && spike.key === b.key) return Math.round(b.base * SPIKE_MULTIPLIER * rankFactor(rankLevel));
+  if (spike && spike.city === city && spike.key === b.key) return tidy(b.base * SPIKE_MULTIPLIER * rankFactor(rankLevel));
   const { low, high } = boozeRange(b, city, rankLevel);
-  if (!PRICES_FLUCTUATE) return Math.round((low + high) / 2);
+  if (!PRICES_FLUCTUATE) return tidy((low + high) / 2);
   const bucket = Math.floor(now / (PRICE_MINUTES * 60_000));
   const u = hash01(`${city}|${b.key}|${bucket}`);
-  return Math.round(low + (high - low) * u);
+  return tidy(low + (high - low) * u);
 }
 
 export type Cargo = Record<string, number>;
