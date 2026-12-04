@@ -16,13 +16,13 @@ import {
   OC_ROLES,
   OC_START_COST,
   OC_MIN_RANK,
-  OC_DEFAULT_SHARE,
   ocCost,
   ocOdds,
   ocXp,
   jobChance,
   OC_COOLDOWN_MS,
   choiceForCarTier,
+  OC_MIN_CAR_TIER,
   roleName,
   rollVault,
   type OcChoice
@@ -103,7 +103,7 @@ export async function GET() {
 
   const cars = carRows.flatMap((c) => {
     const m = carModel(c.model);
-    return m ? [{ id: c.id, name: m.name, plate: c.plate, tier: m.tier }] : [];
+    return m && m.tier >= OC_MIN_CAR_TIER ? [{ id: c.id, name: m.name, plate: c.plate, tier: m.tier }] : [];
   });
 
   // The player's last ten finished jobs.
@@ -263,7 +263,7 @@ export async function POST(req: Request) {
       }
 
       // ---------- ACCEPT / DECLINE ----------
-                       if (action === "accept" || action === "decline") {
+              if (action === "accept" || action === "decline") {
         const ocId = String(body.ocId ?? "");
         const slot = await tx.ocSlot.findFirst({
           where: { ocId, playerId: me.id, state: "invited" },
@@ -327,6 +327,7 @@ export async function POST(req: Request) {
           const car = await tx.car.findFirst({ where: { id: carId, ownerId: me.id, escrowId: null } });
           const model = car ? carModel(car.model) : undefined;
           if (!car || !model) throw new Error("NO_CAR");
+          if (model.tier < OC_MIN_CAR_TIER) throw new Error("CAR_TOO_CHEAP");
           if (car.damage > 0) throw new Error("CAR_DAMAGED");
           if (car.shipArrivesAt && car.shipArrivesAt.getTime() > Date.now()) throw new Error("CAR_IN_TRANSIT");
 
@@ -606,6 +607,33 @@ export async function POST(req: Request) {
         return "The team has been disbanded.";
       }
 
+      // ---------- SET ALL PERCENTAGES ----------
+      // The leader sets every share in one go. Shares are final once set, every position has to
+      // be filled, and the leader keeps whatever the three members don't take.
+      if (action === "percents") {
+        const given = (body.percents ?? {}) as Record<string, unknown>;
+        let total = 0;
+        const updates: { id: string; percent: number }[] = [];
+        for (const r of ROLE_KEYS) {
+          const sl = led.slots.find((x) => x.role === r);
+          if (!sl || sl.state === "empty") throw new Error("SLOTS_NOT_FULL");
+          if (sl.percent !== null) {
+            total += sl.percent;
+            continue;
+          }
+          const n = Math.floor(Number(given[r]));
+          if (!Number.isFinite(n) || n < 1 || n > 99) throw new Error("BAD_PERCENT");
+          total += n;
+          updates.push({ id: sl.id, percent: n });
+        }
+        if (updates.length === 0) throw new Error("ALREADY_SET");
+        if (total > 99) throw new Error("PERCENT_TOTAL");
+        for (const u of updates) {
+          await tx.ocSlot.update({ where: { id: u.id }, data: { percent: u.percent } });
+        }
+        return `Shares set. You keep ${100 - total}%.`;
+      }
+
       const role = String(body.role ?? "");
       if (!ROLE_KEYS.includes(role)) throw new Error("BAD_ROLE");
       const slot = led.slots.find((s) => s.role === role);
@@ -626,9 +654,8 @@ export async function POST(req: Request) {
       // ---------- SET PERCENT ----------
       if (action === "percent") {
         if (slot.state === "empty") throw new Error("SLOT_EMPTY");
-        // Once someone has joined on an agreed share it can't be cut behind their back.
-        // To change it, remove them and invite them again.
-        if (slot.state !== "invited" && slot.percent !== null) throw new Error("SHARE_LOCKED");
+        // A share is final once set. To change it, remove them and invite them again.
+        if (slot.percent !== null) throw new Error("SHARE_LOCKED");
         await tx.ocSlot.update({ where: { id: slot.id }, data: { percent: parsePercent() } });
         return "Share updated.";
       }
@@ -684,10 +711,8 @@ export async function POST(req: Request) {
         });
         if (already) throw new Error("ALREADY_ASKED");
 
-        const othersTotal = led.slots
-          .filter((s) => s.role !== role && s.state !== "empty")
-          .reduce((sum, s) => sum + (s.percent ?? 0), 0);
-        const percent = parsePercent() ?? Math.max(0, Math.min(OC_DEFAULT_SHARE, 100 - othersTotal));
+        // No share yet: the leader sets everyone's percentage once the team is full.
+        const percent: number | null = null;
 
         await tx.ocSlot.update({
           where: { id: slot.id },
@@ -765,8 +790,9 @@ export async function POST(req: Request) {
       NOT_IN_OC: ["You are not in a team.", 400],
       NOT_LEADER: ["Only the leader can do that.", 403],
       NO_CAR: ["You do not own that car.", 400],
+      CAR_TOO_CHEAP: ["That car isn't good enough. Bring a mid-range or better car.", 400],
       CAR_TAKEN: ["That car is already committed to a team.", 400],
-      BAD_CHOICE: ["Pick one of the three options.", 400],
+      BAD_CHOICE: ["Pick one of the two options.", 400],
       CAR_IN_TRANSIT: ["That car is still on a train. Wait for it to arrive.", 400],
       CAR_DAMAGED: ["That car is damaged. Only cars at 0% damage can be driven on a job.", 400],
       NOT_READY: ["Everyone has to be ready before you can commit.", 400],
@@ -774,10 +800,12 @@ export async function POST(req: Request) {
       LEADER_ELSEWHERE: ["You have to be in the team's city to commit.", 400],
       DRIVER_CAR_BAD: ["The driver's car is no longer fit to drive. Ask them to pick another.", 400],
       BAD_ROLE: ["Unknown position.", 400],
-      BAD_PERCENT: ["A share must be a whole number from 0 to 100.", 400],
-      SHARE_LOCKED: ["That share was agreed when they joined. Remove them and invite them again to change it.", 400],
+      BAD_PERCENT: ["Each share must be a whole number from 1 to 99.", 400],
+      SHARE_LOCKED: ["That share is final. Remove them and invite them again to change it.", 400],
+      SLOTS_NOT_FULL: ["Invite all three players before setting percentages.", 400],
+      ALREADY_SET: ["The percentages are already set.", 400],
       MEMBER_DEAD: ["One of your team has died. Remove them and invite someone else.", 400],
-      PERCENT_TOTAL: ["The shares can't add up to more than 100%.", 400],
+      PERCENT_TOTAL: ["The three members' shares must leave you at least 1%. All four have to add up to 100%.", 400],
       SLOT_EMPTY: ["That position is empty.", 400],
       SLOT_TAKEN: ["That position is already filled or offered.", 400],
       NO_NAME: ["Type the name of the player to invite.", 400],
