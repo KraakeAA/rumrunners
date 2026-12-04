@@ -212,3 +212,16 @@ html[data-view="desktop"] .footer { margin-top: 12px; }
 .info-bar { position: relative; height: 13px; margin: 3px 6px; background: #0b0f0d; border: 1px solid #6b5d3a; overflow: hidden; }
 .info-bar span { position: absolute; left: 0; top: 0; bottom: 0; }
 .info-bar em { position: relative; display: block; text-align: center; font: 600 9px/11px system-ui, sans-serif; color: #fff; text-shadow: 0 1px 2px #000; }
+/* ---------- Forums: list on the left, the open topic on the right (desktop) ---------- */
+.forum-wrap { width: 100%; max-width: 560px; margin: 0 auto; }
+html[data-view="desktop"] .main-content > .forum-wrap {
+  max-width: none;
+  zoom: 0.9;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  grid-template-rows: auto auto 1fr;
+  column-gap: 8px;
+  align-items: start;
+}
+html[data-view="desktop"] .forum-wrap > .fl { grid-column: 1; min-width: 0; }
+html[data-view="desktop"] .forum-wrap > .fr { grid-column: 2; grid-row: 1 / -1; margin-top: 0 !important; min-width: 0; }
