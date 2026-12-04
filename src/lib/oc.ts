@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 // Organised crime: pure data, safe for server and browser.
 
-export const OC_START_COST = 5; // £ the leader pays to start a crew
+export const OC_START_COST = 5; // £ the leader pays to start a team
 
 export type OcRole = "weapons" | "explosives" | "driver";
 
@@ -41,7 +41,7 @@ export function choiceForCarTier(tier: number): OcChoice {
 }
 
 // ---- The vault ----
-// A job pays a random vault. The gear the crew brought changes how big it is,
+// A job pays a random vault. The gear the team brought changes how big it is,
 // and now and then the take is boosted by a lucky break.
 export const VAULT_MIN = 80;
 export const VAULT_MAX = 160;
@@ -78,8 +78,8 @@ export function rollVault(
   };
 }
 
-// When a player dies: if they led a crew it is called off and everyone in it is told; if they were
-// a member (or had been invited) their seat is freed so the crew isn't left waiting on a dead man.
+// When a player dies: if they led a team it is called off and everyone in it is told; if they were
+// a member (or had been invited) their seat is freed so the team isn't left waiting on a dead man.
 export async function cancelLedOc(
   tx: Pick<Prisma.TransactionClient, "organisedCrime" | "ocSlot" | "message">,
   playerId: string,
@@ -96,7 +96,7 @@ export async function cancelLedOc(
         data: {
           toId: s.playerId,
           fromName: playerName,
-          subject: "Crew cancelled",
+          subject: "Team cancelled",
           body: `${playerName} died, so the organised crime in ${led.city} has been cancelled.`
         }
       });
@@ -118,8 +118,8 @@ export async function cancelLedOc(
         data: {
           toId: seat.oc.leaderId,
           fromName: playerName,
-          subject: "Crew member died",
-          body: `${playerName} has died. The ${seat.role} position in your ${seat.oc.city} crew is open again.`
+          subject: "Team member died",
+          body: `${playerName} has died. The ${seat.role} position in your ${seat.oc.city} team is open again.`
         }
       });
     }
