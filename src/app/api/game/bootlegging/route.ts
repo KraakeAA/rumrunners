@@ -12,7 +12,6 @@ import {
   boozeByKey,
   boozeCapacity,
   boozePrice,
-  boozeRange,
   cargoFromOf,
   cargoOf,
   cargoTotal,
@@ -46,23 +45,17 @@ export async function GET() {
   const spike = activeSpike(now);
 
   const market = BOOZES.map((b) => {
-    const { low, high } = boozeRange(b, me.currentCity, me.rankLevel);
     const price = boozePrice(b, me.currentCity, me.rankLevel, now);
-    const band = b.bands[me.currentCity];
     const shelf = shelfNow(stock, me.currentCity, b.key, capacity, now);
-    const spiking = Boolean(spike && spike.city === me.currentCity && spike.key === b.key);
 
     return {
       key: b.key,
       name: b.name,
       price,
-      low,
-      high,
       held: cargo[b.key] ?? 0,
       sellable: sellableHere(cargo[b.key] ?? 0, from, b.key, me.currentCity),
       stock: shelf.have,
-      nextInSec: Math.ceil(shelf.nextInMs / 1000),
-      tag: spiking ? "spike" : band === "c" ? "low" : band === "d" ? "high" : "fair"
+      nextInSec: Math.ceil(shelf.nextInMs / 1000)
     };
   });
 
