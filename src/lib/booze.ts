@@ -33,6 +33,20 @@ const DEAR: Record<string, string[]> = {
   Manchester: ["port"]
 };
 
+// Booze a city does not deal in at all: it can be neither bought nor sold there. Only ever booze that is
+// at a normal price in that city, so every cheap spot and every dear spot still trades.
+const NOT_SOLD: Record<string, string[]> = {
+  London: ["rum"],
+  Birmingham: ["scotch", "champagne"],
+  Manchester: ["irish", "gin"],
+  Liverpool: ["stout", "brandy"],
+  Glasgow: ["port", "stout"]
+};
+
+export function soldIn(key: string, city: string): boolean {
+  return !NOT_SOLD[city]?.includes(key);
+}
+
 const bandsFor = (key: string): Record<string, Band> => {
   const out: Record<string, Band> = {};
   for (const city of BOOZE_CITIES) out[city] = CHEAP[city]?.includes(key) ? "c" : DEAR[city]?.includes(key) ? "d" : "n";
