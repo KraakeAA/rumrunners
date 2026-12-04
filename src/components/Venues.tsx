@@ -213,7 +213,7 @@ export function CasinoSection({
         background: "linear-gradient(180deg, #1f2a25, #171d1a)",
         color: "#f1e8d3",
         boxShadow: "0 2px 12px rgba(0,0,0,0.6), inset 0 0 0 1px #4d3d1c"
-              }}
+      }}
     >
       <div
         style={{
@@ -348,7 +348,7 @@ export function CasinoSection({
             {casino.label} - {casino.city}
           </div>
           {openLeft > 0 && (
-            <div style={{ padding: "6px 8px", textAlign: "center", color: "#ddc18d", fontSize: 13, background: "rgba(0,0,0,.3)" }}>
+                      <div style={{ padding: "6px 8px", textAlign: "center", color: "#ddc18d", fontSize: 13, background: "rgba(0,0,0,.3)" }}>
               Closed to players for {Math.floor(openLeft / 60)}m {String(openLeft % 60).padStart(2, "0")}s. Stock it with chips.
             </div>
           )}
@@ -428,7 +428,7 @@ export function CasinoSection({
                 No limit
               </label>
             </div>
-                      </MRow>
+          </MRow>
           <div style={{ padding: "8px 10px", fontSize: 11, lineHeight: 1.5, color: "#cfe3d4", background: "rgba(0,0,0,.22)" }}>
             Players bet with their own cash, against your chips. If a player wins more than the chips you hold, they only
             get what is left. Top prize here is {casino.topMultiplier.toLocaleString("en-GB")}x the bet, so keep enough
@@ -638,6 +638,7 @@ const cityRegions: Record<string, string> = {
   Liverpool: "Merseyside",
   Glasgow: "Scotland"
 };
+
 function OwnerLine({
   owner,
   figure,
@@ -697,7 +698,7 @@ function CityRow({ label, children }: { label: string; children: ReactNode }) {
           lineHeight: 1.2
         }}
       >
-        {label}:
+                {label}:
       </div>
       <div style={{ padding: "2px 6px", minWidth: 0, background: "#1f2a25" }}>{children}</div>
     </div>
@@ -732,16 +733,25 @@ export function CitiesSection() {
             >
               <div
                 style={{
-                  padding: "3px 8px 3px",
+                  padding: "8px 8px 6px",
                   textAlign: "center",
-                  background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-                  borderBottom: "1px solid #b0904a"
+                  background: "#2a3630",
+                  borderBottom: "1px solid #6b5d3a"
                 }}
               >
-                <div style={{ fontFamily: "Georgia, serif", fontSize: 13, fontWeight: 700, lineHeight: 1.2, color: "#f7efdb", textShadow: "0 1px 2px #000" }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`/images/cities/${city.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.webp`}
+                  alt=""
+                  onError={(e) => {
+                    (e.currentTarget as HTMLImageElement).style.display = "none";
+                  }}
+                  style={{ display: "block", margin: "0 auto 4px", height: 96, width: "auto", maxWidth: "70%", objectFit: "contain" }}
+                />
+                <div style={{ fontFamily: "Georgia, serif", fontSize: 15, fontWeight: 700, lineHeight: 1.2, color: "#f7efdb", textShadow: "0 1px 2px #000" }}>
                   {city}
                 </div>
-                <div style={{ fontSize: 9, lineHeight: 1.2, color: "#e3d3a8" }}>{cityRegions[city] ?? "Britain"}</div>
+                <div style={{ fontSize: 11, lineHeight: 1.2, color: "#b7ad93" }}>{cityRegions[city] ?? "Britain"}</div>
               </div>
               {(() => {
                 const casinoRow = (game: string) => {
@@ -846,7 +856,8 @@ export function BulletFactorySection({
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
-    const factory: FactoryView | undefined = data?.factories.find(
+
+  const factory: FactoryView | undefined = data?.factories.find(
     (f) => f.city === data.currentCity
   );
   const mine = factory?.isMine ?? false;
@@ -855,8 +866,7 @@ export function BulletFactorySection({
   useEffect(() => {
     if (mine && myPrice !== undefined) setPriceInput(String(myPrice));
   }, [mine, myPrice]);
-
-  // When the timer runs out, reload so the new batch shows up.
+    // When the timer runs out, reload so the new batch shows up.
   const nextRunAt = factory?.nextRunAt ?? null;
   useEffect(() => {
     if (nextRunAt && new Date(nextRunAt).getTime() <= now - 1500) {
