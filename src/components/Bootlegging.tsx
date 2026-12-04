@@ -140,6 +140,7 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
   const [good, setGood] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [shown, setShown] = useState(false);
+  const [fetchedAt, setFetchedAt] = useState(() => Date.now());
 
   // A result appears in the middle of the screen, then fades away.
   useEffect(() => {
@@ -162,6 +163,7 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
       if (!r.ok) return;
       const d: Data = await r.json();
       setData(d);
+      setFetchedAt(Date.now());
       onCash(d.money);
     } catch {
       /* keep what is on screen */
@@ -171,7 +173,7 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
   useEffect(() => {
     load();
     const t = window.setInterval(load, 20000);
-    const c = window.setInterval(() => setNow(Date.now()), 15000);
+    const c = window.setInterval(() => setNow(Date.now()), 1000);
     return () => {
       window.clearInterval(t);
       window.clearInterval(c);
@@ -270,6 +272,10 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
     );
   }
 
+  // Soonest shelf to get a crate back, counted down like the energy timer.
+  const waits = data.market.filter((m) => m.nextInSec > 0).map((m) => m.nextInSec);
+  const refillIn = waits.length ? Math.max(0, Math.min(...waits) - Math.floor((now - fetchedAt) / 1000)) : 0;
+
   const buyTotal = data.market.reduce((n, m) => n + whole(buy[m.key]) * m.price, 0);
   const sellTotal = data.market.reduce((n, m) => n + whole(sell[m.key]) * m.price, 0);
 
@@ -314,15 +320,12 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
           </div>
         )}
         <style>{PLACEHOLDER_CSS}</style>
-        <div style={{ padding: "8px 10px 6px", textAlign: "center", color: "#d4cab2" }}>
-          <div style={{ fontSize: 13 }}>
-            Carrying{" "}
-            <strong style={{ color: data.used >= data.capacity ? "#e08f7f" : "#f7efdb", fontSize: 15 }}>{data.used}</strong>
-            {" / "}
-            <strong style={{ color: "#f7efdb", fontSize: 15 }}>{data.capacity}</strong> crates
+        <div style={{ padding: "7px 10px 6px", textAlign: "center", color: "#d4cab2" }}>
+          <div style={{ fontSize: 11 }}>
+            Carrying <strong style={{ color: "#f7efdb" }}>{data.used} / {data.capacity}</strong> crates
           </div>
-          <div style={{ fontSize: 11, color: "#8d9a90", marginTop: 2 }}>
-            Each shelf refills 1 crate every 3 minutes. Rank up to carry more.
+          <div style={{ fontSize: 9, letterSpacing: "0.14em", textTransform: "uppercase", color: "#a8935a", marginTop: 2, fontVariantNumeric: "tabular-nums" }}>
+            {waits.length ? `Refill · +1 in ${Math.floor(refillIn / 60)}:${String(refillIn % 60).padStart(2, "0")}` : "Shelves full"}
           </div>
         </div>
 
@@ -332,7 +335,7 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
             <div key={m.key} style={tile}>
               <BoozePic k={m.key} />
               <div style={{ display: "flex", justifyContent: "center", margin: "3px 0 3px" }}>
-                <span style={{ fontSize: 14, fontWeight: 700, color: "#f7efdb", lineHeight: 1.1 }}>{gbp(m.price)}</span>
+                <span style={{ fontSize: 12, fontWeight: 700, color: "#f7efdb", lineHeight: 1.1 }}>{gbp(m.price)}</span>
               </div>
 
               {!data.jailed && (
@@ -389,6 +392,7 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
             </button>
           )}
         </div>
+
       </div>
 
       <p style={{ margin: "6px 0 0", fontSize: 11, color: "#b7ad93", textAlign: "center", lineHeight: 1.4 }}>
