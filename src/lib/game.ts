@@ -238,7 +238,7 @@ export const CRIMES: CrimeDef[] = [
         win: "You load the van in silence and drive off with the lot.",
         messy: "The van's engine coughs loudly. You leave a third of the load behind.",
         fail: "A lamp swings across the yard.",
-        risk: 0,
+                risk: 0,
         pay: 1
       },
       {
@@ -341,7 +341,7 @@ export const CRIMES: CrimeDef[] = [
     name: "Armoured Van",
     description: "Intercept a cash run. High reward, high chance of heat.",
     energyCost: 40,
-    minRankLevel: 7,
+    minRankLevel: 6,
     baseSuccess: 0.46,
     minCash: 1100,
     maxCash: 2600,
@@ -378,12 +378,12 @@ export const CRIMES: CrimeDef[] = [
       }
     ]
   },
-    {
+  {
     id: "jewellery",
     name: "Jewellery Heist",
     description: "Diamonds, pearls and a very quiet exit.",
     energyCost: 40,
-    minRankLevel: 8,
+    minRankLevel: 7,
     baseSuccess: 0.44,
     minCash: 2200,
     maxCash: 4800,
@@ -425,7 +425,7 @@ export const CRIMES: CrimeDef[] = [
     name: "Dockside Smuggling Run",
     description: "Move contraband past the customs men.",
     energyCost: 40,
-    minRankLevel: 9,
+    minRankLevel: 8,
     baseSuccess: 0.42,
     minCash: 3500,
     maxCash: 7500,
@@ -478,7 +478,7 @@ export const CRIMES: CrimeDef[] = [
       {
         title: "A provincial branch with a weak lock",
         setup: "A small-town branch has a famously weak lock and a manager who sleeps heavily.",
-        win: "The vault door swings open. By dawn you're two counties away.",
+                win: "The vault door swings open. By dawn you're two counties away.",
         messy: "The vault door sticks. You empty one drawer and leave the rest.",
         fail: "A night watchman checks his round early.",
         risk: 0.03,
@@ -553,8 +553,8 @@ export const CRIMES: CrimeDef[] = [
     energyCost: 60,
     minRankLevel: 12,
     baseSuccess: 0.36,
-    minCash: 14000,
-    maxCash: 31000,
+    minCash: 30000,
+    maxCash: 70000,
     xpSuccess: 72,
     xpFail: 18,
     heat: 17,
@@ -593,10 +593,10 @@ export const CRIMES: CrimeDef[] = [
     name: "Gold Bullion Heist",
     description: "The biggest score in Britain. Don't get greedy.",
     energyCost: 60,
-    minRankLevel: 13,
+    minRankLevel: 12,
     baseSuccess: 0.33,
-    minCash: 22000,
-    maxCash: 50000,
+    minCash: 70000,
+    maxCash: 160000,
     xpSuccess: 78,
     xpFail: 19,
     heat: 20,
@@ -718,7 +718,7 @@ export function crimeAttemptsToMaster(crime: CrimeDef): number {
   return 25 + i * 12;
 }
 export function crimeChance(crime: CrimeDef, attempts: number): number {
-  const m = Math.min(1, Math.max(0, attempts) / crimeAttemptsToMaster(crime));
+    const m = Math.min(1, Math.max(0, attempts) / crimeAttemptsToMaster(crime));
   return CRIME_START_CHANCE + (1 - CRIME_START_CHANCE) * m;
 }
 
