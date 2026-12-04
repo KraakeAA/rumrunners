@@ -108,7 +108,7 @@ export default function AuthForm({
 
         {mode === "register" && (
           <p className="auth-switch">
-            Read how we use your information in our <Link href="/privacy">Privacy Policy</Link>.
+            By creating an account you agree to our <Link href="/terms">Terms of Service</Link>. Read how we use your information in our <Link href="/privacy">Privacy Policy</Link>.
           </p>
         )}
 
