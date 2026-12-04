@@ -1285,7 +1285,7 @@ export default function GameShell({
         </svg>
 
         {/* CHARACTER, CASH, GOLD AND ENERGY — TOP LEFT */}
-        <div style={{ position: "relative", display: "flex", alignItems: "flex-start", gap: 5, minWidth: 0, flex: 1 }}>
+        <div className="top-char" style={{ position: "relative", display: "flex", alignItems: "flex-start", gap: 5, minWidth: 0, flex: 1 }}>
           <button
             type="button"
             aria-label="Character"
@@ -1889,6 +1889,10 @@ export default function GameShell({
           <div className="rc-box">
             <p className="rc-head">Organization</p>
             <button type="button" className="rc-link" onClick={() => navigate("Crew")}>Crew</button>
+          </div>
+          <div className="rc-box">
+            <p className="rc-head">Gun</p>
+            <div className="rc-line">None</div>
           </div>
           <div className="rc-box">
             <p className="rc-head">Bullets</p>
