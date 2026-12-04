@@ -2,96 +2,120 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 export type GameStats = {
+  // Bumped when the shape changes, so an old saved copy is worked out again.
+  v: 2;
   takenAt: string;
-  players: { total: number; alive: number };
-  money: { cash: number; bank: number; crewBanks: number; total: number; gold: number; previousTotal: number | null };
-  crimes: { total: number; succeeded: number; failed: number; cashEarned: number };
-  autoTheft: { stolen: number; failed: number; carsNow: number };
-  organisedCrime: { jobs: number; earned: number };
-  kills: number;
+  players: { total: number; alive: number; dead: number };
+  site: { peakOnline: number; online24h: number; registered24h: number; deaths24h: number };
+  money: { cash: number; bank: number; crewBanks: number; casinoChips: number; total: number };
+  crimes: { crimes: number; cars: number; organised: number; total: number };
+  busts: { won: number; failed: number; bestStreak: number; worstStreak: number };
+  booze: { bought: number; sold: number };
+  messages: number;
+  bullets: { onHand: number; factories: number; total: number };
 };
 
 const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+const ONLINE_MS = 5 * 60 * 1000;
 
 // The statistics are worked out at most once an hour. Anyone asking in between gets
 // the saved copy.
 export async function getGameStats(): Promise<GameStats> {
   const latest = await prisma.statSnapshot.findFirst({ orderBy: { takenAt: "desc" } });
-  if (latest && Date.now() - latest.takenAt.getTime() < HOUR) {
+  const saved = latest ? (latest.data as unknown as Partial<GameStats>) : null;
+  if (latest && saved?.v === 2 && Date.now() - latest.takenAt.getTime() < HOUR) {
     return latest.data as unknown as GameStats;
   }
+
+  const now = Date.now();
+  const since = new Date(now - DAY);
 
   const [
     total,
     alive,
+    onlineNow,
+    online24h,
+    registered24h,
     sums,
+    bustSums,
     crewSums,
+    chipSums,
+    factorySums,
     crimeGroups,
     retired,
-    carsNow
+    topics,
+    posts,
+    lifeDeaths,
+    freshDead
   ] = await Promise.all([
     prisma.player.count(),
     prisma.player.count({ where: { health: { gt: 0 } } }),
+    prisma.player.count({ where: { updatedAt: { gte: new Date(now - ONLINE_MS) } } }),
+    prisma.player.count({ where: { updatedAt: { gte: since } } }),
+    prisma.player.count({ where: { createdAt: { gte: since } } }),
     prisma.player.aggregate({
       where: { health: { gt: 0 } },
-      _sum: { money: true, bank: true, gold: true, theftWins: true, theftFails: true, ocsLed: true, ocEarned: true, kills: true }
+      _sum: { money: true, bank: true, bullets: true, theftWins: true, ocsLed: true, boozeBought: true, boozeSold: true }
+    }),
+    prisma.player.aggregate({
+      _sum: { bustWins: true, bustFails: true },
+      _max: { bustBest: true },
+      _min: { bustWorst: true }
     }),
     prisma.crew.aggregate({ _sum: { bank: true } }),
-    prisma.crimeLog.groupBy({
-      by: ["success"],
-      _count: { _all: true },
-      _sum: { cashChange: true }
-    }),
+    prisma.casino.aggregate({ _sum: { chips: true } }),
+    prisma.bulletFactory.aggregate({ _sum: { stock: true } }),
+    prisma.crimeLog.groupBy({ by: ["success"], _count: { _all: true } }),
     prisma.statRetired.findUnique({ where: { id: "retired" } }),
-    prisma.car.count()
+    prisma.forumTopic.count(),
+    prisma.forumPost.count(),
+    prisma.pastLife.findMany({ where: { diedAt: { gte: since } }, select: { username: true } }),
+    prisma.player.findMany({ where: { health: { lte: 0 }, diedAt: { gte: since } }, select: { username: true } })
   ]);
 
   let crimeTotal = retired?.crimesTotal ?? 0;
-  let crimeWon = retired?.crimesWon ?? 0;
-  let cashEarned = retired?.crimeCash ?? 0;
-  for (const g of crimeGroups) {
-    crimeTotal += g._count._all;
-    if (g.success) {
-      crimeWon += g._count._all;
-      cashEarned += Math.max(0, g._sum.cashChange ?? 0);
-    }
-  }
+  for (const g of crimeGroups) crimeTotal += g._count._all;
+
+  const cars = (sums._sum.theftWins ?? 0) + (retired?.theftWins ?? 0);
+  const organised = (sums._sum.ocsLed ?? 0) + (retired?.ocsLed ?? 0);
+
+  const deadNames = new Set<string>();
+  for (const l of lifeDeaths) deadNames.add(l.username.toLowerCase());
+  for (const p of freshDead) deadNames.add(p.username.toLowerCase());
 
   const cash = sums._sum.money ?? 0;
   const bank = sums._sum.bank ?? 0;
   const crewBanks = crewSums._sum.bank ?? 0;
+  const casinoChips = chipSums._sum.chips ?? 0;
+  const onHand = sums._sum.bullets ?? 0;
+  const factories = factorySums._sum.stock ?? 0;
 
   const stats: GameStats = {
-    takenAt: new Date().toISOString(),
-    players: { total, alive },
-    money: {
-      cash,
-      bank,
-      crewBanks,
-      total: cash + bank + crewBanks,
-      gold: sums._sum.gold ?? 0,
-      previousTotal: latest ? ((latest.data as unknown as GameStats).money?.total ?? null) : null
+    v: 2,
+    takenAt: new Date(now).toISOString(),
+    players: { total, alive, dead: total - alive },
+    site: {
+      peakOnline: Math.max(saved?.site?.peakOnline ?? 0, onlineNow),
+      online24h,
+      registered24h,
+      deaths24h: deadNames.size
     },
-    crimes: {
-      total: crimeTotal,
-      succeeded: crimeWon,
-      failed: crimeTotal - crimeWon,
-      cashEarned
+    money: { cash, bank, crewBanks, casinoChips, total: cash + bank + crewBanks + casinoChips },
+    crimes: { crimes: crimeTotal, cars, organised, total: crimeTotal + cars + organised },
+    busts: {
+      won: bustSums._sum.bustWins ?? 0,
+      failed: bustSums._sum.bustFails ?? 0,
+      bestStreak: bustSums._max.bustBest ?? 0,
+      worstStreak: bustSums._min.bustWorst ?? 0
     },
-    autoTheft: {
-      stolen: (sums._sum.theftWins ?? 0) + (retired?.theftWins ?? 0),
-      failed: (sums._sum.theftFails ?? 0) + (retired?.theftFails ?? 0),
-      carsNow
-    },
-    organisedCrime: {
-      jobs: (sums._sum.ocsLed ?? 0) + (retired?.ocsLed ?? 0),
-      earned: (sums._sum.ocEarned ?? 0) + (retired?.ocEarned ?? 0)
-    },
-    kills: (sums._sum.kills ?? 0) + (retired?.kills ?? 0)
+    booze: { bought: sums._sum.boozeBought ?? 0, sold: (sums._sum.boozeSold ?? 0) + (retired?.boozeSold ?? 0) },
+    messages: topics + posts,
+    bullets: { onHand, factories, total: onHand + factories }
   };
 
   await prisma.statSnapshot.create({ data: { data: stats as unknown as Prisma.InputJsonValue } });
   // Old snapshots are only kept for a fortnight.
-  await prisma.statSnapshot.deleteMany({ where: { takenAt: { lt: new Date(Date.now() - 14 * 24 * HOUR) } } });
+  await prisma.statSnapshot.deleteMany({ where: { takenAt: { lt: new Date(now - 14 * DAY) } } });
   return stats;
 }
