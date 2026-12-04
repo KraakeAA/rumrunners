@@ -185,7 +185,9 @@ export default function OrganisedCrimeSection() {
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={{ ...bar, textAlign: "center", fontSize: 14 }}>Organised Crime{oc ? ` · ${oc.city}` : ""}</div>
 
-      <Banner slot="banners/organised-crime" />
+      <div style={{ marginBottom: -4 }}>
+        <Banner slot="banners/organised-crime" />
+      </div>
 
       {message && (
         <p
@@ -198,7 +200,7 @@ export default function OrganisedCrimeSection() {
 
       {/* ---------- NOT IN A TEAM ---------- */}
       {!oc && (
-        <div style={{ marginTop: 6 }}>
+        <div>
           {invites.length > 0 && (
             <div style={{ ...box, marginBottom: 6 }}>
               <div style={{ fontFamily: "Georgia, serif", fontSize: 14, marginBottom: 4 }}>
@@ -301,7 +303,7 @@ export default function OrganisedCrimeSection() {
 
       {/* ---------- IN A TEAM ---------- */}
       {oc && (
-        <div style={{ display: "grid", gap: 4, marginTop: 6 }}>
+        <div style={{ display: "grid", gap: 4 }}>
           <div style={{ border: "1px solid #6b5d3a", background: "#1f2a25" }}>
             <div style={{ ...subBar, borderTop: 0 }}>Rob the {oc.city} City Bank</div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 4, padding: 4 }}>
