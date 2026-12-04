@@ -1197,8 +1197,7 @@ export default function GameShell({
               <StatRow label="Cash and bank total" value={gbp(money + bank)} />
               <StatRow label="Wealth status" value={wealthStatus(money, bank)} />
               <StatRow label="Gold" value={gold.toLocaleString("en-GB")} />
-
-              <StatGroup title="Earnings" />
+                            <StatGroup title="Earnings" />
               <StatRow label="Cash earned from crimes" value={gbp(cashEarned)} />
               <StatRow label="Earned from selling booze" value={gbp(stats.boozeEarned)} />
               <StatRow label="Earned from organised crime" value={gbp(stats.ocEarned)} />
@@ -1247,7 +1246,7 @@ export default function GameShell({
                 label="Member since"
                 value={
                   stats.joinedAt
-                                      ? new Date(stats.joinedAt).toLocaleDateString("en-GB", {
+                    ? new Date(stats.joinedAt).toLocaleDateString("en-GB", {
                         timeZone: "Europe/London",
                         day: "numeric",
                         month: "long",
@@ -1497,7 +1496,7 @@ export default function GameShell({
                 {energy} / {status.maxEnergy}
               </div>
             </div>
-            {energy < status.maxEnergy && (
+                        {energy < status.maxEnergy && (
               <div
                 style={{
                   position: "absolute",
@@ -1647,7 +1646,7 @@ export default function GameShell({
                   textAlign: "center",
                   textShadow: "none"
                 }}
-                              >
+              >
                 {jailCount > 99 ? "99+" : jailCount}
               </span>
             )}
@@ -1789,31 +1788,15 @@ export default function GameShell({
                   ) : (
                     <div style={{ display: "grid", gap: 4 }}>
                       {side.casinos.map((c) => (
-                        <div
-                          key={`${c.city}-${c.game}`}
-                          style={{ padding: "6px 8px", border: "1px solid #6b5d3a", background: "#1f2a25", textAlign: "center" }}
-                        >
-                          <div style={{ fontFamily: "Georgia, serif", fontSize: 14, color: "#f7efdb" }}>
+                        <div key={`${c.city}-${c.game}`} style={{ padding: "2px 4px" }}>
+                          <div style={{ fontFamily: "Georgia, serif", fontSize: 15, color: "#f7efdb" }}>
                             <span aria-hidden="true" style={{ color: "#4aa8ff", marginRight: 6, textShadow: "0 0 6px rgba(74,168,255,0.7)" }}>◆</span>
-                            {c.city} {c.game.toLowerCase()}
+                            {c.city} {c.game}
                           </div>
-                          <div
-                            style={{
-                              display: "inline-block",
-                              marginTop: 4,
-                              padding: "1px 12px",
-                              fontSize: 13,
-                              fontWeight: 700,
-                              letterSpacing: 0.3,
-                              borderRadius: 10,
-                              color: c.profit < 0 ? "#f3b3a6" : "#a9e8b0",
-                              background: c.profit < 0 ? "rgba(168,48,47,0.28)" : "rgba(47,138,66,0.28)",
-                              border: `1px solid ${c.profit < 0 ? "rgba(224,115,95,0.55)" : "rgba(95,191,106,0.55)"}`
-                            }}
-                          >
-                            {c.profit < 0 ? "−" : "+"}£{Math.abs(Math.round(c.profit)).toLocaleString("en-GB")}
+                          <div style={{ fontSize: 14, fontStyle: "italic", color: c.profit < 0 ? "#e0584f" : "#6fcf6f", paddingLeft: 20 }}>
+                            {c.profit < 0 ? "-" : "+"}£{Math.abs(Math.round(c.profit)).toLocaleString("en-GB")}
                           </div>
-                        </div>
+                                                  </div>
                       ))}
                     </div>
                   )}
@@ -1879,6 +1862,7 @@ export default function GameShell({
           </>
           )}
         </main>
+
         {/* MENU */}
         <aside
           className="sidebar"
