@@ -62,8 +62,8 @@ const PLAIN: Record<string, string> = {
 const CRIME_TABS: { from: number; to: number }[] = [
   { from: 1, to: 3 },
   { from: 4, to: 6 },
-  { from: 7, to: 9 },
-  { from: 10, to: 13 }
+  { from: 7, to: 11 },
+  { from: 12, to: 13 }
 ];
 
 // A slim picture strip for each crime. Drop art into public/images/crimes/<crime id>.webp
@@ -238,12 +238,12 @@ function TallCrime({
   onClick: () => void;
 }) {
   return (
-    <div style={{ margin: "0 0 6px", border: "1px solid #6b5d3a", background: "#1f2a25", opacity: locked ? 0.7 : 1 }}>
+    <div style={{ borderBottom: "1px solid #3d4a40", margin: "0 0 6px", border: "1px solid #6b5d3a", background: "#1f2a25", opacity: locked ? 0.7 : 1 }}>
       <div style={{ padding: "6px 10px", background: "#2a3630", borderBottom: "1px solid #3d4a41" }}>
         <div style={{ fontFamily: "Georgia, serif", fontSize: 15, fontWeight: 700, color: locked ? "#8a8470" : "#f7efdb" }}>{name}</div>
         <div style={{ fontSize: 12, color: "#b7ad93", lineHeight: 1.3 }}>{text}</div>
       </div>
-      <div style={{ display: "flex", gap: 12, padding: "10px", alignItems: "flex-start" }}>
+            <div style={{ display: "flex", gap: 12, padding: "10px", alignItems: "flex-start" }}>
         <div style={{ flex: 1, minWidth: 0, display: "grid", gap: 7 }}>
           {locked ? (
             <div style={{ fontSize: 12, color: "#8a8470" }}>Locked</div>
@@ -279,6 +279,7 @@ function TallCrime({
     </div>
   );
 }
+
 // The Crimes page, at /crimes.
 export default function CrimesPage() {
   const g = useGame();
@@ -309,7 +310,6 @@ export default function CrimesPage() {
       ),
     []
   );
-  const tabRanks = CRIME_TABS.filter((t) => CRIMES.some((c) => c.minRankLevel >= t.from && c.minRankLevel <= t.to));
   const topOpenTier = Math.max(
     0,
     crimeTiers.reduce((n, t, i) => (t[0].minRankLevel <= g.rankLevel ? i : n), 0)
@@ -372,11 +372,7 @@ export default function CrimesPage() {
         })}
       </div>
 
-      <div style={{ margin: "2px 0 4px", fontSize: 11, color: "#b7ad93", textAlign: "center" }}>
-        {crimeTiers[activeTier][0].minRankLevel <= g.rankLevel
-          ? `Tier ${activeTier + 1} · ranks ${tabRanks[activeTier].from}–${tabRanks[activeTier].to} · practice makes you better`
-          : `Tier ${activeTier + 1} · unlocked at ${rankForLevel(crimeTiers[activeTier][0].minRankLevel)}`}
-      </div>
+      <div style={{ height: 4 }} />
 
       <div style={{ position: "relative", background: "#1f2a25", border: "1px solid #6b5d3a", color: "#f1e8d3", fontSize: 12, marginBottom: 6 }}>
         {crimeTiers[activeTier].map((baseCrime) => {
