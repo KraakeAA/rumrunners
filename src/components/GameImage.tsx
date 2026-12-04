@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 // ---------------------------------------------------------------------------
 // Picture slots. Drop a picture into public/images/<slot>.jpg (or .png / .webp)
 // and it appears. Until then a tidy placeholder shows its file name.
 // ---------------------------------------------------------------------------
 
-const EXTENSIONS = ["png", "jpg", "webp"];
+const EXTENSIONS = ["webp", "jpg", "png"];
 
 export function slugify(name: string) {
   return name
@@ -46,6 +46,14 @@ export function GameImage({
     ...(flat ? EXTENSIONS.map((e) => `${flat}.${e}`) : [])
   ];
   const missing = attempt >= candidates.length;
+
+  // A picture can fail before the page has woken up, so its error is never heard.
+  // Check again once it is on screen and move on to the next file if it is broken.
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  useEffect(() => {
+    const el = imgRef.current;
+    if (el && el.complete && el.naturalWidth === 0) setAttempt((a) => a + 1);
+  }, [attempt]);
 
   const frame: CSSProperties = {
     width,
@@ -93,6 +101,8 @@ export function GameImage({
     <div style={frame}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
+        key={attempt}
+        ref={imgRef}
         src={`/images/${candidates[attempt]}`}
         alt=""
         onError={() => setAttempt((a) => a + 1)}
@@ -188,7 +198,7 @@ export function JobCard({
   slot,
   title,
   description,
-  meters,
+    meters,
   seconds,
   energy,
   tired,
@@ -228,7 +238,7 @@ export function JobCard({
       <div
         style={{
           border: "1px solid #6b5d3a",
-                    background: "#1f2a25",
+          background: "#1f2a25",
           marginBottom: 4,
           opacity: locked ? 0.7 : waiting ? 0.85 : 1,
           position: "relative"
