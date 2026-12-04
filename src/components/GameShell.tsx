@@ -298,7 +298,6 @@ function StatTable({
     </div>
   );
 }
-
 // Anything that acts on the game world is shut while you are in jail.
 // Pages that get a wide picture across the top. The picture file is
 // public/images/banners/<page-name>.jpg, for example banners/local-bank.jpg
@@ -307,7 +306,7 @@ const BANNER_PAGES = new Set([
   "Organised Crime", "Whack", "Rackets",
   "Marketplace", "Railway", "Garage", "Bullet Factory", "Escrow",
   "Hospital", "Graveyard", "Store", "Gold",
-  "Pawn Shop", "Stock Market", "Brothel", "Crew", "Find Player", "Cities"
+  "Pawn Shop", "Stock Market", "Brothel", "Crew", "Find Player"
 ]);
 
 const JAIL_BLOCKED = new Set([
@@ -328,7 +327,7 @@ const menuGroups = [
   },
   {
     title: "Messaging",
-        items: [
+    items: [
       "Forums", "Crew", "Game", "Classifieds",
       "Off Topic", "Mailbox", "Saved Mail", "Send Letter"
     ]
@@ -598,7 +597,7 @@ export default function GameShell({
       if (!m) setViewport("desktop");
       else if (m.getAttribute("content") !== want) m.setAttribute("content", want);
     };
-    keep();
+        keep();
     const t = window.setTimeout(keep, 200);
     const mo = new MutationObserver(keep);
     mo.observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ["content"] });
@@ -614,7 +613,8 @@ export default function GameShell({
     casinos: []
   });
   useEffect(() => {
-    if (view !== "desktop") return;
+    // Desktop keeps it up to date in the right column; on a phone it is only needed while the Menu is open.
+    if (view !== "desktop" && !menuOpen) return;
     let alive = true;
     const load = () =>
       fetch("/api/sidebar", { cache: "no-store" })
@@ -629,7 +629,7 @@ export default function GameShell({
       alive = false;
       window.clearInterval(t);
     };
-  }, [view, section]);
+  }, [view, section, menuOpen]);
   // "Updates" in the menu turns yellow until the newest update has been opened.
   const [latestUpdate, setLatestUpdate] = useState("");
   const [seenUpdate, setSeenUpdate] = useState("");
@@ -698,7 +698,7 @@ export default function GameShell({
   }
   const noteRankRef = useRef(noteRank);
   noteRankRef.current = noteRank;
-    const checkBalanceRef = useRef<() => void>(() => {});
+  const checkBalanceRef = useRef<() => void>(() => {});
   useEffect(() => {
     let alive = true;
     let inFlight = false;
@@ -897,7 +897,7 @@ export default function GameShell({
                 successes: c.successes + won,
                 cashEarned: c.cashEarned + wonCash
               }
-            : c
+                      : c
         );
       });
 
@@ -1058,7 +1058,7 @@ export default function GameShell({
               width: "100%",
               height: 30,
               padding: "0 8px",
-                            border: "1px solid #a08340",
+              border: "1px solid #a08340",
               borderRadius: 14,
               background: "#161d19",
               color: "#f1e8d3",
@@ -1247,7 +1247,7 @@ export default function GameShell({
                 label="Member since"
                 value={
                   stats.joinedAt
-                    ? new Date(stats.joinedAt).toLocaleDateString("en-GB", {
+                                      ? new Date(stats.joinedAt).toLocaleDateString("en-GB", {
                         timeZone: "Europe/London",
                         day: "numeric",
                         month: "long",
@@ -1418,7 +1418,7 @@ export default function GameShell({
                 style={{ display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", minWidth: 0 }}
               >
                 <span
-                                    aria-hidden="true"
+                  aria-hidden="true"
                   style={{
                     width: 12,
                     height: 7,
@@ -1647,7 +1647,7 @@ export default function GameShell({
                   textAlign: "center",
                   textShadow: "none"
                 }}
-              >
+                              >
                 {jailCount > 99 ? "99+" : jailCount}
               </span>
             )}
@@ -1718,7 +1718,7 @@ export default function GameShell({
                   ? "Greater London"
                   : "Britain"}
               </span>
-                          </div>
+            </div>
 
             <div
               className="city-weather"
@@ -1776,6 +1776,47 @@ export default function GameShell({
                       </button>
                     ))}
                   </div>
+
+                  {/* The casinos this player owns, with the profit on each */}
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "14px 4px 4px" }}>
+                    <span style={{ fontFamily: "Georgia, serif", fontSize: 15, color: "#f7efdb" }}>Casinos</span>
+                    <span style={{ flex: 1, height: 1, background: "rgba(247,239,219,0.55)" }} />
+                  </div>
+                  {side.casinos.length === 0 ? (
+                    <p style={{ margin: "4px 0 0", textAlign: "center", fontSize: 13, fontStyle: "italic", color: "#b7ad93" }}>
+                      You do not own any casinos
+                    </p>
+                  ) : (
+                    <div style={{ display: "grid", gap: 4 }}>
+                      {side.casinos.map((c) => (
+                        <div
+                          key={`${c.city}-${c.game}`}
+                          style={{ padding: "6px 8px", border: "1px solid #6b5d3a", background: "#1f2a25", textAlign: "center" }}
+                        >
+                          <div style={{ fontFamily: "Georgia, serif", fontSize: 14, color: "#f7efdb" }}>
+                            <span aria-hidden="true" style={{ color: "#4aa8ff", marginRight: 6, textShadow: "0 0 6px rgba(74,168,255,0.7)" }}>◆</span>
+                            {c.city} {c.game.toLowerCase()}
+                          </div>
+                          <div
+                            style={{
+                              display: "inline-block",
+                              marginTop: 4,
+                              padding: "1px 12px",
+                              fontSize: 13,
+                              fontWeight: 700,
+                              letterSpacing: 0.3,
+                              borderRadius: 10,
+                              color: c.profit < 0 ? "#f3b3a6" : "#a9e8b0",
+                              background: c.profit < 0 ? "rgba(168,48,47,0.28)" : "rgba(47,138,66,0.28)",
+                              border: `1px solid ${c.profit < 0 ? "rgba(224,115,95,0.55)" : "rgba(95,191,106,0.55)"}`
+                            }}
+                          >
+                            {c.profit < 0 ? "−" : "+"}£{Math.abs(Math.round(c.profit)).toLocaleString("en-GB")}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </>
               ) : (
                 <div className="category-content">
@@ -1838,158 +1879,3 @@ export default function GameShell({
           </>
           )}
         </main>
-
-        {/* MENU */}
-        <aside
-          className="sidebar"
-        >
-          {view === "desktop" ? (
-            <div className="desk-menu">
-              {groups.map((group) => (
-                <div key={group.title} className="desk-group">
-                  <p className="desk-title">{group.title}</p>
-                  {group.items.map((item) => (
-                    <button
-                      key={item}
-                      type="button"
-                      className={
-                        item === "Logout"
-                          ? "desk-item logout-menu-item"
-                          : section === item
-                            ? "desk-item active"
-                            : "desk-item"
-                      }
-                      onClick={() => navigate(group.title === "Messaging" && item === "Crew" ? "Crew Forum" : item)}
-                    >
-                      {itemLabel(item)}
-                    </button>
-                  ))}
-                </div>
-              ))}
-            </div>
-          ) : selectedGroup === "" ? (
-            <>
-              <p className="side-heading">MENU</p>
-
-              <div className="category-grid">
-                {groups.map((group) => (
-                  <button
-                    key={group.title}
-                    className="nav-category"
-                    onClick={() => setSelectedGroup(group.title)}
-                  >
-                    {group.title}
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : (
-            <div className="category-content">
-              <button
-                className="category-back"
-                onClick={() => setSelectedGroup("")}
-              >
-                « {selectedGroup}
-              </button>
-
-              <div className="nav-buttons">
-                {groups
-                  .find((g) => g.title === selectedGroup)
-                  ?.items.map((item) => (
-                    <button
-                      key={item}
-                      className={
-                        item === "Logout"
-                          ? "nav-item logout-menu-item"
-                          : section === item
-                            ? "nav-item active"
-                            : "nav-item"
-                      }
-                      onClick={() => navigate(selectedGroup === "Messaging" && item === "Crew" ? "Crew Forum" : item)}
-                    >
-                      {itemLabel(item)}
-                    </button>
-                  ))}
-              </div>
-            </div>
-          )}
-        </aside>
-
-                {/* INFORMATION COLUMN — DESKTOP VIEW ONLY */}
-        <aside className="rightcol">
-          <div className="rc-box">
-            <p className="rc-head">Information</p>
-            <div className="rc-center">
-              <span>{ukDate.split(" ")[0]} {ukClock.slice(0, 5)}</span>
-              <small>UK Time</small>
-              <span style={{ marginTop: 6 }}>{currentCity}</span>
-              <small>{currentCity === "London" ? "Greater London" : "Britain"}</small>
-              <small style={{ marginTop: 4 }}>Overcast</small>
-            </div>
-             <div className="rc-icons">
-              <button type="button" className="rc-ico" title="Messages" onClick={() => navigate("Mailbox")}>
-                ✉{(liveUnread ?? status.unreadMail) > 0 && <b>{(liveUnread ?? status.unreadMail) > 99 ? "99+" : (liveUnread ?? status.unreadMail)}</b>}
-              </button>
-              <button type="button" className="rc-ico" title="Jail" onClick={() => navigate("Jail")}>
-                ⛓{jailCount > 0 && <b>{jailCount > 99 ? "99+" : jailCount}</b>}
-              </button>
-            </div>
-          </div>
-          <div className="rc-box">
-            <p className="rc-head">Character</p>
-            <button type="button" className="rc-face" onClick={() => setCharacterOpen(true)} aria-label="Character">
-              <span className="rc-faceimg"><FaceIcon bottom={0} /></span>
-              <small>{rank}</small>
-            </button>
-            <div className="info-bar" title="Health">
-              <span style={{ width: `${Math.max(0, Math.min(100, player.health))}%`, background: player.health > 50 ? "#3f9a46" : player.health > 25 ? "#c9923a" : "#b3342a" }} />
-              <em>{player.health}%</em>
-            </div>
-            <div className="rc-line"><i className="rc-cash" />£{money.toLocaleString("en-GB")}</div>
-            <div className="rc-line"><i className="rc-gold" />{gold.toLocaleString("en-GB")}</div>
-            <div className="info-bar" title="Energy">
-              <span style={{ width: `${Math.max(0, Math.min(100, (energy / Math.max(1, status.maxEnergy)) * 100))}%`, background: "linear-gradient(180deg, #c9a43a, #7a6016)" }} />
-              <em>{energy} / {status.maxEnergy}</em>
-            </div>
-          </div>
-          <div className="rc-box">
-            <p className="rc-head">Organization</p>
-            <button type="button" className="rc-link" onClick={() => navigate("Crew")}>Crew</button>
-          </div>
-          <div className="rc-box">
-            <p className="rc-head">Gun</p>
-            <div className="rc-line">{side.gun ?? "None"}</div>
-          </div>
-          <div className="rc-box">
-            <p className="rc-head">Bullets</p>
-            <div className="rc-line">{bullets.toLocaleString("en-GB")}</div>
-          </div>
-          <div className="rc-box">
-            <p className="rc-head">Vest</p>
-            <div className="rc-line">{side.vest ?? (player.protection > 0 ? `Level ${player.protection}` : "None")}</div>
-          </div>
-          <div className="rc-box">
-            <p className="rc-head">Casinos</p>
-            {side.casinos.length === 0 ? (
-              <div className="rc-line">None</div>
-            ) : (
-              side.casinos.map((c) => (
-                <div key={`${c.city}-${c.game}`} style={{ padding: "2px 8px 3px", fontSize: 11 }}>
-                  <div style={{ color: "#f1e8d3" }}>{c.city} {c.game.toLowerCase()}</div>
-                  <div style={{ color: c.profit < 0 ? "#e0735f" : "#5fbf6a", fontWeight: 700 }}>
-                    {c.profit < 0 ? "-" : ""}£{Math.abs(Math.round(c.profit)).toLocaleString("en-GB")}
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </aside>
-      </div>
-
-      <footer className="footer">
-        RUMRUNNERS · A CITY WITH ITS OWN RULES
-      </footer>
-    </div>
-    </GameContext.Provider>
-  );
-}
