@@ -5,7 +5,18 @@ import { useCallback, useEffect, useState, type CSSProperties } from "react";
 type Item = { id: string; title: string; body: string; authorName: string; kind?: string; createdAt: string };
 
 const KINDS = ["Announcement", "Feature", "Update"];
-const KIND_COLOUR: Record<string, string> = { Announcement: "#4a4030", Feature: "#2f4a35", Update: "#2f4650" };
+const KIND_COLOUR: Record<string, string> = { Announcement: "#d9a63c", Feature: "#5fb07c", Update: "#5b9bd0" };
+const NEW_MS = 24 * 60 * 60 * 1000;
+
+function dayLabel(day: string) {
+  return new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Europe/London"
+  });
+}
 
 const bar: CSSProperties = {
   padding: "6px 8px",
@@ -42,7 +53,7 @@ const field: CSSProperties = {
 function groupByDay(items: Item[]): [string, Item[]][] {
   const out: [string, Item[]][] = [];
   for (const u of items) {
-    const day = new Date(u.createdAt).toISOString().slice(0, 10);
+    const day = new Date(u.createdAt).toLocaleDateString("en-CA", { timeZone: "Europe/London" });
     const last = out[out.length - 1];
     if (last && last[0] === day) last[1].push(u);
     else out.push([day, [u]]);
@@ -128,49 +139,74 @@ export default function UpdatesSection() {
       {items === null ? (
         !err && <p className="flavour">Loading…</p>
       ) : items.length === 0 ? (
-        <div style={{ ...box, color: "#b7ad93" }}>No updates yet.</div>
+        <div style={{ ...box, color: "#b7ad93", textAlign: "center" }}>No updates yet.</div>
       ) : (
         groupByDay(items).map(([day, list]) => (
-          <div key={day}>
-            <div style={{ ...bar, fontSize: 13, padding: "3px 8px" }}>{day}</div>
-            {list.map((u) => (
-              <div key={u.id} style={{ display: "flex", borderTop: "1px solid #3d4a40", background: "#1f2a25" }}>
-                <div
-                  style={{
-                    width: 82,
-                    flexShrink: 0,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    textAlign: "center",
-                    padding: "4px 2px",
-                    fontSize: 11,
-                    color: "#f1e8d3",
-                    background: KIND_COLOUR[u.kind ?? "Update"] ?? KIND_COLOUR.Update
-                  }}
-                >
-                  {u.kind ?? "Update"}
-                </div>
-                <div style={{ flex: 1, minWidth: 0, padding: "5px 8px", fontSize: 12, lineHeight: 1.4, color: "#e4dac3" }}>
-                  <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
-                    <strong style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere", color: "#f7efdb" }}>{u.title}</strong>
-                    <span style={{ fontSize: 10, color: "#9d9580", flexShrink: 0 }}>
-                      {new Date(u.createdAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
-                    </span>
-                  </div>
-                  <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{u.body}</div>
-                  {isAdmin && (
-                    <button
-                      type="button"
-                      onClick={() => send({ action: "delete", id: u.id })}
-                      style={{ marginTop: 2, background: "none", border: 0, padding: 0, color: "#e4c04d", textDecoration: "underline", cursor: "pointer", fontSize: 10 }}
-                    >
-                      Delete
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
+          <div key={day} style={{ marginTop: 10 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "0 2px 6px" }}>
+              <span style={{ flex: 1, height: 1, background: "linear-gradient(90deg, transparent, #8a7038)" }} />
+              <span style={{ fontFamily: "Georgia, serif", fontSize: 13, color: "#d2b783", letterSpacing: 0.5, textAlign: "center" }}>
+                {dayLabel(day)}
+              </span>
+              <span style={{ flex: 1, height: 1, background: "linear-gradient(270deg, transparent, #8a7038)" }} />
+            </div>
+            <div style={{ display: "grid", gap: 6 }}>
+              {list.map((u) => {
+                const kind = u.kind ?? "Update";
+                const colour = KIND_COLOUR[kind] ?? KIND_COLOUR.Update;
+                const fresh = Date.now() - new Date(u.createdAt).getTime() < NEW_MS;
+                return (
+                  <article
+                    key={u.id}
+                    style={{
+                      border: "1px solid #3d4a40",
+                      borderLeft: `4px solid ${colour}`,
+                      background: "linear-gradient(180deg, #243029, #1b2520)",
+                      padding: "8px 10px 9px",
+                      boxShadow: "0 1px 3px rgba(0,0,0,0.5)"
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                      <span
+                        style={{
+                          fontSize: 10,
+                          letterSpacing: 0.6,
+                          textTransform: "uppercase",
+                          padding: "1px 7px",
+                          borderRadius: 999,
+                          color: "#14110a",
+                          background: colour,
+                          fontWeight: 700
+                        }}
+                      >
+                        {kind}
+                      </span>
+                      {fresh && (
+                        <span style={{ fontSize: 10, letterSpacing: 0.6, color: "#e4c04d", fontWeight: 700 }}>NEW</span>
+                      )}
+                      <span style={{ marginLeft: "auto", fontSize: 10, color: "#9d9580" }}>
+                        {new Date(u.createdAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })}
+                      </span>
+                    </div>
+                    <div style={{ fontFamily: "Georgia, serif", fontSize: 16, lineHeight: 1.25, color: "#f7efdb", overflowWrap: "anywhere" }}>
+                      {u.title}
+                    </div>
+                    <div style={{ marginTop: 4, fontSize: 13, lineHeight: 1.45, color: "#d9cfb8", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                      {u.body}
+                    </div>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => send({ action: "delete", id: u.id })}
+                        style={{ marginTop: 4, background: "none", border: 0, padding: 0, color: "#e4c04d", textDecoration: "underline", cursor: "pointer", fontSize: 10 }}
+                      >
+                        Delete
+                      </button>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
           </div>
         ))
       )}
