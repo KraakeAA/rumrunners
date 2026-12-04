@@ -47,7 +47,7 @@ const TABS: { key: string; label: string; href: string; icon: ReactNode }[] = [
 ];
 
 // Pages that are not part of the game itself, so they get no tab bar.
-const NO_BAR = /^\/(login|register|lost-password|logout|contact|privacy|reviews|screenshots)(\/|$)/;
+const NO_BAR = /^\/(login|register|lost-password|logout|contact|privacy|terms|reviews|screenshots)(\/|$)/;
 
 // The bar only exists in the installed home screen app. In Safari none of the code
 // below should run, so the normal website is untouched.
