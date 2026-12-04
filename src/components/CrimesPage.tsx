@@ -198,9 +198,127 @@ function ChanceBar({ chance }: { chance: number }) {
     </div>
   );
 }
+
+// Desktop view only: a taller card, like the Bootleggers one, with Take, Heat and Success meters.
+function useDesktopView() {
+  const [desk, setDesk] = useState(false);
+  useEffect(() => {
+    const read = () => setDesk(document.documentElement.getAttribute("data-view") === "desktop");
+    read();
+    const mo = new MutationObserver(read);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-view"] });
+    return () => mo.disconnect();
+  }, []);
+  return desk;
+}
+
+function Segs({ level, colour }: { level: number; colour: string }) {
+  return (
+    <span style={{ display: "inline-flex", gap: 2 }}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <span key={n} style={{ width: 11, height: 15, background: n <= level ? colour : "#2a2f2c", border: "1px solid #101412" }} />
+      ))}
+    </span>
+  );
+}
+
+function TallCrime({
+  slot,
+  name,
+  text,
+  locked,
+  takeLevel,
+  heatLevel,
+  chance,
+  energy,
+  wait,
+  needsEnergy,
+  label,
+  disabled,
+  onClick
+}: {
+  slot: string;
+  name: string;
+  text: string;
+  locked: boolean;
+  takeLevel: number;
+  heatLevel: number;
+  chance: number;
+  energy: number;
+  wait: string;
+  needsEnergy: boolean;
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  const sLevel = chance >= 0.9 ? 5 : chance >= 0.75 ? 4 : chance >= 0.6 ? 3 : chance >= 0.4 ? 2 : 1;
+  const sWord = ["", "Risky", "Dicey", "Fair", "Likely", "Safe"][sLevel];
+  const takeWord = ["", "Petty", "Modest", "Decent", "Rich", "Huge"][takeLevel];
+  const heatWord = ["", "Quiet", "Mild", "Medium", "High", "Extreme"][heatLevel];
+  const chip: CSSProperties = {
+    display: "inline-flex",
+    alignItems: "center",
+        gap: 4,
+    padding: "2px 9px",
+    border: "1px solid #6b6b60",
+    borderRadius: 12,
+    background: "#202824",
+    color: "#f1e8d3",
+    fontSize: 12
+  };
+  const row = (lab: string, level: number, colour: string, word: string) => (
+    <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+      <strong style={{ width: 62, color: "#f7efdb" }}>{lab}:</strong>
+      <Segs level={level} colour={colour} />
+      <span style={{ color: "#d8cfb8" }}>{word}</span>
+    </div>
+  );
+  return (
+    <div style={{ borderBottom: "1px solid #3d4a40", margin: "0 0 6px", border: "1px solid #6b5d3a", background: "#1f2a25", opacity: locked ? 0.7 : 1 }}>
+      <div style={{ padding: "6px 10px", background: "#2a3630", borderBottom: "1px solid #3d4a41" }}>
+        <div style={{ fontFamily: "Georgia, serif", fontSize: 15, fontWeight: 700, color: locked ? "#8a8470" : "#f7efdb" }}>{name}</div>
+        <div style={{ fontSize: 12, color: "#b7ad93", lineHeight: 1.3 }}>{text}</div>
+      </div>
+      <div style={{ display: "flex", gap: 12, padding: "10px", alignItems: "flex-start" }}>
+        <div style={{ flex: 1, minWidth: 0, display: "grid", gap: 7 }}>
+          {locked ? (
+            <div style={{ fontSize: 12, color: "#8a8470" }}>Locked</div>
+          ) : (
+            <>
+              {row("Take", takeLevel, "#2fa83a", takeWord)}
+              {row("Heat", heatLevel, "#a8302f", heatWord)}
+              {row("Success", sLevel, "#2fa83a", `${sWord} ${Math.round(chance * 100)}%`)}
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 2 }}>
+                <strong style={{ width: 62, fontSize: 13, color: "#f7efdb" }}>Cost:</strong>
+                <span style={chip}>⏱ {wait}</span>
+                <span style={{ ...chip, color: needsEnergy ? "#f09a8c" : "#f1e8d3" }}>
+                  <span style={{ color: "#d9473b" }}>⚡</span> {energy}
+                </span>
+              </div>
+            </>
+          )}
+        </div>
+        <div style={{ display: "grid", gap: 6, justifyItems: "center", flexShrink: 0 }}>
+          <GameImage slot={slot} width={78} height={78} dim={locked} />
+          <button
+            type="button"
+            className="button"
+            disabled={disabled}
+            onClick={onClick}
+            style={{ width: 84, padding: "5px 0", fontSize: 13, opacity: disabled ? 0.55 : 1, cursor: disabled ? "default" : "pointer" }}
+          >
+            {locked ? "Locked" : label}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // The Crimes page, at /crimes.
 export default function CrimesPage() {
   const g = useGame();
+  const desk = useDesktopView();
   const [crimeTier, setCrimeTier] = useState(-1);
 
   // How many times you have tried each crime: your chance grows with every attempt.
@@ -307,6 +425,31 @@ export default function CrimesPage() {
           const jailed = !g.isAdmin && g.jailLeft > 0;
           const disabled = g.busy || locked || wait > 0 || needsEnergy || jailed;
           const label = jailed ? "Jailed" : wait > 0 ? clock(wait) : needsEnergy ? "No energy" : "Commit!";
+
+          if (desk) {
+            const mc = baseCrime.maxCash;
+            const takeLevel = mc < 150 ? 1 : mc < 700 ? 2 : mc < 2500 ? 3 : mc < 12000 ? 4 : 5;
+            const hv = baseCrime.heat;
+            const heatLevel = hv <= 3 ? 1 : hv <= 6 ? 2 : hv <= 10 ? 3 : hv <= 15 ? 4 : 5;
+            return (
+              <TallCrime
+                key={crime.id}
+                slot={slot}
+                name={crime.name}
+                text={locked ? `Unlocks at ${rankForLevel(crime.minRankLevel)}` : PLAIN[crime.id] ?? crime.description}
+                locked={locked}
+                takeLevel={takeLevel}
+                heatLevel={heatLevel}
+                chance={crimeChance(baseCrime, practice[crime.id] ?? 0)}
+                energy={crimeEnergy}
+                wait={waitWords(crimeCooldownSeconds(crime.energyCost))}
+                needsEnergy={needsEnergy}
+                label={label}
+                disabled={disabled}
+                onClick={() => g.commitCrime(crime.id)}
+              />
+            );
+          }
 
           return (
             <div key={crime.id} style={{ position: "relative", borderBottom: "1px solid #3d4a40" }}>
