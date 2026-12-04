@@ -8,6 +8,7 @@ import InstallHint from "@/components/InstallHint";
 import AppTabBar from "@/components/AppTabBar";
 import AppSplash from "@/components/AppSplash";
 import AppServiceWorker from "@/components/AppServiceWorker";
+import AppPullToRefresh from "@/components/AppPullToRefresh";
 
 export const metadata: Metadata = {
   title: "Rumrunners — A life of crime",
@@ -54,6 +55,7 @@ export default function RootLayout({
         <AppTabBar />
         <AppSplash />
         <AppServiceWorker />
+        <AppPullToRefresh />
       </body>
     </html>
   );
