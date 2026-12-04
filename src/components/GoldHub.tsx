@@ -6,6 +6,7 @@ import { useGame } from "@/components/GameContext";
 import { GoldIcon } from "@/components/CurrencyIcons";
 import { GoldItemIcon } from "@/components/GoldItemIcons";
 import { GOLD_PACKS, GOLD_SHOP, type GoldShopItem } from "@/lib/goldshop";
+import { PURCHASE_TERMS, PURCHASE_TERMS_INTRO, PURCHASE_TERMS_UPDATED } from "@/lib/purchaseTerms";
 import { bar, cell, GOLD_MUTED, panel, radio, rowBg, table, tabStyle, th } from "@/components/goldStyles";
 
 type Tx = { at: string; who: string; amount: number };
@@ -50,6 +51,8 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [good, setGood] = useState(false);
+  const [pack, setPack] = useState<number | null>(null);
+  const [terms, setTerms] = useState(false);
   const { setGold, setMoney, setBullets, refresh } = g;
 
   const load = useCallback(
@@ -218,48 +221,170 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
           <div style={bar}>Purchase Gold</div>
           <div style={panel}>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
-              {GOLD_PACKS.map((p, i) => (
-                <div
-                  key={p.gold}
-                  style={{
-                    position: "relative",
-                    aspectRatio: "600 / 560",
-                    display: "flex",
-                    alignItems: "flex-end",
-                    background: `#0e1411 url(/images/gold/gold-${i + 1}.webp) center / cover no-repeat`,
-                    border: "1px solid #6b5d3a",
-                    borderRadius: 4,
-                    overflow: "hidden"
-                  }}
-                >
+              {GOLD_PACKS.map((p, i) => {
+                const on = pack === i;
+                return (
                   <div
+                    key={p.gold}
+                    onClick={() => setPack(i)}
                     style={{
-                      width: "100%",
-                      padding: "5px 2px 6px",
-                      textAlign: "center",
-                      background: "rgba(0, 0, 0, 0.3)",
-                      textShadow: "0 1px 3px #000, 0 0 6px #000"
+                      position: "relative",
+                      aspectRatio: "600 / 560",
+                      display: "flex",
+                      alignItems: "flex-end",
+                      cursor: "pointer",
+                      background: `#0e1411 url(/images/gold/gold-${i + 1}.webp) center / cover no-repeat`,
+                      border: on ? "2px solid #f4d77a" : "1px solid #6b5d3a",
+                      borderRadius: 4,
+                      overflow: "hidden",
+                      boxShadow: on ? "0 0 10px rgba(244, 215, 122, 0.75), inset 0 0 14px rgba(244, 215, 122, 0.35)" : "none",
+                      filter: pack !== null && !on ? "brightness(0.65)" : "none"
                     }}
                   >
-                    <div style={{ fontWeight: 700, fontSize: 13 }}>{n(p.gold)} gold</div>
-                    <div style={{ fontWeight: 700, fontSize: 12, marginTop: 3 }}>{p.price}</div>
+                    <div
+                      style={{
+                        width: "100%",
+                        padding: "5px 2px 6px",
+                        textAlign: "center",
+                        background: on ? "rgba(90, 70, 10, 0.55)" : "rgba(0, 0, 0, 0.3)",
+                        textShadow: "0 1px 3px #000, 0 0 6px #000"
+                      }}
+                    >
+                      <div style={{ fontWeight: 700, fontSize: 13 }}>{n(p.gold)} gold</div>
+                      <div style={{ fontWeight: 700, fontSize: 12, marginTop: 3 }}>{p.price}</div>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
             <div style={{ textAlign: "center", marginTop: 12 }}>
-              <button className="button" disabled style={{ opacity: 0.45 }}>
+              <button
+                type="button"
+                onClick={() => {
+                  if (pack === null) {
+                    setGood(false);
+                    setMessage("Choose a gold package first.");
+                    return;
+                  }
+                  setGood(false);
+                  setMessage("Buying gold with real money is not open yet.");
+                }}
+                style={{
+                  padding: "7px 28px",
+                  fontSize: 14,
+                  fontWeight: 700,
+                  borderRadius: 6,
+                  cursor: "pointer",
+                  color: pack === null ? "#8d8a7c" : "#3a2a00",
+                  background:
+                    pack === null
+                      ? "linear-gradient(180deg, #3a3d3b, #2a2d2b)"
+                      : "linear-gradient(180deg, #fbe58a 0%, #e4b93c 45%, #b98a16 100%)",
+                  border: pack === null ? "1px solid #4a4d4a" : "1px solid #f4d77a",
+                  boxShadow: pack === null ? "none" : "0 0 12px rgba(244, 215, 122, 0.6), inset 0 1px 0 rgba(255,255,255,0.55)",
+                  textShadow: pack === null ? "none" : "0 1px 0 rgba(255,255,255,0.45)"
+                }}
+              >
                 Purchase
               </button>
               <p style={{ fontSize: 12, color: GOLD_MUTED, margin: "8px 0 0" }}>
                 Buying gold with real money is not open yet. Gold can be bought from other players on the Marketplace.
               </p>
+              <button
+                type="button"
+                onClick={() => setTerms(true)}
+                style={{
+                  marginTop: 8,
+                  background: "none",
+                  border: 0,
+                  padding: 4,
+                  fontSize: 12,
+                  color: "#e4c04d",
+                  textDecoration: "underline",
+                  cursor: "pointer"
+                }}
+              >
+                Purchase Terms
+              </button>
             </div>
           </div>
+
+          {terms && (
+            <div
+              onClick={() => setTerms(false)}
+              style={{
+                position: "fixed",
+                inset: 0,
+                zIndex: 1000,
+                background: "rgba(0, 0, 0, 0.75)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                padding: 12
+              }}
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                style={{ width: "100%", maxWidth: 520, border: "1px solid #6b5d3a", borderRadius: 4, background: "#17201c", overflow: "hidden" }}
+              >
+                <div style={{ ...bar, position: "relative", borderRadius: 0, fontSize: 16, padding: "8px 40px" }}>
+                  Purchase Terms
+                  <button
+                    type="button"
+                    aria-label="Close"
+                    onClick={() => setTerms(false)}
+                    style={{
+                      position: "absolute",
+                      right: 6,
+                      top: "50%",
+                      transform: "translateY(-50%)",
+                      width: 28,
+                      height: 28,
+                      border: "1px solid #b0904a",
+                      borderRadius: 3,
+                      background: "#1f2a25",
+                      color: "#f7efdb",
+                      fontSize: 16,
+                      cursor: "pointer",
+                      lineHeight: 1
+                    }}
+                  >
+                    ×
+                  </button>
+                </div>
+                <div
+                  style={{
+                    maxHeight: "68vh",
+                    overflowY: "auto",
+                    WebkitOverflowScrolling: "touch",
+                    padding: "12px 16px 16px",
+                    margin: 8,
+                    background: "#1c2621",
+                    border: "1px solid #2a3a30",
+                    fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+                    color: "#f1e8d3"
+                  }}
+                >
+                  <h2 style={{ fontSize: 22, margin: "0 0 10px", color: "#f7efdb" }}>Purchase Terms</h2>
+                  <p style={{ fontSize: 13, fontWeight: 700, margin: "0 0 10px" }}>Last Updated: {PURCHASE_TERMS_UPDATED}</p>
+                  <p style={{ fontSize: 14, lineHeight: 1.5, margin: "0 0 12px" }}>{PURCHASE_TERMS_INTRO}</p>
+                  {PURCHASE_TERMS.map((s) => (
+                    <section key={s.title}>
+                      <h3 style={{ fontSize: 17, margin: "16px 0 8px", color: "#f7efdb" }}>{s.title}</h3>
+                      {s.body.map((para, i) => (
+                        <p key={i} style={{ fontSize: 14, lineHeight: 1.5, margin: "0 0 10px" }}>
+                          {para}
+                        </p>
+                      ))}
+                    </section>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
         </>
       )}
-
-      {tab === "Transactions" && (
+            {tab === "Transactions" && (
         <>
           {(["Incoming", "Outgoing"] as const).map((dir) => {
             const rows = (dir === "Incoming" ? info?.incoming : info?.outgoing) ?? [];
