@@ -42,3 +42,41 @@
     animation: none;
   }
 }
+
+/* Launch screen: shown while the game opens, then fades away. */
+.rr-splash {
+  display: none;
+}
+@media (display-mode: standalone) {
+  .rr-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    background: #0b0f0d;
+    opacity: 1;
+    transition: opacity 0.35s ease, visibility 0s linear 0.35s;
+  }
+  .rr-splash img {
+    width: 112px;
+    height: 112px;
+    border-radius: 25px;
+    border: 1px solid #a08340;
+    box-shadow: 0 0 24px rgba(228, 192, 77, 0.25);
+  }
+  .rr-splash span {
+    font-family: Georgia, serif;
+    font-size: 13px;
+    letter-spacing: 6px;
+    color: #a08340;
+  }
+  .rr-splash.rr-splash-gone {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
