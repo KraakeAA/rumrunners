@@ -38,7 +38,7 @@ export default function KenoGame({
   onPlayed,
 }: Props) {
   const limit = maxBet ?? 2_000_000_000;
-  const [bet, setBet] = useState("10");
+  const [bet, setBet] = useState("");
   const [selected, setSelected] = useState<number[]>([]);
   const [savedSets, setSavedSets] = useState<number[][]>([]);
   useEffect(() => {
@@ -178,8 +178,7 @@ export default function KenoGame({
       setBusy(false);
     }
   }
-
-  const drawn = result?.drawn || [];
+    const drawn = result?.drawn || [];
   const matchCount = result?.matches ?? 0;
   const won = (result?.fullPayout ?? result?.payout ?? 0) > 0;
   const panelBg = "radial-gradient(ellipse at 50% 30%, #1f5a3a 0%, #123a25 70%, #0c2a1a 100%)";
@@ -370,7 +369,8 @@ export default function KenoGame({
           );
         })}
       </div>
-            <div
+
+      <div
         style={{
           display: "grid",
           gridTemplateColumns: "1fr auto 1fr",
@@ -417,6 +417,7 @@ export default function KenoGame({
           value={bet}
           onChange={(e) => setBet(e.target.value)}
           disabled={busy}
+          placeholder="Bet"
           aria-label="Keno bet amount"
           style={{
             width: "min(52%, 200px)",
