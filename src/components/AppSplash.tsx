@@ -9,7 +9,15 @@ export default function AppSplash() {
   const [gone, setGone] = useState(false);
 
   useEffect(() => {
-    const t = window.setTimeout(() => setGone(true), 1400);
+    // After a pull-to-refresh, skip the long pause and clear the splash straight away.
+    let quick = false;
+    try {
+      quick = sessionStorage.getItem("rr-skip-splash") === "1";
+      if (quick) sessionStorage.removeItem("rr-skip-splash");
+    } catch {
+      /* ignore */
+    }
+    const t = window.setTimeout(() => setGone(true), quick ? 0 : 1400);
     return () => window.clearTimeout(t);
   }, []);
 
