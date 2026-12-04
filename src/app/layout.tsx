@@ -4,6 +4,7 @@ import "./theme.css";
 import "./pwa.css";
 import PresenceHeartbeat from "@/components/PresenceHeartbeat";
 import InstallHint from "@/components/InstallHint";
+import AppTabBar from "@/components/AppTabBar";
 
 export const metadata: Metadata = {
   title: "Rumrunners — A life of crime",
@@ -47,6 +48,7 @@ export default function RootLayout({
         <PresenceHeartbeat />
         {children}
         <InstallHint />
+        <AppTabBar />
       </body>
     </html>
   );
