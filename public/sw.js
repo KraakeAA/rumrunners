@@ -2,7 +2,7 @@
 // If a page cannot be reached, show the game's own "Reconnecting" page instead of
 // the browser's error page. It never stores game pages or game data.
 
-const CACHE = "rr-offline-v1";
+const CACHE = "rr-offline-v2";
 const KEEP = ["/offline.html", "/icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {
