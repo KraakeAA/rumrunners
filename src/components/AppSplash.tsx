@@ -9,7 +9,7 @@ export default function AppSplash() {
   const [gone, setGone] = useState(false);
 
   useEffect(() => {
-    const t = window.setTimeout(() => setGone(true), 600);
+    const t = window.setTimeout(() => setGone(true), 1400);
     return () => window.clearTimeout(t);
   }, []);
 
