@@ -1,7 +1,8 @@
 import type { Prisma } from "@prisma/client";
 // Organised crime: pure data, safe for server and browser.
 
-export const OC_START_COST = 5; // £ the leader pays to start a team
+export const OC_START_COST = 25000; // £ the leader pays to start a team
+export const OC_MIN_RANK = 4; // rank level needed to start a team (4 = Crook)
 
 export type OcRole = "weapons" | "explosives" | "driver";
 
