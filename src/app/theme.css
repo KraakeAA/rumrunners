@@ -182,7 +182,7 @@ html[data-view="desktop"] .game-layout {
   padding: 6px 6px 0;
 }
 html[data-view="desktop"] .sidebar { display: block !important; grid-column: 1; grid-row: 1; order: 0; border: 1px solid #3a3a2a; background: #0e1411; padding-bottom: 2px; }
-html[data-view="desktop"] .main-content > *:not(.forum-wrap) { width: 100% !important; max-width: 640px !important; margin-left: auto !important; margin-right: auto !important; margin-top: 28px !important; zoom: 0.85; }
+html[data-view="desktop"] .main-content > *:not(.forum-wrap) { width: 100% !important; max-width: 740px !important; margin-left: auto !important; margin-right: auto !important; margin-top: 28px !important; zoom: 0.85; }
 html[data-view="desktop"] .rightcol { display: block; grid-column: 3; grid-row: 1; order: 0; }
 html[data-view="desktop"] .mobile-menu-toggle { display: none !important; }
 html[data-view="desktop"] .menu-screen { display: none; }
