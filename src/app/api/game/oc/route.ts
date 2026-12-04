@@ -11,6 +11,7 @@ import {
   OC_ITEMS,
   OC_ROLES,
   OC_START_COST,
+  OC_MIN_RANK,
   choiceForCarTier,
   roleName,
   rollVault,
@@ -160,6 +161,8 @@ export async function GET() {
       jailed: jailRemaining(me.jailUntil, now) > 0
     },
     startCost: OC_START_COST,
+    minRank: OC_MIN_RANK,
+    rankLevel: me.rankLevel,
     oc: view,
     invites,
     cars,
@@ -215,6 +218,7 @@ export async function POST(req: Request) {
       if (action === "start") {
         if (jailed) throw new Error("JAILED");
         if (led || joined) throw new Error("ALREADY_IN_OC");
+        if (me.rankLevel < OC_MIN_RANK) throw new Error("RANK_TOO_LOW");
 
         const paid = await tx.player.updateMany({
           where: { id: me.id, money: { gte: OC_START_COST } },
@@ -324,11 +328,10 @@ export async function POST(req: Request) {
       // ---------- LEAVE ----------
       if (action === "leave") {
         if (!joined) throw new Error("NOT_IN_OC");
-
-        const leader = await tx.player.findUnique({
+                const leader = await tx.player.findUnique({
           where: { id: joined.oc.leaderId },
           select: { id: true }
-                  });
+        });
 
         await tx.ocSlot.update({
           where: { id: joined.id },
@@ -605,6 +608,7 @@ export async function POST(req: Request) {
       JAILED: ["You can't do that from a prison cell.", 403],
       ALREADY_IN_OC: ["You are already part of a team.", 400],
       INSUFFICIENT_FUNDS: ["You do not have enough cash to start a team.", 400],
+      RANK_TOO_LOW: ["You need to be a Crook (rank 4) to start a team.", 403],
       NO_INVITE: ["That invitation is no longer open.", 400],
       NOT_IN_OC: ["You are not in a team.", 400],
       NOT_LEADER: ["Only the leader can do that.", 403],
