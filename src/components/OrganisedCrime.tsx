@@ -129,7 +129,9 @@ export default function OrganisedCrimeSection() {
       });
       const j = await r.json().catch(() => ({}));
       setGood(r.ok && !j.failed);
-      setMessage(r.ok ? String(j.message ?? "Done.") : String(j.error ?? "That did not work."));
+      // Starting or disbanding a team needs no notice: the page change says it all. Errors still show.
+      const quiet = r.ok && (payload.action === "start" || payload.action === "disband");
+      setMessage(quiet ? "" : r.ok ? String(j.message ?? "Done.") : String(j.error ?? "That did not work."));
       await load();
     } catch {
       setGood(false);
@@ -228,10 +230,10 @@ export default function OrganisedCrimeSection() {
   }
 
   const subBar: CSSProperties = {
-        padding: "3px 8px",
+    padding: "3px 8px",
     textAlign: "center",
     fontSize: 12,
-    color: "#d9c9a0",
+        color: "#d9c9a0",
     background: "#2a3630",
     borderTop: "1px solid #3d4a41",
     borderBottom: "1px solid #3d4a41"
@@ -272,7 +274,7 @@ export default function OrganisedCrimeSection() {
         <>
           <div style={{ ...bar, textAlign: "center", fontSize: 14 }}>Organised Crime</div>
 
-          <div style={{ marginBottom: -4 }}>
+          <div style={{ marginBottom: -8 }}>
             <Banner slot="banners/organised-crime" />
           </div>
         </>
@@ -366,7 +368,7 @@ export default function OrganisedCrimeSection() {
               <br />
               1 car, 4 members
               <br />
-              Everyone gets {OC_DEFAULT_SHARE}% unless you agree otherwise, and each member pays for their own equipment.
+              The leader sets each member's percentage, and each member pays for their own equipment.
             </div>
             <div style={subBar}>Information</div>
             <div style={{ padding: "10px 8px", textAlign: "center" }}>
@@ -458,11 +460,11 @@ export default function OrganisedCrimeSection() {
                           <select
                             aria-label="Car"
                             value={carId}
-                                                        disabled={busy}
+                            disabled={busy}
                             onChange={(e) => {
                               setCarId(e.target.value);
                               if (e.target.value) act({ action: "choose", carId: e.target.value });
-                            }}
+                                                          }}
                             style={{ ...input, width: "100%", boxSizing: "border-box", height: 30, fontSize: 14 }}
                           >
                             <option value="">Choose a car…</option>
