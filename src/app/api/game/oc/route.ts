@@ -263,7 +263,7 @@ export async function POST(req: Request) {
       }
 
       // ---------- ACCEPT / DECLINE ----------
-              if (action === "accept" || action === "decline") {
+               if (action === "accept" || action === "decline") {
         const ocId = String(body.ocId ?? "");
         const slot = await tx.ocSlot.findFirst({
           where: { ocId, playerId: me.id, state: "invited" },
@@ -321,6 +321,8 @@ export async function POST(req: Request) {
         if (jailed) throw new Error("JAILED");
         if (!joined) throw new Error("NOT_IN_OC");
         if (me.currentCity !== joined.oc.city) throw new Error("WRONG_CITY:" + joined.oc.city);
+        // Kit is bought once and can't be swapped afterwards.
+        if (joined.choice) throw new Error("CHOICE_LOCKED");
 
         if (joined.role === "driver") {
           const carId = String(body.carId ?? "");
@@ -336,15 +338,31 @@ export async function POST(req: Request) {
           });
           if (taken) throw new Error("CAR_TAKEN");
 
+          // Buying the running costs is final.
+          const driverChoice = choiceForCarTier(model.tier);
+          const driverCost = ocCost("driver", driverChoice);
+          const paidDriver = await tx.player.updateMany({
+            where: { id: me.id, money: { gte: driverCost } },
+            data: { money: { decrement: driverCost } }
+          });
+          if (paidDriver.count !== 1) throw new Error("CANT_AFFORD_ITEM:" + driverCost);
+
           await tx.ocSlot.update({
             where: { id: joined.id },
-            data: { state: "ready", carId: car.id, choice: choiceForCarTier(model.tier) }
+            data: { state: "ready", carId: car.id, choice: driverChoice }
           });
           return `The ${model.name} is ready.`;
         }
 
         const choice = String(body.choice ?? "") as OcChoice;
         if (!OC_CHOICES.includes(choice)) throw new Error("BAD_CHOICE");
+
+        const kitCost = ocCost(joined.role, choice);
+        const paidKit = await tx.player.updateMany({
+          where: { id: me.id, money: { gte: kitCost } },
+          data: { money: { decrement: kitCost } }
+        });
+        if (paidKit.count !== 1) throw new Error("CANT_AFFORD_ITEM:" + kitCost);
 
         await tx.ocSlot.update({
           where: { id: joined.id },
@@ -440,21 +458,8 @@ export async function POST(req: Request) {
         const leaderPercent = Math.max(0, 100 - memberPercent);
         const leaderAmount = take.vault - memberTotal;
 
-        // Each member pays for their own kit now. If anyone can't, the whole job is called off
-        // (nothing is taken from anyone).
+        // Each member already paid for their kit when they chose it (it is lost if the job fails).
         const costOf = (role: string) => ocCost(role, find(role)?.choice);
-        for (const m of members) {
-          const cost = costOf(m.role);
-          if (cost <= 0) continue;
-          const paidKit = await tx.player.updateMany({
-            where: { id: m.playerId, money: { gte: cost } },
-            data: { money: { decrement: cost } }
-          });
-          if (paidKit.count !== 1) {
-            const who = crewmen.find((c) => c.id === m.playerId)?.username ?? "A team member";
-            throw new Error(`CANT_AFFORD:${who}:${cost}`);
-          }
-        }
 
         // Everyone's part has to go right. Better kit means better odds.
         const slips = members.filter((m) => Math.random() * 100 >= ocOdds(find(m.role)?.choice));
@@ -772,6 +777,14 @@ export async function POST(req: Request) {
       );
     }
 
+    if (m.startsWith("CANT_AFFORD_ITEM:")) {
+      const cost = Number(m.split(":")[1]) || 0;
+      return NextResponse.json(
+        { error: `You can't afford that. It costs £${cost.toLocaleString("en-GB")}.` },
+        { status: 400 }
+      );
+    }
+
     if (m.startsWith("WRONG_CITY:")) {
       return NextResponse.json(
         { error: `You have to be in ${m.split(":")[1]} for that.` },
@@ -791,6 +804,7 @@ export async function POST(req: Request) {
       NOT_LEADER: ["Only the leader can do that.", 403],
       NO_CAR: ["You do not own that car.", 400],
       CAR_TOO_CHEAP: ["That car isn't good enough. Bring a mid-range or better car.", 400],
+      CHOICE_LOCKED: ["You have already bought your equipment. It can't be changed.", 400],
       CAR_TAKEN: ["That car is already committed to a team.", 400],
       BAD_CHOICE: ["Pick one of the two options.", 400],
       CAR_IN_TRANSIT: ["That car is still on a train. Wait for it to arrive.", 400],
