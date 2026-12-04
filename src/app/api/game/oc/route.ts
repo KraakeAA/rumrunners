@@ -4,14 +4,24 @@ import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
-import { jailRemaining } from "@/lib/jail";
+import { jailRemaining, sendToJail, sentenceFor } from "@/lib/jail";
 import { carModel } from "@/lib/era";
+import { cleanEquipped } from "@/lib/store";
+import { levelFromXp, maxEnergyFor } from "@/lib/game";
+import { rankForLevel } from "@/lib/ranks";
+import { notifyPromotion } from "@/lib/promotion";
 import {
   OC_CHOICES,
   OC_ITEMS,
   OC_ROLES,
   OC_START_COST,
   OC_MIN_RANK,
+  OC_DEFAULT_SHARE,
+  ocCost,
+  ocOdds,
+  ocXp,
+  jobChance,
+  OC_COOLDOWN_MS,
   choiceForCarTier,
   roleName,
   rollVault,
@@ -102,6 +112,9 @@ export async function GET() {
     orderBy: { createdAt: "desc" },
     take: 10
   });
+  const cooldownLeft = recent[0]
+    ? Math.max(0, Math.ceil((recent[0].createdAt.getTime() + OC_COOLDOWN_MS - now.getTime()) / 1000))
+    : 0;
   const history = recent.map((r) => ({
     at: r.createdAt.toISOString(),
     city: r.city,
@@ -163,6 +176,7 @@ export async function GET() {
     startCost: OC_START_COST,
     minRank: OC_MIN_RANK,
     rankLevel: me.rankLevel,
+    cooldownLeft,
     oc: view,
     invites,
     cars,
@@ -171,6 +185,13 @@ export async function GET() {
 }
 
 type Db = Prisma.TransactionClient;
+
+// Seconds before this player may take part in another organised crime.
+async function cooldownLeft(tx: Db, playerId: string, now: Date) {
+  const last = await tx.ocRecord.findFirst({ where: { playerId }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
+  if (!last) return 0;
+  return Math.max(0, Math.ceil((last.createdAt.getTime() + OC_COOLDOWN_MS - now.getTime()) / 1000));
+}
 
 async function mail(
   tx: Db,
@@ -194,6 +215,8 @@ export async function POST(req: Request) {
 
   const body = await req.json().catch(() => ({}));
   const action = String(body.action ?? "");
+
+  let failed = false;
 
   try {
     const message = await prisma.$transaction(async (tx) => {
@@ -219,6 +242,8 @@ export async function POST(req: Request) {
         if (jailed) throw new Error("JAILED");
         if (led || joined) throw new Error("ALREADY_IN_OC");
         if (me.rankLevel < OC_MIN_RANK) throw new Error("RANK_TOO_LOW");
+        const waitStart = await cooldownLeft(tx, me.id, now);
+        if (waitStart > 0) throw new Error("COOLDOWN:" + waitStart);
 
         const paid = await tx.player.updateMany({
           where: { id: me.id, money: { gte: OC_START_COST } },
@@ -238,7 +263,7 @@ export async function POST(req: Request) {
       }
 
       // ---------- ACCEPT / DECLINE ----------
-      if (action === "accept" || action === "decline") {
+                       if (action === "accept" || action === "decline") {
         const ocId = String(body.ocId ?? "");
         const slot = await tx.ocSlot.findFirst({
           where: { ocId, playerId: me.id, state: "invited" },
@@ -265,6 +290,8 @@ export async function POST(req: Request) {
         if (jailed) throw new Error("JAILED");
         if (led || joined) throw new Error("ALREADY_IN_OC");
         if (me.currentCity !== slot.oc.city) throw new Error("WRONG_CITY:" + slot.oc.city);
+        const waitJoin = await cooldownLeft(tx, me.id, now);
+        if (waitJoin > 0) throw new Error("COOLDOWN:" + waitJoin);
 
         await tx.ocSlot.update({
           where: { id: slot.id },
@@ -328,7 +355,8 @@ export async function POST(req: Request) {
       // ---------- LEAVE ----------
       if (action === "leave") {
         if (!joined) throw new Error("NOT_IN_OC");
-                const leader = await tx.player.findUnique({
+
+        const leader = await tx.player.findUnique({
           where: { id: joined.oc.leaderId },
           select: { id: true }
         });
@@ -376,7 +404,7 @@ export async function POST(req: Request) {
         // Nobody on the job may have died since they signed up.
         const crewmen = await tx.player.findMany({
           where: { id: { in: [weapons, explosives, driver].map((x) => x.playerId as string) } },
-          select: { health: true, username: true, currentCity: true }
+          select: { id: true, health: true, username: true, currentCity: true, rankLevel: true }
         });
         if (crewmen.length !== 3 || crewmen.some((c) => c.health <= 0)) throw new Error("MEMBER_DEAD");
 
@@ -411,12 +439,109 @@ export async function POST(req: Request) {
         const leaderPercent = Math.max(0, 100 - memberPercent);
         const leaderAmount = take.vault - memberTotal;
 
+        // Each member pays for their own kit now. If anyone can't, the whole job is called off
+        // (nothing is taken from anyone).
+        const costOf = (role: string) => ocCost(role, find(role)?.choice);
+        for (const m of members) {
+          const cost = costOf(m.role);
+          if (cost <= 0) continue;
+          const paidKit = await tx.player.updateMany({
+            where: { id: m.playerId, money: { gte: cost } },
+            data: { money: { decrement: cost } }
+          });
+          if (paidKit.count !== 1) {
+            const who = crewmen.find((c) => c.id === m.playerId)?.username ?? "A team member";
+            throw new Error(`CANT_AFFORD:${who}:${cost}`);
+          }
+        }
+
+        // Everyone's part has to go right. Better kit means better odds.
+        const slips = members.filter((m) => Math.random() * 100 >= ocOdds(find(m.role)?.choice));
+        if (slips.length > 0) {
+          failed = true;
+          const sentence = (rankLevel: number) => sentenceFor(5, rankLevel);
+          const names = slips.map((m) => crewmen.find((c) => c.id === m.playerId)?.username ?? "Someone");
+          const everyone = [
+            { playerId: me.id, role: "leader", percent: leaderPercent, cost: 0, rankLevel: me.rankLevel },
+            ...members.map((m) => ({
+              playerId: m.playerId,
+              role: m.role,
+              percent: m.percent,
+              cost: costOf(m.role),
+              rankLevel: crewmen.find((c) => c.id === m.playerId)?.rankLevel ?? 1
+            }))
+          ];
+          for (const p of everyone) {
+            const j = sentence(p.rankLevel);
+            await sendToJail(tx, p.playerId, j.seconds, j.security, `Caught robbing the ${led.city} City Bank`, now);
+
+            // The shoot-out wrecks some of whatever protection they are wearing: 10 to 60 points off its condition.
+            let wornDown = 0;
+            const wearer = await tx.player.findUnique({ where: { id: p.playerId }, select: { equipped: true } });
+            const armourKey = cleanEquipped(wearer?.equipped).protection;
+            if (armourKey) {
+              const armour = await tx.inventoryItem.findUnique({
+                where: { playerId_itemType: { playerId: p.playerId, itemType: armourKey } }
+              });
+              if (armour && armour.condition > 0) {
+                wornDown = Math.min(armour.condition, 10 + Math.floor(Math.random() * 51));
+                await tx.inventoryItem.update({ where: { id: armour.id }, data: { condition: armour.condition - wornDown } });
+              }
+            }
+            await tx.ocRecord.create({
+              data: {
+                playerId: p.playerId,
+                leaderName: me.username,
+                city: led.city,
+                role: p.role,
+                percent: p.percent,
+                vault: 0,
+                amount: -p.cost
+              }
+            });
+            await mail(
+              tx,
+              p.playerId,
+              me.username,
+              "Organised crime failed",
+              [
+                `The job in ${led.city} went wrong. ${names.join(" and ")} slipped up and the police were waiting.`,
+                ``,
+                `You have been arrested.`,
+                wornDown > 0 ? `The shoot-out damaged your protection by ${wornDown}%.` : "",
+                p.cost > 0 ? `Equipment you paid for and lost: £${p.cost.toLocaleString("en-GB")}` : ""
+              ]
+                .filter((line, i, all) => line !== "" || all[i - 1] !== "")
+                .join("\n")
+            );
+          }
+          await tx.organisedCrime.delete({ where: { id: led.id } });
+          return `The job went wrong. ${names.join(" and ")} slipped up and the shoot-out ended with the whole team arrested and their protection damaged.`;
+        }
+
         const payouts = [
-          { playerId: me.id, role: "leader", percent: leaderPercent, amount: leaderAmount },
-          ...members
+          { playerId: me.id, role: "leader", percent: leaderPercent, amount: leaderAmount, cost: 0 },
+          ...members.map((m) => ({ ...m, cost: costOf(m.role) }))
         ];
 
-        for (const p of payouts) {
+        // Rank comes from experience: everyone on a successful job earns the same XP.
+        const chance = jobChance([weapons.choice, explosives.choice, driver.choice]);
+        const xp = ocXp(take.vault, chance);
+                for (const p of payouts) {
+          const before = await tx.player.findUnique({ where: { id: p.playerId }, select: { experience: true, rankLevel: true } });
+          const newXp = (before?.experience ?? 0) + xp;
+          const newLevel = Math.max(before?.rankLevel ?? 1, levelFromXp(newXp));
+          await tx.player.update({
+            where: { id: p.playerId },
+            data: {
+              experience: newXp,
+              rankLevel: newLevel,
+              rank: rankForLevel(newLevel),
+              maxEnergy: maxEnergyFor(newLevel)
+            }
+          });
+          await notifyPromotion(tx, p.playerId, before?.rankLevel ?? 1, newLevel);
+
           await tx.player.update({
             where: { id: p.playerId },
             data: {
@@ -435,7 +560,7 @@ export async function POST(req: Request) {
               role: p.role,
               percent: p.percent,
               vault: take.vault,
-              amount: Math.max(0, p.amount)
+              amount: p.amount - p.cost
             }
           });
 
@@ -450,7 +575,10 @@ export async function POST(req: Request) {
               `Vault take: £${take.vault.toLocaleString("en-GB")}`,
               take.boostNote,
               `Your percentage: ${p.percent}%`,
-              `You received: £${p.amount.toLocaleString("en-GB")}`
+              `Your share: £${p.amount.toLocaleString("en-GB")}`,
+              p.cost > 0 ? `Equipment you paid for: £${p.cost.toLocaleString("en-GB")}` : "",
+              `You made: £${(p.amount - p.cost).toLocaleString("en-GB")}`,
+              `Experience earned: ${xp} XP`
             ]
               .filter((line, i, all) => line !== "" || all[i - 1] !== "")
               .join("\n")
@@ -459,7 +587,7 @@ export async function POST(req: Request) {
 
         await tx.organisedCrime.delete({ where: { id: led.id } });
 
-        return `Job done. The vault held £${take.vault.toLocaleString("en-GB")} and you took ${leaderPercent}%: £${leaderAmount.toLocaleString("en-GB")}.${take.boostNote ? " " + take.boostNote : ""}`;
+        return `Job done. The vault held £${take.vault.toLocaleString("en-GB")} and you took ${leaderPercent}%: £${leaderAmount.toLocaleString("en-GB")}. Everyone earned ${xp} XP.${take.boostNote ? " " + take.boostNote : ""}`;
       }
 
       // ---------- DISBAND ----------
@@ -543,6 +671,8 @@ export async function POST(req: Request) {
         const targetAlive = await tx.player.findUnique({ where: { id: target.id }, select: { health: true } });
         if (!targetAlive || targetAlive.health <= 0) throw new Error("NO_SUCH_PLAYER");
 
+        if ((await cooldownLeft(tx, target.id, now)) > 0) throw new Error("TARGET_COOLDOWN");
+
         const theirs = await tx.organisedCrime.findUnique({ where: { leaderId: target.id } });
         const theirJoined = await tx.ocSlot.findFirst({
           where: { playerId: target.id, state: { in: ["selecting", "ready"] } }
@@ -554,7 +684,10 @@ export async function POST(req: Request) {
         });
         if (already) throw new Error("ALREADY_ASKED");
 
-        const percent = parsePercent();
+        const othersTotal = led.slots
+          .filter((s) => s.role !== role && s.state !== "empty")
+          .reduce((sum, s) => sum + (s.percent ?? 0), 0);
+        const percent = parsePercent() ?? Math.max(0, Math.min(OC_DEFAULT_SHARE, 100 - othersTotal));
 
         await tx.ocSlot.update({
           where: { id: slot.id },
@@ -584,7 +717,7 @@ export async function POST(req: Request) {
       throw new Error("BAD_ACTION");
     });
 
-    return NextResponse.json({ ok: true, message });
+    return NextResponse.json({ ok: true, message, failed });
   } catch (error) {
     const m = error instanceof Error ? error.message : "";
 
@@ -592,6 +725,24 @@ export async function POST(req: Request) {
       const names = m.slice("MEMBER_ELSEWHERE:".length);
       return NextResponse.json(
         { error: `Everyone has to be in the team's city to commit. Not there yet: ${names}.` },
+        { status: 400 }
+      );
+    }
+
+    if (m.startsWith("COOLDOWN:")) {
+      const secs = Number(m.split(":")[1]) || 0;
+      const h = Math.floor(secs / 3600);
+      const min = Math.ceil((secs % 3600) / 60);
+      return NextResponse.json(
+        { error: `You can only do an organised crime every 8 hours. You can do another in ${h > 0 ? `${h}h ` : ""}${min}m.` },
+        { status: 400 }
+      );
+    }
+
+    if (m.startsWith("CANT_AFFORD:")) {
+      const [, who, cost] = m.split(":");
+      return NextResponse.json(
+        { error: `${who} cannot afford their equipment (£${Number(cost).toLocaleString("en-GB")}). The job is off until they can.` },
         { status: 400 }
       );
     }
@@ -608,6 +759,7 @@ export async function POST(req: Request) {
       JAILED: ["You can't do that from a prison cell.", 403],
       ALREADY_IN_OC: ["You are already part of a team.", 400],
       INSUFFICIENT_FUNDS: ["You do not have enough cash to start a team.", 400],
+      TARGET_COOLDOWN: ["That player did an organised crime recently and can't take another for a while.", 400],
       RANK_TOO_LOW: ["You need to be a Crook (rank 4) to start a team.", 403],
       NO_INVITE: ["That invitation is no longer open.", 400],
       NOT_IN_OC: ["You are not in a team.", 400],
