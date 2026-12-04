@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Banner } from "@/components/GameImage";
 
 type Row = {
@@ -139,6 +139,15 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
   const [message, setMessage] = useState("");
   const [good, setGood] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const topRef = useRef<HTMLDivElement>(null);
+
+  // A result shows on the picture at the top, so bring it into view and let it fade after a while.
+  useEffect(() => {
+    if (!message) return;
+    topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const t = window.setTimeout(() => setMessage(""), 9000);
+    return () => window.clearTimeout(t);
+  }, [message]);
 
   const load = useCallback(async () => {
     try {
@@ -175,6 +184,14 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
     if (sells.length === 0 && buys.length === 0) {
       setGood(false);
       setMessage("Enter how many crates to buy or sell first.");
+      return;
+    }
+
+    const sellCount = sells.reduce((n, x) => n + x.n, 0);
+    const buyCount = buys.reduce((n, x) => n + x.n, 0);
+    if (data.used - sellCount + buyCount > data.capacity) {
+      setGood(false);
+      setMessage("That is more crates than you can carry.");
       return;
     }
 
@@ -248,15 +265,32 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
 
   const buyTotal = data.market.reduce((n, m) => n + whole(buy[m.key]) * m.price, 0);
   const sellTotal = data.market.reduce((n, m) => n + whole(sell[m.key]) * m.price, 0);
-  const buyCrates = data.market.reduce((n, m) => n + whole(buy[m.key]), 0);
-  const sellCrates = data.market.reduce((n, m) => n + whole(sell[m.key]), 0);
-  const over = data.used - sellCrates + buyCrates > data.capacity;
 
   return (
-    <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
+    <div ref={topRef} style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, scrollMarginTop: 8 }}>
       <div style={bar}>Bootlegging · {data.city}</div>
-      <div style={{ marginBottom: -6 }}>
+      <div style={{ marginBottom: -6, position: "relative" }}>
         <Banner slot="banners/bootlegging" />
+        {message && (
+          <div style={{ position: "absolute", inset: 0, bottom: 6, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 14px" }}>
+            <div
+              role="status"
+              style={{
+                maxWidth: "88%",
+                padding: "8px 16px",
+                textAlign: "center",
+                fontSize: 14,
+                lineHeight: 1.3,
+                color: "#fff",
+                background: good ? "rgba(30, 96, 48, 0.92)" : "rgba(104, 34, 34, 0.92)",
+                border: `1px solid ${good ? "#4fae66" : "#c4503f"}`,
+                boxShadow: "0 2px 10px rgba(0,0,0,0.6)"
+              }}
+            >
+              {message}
+            </div>
+          </div>
+        )}
       </div>
 
       <div style={{ border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25" }}>
@@ -341,17 +375,6 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
             </button>
           )}
         </div>
-
-        {over && (
-          <p className="notice" style={{ margin: "0 10px 8px", color: "#f09a8c" }}>
-            That is more crates than you can carry.
-          </p>
-        )}
-        {message && (
-          <p className="notice" style={{ margin: "0 10px 8px", color: good ? "#7fe08f" : "#f09a8c" }}>
-            {message}
-          </p>
-        )}
       </div>
 
       <p style={{ margin: "6px 0 0", fontSize: 11, color: "#b7ad93", textAlign: "center", lineHeight: 1.4 }}>
