@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { Banner } from "@/components/GameImage";
-import { OC_CHOICES, OC_DEFAULT_SHARE, OC_ITEMS, choiceForCarTier, jobChance, ocCost, ocOdds, type OcChoice } from "@/lib/oc";
+import { OC_CHOICES, OC_ITEMS, choiceForCarTier, jobChance, ocCost, ocOdds, type OcChoice } from "@/lib/oc";
 
 type Slot = {
   role: string;
@@ -186,12 +186,10 @@ export default function OrganisedCrimeSection() {
       const res = await post({
         action: "invite",
         role: s.role,
-        username: names[s.role] ?? "",
-        percent: shares[s.role] ?? ""
+        username: names[s.role] ?? ""
       });
       if (res.ok) {
         setNames((n) => ({ ...n, [s.role]: "" }));
-        setShares((n) => ({ ...n, [s.role]: "" }));
       } else {
         allGood = false;
       }
@@ -203,28 +201,52 @@ export default function OrganisedCrimeSection() {
     setBusy(false);
   }
 
-  // First press shows the percent boxes; the second saves any that were changed.
+  // Positions that are filled but have no share yet. Shares are final once set.
+  const unsetSlots = oc ? oc.slots.filter((s) => s.state !== "empty" && s.percent === null) : [];
+  const lockedTotal = oc ? oc.slots.reduce((n, s) => n + (s.state !== "empty" ? s.percent ?? 0 : 0), 0) : 0;
+  const typedTotal = unsetSlots.reduce((n, s) => n + (Number(shares[s.role]) || 0), 0);
+  const leaderLeft = 100 - lockedTotal - typedTotal;
+  const readyToCommit = !!oc && oc.everyoneReady && oc.sharesSet;
+
+  // First press shows the percent boxes; the second saves them all together.
   async function percentClick() {
     if (!oc) return;
     if (!editPct) {
+      if (oc.slots.some((s) => s.state === "empty")) {
+        setGood(false);
+        setMessage("Invite all three players before setting percentages.");
+        return;
+      }
+      if (unsetSlots.length === 0) {
+        setGood(false);
+        setMessage("The percentages are already set and can't be changed.");
+        return;
+      }
+      setMessage("");
       setEditPct(true);
       return;
     }
-    const todo = oc.slots.filter((s) => s.state === "invited" && (shares[s.role] ?? "") !== "");
-    setEditPct(false);
-    if (todo.length === 0) return;
+    if (unsetSlots.some((s) => !(Number(shares[s.role]) >= 1))) {
+      setGood(false);
+      setMessage("Type a percentage in every box.");
+      return;
+    }
+    if (leaderLeft < 1) {
+      setGood(false);
+      setMessage("The four shares have to add up to 100%, and you need at least 1%.");
+      return;
+    }
     setBusy(true);
     setMessage("");
-    const lines: string[] = [];
-    let allGood = true;
-    for (const s of todo) {
-      const res = await post({ action: "percent", role: s.role, percent: shares[s.role] ?? "" });
-      if (res.ok) setShares((n) => ({ ...n, [s.role]: "" }));
-      else allGood = false;
-      lines.push(res.msg);
+    const percents: Record<string, number> = {};
+    for (const s of unsetSlots) percents[s.role] = Number(shares[s.role]);
+    const res = await post({ action: "percents", percents });
+    setGood(res.ok);
+    setMessage(res.msg);
+    if (res.ok) {
+      setEditPct(false);
+      setShares({});
     }
-    setGood(allGood);
-    setMessage(lines.join(" "));
     await load();
     setBusy(false);
   }
@@ -233,30 +255,31 @@ export default function OrganisedCrimeSection() {
     padding: "3px 8px",
     textAlign: "center",
     fontSize: 12,
-        color: "#d9c9a0",
+    color: "#d9c9a0",
     background: "#2a3630",
     borderTop: "1px solid #3d4a41",
-    borderBottom: "1px solid #3d4a41"
+        borderBottom: "1px solid #3d4a41"
   };
   const cell: CSSProperties = {
     minWidth: 0,
     display: "grid",
-    gap: 3,
+    gap: 6,
     alignContent: "start",
     justifyItems: "center",
     textAlign: "center",
-    padding: "5px 5px 7px",
+    minHeight: 92,
+    padding: "10px 8px 12px",
     background: "#17201c",
     border: "1px solid #3d4a41"
   };
-  const cellRole: CSSProperties = { fontFamily: "Georgia, serif", fontSize: 13, color: "#d9c9a0", lineHeight: 1.2 };
-  const cellName: CSSProperties = { fontSize: 14, fontWeight: 700, color: "#f7efdb", lineHeight: 1.2, overflowWrap: "anywhere" };
-  const cellSmall: CSSProperties = { fontSize: 11, color: "#b7ad93", lineHeight: 1.25 };
+  const cellRole: CSSProperties = { fontFamily: "Georgia, serif", fontSize: 12, color: "#d9c9a0", lineHeight: 1.2 };
+  const cellName: CSSProperties = { fontSize: 13, fontWeight: 700, color: "#f7efdb", lineHeight: 1.2, overflowWrap: "anywhere" };
+  const cellSmall: CSSProperties = { fontSize: 10, color: "#b7ad93", lineHeight: 1.25 };
   const whiteInput: CSSProperties = {
     ...input,
     width: "100%",
     boxSizing: "border-box",
-    height: 30,
+    height: 28,
     textAlign: "center",
     background: "#ffffff",
     color: "#111111",
@@ -404,12 +427,12 @@ export default function OrganisedCrimeSection() {
         <div style={{ border: "1px solid #6b5d3a", background: "#1f2a25", marginTop: message ? 0 : 6 }}>
           <div style={{ ...subBar, borderTop: 0 }}>Rob the {oc.city} City Bank</div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 4, padding: 4 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, padding: 10 }}>
             {/* The leader */}
             <div style={cell}>
               <div style={cellRole}>Leader</div>
               <div style={cellName}>{oc.leader}</div>
-              <div style={{ ...cellSmall, color: "#e4c04d" }}>Share {oc.leaderPercent}%</div>
+              <div style={{ ...cellSmall, color: leaderLeft < 1 && editPct ? "#e0584f" : "#e4c04d" }}>Share {editPct ? leaderLeft : oc.leaderPercent}%</div>
             </div>
 
             {oc.slots.map((s) => {
@@ -429,16 +452,6 @@ export default function OrganisedCrimeSection() {
                           onChange={(e) => setNames({ ...names, [s.role]: e.target.value })}
                           style={whiteInput}
                         />
-                        {editPct && (
-                          <input
-                            aria-label={`Share for ${s.roleName}`}
-                            placeholder={`${OC_DEFAULT_SHARE}%`}
-                            inputMode="numeric"
-                            value={shares[s.role] ?? ""}
-                            onChange={(e) => setShares({ ...shares, [s.role]: e.target.value.replace(/\D/g, "") })}
-                            style={{ ...whiteInput, width: 64 }}
-                          />
-                        )}
                       </>
                     ) : (
                       <div style={cellSmall}>Open</div>
@@ -454,7 +467,7 @@ export default function OrganisedCrimeSection() {
                       {s.mine && s.role === "driver" && (
                         cars.length === 0 && s.state !== "ready" ? (
                           <div style={{ ...cellSmall, color: "#e08f7f" }}>
-                            You have no undamaged car free. Repair one or steal another.
+                            You need a mid-range or better car with no damage.
                           </div>
                         ) : (
                           <select
@@ -464,8 +477,8 @@ export default function OrganisedCrimeSection() {
                             onChange={(e) => {
                               setCarId(e.target.value);
                               if (e.target.value) act({ action: "choose", carId: e.target.value });
-                                                          }}
-                            style={{ ...input, width: "100%", boxSizing: "border-box", height: 30, fontSize: 14 }}
+                            }}
+                                                     style={{ ...input, width: "100%", boxSizing: "border-box", height: 30, fontSize: 14 }}
                           >
                             <option value="">Choose a car…</option>
                             {cars.map((c) => (
@@ -498,10 +511,10 @@ export default function OrganisedCrimeSection() {
                       {s.choice && <div style={cellSmall}>{ocOdds(s.choice)}% · Equipment £{ocCost(s.role, s.choice).toLocaleString("en-GB")}</div>}
 
                       <div style={{ ...cellSmall, color: "#e4c04d" }}>Share {pct(s.percent)}</div>
-                      {oc.isLeader && editPct && sent && (
+                      {oc.isLeader && editPct && s.percent === null && (
                         <input
                           aria-label={`Share for ${s.roleName}`}
-                          placeholder={s.percent === null ? "%" : `${s.percent}%`}
+                          placeholder="%"
                           inputMode="numeric"
                           value={shares[s.role] ?? ""}
                           onChange={(e) => setShares({ ...shares, [s.role]: e.target.value.replace(/\D/g, "") })}
@@ -526,7 +539,7 @@ export default function OrganisedCrimeSection() {
           </div>
 
           {/* Bottom of the box, in the middle */}
-          <div style={{ display: "grid", gap: 6, justifyItems: "center", padding: "6px 8px 10px" }}>
+          <div style={{ display: "grid", gap: 10, justifyItems: "center", padding: "8px 8px 16px" }}>
             {oc.isLeader ? (
               <>
                 {oc.everyoneReady && (
@@ -534,10 +547,20 @@ export default function OrganisedCrimeSection() {
                     Chance of success: {jobChance(oc.slots.map((x) => x.choice))}%
                   </div>
                 )}
+                {readyToCommit ? (
+                  <button
+                    className="oc-pill"
+                    style={{ ...small, padding: "6px 28px", fontSize: 13, opacity: busy ? 0.55 : 1 }}
+                    disabled={busy}
+                    onClick={() => act({ action: "commit" })}
+                  >
+                    Commit OC
+                  </button>
+                ) : (
                 <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
                   <button
                     className="oc-pill"
-                    style={{ ...small, padding: "6px 14px", fontSize: 13, opacity: busy ? 0.55 : 1 }}
+                    style={{ ...small, padding: "5px 12px", fontSize: 12, opacity: busy ? 0.55 : 1 }}
                     disabled={busy}
                     onClick={inviteAll}
                   >
@@ -545,13 +568,14 @@ export default function OrganisedCrimeSection() {
                   </button>
                   <button
                     className="oc-pill"
-                    style={{ ...small, padding: "6px 14px", fontSize: 13, opacity: busy ? 0.55 : 1 }}
+                    style={{ ...small, padding: "5px 12px", fontSize: 12, opacity: busy ? 0.55 : 1 }}
                     disabled={busy}
                     onClick={percentClick}
                   >
                     {editPct ? "Save percent" : "Set percent"}
                   </button>
                 </div>
+                )}
 
                 {confirmDisband ? (
                   <div style={{ display: "grid", gap: 6, width: "100%" }}>
@@ -584,20 +608,7 @@ export default function OrganisedCrimeSection() {
                   <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
                     <button
                       className="oc-pill"
-                      style={{
-                        ...small,
-                        padding: "6px 14px",
-                        fontSize: 13,
-                        opacity: busy || !oc.everyoneReady || !oc.sharesSet ? 0.55 : 1
-                      }}
-                      disabled={busy || !oc.everyoneReady || !oc.sharesSet}
-                      onClick={() => act({ action: "commit" })}
-                    >
-                      Commit OC
-                    </button>
-                    <button
-                      className="oc-pill"
-                      style={{ ...small, padding: "6px 14px", fontSize: 13 }}
+                      style={{ ...small, padding: "5px 12px", fontSize: 12 }}
                       disabled={busy}
                       onClick={() => setConfirmDisband(true)}
                     >
@@ -617,7 +628,7 @@ export default function OrganisedCrimeSection() {
             ) : (
               <button
                 className="oc-pill"
-                style={{ ...small, padding: "6px 14px", fontSize: 13 }}
+                style={{ ...small, padding: "5px 12px", fontSize: 12 }}
                 disabled={busy}
                 onClick={() => act({ action: "leave" })}
               >
@@ -685,4 +696,4 @@ export default function OrganisedCrimeSection() {
       )}
     </div>
   );
-}
+}   
