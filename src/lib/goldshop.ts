@@ -14,5 +14,8 @@ export const GOLD_PACKS: { gold: number; price: string }[] = [
   { gold: 90, price: "£9.99" },
   { gold: 200, price: "£19.99" },
   { gold: 525, price: "£49.99" },
-  { gold: 1100, price: "£99.99" }
+  { gold: 1100, price: "£99.99" },
+  { gold: 2875, price: "£249.99" },
+  { gold: 6000, price: "£499.99" },
+  { gold: 13000, price: "£999.99" }
 ];
