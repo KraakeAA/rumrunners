@@ -248,7 +248,7 @@ export async function POST(req: Request) {
       const answersIn: unknown[] = Array.isArray(body.answers) ? body.answers : [];
 
       const crew = await prisma.crew.findUnique({
-                where: { id: crewId },
+        where: { id: crewId },
         select: { id: true, name: true, leaderId: true, questions: true, _count: { select: { members: true } } }
       });
       if (!crew) return NextResponse.json({ error: "That crew no longer exists." }, { status: 404 });
@@ -258,7 +258,7 @@ export async function POST(req: Request) {
       }
 
       const questions = questionsOf(crew.questions);
-      const answers = questions.map((_, i) => String(answersIn[i] ?? "").trim().slice(0, MAX_ANSWER_LENGTH));
+            const answers = questions.map((_, i) => String(answersIn[i] ?? "").trim().slice(0, MAX_ANSWER_LENGTH));
       if (answers.some((a) => a.length === 0)) {
         return NextResponse.json({ error: "Please answer every question." }, { status: 400 });
       }
@@ -450,6 +450,28 @@ export async function POST(req: Request) {
       }
       await prisma.player.update({ where: { id: me.id }, data: { crewId: null, crewRole: "member" } });
       message = `You left ${crew?.name ?? "the crew"}.`;
+    }
+
+    // ------------------------------------------------------------- transfer
+    else if (action === "transfer") {
+      const crew = await manage();
+      if (!crew || !crew.leader) {
+        return NextResponse.json({ error: "Only the leader can hand over the crew." }, { status: 403 });
+      }
+      const target = await prisma.player.findFirst({
+        where: { username: { equals: String(body.username ?? ""), mode: "insensitive" }, crewId: crew.id },
+        select: { id: true, username: true, crewRole: true }
+      });
+      if (!target) return NextResponse.json({ error: "That player isn't in your crew." }, { status: 404 });
+      if (target.id === me.id) return NextResponse.json({ error: "You already lead this crew." }, { status: 400 });
+      if (target.crewRole !== "council") return NextResponse.json({ error: "Promote them to the council first." }, { status: 400 });
+      await prisma.$transaction([
+        prisma.crew.update({ where: { id: crew.id }, data: { leaderId: target.id } }),
+        prisma.player.update({ where: { id: target.id }, data: { crewRole: "member" } }),
+        prisma.player.update({ where: { id: me.id }, data: { crewRole: "council" } })
+      ]);
+      await mail(target.id, crew.name, `You now lead ${crew.name}`, `${me.username} has handed you leadership of ${crew.name}.`);
+      message = `${target.username} now leads ${crew.name}. You are on the council.`;
     }
 
     // -------------------------------------------------------------- disband
