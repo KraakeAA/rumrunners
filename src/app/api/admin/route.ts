@@ -202,6 +202,9 @@ export async function POST(req: Request) {
         data: { health: 100, healthAt: null, diedAt: null, killedBy: null }
       });
       message = `${target.username} is back on their feet.`;
+    } else if (action === "resetoc") {
+      await prisma.player.update({ where: { id: target.id }, data: { ocResetAt: new Date() } });
+      message = `${target.username}'s organised crime wait is cleared.`;
     } else if (action === "release") {
       await prisma.player.update({ where: { id: target.id }, data: { jailUntil: null, jailReason: null } });
       message = `${target.username} is out of jail.`;
