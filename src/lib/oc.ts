@@ -21,8 +21,8 @@ export type OcChoice = "cheap" | "middle" | "high";
 // Only two options are offered: the 70% kit ("cheap") or the 99% kit ("high").
 export const OC_CHOICES: OcChoice[] = ["cheap", "high"];
 
-// What each expert can bring. The driver's choice comes from the car instead.
-export const OC_ITEMS: Record<"weapons" | "explosives", Record<OcChoice, string>> = {
+// What each member can bring. Nobody uses their own cars: the driver hires one for the night.
+export const OC_ITEMS: Record<OcRole, Record<OcChoice, string>> = {
   weapons: {
     cheap: "2 Thompson submachine guns",
     middle: "3 Thompson submachine guns",
@@ -32,20 +32,19 @@ export const OC_ITEMS: Record<"weapons" | "explosives", Record<OcChoice, string>
     cheap: "Dynamite",
     middle: "TNT charges",
     high: "Gelignite charges"
+  },
+  driver: {
+    cheap: "A hired saloon on borrowed plates",
+    middle: "A hired tourer with a tuned engine",
+    high: "A fast getaway car and a driver who knows every back lane"
   }
 };
-
-// A driver brings a mid car (70%) or a good car (99%). Cheap runabouts aren't allowed.
-export const OC_MIN_CAR_TIER = 2;
-export function choiceForCarTier(tier: number): OcChoice {
-  return tier >= 4 ? "high" : "cheap";
-}
 
 // ---- The vault ----
 // A job pays a random vault. The gear the team brought changes how big it is,
 // and now and then the take is boosted by a lucky break.
-export const VAULT_MIN = 100000;
-export const VAULT_MAX = 200000;
+export const VAULT_MIN = 180000;
+export const VAULT_MAX = 330000;
 
 // What each person pays for their own kit, charged to them when the leader commits the job.
 // The driver pays running costs (fuel, false plates, bribes) by the class of car they bring.
@@ -100,23 +99,28 @@ export function rollVault(
   gear: { weapons: OcChoice; explosives: OcChoice; driver: OcChoice },
   rng: () => number = Math.random
 ): { vault: number; boost: number; boostNote: string } {
-  const base = VAULT_MIN + rng() * (VAULT_MAX - VAULT_MIN);
+  // Better gear pushes the take towards the top of the range; luck decides the rest.
+  const lo = GEAR_MULTIPLIER.weapons.cheap * GEAR_MULTIPLIER.explosives.cheap * GEAR_MULTIPLIER.driver.cheap;
+  const hi = GEAR_MULTIPLIER.weapons.high * GEAR_MULTIPLIER.explosives.high * GEAR_MULTIPLIER.driver.high;
   const equipment =
     GEAR_MULTIPLIER.weapons[gear.weapons] *
     GEAR_MULTIPLIER.explosives[gear.explosives] *
     GEAR_MULTIPLIER.driver[gear.driver];
+  const gearScore = (equipment - lo) / (hi - lo);
+  const position = 0.5 * rng() + 0.5 * gearScore;
+  const base = VAULT_MIN + position * (VAULT_MAX - VAULT_MIN);
 
   const roll = rng();
   const boost = roll < 0.05 ? 3 : roll < 0.2 ? 1.5 : 1;
   const boostNote =
     boost === 3
-      ? "The vault was packed to the roof. Triple the usual take."
+      ? "The vault was packed to the rafters. Three times the usual take."
       : boost === 1.5
-        ? "The vault held more than anyone expected. Half as much again."
+        ? "There was more in the vault than anyone dared hope. Half as much again."
         : "";
 
   return {
-    vault: Math.max(100, Math.round((base * equipment * boost) / 100) * 100),
+    vault: Math.max(100, Math.round((base * boost) / 100) * 100),
     boost,
     boostNote
   };
