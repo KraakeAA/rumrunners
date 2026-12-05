@@ -140,7 +140,7 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
   const play = useCallback(async () => {
     if (busyRef.current) return;
     const stake = live.current.bet;
-    if (!Number.isSafeInteger(stake) || stake < 1) return setMessage("Enter a valid whole-number bet.");
+    if (!Number.isSafeInteger(stake) || stake < 100) return setMessage("The minimum bet is £100.");
     if (stake > limit) return setMessage(`The maximum bet here is ${gbp(limit)}.`);
     if (stake > live.current.cash) {
       setAuto(false);
