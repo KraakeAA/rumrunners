@@ -11,6 +11,7 @@ export const FREE_OC_RESET = process.env.NEXT_PUBLIC_FREE_OC_RESET === "true";
 export const FREE_TRAVEL_RESET = process.env.NEXT_PUBLIC_FREE_TRAVEL_RESET === "true";
 
 // Testing switch for cash. Set NEXT_PUBLIC_TESTER_MONEY=true on Railway and the Local Bank page shows a
-// "Tester cash" button that gives £10,000,000 a press. Remove the variable to turn it off.
+// "Tester cash" button that gives £10,000,000 a press, once a minute. Remove the variable to turn it off.
 export const TESTER_MONEY = process.env.NEXT_PUBLIC_TESTER_MONEY === "true";
 export const TESTER_MONEY_AMOUNT = 10000000;
+export const TESTER_MONEY_COOLDOWN_SECONDS = 60;
