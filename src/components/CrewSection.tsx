@@ -203,6 +203,7 @@ export default function CrewSection({
   const [setColour, setSetColour] = useState("");
   const [questions, setQuestions] = useState<string[]>([]);
   const [confirm, setConfirm] = useState("");
+  const [giveTo, setGiveTo] = useState("");
 
   const sync = useCallback(
     (d: Data) => {
@@ -618,7 +619,7 @@ export default function CrewSection({
           </Card>
 
           <Card title={`Members (${crew.members.length})`}>
-            <div style={{ display: "grid", gap: 5 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 5 }}>
               {crew.members.map((m) => (
                 <div
                   key={m.username}
@@ -654,16 +655,6 @@ export default function CrewSection({
                       style={{ ...ghostBtn, padding: "3px 9px", fontSize: 11, flexShrink: 0 }}
                     >
                       {m.role === "council" ? "Demote" : "Promote"}
-                    </button>
-                  )}
-                  {crew.isLeader && m.role === "council" && (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => (confirm === `give:${m.username}` ? act({ action: "transfer", username: m.username }, () => setConfirm("")) : setConfirm(`give:${m.username}`))}
-                      style={{ ...ghostBtn, padding: "3px 9px", fontSize: 11, flexShrink: 0, ...(confirm === `give:${m.username}` ? { borderColor: "#b3584c", color: "#f09a8c" } : {}) }}
-                    >
-                      {confirm === `give:${m.username}` ? "Sure?" : "Make leader"}
                     </button>
                   )}
                   {crew.canManage && !m.isLeader && (crew.isLeader || m.role === "member") && (
@@ -835,6 +826,53 @@ export default function CrewSection({
               </button>
             </div>
           </Card>
+
+          {crew.isLeader && (
+            <Card title="Hand over the crew">
+              <div style={{ display: "grid", gap: 8 }}>
+                <p style={{ ...sub, margin: 0 }}>Make a council member the new leader. You stay on as council.</p>
+                {crew.members.some((m) => m.role === "council") ? (
+                  <>
+                    <select
+                      value={giveTo}
+                      onChange={(e) => {
+                        setGiveTo(e.target.value);
+                        setConfirm("");
+                      }}
+                      style={field}
+                    >
+                      <option value="">Choose a council member</option>
+                      {crew.members
+                        .filter((m) => m.role === "council")
+                        .map((m) => (
+                          <option key={m.username} value={m.username}>
+                            {m.username}
+                          </option>
+                        ))}
+                    </select>
+                    <button
+                      type="button"
+                      disabled={busy || !giveTo}
+                      onClick={() =>
+                        confirm === "give"
+                          ? act({ action: "transfer", username: giveTo }, () => {
+                              setConfirm("");
+                              setGiveTo("");
+                              setTab("overview");
+                            })
+                          : setConfirm("give")
+                      }
+                      style={{ ...ghostBtn, ...dim(busy || !giveTo), ...(confirm === "give" ? { borderColor: "#b3584c", color: "#f09a8c" } : {}) }}
+                    >
+                      {confirm === "give" ? "Press again to hand over" : "Hand over the crew"}
+                    </button>
+                  </>
+                ) : (
+                  <p style={{ ...sub, margin: 0, color: "#e4c04d" }}>Promote a member to the council first.</p>
+                )}
+              </div>
+            </Card>
+          )}
 
           {crew.isLeader && (
           <Card title="Disband">
