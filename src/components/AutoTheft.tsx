@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { CARS, MAX_THEFT_CHANCE, THEFT_COOLDOWNS, THEFT_LEVELS, theftChance } from "@/lib/era";
 import { rankForLevel } from "@/lib/ranks";
 import { energyCostFor } from "@/lib/training";
+import { FREE_ENERGY } from "@/lib/testing";
 
 type TheftResult = {
   success: boolean;
@@ -277,7 +278,7 @@ function ChanceBar({ chance }: { chance: number }) {
         minWidth: 0,
         height: 14,
         background: "#120d09",
-        border: "1px solid #55503f",
+                border: "1px solid #55503f",
         borderRadius: 3,
         overflow: "hidden",
       }}
@@ -497,8 +498,8 @@ export default function AutoTheftSection({
         {THEFT_LEVELS.map((l) => {
           const locked = !isAdmin && rankLevel < l.minRank;
           const wait = isAdmin ? 0 : theftLeft(l.level);
-          const levelEnergy = energyCostFor(l.energy, staminaLevel);
-          const tired = !isAdmin && energy < levelEnergy;
+          const levelEnergy = FREE_ENERGY ? 0 : energyCostFor(l.energy, staminaLevel);
+          const tired = !isAdmin && !FREE_ENERGY && energy < levelEnergy;
           const jailed = !isAdmin && jailLeft > 0;
           const disabled = busy || locked || wait > 0 || tired || jailed || CARS.length === 0;
           const label = jailed ? "Jailed" : wait > 0 ? countdown(wait) : tired ? "No energy" : "Steal";
