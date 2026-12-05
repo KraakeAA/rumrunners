@@ -64,6 +64,16 @@ export function ocCost(role: string, choice: string | null | undefined): number 
 export const OC_COOLDOWN_HOURS = 8;
 export const OC_COOLDOWN_MS = OC_COOLDOWN_HOURS * 60 * 60 * 1000;
 
+// Gold a player can pay to clear that wait straight away.
+export const OC_RESET_GOLD = 25;
+
+// Seconds left on the wait, given the end of their last job and when the wait was last cleared.
+export function ocWaitLeft(last: Date | null | undefined, resetAt: Date | null | undefined, now: Date): number {
+  if (!last) return 0;
+  if (resetAt && resetAt.getTime() >= last.getTime()) return 0;
+  return Math.max(0, Math.ceil((last.getTime() + OC_COOLDOWN_MS - now.getTime()) / 1000));
+}
+
 // Rank comes from experience. Every member of a job that succeeds earns the same XP:
 //   1 XP for every £1,000 in the vault, plus up to double that for a risky team.
 //   xp = round(vault / 1000 x (1 + (1 - chance of success)))
