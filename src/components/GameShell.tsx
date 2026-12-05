@@ -248,7 +248,7 @@ function StatTable({
 
   return (
     <div>
-      <div
+            <div
         style={{
           display: "grid",
           gridTemplateColumns: template,
@@ -330,7 +330,7 @@ const menuGroups = [
   {
     title: "Messaging",
     items: [
-      "Forums", "Crew", "Game", "Classifieds",
+      "Forums", "Discord", "Crew", "Game", "Classifieds",
       "Off Topic", "Mailbox", "Saved Mail", "Send Letter"
     ]
   },
@@ -778,7 +778,7 @@ export default function GameShell({
     updateClock();
     const clockTimer = window.setInterval(updateClock, 1000);
         return () => window.clearInterval(clockTimer);
-  }, []);
+      }, []);
 
   useEffect(() => {
     let active = true;
@@ -1028,7 +1028,7 @@ export default function GameShell({
 
     const theftTotal = stats.theftWins + stats.theftFails;
     const boozeProfit = stats.boozeEarned - stats.boozeSpent;
-    const signed = (n: number) => `${n < 0 ? "-" : n > 0 ? "+" : ""}${gbp(Math.abs(n))}`;
+        const signed = (n: number) => `${n < 0 ? "-" : n > 0 ? "+" : ""}${gbp(Math.abs(n))}`;
 
     const casinoPlays = stats.casinoByGame.reduce((n, g) => n + g.plays, 0);
     const casinoWagered = stats.casinoByGame.reduce((n, g) => n + g.wagered, 0);
@@ -1278,7 +1278,7 @@ export default function GameShell({
         setMoney,
         gold,
         setGold,
-        bank,
+                bank,
         setBank,
         bullets,
         setBullets,
@@ -1528,7 +1528,7 @@ export default function GameShell({
               width: 34,
               height: 38,
               display: "grid",
-              placeItems: "center",
+                            placeItems: "center",
               padding: 0,
               border: 0,
               background: "transparent",
@@ -1778,7 +1778,7 @@ export default function GameShell({
                             {c.city} {c.game}
                           </div>
                           <div style={{ fontSize: 14, fontStyle: "italic", color: c.profit < 0 ? "#e0584f" : "#6fcf6f", paddingLeft: 20 }}>
-                            {c.profit < 0 ? "-" : "+"}£{Math.abs(Math.round(c.profit)).toLocaleString("en-GB")}
+                                                        {c.profit < 0 ? "-" : "+"}£{Math.abs(Math.round(c.profit)).toLocaleString("en-GB")}
                           </div>
                         </div>
                       ))}
