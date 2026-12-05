@@ -380,7 +380,7 @@ export async function POST(req: Request) {
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     if (message === "BAD_BET") {
-      return NextResponse.json({ error: "Enter a whole-number bet of at least £1." }, { status: 400 });
+      return NextResponse.json({ error: "The minimum bet is £100. Enter a whole-number bet of at least £100." }, { status: 400 });
     }
     if (message === "BAD_MOVE") {
       return NextResponse.json({ error: "You can't do that right now." }, { status: 400 });
