@@ -72,6 +72,23 @@ export async function POST(req: Request) {
         return { message: `Bullet price set to £${price.toLocaleString("en-GB")}.` };
       }
 
+      if (action === "drop") {
+        if (factory.ownerId !== player.id) throw new Error("NOT_OWNER");
+        const released = await tx.bulletFactory.updateMany({
+          where: { id: factory.id, ownerId: player.id },
+          data: {
+            ownerId: null,
+            stock: 0,
+            pricePerBullet: FACTORY.defaultPrice,
+            totalProduced: 0,
+            revenue: 0,
+            lastProducedAt: new Date(),
+          },
+        });
+        if (released.count !== 1) throw new Error("NOT_OWNER");
+        return { message: `You have dropped the ${city} bullet factory. It is back on the market.` };
+      }
+
       throw new Error("BAD_ACTION");
     });
 
