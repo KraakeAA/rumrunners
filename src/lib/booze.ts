@@ -156,7 +156,6 @@ export function boozePrice(b: Booze, city: string, rankLevel = 1, now = Date.now
   const u = hash01(`${city}|${b.key}|${bucket}`);
   return tidy(low + (high - low) * u);
 }
-
 export type Cargo = Record<string, number>;
 
 export function cargoOf(value: unknown): Cargo {
@@ -182,7 +181,13 @@ export function boozeCapacity(rankLevel: number): number {
 
 // Each player's own shelves: city -> booze -> { n crates on the shelf at time `at` }.
 // A shelf refills by 1 crate every 3 minutes up to the player's capacity, worked out from the clock.
+// Once a shelf is bigger than 60 crates it refills faster, so any shelf is full again within 3 hours
+// and a higher rank really does mean more crates to trade every hour.
 export const STOCK_REFILL_MS = 180_000;
+const FULL_REFILL_MS = 3 * 3_600_000;
+export function refillMs(max: number): number {
+  return Math.min(STOCK_REFILL_MS, Math.floor(FULL_REFILL_MS / Math.max(1, max)));
+}
 export type Shelf = { n: number; at: number };
 export type StockMap = Record<string, Record<string, Shelf>>;
 
@@ -206,10 +211,11 @@ export function stockOf(value: unknown): StockMap {
 export function shelfNow(stock: StockMap, city: string, key: string, max: number, now = Date.now()) {
   const sh = stock[city]?.[key];
   if (!sh) return { have: max, nextInMs: 0 };
-  const grown = Math.floor(Math.max(0, now - sh.at) / STOCK_REFILL_MS);
+  const step = refillMs(max);
+  const grown = Math.floor(Math.max(0, now - sh.at) / step);
   const have = Math.min(max, sh.n + grown);
   if (have >= max) return { have: max, nextInMs: 0 };
-  return { have, nextInMs: STOCK_REFILL_MS - (Math.max(0, now - sh.at) % STOCK_REFILL_MS) };
+  return { have, nextInMs: step - (Math.max(0, now - sh.at) % step) };
 }
 
 // Take crates off a shelf and return the shelf as it should now be saved.
@@ -218,8 +224,14 @@ export function shelfAfterBuy(stock: StockMap, city: string, key: string, max: n
   const left = have - qty;
   const sh = stock[city]?.[key];
   // Keep the part-way progress to the next crate, unless the shelf was full.
-  const into = sh && have < max ? Math.max(0, now - sh.at) % STOCK_REFILL_MS : 0;
+  const into = sh && have < max ? Math.max(0, now - sh.at) % refillMs(max) : 0;
   return { n: left, at: now - into };
+}
+
+// Experience for a sale grows with the money made: 1 XP per £1,000 earned, at most 150 a sale.
+// (Splitting a sale into small ones never earns more.)
+export function saleXp(earned: number): number {
+  return Math.min(150, Math.floor(earned / 1000));
 }
 
 // Where the crates being carried were bought: booze key -> city -> crates.
