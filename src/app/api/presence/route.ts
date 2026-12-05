@@ -56,7 +56,8 @@ export async function GET() {
 
     const players = await prisma.player.findMany({
       where: {
-        updatedAt: { gte: cutoff }
+        // Admins are always listed, even when idle.
+        OR: [{ updatedAt: { gte: cutoff } }, { user: { is: { isAdmin: true } } }]
       },
       select: {
         username: true,
