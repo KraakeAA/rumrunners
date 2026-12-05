@@ -1,5 +1,6 @@
 import { energyCostFor, levelOf } from "@/lib/training";
 import { isAdminUser } from "@/lib/admin-bypass";
+import { FREE_ENERGY } from "@/lib/testing";
 import { lockPlayer } from "@/lib/lock";
 import { denyIfDead } from "@/lib/alive";
 import { settleHunts } from "@/lib/whack";
@@ -170,7 +171,10 @@ export async function POST(req: Request) {
         now
       );
 
-      const energyCost = energyCostFor(crime.energyCost, levelOf(player.staminaPts));
+      // Testing switch: with FREE_ENERGY on, jobs cost nothing.
+      const energyCost = FREE_ENERGY
+        ? 0
+        : energyCostFor(crime.energyCost, levelOf(player.staminaPts));
 
       if (!admin && regen.energy < energyCost) {
         throw new Error("NO_ENERGY");
@@ -179,7 +183,7 @@ export async function POST(req: Request) {
       if (!admin && player.rankLevel < crime.minRankLevel) {
         throw new Error("RANK_TOO_LOW");
       }
-            const recent = await tx.crimeLog.findMany({
+      const recent = await tx.crimeLog.findMany({
         where: { playerId: player.id },
         orderBy: { createdAt: "desc" },
         take: 5,
