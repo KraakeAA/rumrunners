@@ -777,7 +777,7 @@ export function CitiesSection() {
                           owner={factory.ownerName}
                           figure={factory.ownerId ? `${gbp(factory.pricePerBullet)} each` : `Buy ${gbp(factory.price)}`}
                           figureNote={factory.ownerId ? `(${factory.stock.toLocaleString("en-GB")})` : undefined}
-                          wealth={factory.ownerWealth}
+                          wealth={null}
                         />
                       </CityRow>
                     )}
