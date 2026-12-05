@@ -4,7 +4,9 @@ import { lockPlayer } from "@/lib/lock";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { denyIfDead } from "@/lib/alive";
-import { GOLD_SHOP } from "@/lib/goldshop";
+import { GOLD_SHOP, goldCost } from "@/lib/goldshop";
+import { FREE_OC_RESET } from "@/lib/testing";
+import { OC_RESET_WITHIN_HOURS, ocWaitLeft } from "@/lib/oc";
 
 class Refuse extends Error {}
 
@@ -64,9 +66,10 @@ export async function POST(req: Request) {
       await lockPlayer(tx, userId);
       const me = await tx.player.findUnique({ where: { userId } });
       if (!me) throw new Refuse("Player not found.");
-      if (me.gold < item.cost) throw new Refuse("You can't afford this.");
+      const cost = goldCost(item, FREE_OC_RESET);
+      if (me.gold < cost) throw new Refuse("You can't afford this.");
 
-      const data: Prisma.PlayerUpdateInput = { gold: { decrement: item.cost } };
+      const data: Prisma.PlayerUpdateInput = { gold: { decrement: cost } };
       let text = "";
       if (item.key === "health") {
         if (me.health >= 100) throw new Refuse("You are already in perfect health.");
@@ -76,13 +79,22 @@ export async function POST(req: Request) {
       } else if (item.key === "bullets") {
         data.bullets = { increment: 50 };
         text = "50 bullets added to your stock.";
+      } else if (item.key === "oc") {
+        const last = await tx.ocRecord.findFirst({ where: { playerId: me.id }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
+        const wait = ocWaitLeft(last?.createdAt, me.ocResetAt, new Date());
+        if (wait <= 0) throw new Refuse("You have no organised crime wait to clear.");
+        if (!FREE_OC_RESET && wait > OC_RESET_WITHIN_HOURS * 3600) {
+          throw new Refuse(`You can only clear the wait once ${OC_RESET_WITHIN_HOURS} hours or fewer are left.`);
+        }
+        data.ocResetAt = new Date();
+        text = "Your organised crime wait is cleared.";
       } else if (item.key === "jail") {
         if (!me.jailUntil || me.jailUntil.getTime() <= Date.now()) throw new Refuse("You are not in jail.");
         data.jailUntil = null;
         text = "A word in the right ear and the cell door opens.";
       }
       await tx.player.update({ where: { id: me.id }, data });
-      await tx.goldSpend.create({ data: { playerId: me.id, item: item.name, amount: item.cost } });
+      if (cost > 0) await tx.goldSpend.create({ data: { playerId: me.id, item: item.name, amount: cost } });
       return text;
     });
 
