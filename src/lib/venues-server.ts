@@ -9,6 +9,7 @@ import {
   HOUSE_ONLY_GAMES,
   casinoDef,
   houseMaxBet,
+  MIN_OWNER_MAX_BET,
   isHouseOnly,
   wealthLabel,
   type CasinoView,
@@ -28,6 +29,11 @@ export async function ensureVenues() {
   await prisma.casino.updateMany({
     where: { game: { in: HOUSE_ONLY_GAMES }, ownerId: { not: null }, escrowId: null },
     data: { ownerId: null }
+  });
+  // No owner may run a casino with a maximum bet under the standard minimum.
+  await prisma.casino.updateMany({
+    where: { ownerId: { not: null }, maxBet: { lt: MIN_OWNER_MAX_BET } },
+    data: { maxBet: MIN_OWNER_MAX_BET }
   });
   // An unowned factory holds no bullets.
   await prisma.bulletFactory.updateMany({ where: { ownerId: null, stock: { gt: 0 } }, data: { stock: 0 } });
