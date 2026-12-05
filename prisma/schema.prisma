@@ -105,6 +105,7 @@ model Player {
   ocsDone       Int @default(0)
   ocsLed        Int @default(0)
   ocEarned      Float @default(0)
+  ocResetAt     DateTime? // when the organised crime wait was last cleared (gold or admin)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
