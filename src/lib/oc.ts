@@ -64,8 +64,9 @@ export function ocCost(role: string, choice: string | null | undefined): number 
 export const OC_COOLDOWN_HOURS = 8;
 export const OC_COOLDOWN_MS = OC_COOLDOWN_HOURS * 60 * 60 * 1000;
 
-// Gold a player can pay to clear that wait straight away.
-export const OC_RESET_GOLD = 25;
+// The wait can be cleared in the Gold Shop for gold, but only once this many hours or fewer remain.
+export const OC_RESET_GOLD = 60;
+export const OC_RESET_WITHIN_HOURS = 6;
 
 // Seconds left on the wait, given the end of their last job and when the wait was last cleared.
 export function ocWaitLeft(last: Date | null | undefined, resetAt: Date | null | undefined, now: Date): number {
