@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import ForumBoard from "@/components/ForumBoard";
 import { CREW_COLOURS, MAX_ANSWER_LENGTH, MAX_MOTTO_LENGTH, MAX_QUESTIONS, MAX_QUESTION_LENGTH } from "@/lib/crew";
 
 type CrewRow = { id: string; name: string; color: string; members: number };
-type Member = { username: string; rank: string; isLeader: boolean; donated: number };
+type Member = { username: string; rank: string; isLeader: boolean; role: "leader" | "council" | "member"; donated: number };
 type Application = { id: string; username: string; rank: string; answers: string[]; createdAt: string };
 type Mine = {
   id: string;
@@ -16,6 +16,8 @@ type Mine = {
   questions: string[];
   bank: number;
   isLeader: boolean;
+  isCouncil: boolean;
+  canManage: boolean;
   leaderName: string;
   createdAt: string;
   members: Member[];
@@ -42,37 +44,77 @@ type ApplyInfo = {
 
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
 
-const bar: CSSProperties = {
-  padding: "3px 8px",
-  textAlign: "center",
-  fontFamily: "Georgia, serif",
-  fontSize: 13,
-  color: "#f7efdb",
-  background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-  borderTop: "1px solid #b0904a",
-  borderBottom: "1px solid #b0904a",
-  textShadow: "0 1px 2px #000"
-};
-const box: CSSProperties = {
-  border: "1px solid #6b5d3a",
-  borderTop: 0,
-  background: "#1f2a25",
-  padding: "8px 10px",
-  fontSize: 13,
-  lineHeight: 1.4
-};
+const wrap: CSSProperties = { width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 };
+const sub: CSSProperties = { fontSize: 11, color: "#b7ad93" };
 const field: CSSProperties = {
   width: "100%",
   boxSizing: "border-box",
   padding: "6px 8px",
-  border: "1px solid #a08340",
-  borderRadius: 0,
+  border: "1px solid #6b5d3a",
+  borderRadius: 3,
   background: "#0e1411",
   color: "#f7efdb",
   fontSize: 16,
   fontFamily: "inherit"
 };
-const sub: CSSProperties = { fontSize: 11, color: "#b7ad93" };
+const goldBtn: CSSProperties = {
+  padding: "6px 14px",
+  border: "1px solid #b0904a",
+  borderRadius: 3,
+  background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
+  color: "#f7efdb",
+  fontSize: 13,
+  fontFamily: "inherit",
+  cursor: "pointer",
+  textShadow: "0 1px 2px #000"
+};
+const ghostBtn: CSSProperties = {
+  padding: "6px 14px",
+  border: "1px solid #6b5d3a",
+  borderRadius: 3,
+  background: "transparent",
+  color: "#d4cab2",
+  fontSize: 13,
+  fontFamily: "inherit",
+  cursor: "pointer"
+};
+const dim = (off: boolean): CSSProperties => (off ? { opacity: 0.5, cursor: "default" } : {});
+
+// A framed panel with a gold title strip. The strip can carry a crew colour on its left edge.
+function Card({ title, accent, children }: { title?: string; accent?: string; children: ReactNode }) {
+  return (
+    <div
+      style={{
+        marginBottom: 8,
+        border: "1px solid #6b5d3a",
+        borderRadius: 4,
+        background: "#1f2a25",
+        overflow: "hidden",
+        boxShadow: "0 1px 6px rgba(0,0,0,.45)"
+      }}
+    >
+      {title && (
+        <div
+          style={{
+            padding: "4px 10px",
+            textAlign: "center",
+            fontFamily: "Georgia, serif",
+            fontSize: 13,
+            letterSpacing: 0.5,
+            color: "#f7efdb",
+            textShadow: "0 1px 2px #000",
+            background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
+            borderBottom: "1px solid #b0904a",
+            borderLeft: accent ? `6px solid ${accent}` : undefined
+          }}
+        >
+          {title}
+        </div>
+      )}
+      <div style={{ padding: "10px 12px", fontSize: 13, lineHeight: 1.45, color: "#f1e8d3" }}>{children}</div>
+    </div>
+  );
+}
 
 function Swatches({ value, onPick }: { value: string; onPick: (c: string) => void }) {
   return (
@@ -84,15 +126,51 @@ function Swatches({ value, onPick }: { value: string; onPick: (c: string) => voi
           aria-label={`Colour ${c}`}
           onClick={() => onPick(c)}
           style={{
-            height: 28,
+            height: 26,
             padding: 0,
             background: c,
+            borderRadius: 3,
             border: value === c ? "2px solid #f7efdb" : "1px solid #3a3a34",
             boxShadow: value === c ? "0 0 0 1px #000" : "none",
             cursor: "pointer"
           }}
         />
       ))}
+    </div>
+  );
+}
+
+// A round badge in the crew colour carrying the first letter of the name.
+function Crest({ name, color, size = 34 }: { name: string; color: string; size?: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      style={{
+        flexShrink: 0,
+        width: size,
+        height: size,
+        borderRadius: "50%",
+        display: "grid",
+        placeItems: "center",
+        background: `radial-gradient(circle at 35% 30%, ${color}, #14110a 135%)`,
+        border: "2px solid #b0904a",
+        color: "#f7efdb",
+        fontFamily: "Georgia, serif",
+        fontWeight: 700,
+        fontSize: size * 0.44,
+        textShadow: "0 1px 2px #000"
+      }}
+    >
+      {(name.trim()[0] ?? "?").toUpperCase()}
+    </span>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div style={{ flex: 1, minWidth: 0, padding: "6px 4px", textAlign: "center", background: "rgba(0,0,0,.28)", border: "1px solid #3a3a2c", borderRadius: 3 }}>
+      <div style={{ fontSize: 9, letterSpacing: 1, textTransform: "uppercase", color: "#b7ad93" }}>{label}</div>
+      <div style={{ fontFamily: "Georgia, serif", fontSize: 14, color: "#f7efdb", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{value}</div>
     </div>
   );
 }
@@ -115,7 +193,6 @@ export default function CrewSection({
   const [starting, setStarting] = useState(false);
   const [name, setName] = useState("");
   const [color, setColor] = useState(CREW_COLOURS[0]);
-  const [pick, setPick] = useState("");
   const [applyInfo, setApplyInfo] = useState<ApplyInfo | null>(null);
   const [answers, setAnswers] = useState<string[]>([]);
 
@@ -182,12 +259,11 @@ export default function CrewSection({
     setBusy(false);
   }
 
-  async function openApplication() {
-    if (!pick) return;
+  async function openApplication(crewId: string) {
     setError("");
     setMessage("");
     try {
-      const r = await fetch(`/api/crew?apply=${encodeURIComponent(pick)}`, { cache: "no-store" });
+      const r = await fetch(`/api/crew?apply=${encodeURIComponent(crewId)}`, { cache: "no-store" });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {
         setError(d.error ?? "That crew could not be loaded.");
@@ -202,15 +278,10 @@ export default function CrewSection({
 
   if (!data) {
     return (
-      <div style={{ width: "100%", maxWidth: 560, margin: "0 auto" }}>
-        <div style={bar}>Crew</div>
-        {error ? (
-          <p className="notice" style={{ color: "#f09a8c" }}>
-            {error}
-          </p>
-        ) : (
-          <p className="flavour">Loading…</p>
-        )}
+      <div style={wrap}>
+        <Card title="Crews">
+          {error ? <span style={{ color: "#f09a8c" }}>{error}</span> : <span style={sub}>Loading…</span>}
+        </Card>
       </div>
     );
   }
@@ -218,28 +289,32 @@ export default function CrewSection({
   const notices = (
     <>
       {error && (
-        <p className="notice" role="alert" style={{ color: "#f09a8c", margin: "6px 0 0" }}>
+        <p role="alert" style={{ color: "#f09a8c", margin: "0 0 8px", fontSize: 13, textAlign: "center" }}>
           {error}
         </p>
       )}
-      {message && (
-        <p className="notice" style={{ color: "#9be39f", margin: "6px 0 0" }}>
-          {message}
-        </p>
-      )}
+      {message && <p style={{ color: "#9be39f", margin: "0 0 8px", fontSize: 13, textAlign: "center" }}>{message}</p>}
     </>
   );
+
   // ------------------------------------------------------------- not in a crew
   if (!data.mine) {
     const full = data.crewCount >= data.maxCrews;
 
     if (applyInfo) {
+      const open = !applyInfo.alreadyApplied && applyInfo.members < applyInfo.maxMembers;
       return (
-        <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-          <div style={{ ...bar, background: `linear-gradient(180deg, ${applyInfo.color}, #1a1a18)` }}>
-            Apply to {applyInfo.name}
-          </div>
-          <div style={box}>
+        <div style={wrap}>
+          <Card title={`Apply to ${applyInfo.name}`} accent={applyInfo.color}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+              <Crest name={applyInfo.name} color={applyInfo.color} />
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontFamily: "Georgia, serif", fontSize: 15, color: "#f7efdb" }}>{applyInfo.name}</div>
+                <div style={sub}>
+                  {applyInfo.members}/{applyInfo.maxMembers} members
+                </div>
+              </div>
+            </div>
             {applyInfo.alreadyApplied ? (
               <p style={{ margin: 0 }}>You have already applied to this crew. The leader will get back to you by letter.</p>
             ) : applyInfo.members >= applyInfo.maxMembers ? (
@@ -250,11 +325,11 @@ export default function CrewSection({
               <p style={{ margin: 0 }}>Answer the leader&apos;s questions below.</p>
             )}
 
-            {!applyInfo.alreadyApplied && applyInfo.members < applyInfo.maxMembers && (
+            {open && (
               <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
                 {applyInfo.questions.map((q, i) => (
                   <label key={i} style={{ display: "grid", gap: 3 }}>
-                    <strong style={{ fontSize: 13 }}>
+                    <strong style={{ fontSize: 12, color: "#e4c04d" }}>
                       {i + 1}. {q}
                     </strong>
                     <textarea
@@ -268,24 +343,22 @@ export default function CrewSection({
                 ))}
               </div>
             )}
-          </div>
+          </Card>
           {notices}
-          <div style={{ display: "flex", gap: 6, justifyContent: "flex-end", marginTop: 8 }}>
-            <button type="button" className="button secondary" onClick={() => setApplyInfo(null)} style={{ padding: "6px 14px", fontSize: 13 }}>
+          <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
+            <button type="button" onClick={() => setApplyInfo(null)} style={ghostBtn}>
               Back
             </button>
-            {!applyInfo.alreadyApplied && applyInfo.members < applyInfo.maxMembers && (
+            {open && (
               <button
                 type="button"
-                className="button"
                 disabled={busy}
                 onClick={() =>
                   act({ action: "apply", crewId: applyInfo.id, answers }, () => {
                     setApplyInfo(null);
-                    setPick("");
                   })
                 }
-                style={{ padding: "6px 18px", fontSize: 13, opacity: busy ? 0.55 : 1 }}
+                style={{ ...goldBtn, padding: "6px 20px", ...dim(busy) }}
               >
                 Apply!
               </button>
@@ -294,133 +367,211 @@ export default function CrewSection({
         </div>
       );
     }
-        return (
-      <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-        <div style={bar}>Start Crew</div>
-        <div style={box}>
+
+    return (
+      <div style={wrap}>
+        {/* Title */}
+        <div style={{ textAlign: "center", margin: "2px 0 10px" }}>
+          <div style={{ fontFamily: "Georgia, serif", fontSize: 20, color: "#f7efdb", textShadow: "0 1px 3px #000", letterSpacing: 1 }}>Crews</div>
+          <div style={{ ...sub, marginTop: 2 }}>You are not in a crew. Join one or start your own.</div>
+        </div>
+
+        {notices}
+
+        {/* Perks */}
+        <Card title="Why be in a crew">
+          <div style={{ display: "grid", gap: 6 }}>
+            {[
+              ["Crew bank", "Pool money with your members. Anyone can pay in, the leader and council take it out."],
+              ["Private forum", "A board only your crew can read, for planning and talk."],
+              ["Your colours", "Your crew's colour shows on every member's profile."],
+              ["Recruitment", `Up to ${data.maxMembers} members, chosen by the leader and council from applications.`]
+            ].map(([t, d]) => (
+              <div key={t} style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
+                <span style={{ color: "#e4c04d", fontSize: 12 }}>◆</span>
+                <div style={{ minWidth: 0 }}>
+                  <strong style={{ color: "#f7efdb", fontFamily: "Georgia, serif" }}>{t}</strong>
+                  <div style={sub}>{d}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        {/* Join */}
+        <Card title="Join a crew">
+          {data.crews.length === 0 ? (
+            <p style={{ ...sub, margin: 0, textAlign: "center" }}>There are no crews yet. Start the first one below.</p>
+          ) : (
+            <>
+              <p style={{ ...sub, margin: "0 0 8px" }}>Pick a crew to apply. Its leader sets the questions.</p>
+              <div style={{ display: "grid", gap: 5 }}>
+                {data.crews.map((c) => {
+                  const crewFull = c.members >= data.maxMembers;
+                  return (
+                    <div
+                      key={c.id}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 8,
+                        padding: "5px 6px",
+                        background: "rgba(0,0,0,.25)",
+                        border: "1px solid #3a3a2c",
+                        borderLeft: `5px solid ${c.color}`,
+                        borderRadius: 3
+                      }}
+                    >
+                      <Crest name={c.name} color={c.color} size={28} />
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontFamily: "Georgia, serif", fontSize: 14, color: "#f7efdb", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {c.name}
+                        </div>
+                        <div style={sub}>
+                          {c.members}/{data.maxMembers} members
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={crewFull}
+                        onClick={() => openApplication(c.id)}
+                        style={{ ...goldBtn, padding: "4px 12px", fontSize: 12, flexShrink: 0, ...dim(crewFull) }}
+                      >
+                        {crewFull ? "Full" : "Apply"}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </Card>
+
+        {/* Start */}
+        <Card title="Start a crew">
           <p style={{ margin: "0 0 6px" }}>Become leader of a crew with up to {data.maxMembers} members.</p>
-          <p style={{ margin: 0 }}>
-            Only {data.maxCrews} crews can exist at once ({data.crewCount} so far). Starting one costs money, but no
-            weekly payment is due.
+          <p style={{ ...sub, margin: 0 }}>
+            Only {data.maxCrews} crews can exist at once ({data.crewCount} so far). Starting one costs money, but no weekly payment is due.
           </p>
-          <div style={{ textAlign: "center", margin: "10px 0 4px" }}>
-            <div style={{ fontSize: 16 }}>{gbp(data.cost)}</div>
+          <div style={{ textAlign: "center", margin: "10px 0 8px" }}>
+            <div style={{ fontFamily: "Georgia, serif", fontSize: 20, color: "#e4c04d" }}>{gbp(data.cost)}</div>
             <div style={sub}>Start cost</div>
           </div>
 
           {!starting ? (
             <div style={{ textAlign: "center" }}>
-              <button
-                type="button"
-                className="button"
-                disabled={full}
-                onClick={() => setStarting(true)}
-                style={{ padding: "6px 22px", fontSize: 13, opacity: full ? 0.55 : 1 }}
-              >
-                {full ? "All crews taken" : "Continue >"}
+              <button type="button" disabled={full} onClick={() => setStarting(true)} style={{ ...goldBtn, padding: "6px 24px", ...dim(full) }}>
+                {full ? "All crews taken" : "Start a crew"}
               </button>
             </div>
           ) : (
-            <div style={{ display: "grid", gap: 8, marginTop: 6 }}>
+            <div style={{ display: "grid", gap: 8 }}>
               <label style={{ display: "grid", gap: 3 }}>
-                <strong>Name:</strong>
-                <input
-                  value={name}
-                  maxLength={24}
-                  placeholder="Name of crew"
-                  onChange={(e) => setName(e.target.value)}
-                  style={field}
-                />
+                <strong style={{ fontSize: 12, color: "#e4c04d" }}>Name</strong>
+                <input value={name} maxLength={24} placeholder="Name of crew" onChange={(e) => setName(e.target.value)} style={field} />
               </label>
-              <div style={{ display: "grid", gap: 3 }}>
-                <strong>Colour:</strong>
+              <div style={{ display: "grid", gap: 4 }}>
+                <strong style={{ fontSize: 12, color: "#e4c04d" }}>Colour</strong>
                 <Swatches value={color} onPick={setColor} />
+                <div style={sub}>Your colour is the banner shown on every member&apos;s profile.</div>
               </div>
-              <div style={{ ...sub }}>
-                Your colour is the banner shown on every member&apos;s profile.
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  padding: "5px 6px",
+                  background: "rgba(0,0,0,.25)",
+                  border: "1px solid #3a3a2c",
+                  borderLeft: `5px solid ${color}`,
+                  borderRadius: 3
+                }}
+              >
+                <Crest name={name || "?"} color={color} size={28} />
+                <span style={{ fontFamily: "Georgia, serif", fontSize: 14, color: "#f7efdb" }}>{name.trim() || "Your crew"}</span>
               </div>
               <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
-                <button type="button" className="button secondary" onClick={() => setStarting(false)} style={{ padding: "6px 14px", fontSize: 13 }}>
-                  Cancel!
+                <button type="button" onClick={() => setStarting(false)} style={ghostBtn}>
+                  Cancel
                 </button>
                 <button
                   type="button"
-                  className="button"
                   disabled={busy || !name.trim()}
                   onClick={() => act({ action: "start", name, color })}
-                  style={{ padding: "6px 18px", fontSize: 13, opacity: busy || !name.trim() ? 0.55 : 1 }}
+                  style={{ ...goldBtn, padding: "6px 20px", ...dim(busy || !name.trim()) }}
                 >
                   Start!
                 </button>
               </div>
             </div>
           )}
-        </div>
-
-        <div style={{ ...bar, marginTop: 8 }}>No Crew</div>
-        <div style={box}>
-          <p style={{ margin: "0 0 8px" }}>
-            You are not part of any crew. Pick one below to apply. The crew&apos;s leader sets the questions.
-          </p>
-          {data.crews.length === 0 ? (
-            <p style={{ ...sub, margin: 0 }}>There are no crews yet. Start the first one.</p>
-          ) : (
-            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-              <select value={pick} onChange={(e) => setPick(e.target.value)} style={{ ...field, flex: 1, minWidth: 0 }}>
-                <option value="">-- Select crew --</option>
-                {data.crews.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({c.members}/{data.maxMembers})
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className="button"
-                disabled={!pick}
-                onClick={openApplication}
-                style={{ padding: "7px 14px", fontSize: 13, flexShrink: 0, opacity: pick ? 1 : 0.55 }}
-              >
-                Apply
-              </button>
-            </div>
-          )}
-        </div>
-        {notices}
+        </Card>
       </div>
     );
   }
+
   // --------------------------------------------------------------- in a crew
   const crew = data.mine;
   const pending = crew.applications.length;
-  const tabs: { key: typeof tab; label: string }[] = [
-    { key: "overview", label: "Crew" },
-    { key: "bank", label: "Bank" },
-    { key: "forum", label: "Forum" },
-    ...(crew.isLeader
+  const tabs: { key: typeof tab; label: string; note: string }[] = [
+    { key: "overview", label: "Crew", note: `${crew.members.length} members` },
+    { key: "bank", label: "Bank", note: gbp(crew.bank) },
+    { key: "forum", label: "Forum", note: "Crew only" },
+    ...(crew.canManage
       ? [
-          { key: "applications" as const, label: pending > 0 ? `Applications (${pending})` : "Applications" },
-          { key: "settings" as const, label: "Settings" }
+          { key: "applications" as const, label: "Applications", note: pending > 0 ? `${pending} waiting` : "None waiting" },
+          { key: "settings" as const, label: "Settings", note: "Run the crew" }
         ]
       : [])
   ];
 
   const tabBtn = (active: boolean): CSSProperties => ({
-    flex: 1,
-    padding: "6px 2px",
-    fontSize: 12,
+    padding: "6px 4px",
+    fontSize: 13,
+    lineHeight: 1.2,
     border: "1px solid #6b5d3a",
-    borderTop: 0,
-    background: active ? "#4d3d1c" : "#17201c",
+    borderRadius: 3,
+    background: active ? "linear-gradient(180deg, #8a7038, #4d3d1c)" : "#17201c",
+    borderColor: active ? "#b0904a" : "#6b5d3a",
     color: active ? "#f7efdb" : "#b7ad93",
     cursor: "pointer",
-    fontFamily: "inherit"
+    fontFamily: "inherit",
+    textShadow: active ? "0 1px 2px #000" : "none"
   });
 
   return (
-    <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-      <div style={{ ...bar, background: `linear-gradient(180deg, ${crew.color}, #1a1a18)` }}>{crew.name}</div>
-      <div style={{ display: "flex" }}>
+    <div style={wrap}>
+      {/* Crew header */}
+      <div
+        style={{
+          marginBottom: 8,
+          border: "1px solid #6b5d3a",
+          borderLeft: `6px solid ${crew.color}`,
+          borderRadius: 4,
+          background: "linear-gradient(180deg, #26332d, #1b2520)",
+          padding: "10px 10px 8px",
+          boxShadow: "0 1px 6px rgba(0,0,0,.45)"
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <Crest name={crew.name} color={crew.color} size={40} />
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontFamily: "Georgia, serif", fontSize: 19, lineHeight: 1.15, color: "#f7efdb", textShadow: "0 1px 3px #000", overflowWrap: "anywhere" }}>
+              {crew.name}
+                          </div>
+            <div style={sub}>
+              Led by <strong style={{ color: "#e4c04d", fontWeight: 600 }}>{crew.leaderName}</strong>
+            </div>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 5, marginTop: 8 }}>
+          <Stat label="Members" value={`${crew.members.length}/${data.maxMembers}`} />
+          <Stat label="Crew bank" value={gbp(crew.bank)} />
+          <Stat label="Founded" value={new Date(crew.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit" })} />
+        </div>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 4, marginBottom: 8 }}>
         {tabs.map((t) => (
           <button
             key={t.key}
@@ -433,91 +584,100 @@ export default function CrewSection({
             }}
             style={tabBtn(tab === t.key)}
           >
-            {t.label}
+            <div style={{ fontFamily: "Georgia, serif" }}>{t.label}</div>
+            <div style={{ fontSize: 10, opacity: 0.75 }}>{t.note}</div>
           </button>
         ))}
       </div>
       {notices}
 
       {tab === "forum" && (
-        <div style={{ marginTop: 6 }}>
-          <ForumBoard
-            key="CREW"
-            category="CREW"
-            title={`${crew.name} Forum`}
-            isAdmin={isAdmin}
-            playerId={playerId}
-            leader={crew.isLeader}
-          />
-        </div>
+        <ForumBoard
+          key="CREW"
+          category="CREW"
+          title={`${crew.name} Forum`}
+          isAdmin={isAdmin}
+          playerId={playerId}
+          leader={crew.isLeader}
+        />
       )}
 
       {tab === "overview" && (
         <>
-          <div style={{ ...box, marginTop: 6, borderTop: "1px solid #6b5d3a" }}>
+          <Card title="About the crew">
             {crew.motto ? (
-              <p style={{ margin: "0 0 6px", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{crew.motto}</p>
+              <p style={{ margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{crew.motto}</p>
             ) : (
-              <p style={{ ...sub, margin: "0 0 6px" }}>No crew description yet.</p>
+              <p style={{ ...sub, margin: 0 }}>No crew description yet.</p>
             )}
-            <div style={sub}>
-              Leader: <strong style={{ color: "#f1e8d3" }}>{crew.leaderName}</strong> · {crew.members.length}/
-              {data.maxMembers} members · Founded{" "}
-              {new Date(crew.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
-            </div>
-            <div style={{ marginTop: 6 }}>
-              <Link href={`/crew/${crew.id}`} style={{ color: "#e4c04d" }}>
-                View the crew profile
+            <div style={{ marginTop: 8 }}>
+              <Link href={`/crew/${crew.id}`} style={{ color: "#e4c04d", fontSize: 12 }}>
+                View the crew profile »
               </Link>
             </div>
-          </div>
+          </Card>
 
-          <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>Members</div>
-          {crew.members.map((m) => (
-            <div
-              key={m.username}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                padding: "5px 8px",
-                border: "1px solid #6b5d3a",
-                borderTop: 0,
-                background: "#17201c",
-                fontSize: 13
-              }}
-            >
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <Link href={`/profile/${encodeURIComponent(m.username)}`} style={{ color: "#f7efdb", textDecoration: "none", fontWeight: 600 }}>
-                  {m.username}
-                </Link>
-                {m.isLeader && <span style={{ color: "#e4c04d", fontSize: 11 }}> · Leader</span>}
-                <div style={sub}>
-                  {m.rank} · gave {gbp(m.donated)}
-                </div>
-              </div>
-              {crew.isLeader && !m.isLeader && (
-                <button
-                  type="button"
-                  className="button secondary"
-                  disabled={busy}
-                  onClick={() => (confirm === `kick:${m.username}` ? act({ action: "kick", username: m.username }, () => setConfirm("")) : setConfirm(`kick:${m.username}`))}
-                  style={{ padding: "4px 10px", fontSize: 11, flexShrink: 0 }}
+          <Card title={`Members (${crew.members.length})`}>
+            <div style={{ display: "grid", gap: 5 }}>
+              {crew.members.map((m) => (
+                <div
+                  key={m.username}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    padding: "5px 6px",
+                    background: "rgba(0,0,0,.25)",
+                    border: "1px solid #3a3a2c",
+                    borderRadius: 3
+                  }}
                 >
-                  {confirm === `kick:${m.username}` ? "Sure?" : "Remove"}
-                </button>
-              )}
+                  <Crest name={m.username} color={crew.color} size={26} />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <Link href={`/profile/${encodeURIComponent(m.username)}`} style={{ color: "#f7efdb", textDecoration: "none", fontWeight: 600, fontSize: 13 }}>
+                      {m.username}
+                    </Link>
+                    {m.role !== "member" && (
+                      <span style={{ marginLeft: 6, padding: "0 5px", fontSize: 9, letterSpacing: 1, textTransform: "uppercase", color: m.role === "leader" ? "#2a1d05" : "#e4c04d", background: m.role === "leader" ? "#e4c04d" : "transparent", border: m.role === "leader" ? "0" : "1px solid #a08340", borderRadius: 2 }}>
+                        {m.role === "leader" ? "Leader" : "Council"}
+                      </span>
+                    )}
+                    <div style={sub}>
+                      {m.rank} · gave {gbp(m.donated)}
+                    </div>
+                  </div>
+                  {crew.isLeader && !m.isLeader && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => act({ action: m.role === "council" ? "demote" : "promote", username: m.username })}
+                      style={{ ...ghostBtn, padding: "3px 9px", fontSize: 11, flexShrink: 0 }}
+                    >
+                      {m.role === "council" ? "Demote" : "Promote"}
+                    </button>
+                  )}
+                  {crew.canManage && !m.isLeader && (crew.isLeader || m.role === "member") && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => (confirm === `kick:${m.username}` ? act({ action: "kick", username: m.username }, () => setConfirm("")) : setConfirm(`kick:${m.username}`))}
+                      style={{ ...ghostBtn, padding: "3px 9px", fontSize: 11, flexShrink: 0, ...(confirm === `kick:${m.username}` ? { borderColor: "#b3584c", color: "#f09a8c" } : {}) }}
+                    >
+                      {confirm === `kick:${m.username}` ? "Sure?" : "Remove"}
+                    </button>
+                  )}
+                </div>
+              ))}
             </div>
-          ))}
+          </Card>
 
           {!crew.isLeader && (
-            <div style={{ textAlign: "center", marginTop: 10 }}>
+            <div style={{ textAlign: "center", marginTop: 4 }}>
               <button
                 type="button"
-                className="button secondary"
                 disabled={busy}
                 onClick={() => (confirm === "leave" ? act({ action: "leave" }, () => setConfirm("")) : setConfirm("leave"))}
-                style={{ padding: "6px 18px", fontSize: 13 }}
+                style={{ ...ghostBtn, ...(confirm === "leave" ? { borderColor: "#b3584c", color: "#f09a8c" } : {}) }}
               >
                 {confirm === "leave" ? "Press again to leave" : "Leave crew"}
               </button>
@@ -525,14 +685,16 @@ export default function CrewSection({
           )}
         </>
       )}
-            {tab === "bank" && (
+
+      {tab === "bank" && (
         <>
-          <div style={{ ...box, marginTop: 6, borderTop: "1px solid #6b5d3a", textAlign: "center" }}>
-            <div style={sub}>Crew bank</div>
-            <div style={{ fontFamily: "Georgia, serif", fontSize: 16, color: "#f7efdb" }}>{gbp(crew.bank)}</div>
-            <div style={sub}>You hold {gbp(data.money)} in cash.</div>
-          </div>
-          <div style={box}>
+          <Card title="Crew bank">
+            <div style={{ textAlign: "center" }}>
+              <div style={{ fontFamily: "Georgia, serif", fontSize: 24, color: "#e4c04d" }}>{gbp(crew.bank)}</div>
+              <div style={sub}>You hold {gbp(data.money)} in cash.</div>
+            </div>
+          </Card>
+          <Card>
             <input
               inputMode="numeric"
               placeholder="Amount (£)"
@@ -540,146 +702,145 @@ export default function CrewSection({
               onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
               style={field}
             />
-            <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+            <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
               <button
                 type="button"
-                className="button"
                 disabled={busy || !amount}
                 onClick={() => act({ action: "donate", amount: Number(amount) }, () => setAmount(""))}
-                style={{ flex: 1, padding: "7px 0", fontSize: 13, opacity: busy || !amount ? 0.55 : 1 }}
+                style={{ ...goldBtn, flex: 1, ...dim(busy || !amount) }}
               >
                 Donate
               </button>
-              {crew.isLeader && (
+              {crew.canManage && (
                 <button
                   type="button"
-                  className="button secondary"
                   disabled={busy || !amount}
                   onClick={() => act({ action: "withdraw", amount: Number(amount) }, () => setAmount(""))}
-                  style={{ flex: 1, padding: "7px 0", fontSize: 13, opacity: busy || !amount ? 0.55 : 1 }}
+                  style={{ ...ghostBtn, flex: 1, ...dim(busy || !amount) }}
                 >
                   Withdraw
                 </button>
               )}
             </div>
-            <p style={{ ...sub, margin: "6px 0 0" }}>
-              Any member can put money in. Only the leader can take it out.
-            </p>
-          </div>
+            <p style={{ ...sub, margin: "8px 0 0" }}>Any member can put money in. Only the leader and council can take it out.</p>
+          </Card>
         </>
       )}
 
-      {tab === "applications" && crew.isLeader && (
+      {tab === "applications" && crew.canManage && (
         <>
           {crew.applications.length === 0 ? (
-            <div style={{ ...box, marginTop: 6, borderTop: "1px solid #6b5d3a", color: "#b7ad93" }}>
-              No applications waiting.
-            </div>
+            <Card>
+              <span style={{ color: "#b7ad93" }}>No applications waiting.</span>
+            </Card>
           ) : (
             crew.applications.map((a) => (
-              <div key={a.id} style={{ ...box, marginTop: 6, borderTop: "1px solid #6b5d3a" }}>
-                <div>
-                  <Link href={`/profile/${encodeURIComponent(a.username)}`} style={{ color: "#f7efdb", fontWeight: 700 }}>
-                    {a.username}
-                  </Link>{" "}
-                  <span style={sub}>{a.rank}</span>
+              <Card key={a.id}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <Crest name={a.username} color={crew.color} size={26} />
+                  <div>
+                    <Link href={`/profile/${encodeURIComponent(a.username)}`} style={{ color: "#f7efdb", fontWeight: 700 }}>
+                      {a.username}
+                    </Link>
+                    <div style={sub}>{a.rank}</div>
+                  </div>
                 </div>
                 {crew.questions.length === 0 ? (
-                  <div style={{ ...sub, marginTop: 4 }}>No questions were set.</div>
+                  <div style={{ ...sub, marginTop: 6 }}>No questions were set.</div>
                 ) : (
                   crew.questions.map((q, i) => (
-                    <div key={i} style={{ marginTop: 5 }}>
-                      <div style={sub}>{q}</div>
+                    <div key={i} style={{ marginTop: 6 }}>
+                      <div style={{ ...sub, color: "#e4c04d" }}>{q}</div>
                       <div style={{ overflowWrap: "anywhere" }}>{a.answers[i] || "—"}</div>
                     </div>
                   ))
                 )}
-                <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+                <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
                   <button
                     type="button"
-                    className="button"
                     disabled={busy}
                     onClick={() => act({ action: "review", applicationId: a.id, accept: true })}
-                    style={{ flex: 1, padding: "6px 0", fontSize: 13, opacity: busy ? 0.55 : 1 }}
+                    style={{ ...goldBtn, flex: 1, ...dim(busy) }}
                   >
                     Accept
                   </button>
                   <button
                     type="button"
-                    className="button secondary"
                     disabled={busy}
                     onClick={() => act({ action: "review", applicationId: a.id, accept: false })}
-                    style={{ flex: 1, padding: "6px 0", fontSize: 13, opacity: busy ? 0.55 : 1 }}
+                    style={{ ...ghostBtn, flex: 1, ...dim(busy) }}
                   >
                     Decline
                   </button>
                 </div>
-              </div>
+              </Card>
             ))
           )}
         </>
       )}
 
-      {tab === "settings" && crew.isLeader && (
+      {tab === "settings" && crew.canManage && (
         <>
-          <div style={{ ...box, marginTop: 6, borderTop: "1px solid #6b5d3a", display: "grid", gap: 8 }}>
-            <label style={{ display: "grid", gap: 3 }}>
-              <strong>Crew description</strong>
-              <textarea
-                rows={4}
-                maxLength={MAX_MOTTO_LENGTH}
-                value={motto}
-                onChange={(e) => setMotto(e.target.value)}
-                style={{ ...field, resize: "vertical" }}
-              />
-            </label>
-            <div style={{ display: "grid", gap: 3 }}>
-              <strong>Colour</strong>
-              <Swatches value={setColour} onPick={setSetColour} />
-            </div>
-            <div style={{ display: "grid", gap: 4 }}>
-              <strong>Application questions</strong>
-              <div style={sub}>Up to {MAX_QUESTIONS}. Leave them all empty to take applicants without questions.</div>
-              {Array.from({ length: MAX_QUESTIONS }, (_, i) => (
-                <input
-                  key={i}
-                  value={questions[i] ?? ""}
-                  maxLength={MAX_QUESTION_LENGTH}
-                  placeholder={`Question ${i + 1}`}
-                  onChange={(e) => {
-                    const next = Array.from({ length: MAX_QUESTIONS }, (_, j) => questions[j] ?? "");
-                    next[i] = e.target.value;
-                    setQuestions(next);
-                  }}
-                  style={field}
+          <Card title="Crew settings">
+            <div style={{ display: "grid", gap: 10 }}>
+              <label style={{ display: "grid", gap: 3 }}>
+                <strong style={{ fontSize: 12, color: "#e4c04d" }}>Crew description</strong>
+                <textarea
+                  rows={4}
+                  maxLength={MAX_MOTTO_LENGTH}
+                  value={motto}
+                  onChange={(e) => setMotto(e.target.value)}
+                  style={{ ...field, resize: "vertical" }}
                 />
-              ))}
+              </label>
+              <div style={{ display: "grid", gap: 4 }}>
+                <strong style={{ fontSize: 12, color: "#e4c04d" }}>Colour</strong>
+                <Swatches value={setColour} onPick={setSetColour} />
+              </div>
+              <div style={{ display: "grid", gap: 4 }}>
+                <strong style={{ fontSize: 12, color: "#e4c04d" }}>Application questions</strong>
+                <div style={sub}>Up to {MAX_QUESTIONS}. Leave them all empty to take applicants without questions.</div>
+                {Array.from({ length: MAX_QUESTIONS }, (_, i) => (
+                  <input
+                    key={i}
+                    value={questions[i] ?? ""}
+                    maxLength={MAX_QUESTION_LENGTH}
+                    placeholder={`Question ${i + 1}`}
+                    onChange={(e) => {
+                      const next = Array.from({ length: MAX_QUESTIONS }, (_, j) => questions[j] ?? "");
+                      next[i] = e.target.value;
+                      setQuestions(next);
+                    }}
+                    style={field}
+                  />
+                ))}
+              </div>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => act({ action: "edit", motto, color: setColour, questions })}
+                style={{ ...goldBtn, ...dim(busy) }}
+              >
+                Save
+              </button>
             </div>
-            <button
-              type="button"
-              className="button"
-              disabled={busy}
-              onClick={() => act({ action: "edit", motto, color: setColour, questions })}
-              style={{ padding: "7px 0", fontSize: 13, opacity: busy ? 0.55 : 1 }}
-            >
-              Save
-            </button>
-          </div>
+          </Card>
 
-          <div style={{ ...box, marginTop: 6, borderTop: "1px solid #6b5d3a", textAlign: "center" }}>
-            <p style={{ ...sub, margin: "0 0 6px" }}>
-              Disbanding ends the crew for everyone. What is left in the crew bank comes to you.
-            </p>
-            <button
-              type="button"
-              className="button secondary"
-              disabled={busy}
-              onClick={() => (confirm === "disband" ? act({ action: "disband" }, () => setConfirm("")) : setConfirm("disband"))}
-              style={{ padding: "6px 18px", fontSize: 13 }}
-            >
-              {confirm === "disband" ? "Press again to disband" : "Disband crew"}
-            </button>
-          </div>
+          {crew.isLeader && (
+            <Card title="Disband">
+              <div style={{ textAlign: "center" }}>
+                <p style={{ ...sub, margin: "0 0 8px" }}>Disbanding ends the crew for everyone. What is left in the crew bank comes to you.</p>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => (confirm === "disband" ? act({ action: "disband" }, () => setConfirm("")) : setConfirm("disband"))}
+                  style={{ ...ghostBtn, borderColor: "#b3584c", color: "#f09a8c" }}
+                >
+                  {confirm === "disband" ? "Press again to disband" : "Disband crew"}
+                </button>
+              </div>
+            </Card>
+          )}
         </>
       )}
     </div>
