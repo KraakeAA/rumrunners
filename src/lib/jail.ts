@@ -8,19 +8,19 @@ export function jailRemaining(until: Date | null | undefined, now = new Date()):
   return Math.max(0, Math.ceil((until.getTime() - now.getTime()) / 1000));
 }
 
-// A bigger job means a longer sentence in a tougher cell, and the sentences
-// grow as you climb the ranks. "units" is the size of the job: 1 for the
-// smallest crimes up to about 6 for the biggest. A rank 1 pickpocket gets 10
-// seconds; a top-rank bullion heist gets several minutes.
+// A bigger job means a longer sentence in a tougher cell, and sentences grow a
+// little as you climb the ranks. "units" is the size of the job: 1 for the
+// smallest crimes up to about 6 for the biggest. A rank 1 pickpocket gets 8
+// seconds; even a top-rank bullion heist is only a couple of minutes.
 export function sentenceFor(
   units: number,
   rankLevel: number
 ): { seconds: number; security: number } {
   const u = Math.max(1, units);
-  const rankFactor = 1 + Math.max(0, rankLevel - 1) * 0.1;
+  const rankFactor = 1 + Math.max(0, rankLevel - 1) * 0.03;
 
   return {
-    seconds: Math.round(10 * Math.pow(u, 1.7) * rankFactor),
+    seconds: Math.max(5, Math.round(8 * Math.pow(u, 1.4) * rankFactor)),
     security: Math.min(5, Math.max(1, Math.round(u)))
   };
 }
