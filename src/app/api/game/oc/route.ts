@@ -5,7 +5,6 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { jailRemaining, sendToJail, sentenceFor } from "@/lib/jail";
-import { carModel } from "@/lib/era";
 import { cleanEquipped } from "@/lib/store";
 import { levelFromXp, maxEnergyFor } from "@/lib/game";
 import { rankForLevel } from "@/lib/ranks";
@@ -14,6 +13,7 @@ import {
   OC_CHOICES,
   OC_ITEMS,
   OC_ROLES,
+  type OcRole,
   OC_START_COST,
   OC_MIN_RANK,
   ocCost,
@@ -21,8 +21,6 @@ import {
   ocXp,
   jobChance,
   OC_COOLDOWN_MS,
-  choiceForCarTier,
-  OC_MIN_CAR_TIER,
   roleName,
   rollVault,
   type OcChoice
@@ -83,29 +81,6 @@ export async function GET() {
     percent: s.percent
   }));
 
-  // Undamaged cars the player owns that no team is already using.
-  const used = await prisma.ocSlot.findMany({
-    where: { carId: { not: null }, NOT: { playerId: me.id } },
-    select: { carId: true }
-  });
-  const usedIds = used.map((u) => u.carId as string);
-
-  const carRows = await prisma.car.findMany({
-    where: {
-      ownerId: me.id,
-      damage: 0,
-      escrowId: null,
-      id: { notIn: usedIds },
-      OR: [{ shipArrivesAt: null }, { shipArrivesAt: { lte: new Date() } }]
-    },
-    orderBy: { createdAt: "asc" }
-  });
-
-  const cars = carRows.flatMap((c) => {
-    const m = carModel(c.model);
-    return m && m.tier >= OC_MIN_CAR_TIER ? [{ id: c.id, name: m.name, plate: c.plate, tier: m.tier }] : [];
-  });
-
   // The player's last ten finished jobs.
   const recent = await prisma.ocRecord.findMany({
     where: { playerId: me.id },
@@ -115,6 +90,14 @@ export async function GET() {
   const cooldownLeft = recent[0]
     ? Math.max(0, Math.ceil((recent[0].createdAt.getTime() + OC_COOLDOWN_MS - now.getTime()) / 1000))
     : 0;
+  // Everyone who was on each of those jobs: their records share the leader, city and time.
+  const mates = recent.length
+    ? await prisma.ocRecord.findMany({
+        where: { OR: recent.map((r) => ({ leaderName: r.leaderName, city: r.city, createdAt: r.createdAt })) },
+        select: { leaderName: true, city: true, createdAt: true, role: true, player: { select: { username: true } } }
+      })
+    : [];
+  const order = ["leader", "weapons", "explosives", "driver"];
   const history = recent.map((r) => ({
     at: r.createdAt.toISOString(),
     city: r.city,
@@ -122,7 +105,11 @@ export async function GET() {
     roleName: r.role === "leader" ? "Leader" : roleName(r.role),
     percent: r.percent,
     vault: r.vault,
-    amount: r.amount
+    amount: r.amount,
+    team: mates
+      .filter((m) => m.leaderName === r.leaderName && m.city === r.city && m.createdAt.getTime() === r.createdAt.getTime())
+      .sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role))
+      .map((m) => ({ name: m.player.username, role: m.role === "leader" ? "Leader" : roleName(m.role) }))
   }));
 
   let view = null;
@@ -144,8 +131,6 @@ export async function GET() {
       leaderPercent: Math.max(0, 100 - members),
       slots: OC_ROLES.map((r) => {
         const s = oc.slots.find((x) => x.role === r.key);
-        const car = s?.carId ? carRows.find((c) => c.id === s.carId) : undefined;
-        const carInfo = car ? carModel(car.model) : undefined;
         const choice = (s?.choice as OcChoice | null) ?? null;
 
         return {
@@ -155,12 +140,7 @@ export async function GET() {
           username: s?.player?.username ?? null,
           percent: s?.percent ?? null,
           choice,
-          choiceLabel:
-            choice && r.key !== "driver"
-              ? OC_ITEMS[r.key as "weapons" | "explosives"][choice]
-              : carInfo
-                ? `${carInfo.name} (${car?.plate ?? ""})`
-                : null,
+          choiceLabel: choice ? OC_ITEMS[r.key as OcRole][choice] : null,
           mine: s?.playerId === me.id
         };
       })
@@ -179,7 +159,6 @@ export async function GET() {
     cooldownLeft,
     oc: view,
     invites,
-    cars,
     history
   });
 }
@@ -259,7 +238,7 @@ export async function POST(req: Request) {
           }
         });
 
-        return `You have started a team in ${me.currentCity}. It cost £${OC_START_COST.toLocaleString("en-GB")}.`;
+        return `The job is on. You have put £${OC_START_COST.toLocaleString("en-GB")} down to plan a raid in ${me.currentCity}. Now find your crew.`;
       }
 
       // ---------- ACCEPT / DECLINE ----------
@@ -279,12 +258,12 @@ export async function POST(req: Request) {
           await mail(
             tx,
             slot.oc.leader.id,
-            me.username,
+                        me.username,
             "Invitation declined",
-            `${me.username} turned down the ${roleName(slot.role)} position in your team.`,
+            `${me.username} has turned you down. The ${roleName(slot.role)} job is still open.`,
             slot.ocId
           );
-          return "You turned the offer down.";
+          return "You turned the job down.";
         }
 
         if (jailed) throw new Error("JAILED");
@@ -309,11 +288,11 @@ export async function POST(req: Request) {
           slot.oc.leader.id,
           me.username,
           "Invitation accepted",
-          `${me.username} has joined your team as ${roleName(slot.role)}.`,
+          `${me.username} is in. They will be your ${roleName(slot.role)}.`,
           slot.ocId
         );
 
-        return `You have joined ${slot.oc.leader.username}'s team as ${roleName(slot.role)}.`;
+        return `You are in. You will be ${slot.oc.leader.username}'s ${roleName(slot.role)}. Now sort your kit.`;
       }
 
       // ---------- CHOOSE ITEMS ----------
@@ -323,36 +302,6 @@ export async function POST(req: Request) {
         if (me.currentCity !== joined.oc.city) throw new Error("WRONG_CITY:" + joined.oc.city);
         // Kit is bought once and can't be swapped afterwards.
         if (joined.choice) throw new Error("CHOICE_LOCKED");
-
-        if (joined.role === "driver") {
-          const carId = String(body.carId ?? "");
-          const car = await tx.car.findFirst({ where: { id: carId, ownerId: me.id, escrowId: null } });
-          const model = car ? carModel(car.model) : undefined;
-          if (!car || !model) throw new Error("NO_CAR");
-          if (model.tier < OC_MIN_CAR_TIER) throw new Error("CAR_TOO_CHEAP");
-          if (car.damage > 0) throw new Error("CAR_DAMAGED");
-          if (car.shipArrivesAt && car.shipArrivesAt.getTime() > Date.now()) throw new Error("CAR_IN_TRANSIT");
-
-          const taken = await tx.ocSlot.findFirst({
-            where: { carId: car.id, NOT: { id: joined.id } }
-          });
-          if (taken) throw new Error("CAR_TAKEN");
-
-          // Buying the running costs is final.
-          const driverChoice = choiceForCarTier(model.tier);
-          const driverCost = ocCost("driver", driverChoice);
-          const paidDriver = await tx.player.updateMany({
-            where: { id: me.id, money: { gte: driverCost } },
-            data: { money: { decrement: driverCost } }
-          });
-          if (paidDriver.count !== 1) throw new Error("CANT_AFFORD_ITEM:" + driverCost);
-
-          await tx.ocSlot.update({
-            where: { id: joined.id },
-            data: { state: "ready", carId: car.id, choice: driverChoice }
-          });
-          return `The ${model.name} is ready.`;
-        }
 
         const choice = String(body.choice ?? "") as OcChoice;
         if (!OC_CHOICES.includes(choice)) throw new Error("BAD_CHOICE");
@@ -368,7 +317,7 @@ export async function POST(req: Request) {
           where: { id: joined.id },
           data: { state: "ready", choice }
         });
-        return `You have chosen: ${OC_ITEMS[joined.role as "weapons" | "explosives"][choice]}.`;
+        return `Sorted. You have lined up: ${OC_ITEMS[joined.role as OcRole][choice]}.`;
       }
 
       // ---------- LEAVE ----------
@@ -391,11 +340,11 @@ export async function POST(req: Request) {
             leader.id,
             me.username,
             "Team member left",
-            `${me.username} has left your team. The ${roleName(joined.role)} position is open again.`,
+            `${me.username} has walked away from the job. You need a new ${roleName(joined.role)}.`,
             joined.ocId
           );
         }
-        return "You have left the team.";
+        return "You have walked away from the job.";
       }
             // Everything below belongs to the leader.
       if (!led) throw new Error("NOT_LEADER");
@@ -431,15 +380,6 @@ export async function POST(req: Request) {
         // back in the team's city when the job is committed.
         const away = crewmen.filter((c) => c.currentCity !== led.city);
         if (away.length > 0) throw new Error("MEMBER_ELSEWHERE:" + away.map((c) => c.username).join(", "));
-
-        // The driver's car must still be there, theirs, and undamaged.
-        const car = driver.carId
-          ? await tx.car.findFirst({ where: { id: driver.carId, ownerId: driver.playerId as string } })
-          : null;
-        const carInfo = car ? carModel(car.model) : undefined;
-        if (!car || !carInfo || car.damage > 0 || (car.shipArrivesAt && car.shipArrivesAt.getTime() > Date.now())) {
-          throw new Error("DRIVER_CAR_BAD");
-        }
 
         const take = rollVault({
           weapons: weapons.choice as OcChoice,
@@ -496,6 +436,7 @@ export async function POST(req: Request) {
             }
             await tx.ocRecord.create({
               data: {
+                createdAt: now,
                 playerId: p.playerId,
                 leaderName: me.username,
                 city: led.city,
@@ -511,18 +452,20 @@ export async function POST(req: Request) {
               me.username,
               "Organised crime failed",
               [
-                `The job in ${led.city} went wrong. ${names.join(" and ")} slipped up and the police were waiting.`,
+                `It all fell apart at the ${led.city} City Bank.`,
                 ``,
-                `You have been arrested.`,
-                wornDown > 0 ? `The shoot-out damaged your protection by ${wornDown}%.` : "",
-                p.cost > 0 ? `Equipment you paid for and lost: £${p.cost.toLocaleString("en-GB")}` : ""
+                `${names.join(" and ")} lost their nerve at the wrong moment. The alarm went up, the Flying Squad were on the doorstep within minutes, and there was no way out of the street.`,
+                ``,
+                `You were taken away in handcuffs. The job is over and the vault stays shut.`,
+                wornDown > 0 ? `The shoot-out chewed up your protection: ${wornDown}% worn away.` : "",
+                p.cost > 0 ? `Lost with the job: £${p.cost.toLocaleString("en-GB")} of gear and expenses.` : "Nothing was lost but your freedom."
               ]
                 .filter((line, i, all) => line !== "" || all[i - 1] !== "")
                 .join("\n")
             );
           }
           await tx.organisedCrime.delete({ where: { id: led.id } });
-          return `The job went wrong. ${names.join(" and ")} slipped up and the shoot-out ended with the whole team arrested and their protection damaged.`;
+          return `The job fell apart. ${names.join(" and ")} lost their nerve, the Flying Squad closed in, and the whole team was nicked. The vault stays shut.`;
         }
 
         const payouts = [
@@ -560,6 +503,7 @@ export async function POST(req: Request) {
 
           await tx.ocRecord.create({
             data: {
+              createdAt: now,
               playerId: p.playerId,
               leaderName: me.username,
               city: led.city,
@@ -574,17 +518,15 @@ export async function POST(req: Request) {
             tx,
             p.playerId,
             me.username,
-            "Organised crime successful",
+                        "Organised crime successful",
             [
-              `The job in ${led.city} was a success.`,
+              `Clean job. The ${led.city} City Bank vault is open and the team is away before the first copper arrives.`,
               ``,
-              `Vault take: £${take.vault.toLocaleString("en-GB")}`,
+              `The vault held £${take.vault.toLocaleString("en-GB")}.`,
               take.boostNote,
-              `Your percentage: ${p.percent}%`,
-              `Your share: £${p.amount.toLocaleString("en-GB")}`,
-              p.cost > 0 ? `Equipment you paid for: £${p.cost.toLocaleString("en-GB")}` : "",
-              `You made: £${(p.amount - p.cost).toLocaleString("en-GB")}`,
-              `Experience earned: ${xp} XP`
+              `You were on ${p.percent}%, which comes to £${p.amount.toLocaleString("en-GB")}.`,
+              p.cost > 0 ? `Gear and expenses: -£${p.cost.toLocaleString("en-GB")}` : "",
+              `In your pocket: £${(p.amount - p.cost).toLocaleString("en-GB")}`
             ]
               .filter((line, i, all) => line !== "" || all[i - 1] !== "")
               .join("\n")
@@ -593,7 +535,7 @@ export async function POST(req: Request) {
 
         await tx.organisedCrime.delete({ where: { id: led.id } });
 
-        return `Job done. The vault held £${take.vault.toLocaleString("en-GB")} and you took ${leaderPercent}%: £${leaderAmount.toLocaleString("en-GB")}. Everyone earned ${xp} XP.${take.boostNote ? " " + take.boostNote : ""}`;
+        return `Clean job. The vault held £${take.vault.toLocaleString("en-GB")}. You were on ${leaderPercent}% and walked away with £${leaderAmount.toLocaleString("en-GB")}.${take.boostNote ? " " + take.boostNote : ""}`;
       }
 
       // ---------- DISBAND ----------
@@ -605,11 +547,11 @@ export async function POST(req: Request) {
             s.playerId as string,
             me.username,
             "Team disbanded",
-            `${me.username} has disbanded their team in ${led.city}.`
+            `${me.username} has called off the ${led.city} job. The team is finished.`
           );
         }
         await tx.organisedCrime.delete({ where: { id: led.id } });
-        return "The team has been disbanded.";
+        return "The job is called off and the team is finished.";
       }
 
       // ---------- SET ALL PERCENTAGES ----------
@@ -730,13 +672,12 @@ export async function POST(req: Request) {
           me.username,
           "Organised crime invitation",
           [
-            `${me.username} invited you to join their organised crime.`,
+            `${me.username} is planning a job on the ${led.city} City Bank and wants you in.`,
             ``,
-            `City: ${led.city}`,
-            `Position: ${roleName(role)}`,
-            `Your share: ${percent === null ? "Not currently set" : percent + "%"}`,
+            `Your part: ${roleName(role)}`,
+            `Your cut: ${percent === null ? "to be agreed" : percent + "%"}`,
             ``,
-            `To accept, be in ${led.city} and open the Organised Crime page.`
+            `If you are in, get yourself to ${led.city} and open the Organised Crime page.`
           ].join("\n"),
           led.id
         );
@@ -802,17 +743,11 @@ export async function POST(req: Request) {
       NO_INVITE: ["That invitation is no longer open.", 400],
       NOT_IN_OC: ["You are not in a team.", 400],
       NOT_LEADER: ["Only the leader can do that.", 403],
-      NO_CAR: ["You do not own that car.", 400],
-      CAR_TOO_CHEAP: ["That car isn't good enough. Bring a mid-range or better car.", 400],
       CHOICE_LOCKED: ["You have already bought your equipment. It can't be changed.", 400],
-      CAR_TAKEN: ["That car is already committed to a team.", 400],
       BAD_CHOICE: ["Pick one of the two options.", 400],
-      CAR_IN_TRANSIT: ["That car is still on a train. Wait for it to arrive.", 400],
-      CAR_DAMAGED: ["That car is damaged. Only cars at 0% damage can be driven on a job.", 400],
       NOT_READY: ["Everyone has to be ready before you can commit.", 400],
       SHARES_UNSET: ["Set a share for every team member first.", 400],
       LEADER_ELSEWHERE: ["You have to be in the team's city to commit.", 400],
-      DRIVER_CAR_BAD: ["The driver's car is no longer fit to drive. Ask them to pick another.", 400],
       BAD_ROLE: ["Unknown position.", 400],
       BAD_PERCENT: ["Each share must be a whole number from 1 to 99.", 400],
       SHARE_LOCKED: ["That share is final. Remove them and invite them again to change it.", 400],
