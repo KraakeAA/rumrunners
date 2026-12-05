@@ -407,7 +407,7 @@ export function CasinoSection({
                 style={mInput}
                 inputMode="numeric"
                 value={noLimit ? "" : maxBetInput}
-                placeholder={noLimit ? "No limit" : ""}
+                placeholder={noLimit ? "No limit" : "Min 2,500"}
                 disabled={noLimit}
                 onChange={(e) => setMaxBetInput(e.target.value.replace(/[^0-9]/g, ""))}
               />
@@ -788,7 +788,8 @@ export function CitiesSection() {
                   </>
                 );
               })()}
-                          </div>
+
+            </div>
           );
         })}
       </div>
@@ -797,7 +798,6 @@ export function CitiesSection() {
   );
 }
 /* --------------------------- Bullet factory --------------------------- */
-
 function countdown(iso: string | null, now: number): string {
   if (!iso) return "";
   const s = Math.max(0, Math.round((new Date(iso).getTime() - now) / 1000));
@@ -817,6 +817,7 @@ export function BulletFactorySection({
   const [qty, setQty] = useState("100");
   const [priceInput, setPriceInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [confirmDrop, setConfirmDrop] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [garage, setGarage] = useState<
     { id: string; name: string; scrap: number }[]
@@ -991,6 +992,57 @@ export function BulletFactorySection({
               Keep at least {gbp(factory.steelCost)} in cash on hand for every batch,
               or the factory is lost.
             </p>
+          </div>
+          <div style={{ padding: "8px 10px", textAlign: "center", borderTop: "1px solid rgba(185,163,106,.35)" }}>
+            <button
+              type="button"
+              style={{ ...btn, background: "#e8b4ac", borderColor: "#b3584c", color: "#3a0f0a" }}
+              disabled={busy}
+              onClick={() => setConfirmDrop(true)}
+            >
+              Drop factory
+            </button>
+          </div>
+        </div>
+      )}
+            {mine && confirmDrop && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 100,
+            display: "grid",
+            placeItems: "center",
+            padding: 16,
+            background: "rgba(0, 0, 0, 0.7)",
+          }}
+        >
+          <div style={{ ...panel, width: "100%", maxWidth: 320, marginBottom: 0 }}>
+            <Bar>Are you sure?</Bar>
+            <div style={{ padding: 12, textAlign: "center", lineHeight: 1.5 }}>
+              <p style={{ margin: "0 0 10px" }}>
+                Drop the {factory.city} bullet factory? You will lose ownership, and any bullets in stock,
+                and anyone can buy it.
+              </p>
+              <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
+                <button
+                  type="button"
+                  style={{ ...btn, background: "linear-gradient(180deg, #7a2a22, #4a1814)", borderColor: "#b3584c" }}
+                  disabled={busy}
+                  onClick={async () => {
+                    await ownerAct({ action: "drop", city: factory.city });
+                    setConfirmDrop(false);
+                  }}
+                >
+                  Yes
+                </button>
+                <button type="button" style={btn} disabled={busy} onClick={() => setConfirmDrop(false)}>
+                  No
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
