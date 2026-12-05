@@ -20,7 +20,8 @@ import {
   ocOdds,
   ocXp,
   jobChance,
-  OC_COOLDOWN_MS,
+  OC_RESET_GOLD,
+  ocWaitLeft,
   roleName,
   rollVault,
   type OcChoice
@@ -87,9 +88,7 @@ export async function GET() {
     orderBy: { createdAt: "desc" },
     take: 10
   });
-  const cooldownLeft = recent[0]
-    ? Math.max(0, Math.ceil((recent[0].createdAt.getTime() + OC_COOLDOWN_MS - now.getTime()) / 1000))
-    : 0;
+  const cooldownLeft = ocWaitLeft(recent[0]?.createdAt, me.ocResetAt, now);
   // Everyone who was on each of those jobs: their records share the leader, city and time.
   const mates = recent.length
     ? await prisma.ocRecord.findMany({
@@ -157,6 +156,8 @@ export async function GET() {
     minRank: OC_MIN_RANK,
     rankLevel: me.rankLevel,
     cooldownLeft,
+    resetGold: OC_RESET_GOLD,
+    gold: me.gold,
     oc: view,
     invites,
     history
@@ -168,8 +169,8 @@ type Db = Prisma.TransactionClient;
 // Seconds before this player may take part in another organised crime.
 async function cooldownLeft(tx: Db, playerId: string, now: Date) {
   const last = await tx.ocRecord.findFirst({ where: { playerId }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
-  if (!last) return 0;
-  return Math.max(0, Math.ceil((last.createdAt.getTime() + OC_COOLDOWN_MS - now.getTime()) / 1000));
+  const who = await tx.player.findUnique({ where: { id: playerId }, select: { ocResetAt: true } });
+  return ocWaitLeft(last?.createdAt, who?.ocResetAt, now);
 }
 
 async function mail(
@@ -216,6 +217,18 @@ export async function POST(req: Request) {
         include: { oc: true }
       });
 
+      // ---------- PAY GOLD TO CLEAR THE WAIT ----------
+      if (action === "resetTimer") {
+        const wait = await cooldownLeft(tx, me.id, now);
+        if (wait <= 0) throw new Error("NO_WAIT");
+        const paid = await tx.player.updateMany({
+          where: { id: me.id, gold: { gte: OC_RESET_GOLD } },
+          data: { gold: { decrement: OC_RESET_GOLD }, ocResetAt: now }
+        });
+        if (paid.count === 0) throw new Error("NO_GOLD");
+        return `Your wait is cleared. That cost ${OC_RESET_GOLD} gold.`;
+      }
+
       // ---------- START ----------
       if (action === "start") {
         if (jailed) throw new Error("JAILED");
@@ -242,7 +255,7 @@ export async function POST(req: Request) {
       }
 
       // ---------- ACCEPT / DECLINE ----------
-               if (action === "accept" || action === "decline") {
+      if (action === "accept" || action === "decline") {
         const ocId = String(body.ocId ?? "");
         const slot = await tx.ocSlot.findFirst({
           where: { ocId, playerId: me.id, state: "invited" },
@@ -258,7 +271,7 @@ export async function POST(req: Request) {
           await mail(
             tx,
             slot.oc.leader.id,
-                        me.username,
+            me.username,
             "Invitation declined",
             `${me.username} has turned you down. The ${roleName(slot.role)} job is still open.`,
             slot.ocId
@@ -294,8 +307,7 @@ export async function POST(req: Request) {
 
         return `You are in. You will be ${slot.oc.leader.username}'s ${roleName(slot.role)}. Now sort your kit.`;
       }
-
-      // ---------- CHOOSE ITEMS ----------
+            // ---------- CHOOSE ITEMS ----------
       if (action === "choose") {
         if (jailed) throw new Error("JAILED");
         if (!joined) throw new Error("NOT_IN_OC");
@@ -346,7 +358,8 @@ export async function POST(req: Request) {
         }
         return "You have walked away from the job.";
       }
-            // Everything below belongs to the leader.
+
+      // Everything below belongs to the leader.
       if (!led) throw new Error("NOT_LEADER");
 
       // ---------- COMMIT ----------
@@ -476,7 +489,7 @@ export async function POST(req: Request) {
         // Rank comes from experience: everyone on a successful job earns the same XP.
         const chance = jobChance([weapons.choice, explosives.choice, driver.choice]);
         const xp = ocXp(take.vault, chance);
-                for (const p of payouts) {
+        for (const p of payouts) {
           const before = await tx.player.findUnique({ where: { id: p.playerId }, select: { experience: true, rankLevel: true } });
           const newXp = (before?.experience ?? 0) + xp;
           const newLevel = Math.max(before?.rankLevel ?? 1, levelFromXp(newXp));
@@ -518,7 +531,7 @@ export async function POST(req: Request) {
             tx,
             p.playerId,
             me.username,
-                        "Organised crime successful",
+            "Organised crime successful",
             [
               `Clean job. The ${led.city} City Bank vault is open and the team is away before the first copper arrives.`,
               ``,
@@ -537,8 +550,7 @@ export async function POST(req: Request) {
 
         return `Clean job. The vault held £${take.vault.toLocaleString("en-GB")}. You were on ${leaderPercent}% and walked away with £${leaderAmount.toLocaleString("en-GB")}.${take.boostNote ? " " + take.boostNote : ""}`;
       }
-
-      // ---------- DISBAND ----------
+            // ---------- DISBAND ----------
       if (action === "disband") {
         const people = led.slots.filter((s) => s.playerId);
         for (const s of people) {
@@ -698,6 +710,14 @@ export async function POST(req: Request) {
         { error: `Everyone has to be in the team's city to commit. Not there yet: ${names}.` },
         { status: 400 }
       );
+    }
+
+    if (m === "NO_WAIT") {
+      return NextResponse.json({ error: "You have no wait to clear." }, { status: 400 });
+    }
+
+    if (m === "NO_GOLD") {
+      return NextResponse.json({ error: `You need ${OC_RESET_GOLD} gold to clear the wait.` }, { status: 400 });
     }
 
     if (m.startsWith("COOLDOWN:")) {
