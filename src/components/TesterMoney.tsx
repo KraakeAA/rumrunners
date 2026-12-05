@@ -1,12 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { TESTER_MONEY, TESTER_MONEY_AMOUNT } from "@/lib/testing";
 
 // Testing only. Shown when NEXT_PUBLIC_TESTER_MONEY=true.
 export default function TesterMoney({ onMoney }: { onMoney: (n: number) => void }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [left, setLeft] = useState(0);
+
+  useEffect(() => {
+    if (left <= 0) return;
+    const t = window.setTimeout(() => setLeft((n) => n - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [left]);
+
   if (!TESTER_MONEY) return null;
 
   async function get() {
@@ -18,7 +26,9 @@ export default function TesterMoney({ onMoney }: { onMoney: (n: number) => void 
       if (r.ok && typeof d.money === "number") {
         onMoney(d.money);
         setMsg(d.message ?? "Done.");
+        setLeft(Number(d.wait) || 60);
       } else {
+        if (Number(d.wait) > 0) setLeft(Number(d.wait));
         setMsg(d.error ?? "That did not work.");
       }
     } catch {
@@ -46,7 +56,7 @@ export default function TesterMoney({ onMoney }: { onMoney: (n: number) => void 
       <span style={{ flex: 1, minWidth: 0, fontSize: 11, color: "#b7ad93" }}>{msg || "Testers only. This will be removed."}</span>
       <button
         type="button"
-        disabled={busy}
+        disabled={busy || left > 0}
         onClick={get}
         style={{
           flexShrink: 0,
@@ -57,10 +67,10 @@ export default function TesterMoney({ onMoney }: { onMoney: (n: number) => void 
           background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
           color: "#f7efdb",
           cursor: "pointer",
-          opacity: busy ? 0.55 : 1
+          opacity: busy || left > 0 ? 0.55 : 1
         }}
       >
-        Get £{TESTER_MONEY_AMOUNT.toLocaleString("en-GB")}
+        {left > 0 ? `Wait ${left}s` : `Get £${TESTER_MONEY_AMOUNT.toLocaleString("en-GB")}`}
       </button>
     </div>
   );
