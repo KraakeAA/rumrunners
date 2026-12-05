@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 
 export type GameStats = {
   // Bumped when the shape changes, so an old saved copy is worked out again.
-  v: 2;
+  v: 3;
   takenAt: string;
   players: { total: number; alive: number; dead: number };
   site: { peakOnline: number; online24h: number; registered24h: number; deaths24h: number };
@@ -15,6 +15,11 @@ export type GameStats = {
   bullets: { onHand: number; factories: number; total: number };
 };
 
+// Admins and staff (moderators and help desk) are not counted in any statistic.
+const notStaff: Prisma.PlayerWhereInput = {
+  NOT: { user: { is: { OR: [{ isAdmin: true }, { staffRole: { in: ["MODERATOR", "HELPER"] } }] } } }
+};
+
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const ONLINE_MS = 5 * 60 * 1000;
@@ -24,7 +29,7 @@ const ONLINE_MS = 5 * 60 * 1000;
 export async function getGameStats(): Promise<GameStats> {
   const latest = await prisma.statSnapshot.findFirst({ orderBy: { takenAt: "desc" } });
   const saved = latest ? (latest.data as unknown as Partial<GameStats>) : null;
-  if (latest && saved?.v === 2 && Date.now() - latest.takenAt.getTime() < HOUR) {
+  if (latest && saved?.v === 3 && Date.now() - latest.takenAt.getTime() < HOUR) {
     return latest.data as unknown as GameStats;
   }
 
@@ -49,29 +54,30 @@ export async function getGameStats(): Promise<GameStats> {
     lifeDeaths,
     freshDead
   ] = await Promise.all([
-    prisma.player.count(),
-    prisma.player.count({ where: { health: { gt: 0 } } }),
-    prisma.player.count({ where: { updatedAt: { gte: new Date(now - ONLINE_MS) } } }),
-    prisma.player.count({ where: { updatedAt: { gte: since } } }),
-    prisma.player.count({ where: { createdAt: { gte: since } } }),
+    prisma.player.count({ where: notStaff }),
+    prisma.player.count({ where: { ...notStaff, health: { gt: 0 } } }),
+    prisma.player.count({ where: { ...notStaff, updatedAt: { gte: new Date(now - ONLINE_MS) } } }),
+    prisma.player.count({ where: { ...notStaff, updatedAt: { gte: since } } }),
+    prisma.player.count({ where: { ...notStaff, createdAt: { gte: since } } }),
     prisma.player.aggregate({
-      where: { health: { gt: 0 } },
+      where: { ...notStaff, health: { gt: 0 } },
       _sum: { money: true, bank: true, bullets: true, theftWins: true, ocsLed: true, boozeBought: true, boozeSold: true }
     }),
     prisma.player.aggregate({
+      where: notStaff,
       _sum: { bustWins: true, bustFails: true },
       _max: { bustBest: true },
       _min: { bustWorst: true }
     }),
-    prisma.crew.aggregate({ _sum: { bank: true } }),
-    prisma.casino.aggregate({ _sum: { chips: true } }),
-    prisma.bulletFactory.aggregate({ _sum: { stock: true } }),
-    prisma.crimeLog.groupBy({ by: ["success"], _count: { _all: true } }),
+    prisma.crew.aggregate({ where: { leader: { is: notStaff } }, _sum: { bank: true } }),
+    prisma.casino.aggregate({ where: { OR: [{ ownerId: null }, { owner: { is: notStaff } }] }, _sum: { chips: true } }),
+    prisma.bulletFactory.aggregate({ where: { OR: [{ ownerId: null }, { owner: { is: notStaff } }] }, _sum: { stock: true } }),
+    prisma.crimeLog.groupBy({ by: ["success"], where: { player: { is: notStaff } }, _count: { _all: true } }),
     prisma.statRetired.findUnique({ where: { id: "retired" } }),
     prisma.forumTopic.count(),
     prisma.forumPost.count(),
     prisma.pastLife.findMany({ where: { diedAt: { gte: since } }, select: { username: true } }),
-    prisma.player.findMany({ where: { health: { lte: 0 }, diedAt: { gte: since } }, select: { username: true } })
+    prisma.player.findMany({ where: { ...notStaff, health: { lte: 0 }, diedAt: { gte: since } }, select: { username: true } })
   ]);
 
   let crimeTotal = retired?.crimesTotal ?? 0;
@@ -92,7 +98,7 @@ export async function getGameStats(): Promise<GameStats> {
   const factories = factorySums._sum.stock ?? 0;
 
   const stats: GameStats = {
-    v: 2,
+    v: 3,
     takenAt: new Date(now).toISOString(),
     players: { total, alive, dead: total - alive },
     site: {
