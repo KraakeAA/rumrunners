@@ -232,7 +232,6 @@ export default function BlackjackTable({
   const [settled, setSettled] = useState(true);
   const busyRef = useRef(false);
   const timers = useRef<number[]>([]);
-
   function clearTimers() {
     timers.current.forEach((t) => window.clearTimeout(t));
     timers.current = [];
@@ -300,10 +299,10 @@ export default function BlackjackTable({
   }
 
   const stake = Number(bet);
-  const stakeOk = Number.isSafeInteger(stake) && stake >= 1;
+  const stakeOk = Number.isSafeInteger(stake) && stake >= 100;
 
   function deal() {
-    if (!stakeOk) return setMessage("Enter a valid whole-number bet.");
+    if (!stakeOk) return setMessage("The minimum bet is £100.");
     if (stake > limit) return setMessage(`The maximum bet here is ${gbp(limit)}.`);
     clearTimers();
     setView(null);
