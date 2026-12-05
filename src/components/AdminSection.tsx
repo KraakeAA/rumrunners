@@ -238,7 +238,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
           </div>
 
           <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>Give</div>
-          <div style={box}>
+                        <div style={box}>
             <select value={giveKey} onChange={(e) => setGiveKey(e.target.value)} style={field}>
               <option value="">Pick something to give…</option>
               <optgroup label="Money and supplies">
@@ -347,6 +347,11 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                 Release from jail
               </button>
             </div>
+            {full && <div style={{ display: "flex", gap: 6 }}>
+              <button type="button" className="button secondary" disabled={busy} onClick={() => act({ action: "resetoc" })} style={{ ...btn, flex: 1 }}>
+                Reset organised crime timer
+              </button>
+            </div>}
           </div>
 
           {full && (
