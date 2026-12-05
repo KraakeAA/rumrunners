@@ -46,6 +46,15 @@ export function GoldItemIcon({ k, size = 38 }: { k: string; size?: number }) {
       </Tile>
     );
   }
+  if (k === "oc") {
+    return (
+      <Tile size={size}>
+        <circle cx="16" cy="16" r="10.5" fill="#f1e8d3" stroke="#a08340" strokeWidth="1.6" />
+        <path d="M16 9v7l5 3" fill="none" stroke="#3b2c06" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="16" cy="16" r="1.2" fill="#3b2c06" />
+      </Tile>
+    );
+  }
   return (
     <Tile size={size}>
       <rect x="5" y="5" width="22" height="22" rx="2" fill="#10171b" stroke="#cfc7b0" strokeWidth="1.4" />
