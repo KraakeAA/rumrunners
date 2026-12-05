@@ -28,13 +28,13 @@ const row: CSSProperties = {
 const label: CSSProperties = {
   width: "34%",
   flexShrink: 0,
-  padding: "4px 8px",
+  padding: "5px 8px",
   fontWeight: 700,
   color: "#d4cab2",
   borderRight: "1px solid #6b5d3a",
   background: "#17201c"
 };
-const value: CSSProperties = { flex: 1, minWidth: 0, padding: "4px 8px", overflowWrap: "anywhere" };
+const value: CSSProperties = { flex: 1, minWidth: 0, padding: "5px 8px", overflowWrap: "anywhere" };
 
 export default async function CrewProfile({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -61,7 +61,7 @@ export default async function CrewProfile({ params }: { params: Promise<{ id: st
       motto: true,
       createdAt: true,
       leader: { select: { username: true } },
-      members: { select: { username: true, rank: true }, orderBy: { username: "asc" } }
+      members: { select: { username: true, rank: true, crewRole: true }, orderBy: { username: "asc" } }
     }
   });
   if (!crew) notFound();
@@ -80,17 +80,36 @@ export default async function CrewProfile({ params }: { params: Promise<{ id: st
         <div
           style={{
             ...row,
+            alignItems: "center",
             justifyContent: "center",
-            padding: "8px",
-            background: crew.color,
-            borderColor: crew.color,
-            color: "#fff",
-            textShadow: "0 1px 2px #000",
+            gap: 10,
+            padding: "14px 10px",
+            borderLeft: `6px solid ${crew.color}`,
+            background: "linear-gradient(180deg, #26332d, #1b2520)",
+            color: "#f7efdb",
+            textShadow: "0 1px 3px #000",
             fontFamily: "Georgia, serif",
-            fontSize: 18
+            fontSize: 20
           }}
         >
-          {crew.name}
+          <span
+            aria-hidden="true"
+            style={{
+              width: 38,
+              height: 38,
+              flexShrink: 0,
+              borderRadius: "50%",
+              display: "grid",
+              placeItems: "center",
+              background: `radial-gradient(circle at 35% 30%, ${crew.color}, #14110a 135%)`,
+              border: "2px solid #b0904a",
+              fontWeight: 700,
+              fontSize: 17
+            }}
+          >
+            {(crew.name.trim()[0] ?? "?").toUpperCase()}
+          </span>
+          <span style={{ overflowWrap: "anywhere" }}>{crew.name}</span>
         </div>
 
         {canApply && (
@@ -140,7 +159,11 @@ export default async function CrewProfile({ params }: { params: Promise<{ id: st
               style={{ color: "#f7efdb", textDecoration: "none", fontWeight: 600, flex: 1, minWidth: 0 }}
             >
               {m.username}
-              {m.username === crew.leader.username && <span style={{ color: "#e4c04d", fontSize: 11 }}> · Leader</span>}
+              {m.username === crew.leader.username ? (
+                <span style={{ color: "#e4c04d", fontSize: 11 }}> · Leader</span>
+              ) : m.crewRole === "council" ? (
+                <span style={{ color: "#e4c04d", fontSize: 11 }}> · Council</span>
+              ) : null}
             </Link>
             <span style={{ color: "#b7ad93", fontSize: 11 }}>{m.rank}</span>
           </div>
