@@ -4,7 +4,7 @@ import { lockPlayer } from "@/lib/lock";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
-import { ABSOLUTE_MAX_BET, HOUSE_MAX_BET, OPENING_WINDOW_MS, houseMaxBet, isHouseOnly } from "@/lib/venues";
+import { ABSOLUTE_MAX_BET, HOUSE_MAX_BET, MIN_BET, MIN_OWNER_MAX_BET, OPENING_WINDOW_MS, houseMaxBet, isHouseOnly } from "@/lib/venues";
 import { expireEscrowIfStale } from "@/lib/escrow";
 
 type Tx = Prisma.TransactionClient;
@@ -17,7 +17,7 @@ const room = (current: number, add: number) =>
   Math.max(INT_MIN - current, Math.min(INT_MAX - current, add));
 
 export function validBet(bet: number) {
-  return Number.isSafeInteger(bet) && bet >= 1 && bet <= ABSOLUTE_MAX_BET;
+  return Number.isSafeInteger(bet) && bet >= MIN_BET && bet <= ABSOLUTE_MAX_BET;
 }
 
 // Finds (or creates) the casino in the player's city and checks they may play there.
@@ -140,7 +140,7 @@ async function settle(
             ownedSince: new Date(),
             chips: 0,
             openAt: new Date(Date.now() + OPENING_WINDOW_MS),
-            maxBet: HOUSE_MAX_BET,
+            maxBet: MIN_OWNER_MAX_BET,
             profit: 0,
             plays: 0,
             wagered: 0
@@ -256,7 +256,7 @@ export async function runWager(
   if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
 
   if (!validBet(bet))
-    return NextResponse.json({ error: "Enter a bet of at least £1." }, { status: 400 });
+    return NextResponse.json({ error: "The minimum bet is £100." }, { status: 400 });
   if (!Number.isFinite(multiplier) || multiplier < 0)
     return NextResponse.json({ error: "Invalid game result." }, { status: 400 });
 
