@@ -301,6 +301,10 @@ export default function RouletteGame({
       setMessage("Pick a chip and tap the table to place a bet first.");
       return;
     }
+    if (total < 100) {
+      setMessage("The minimum bet is £100.");
+      return;
+    }
     setBusy(true);
     setMessage("");
     setRemoveMode(false);
@@ -409,7 +413,7 @@ export default function RouletteGame({
   } else if (total > 0) {
     status = `${gbp(total)} on the table. Spin when ready`;
   }
-    return (
+      return (
     <div style={{ width: "100%", paddingBottom: 12 }}>
       <style>{css}</style>
 
