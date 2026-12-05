@@ -70,6 +70,11 @@ export async function GET() {
       }
     });
 
+    // Admins first, then mods. Everyone else (help desk included) stays most recently active first.
+    const pin = (p: (typeof players)[number]) =>
+      p.user.isAdmin ? 0 : p.user.staffRole === "MODERATOR" ? 1 : 2;
+    players.sort((a, b) => pin(a) - pin(b));
+
     return NextResponse.json({
       players: players.map((p) => ({
         username: p.username,
