@@ -54,6 +54,8 @@ type Data = {
   minRank?: number;
   rankLevel?: number;
   cooldownLeft?: number;
+  resetGold?: number;
+  gold?: number;
   oc: Oc | null;
   invites: Invite[];
 };
@@ -238,7 +240,7 @@ export default function OrganisedCrimeSection() {
     }
     setBusy(true);
     setMessage("");
-        const percents: Record<string, number> = {};
+    const percents: Record<string, number> = {};
     for (const s of unsetSlots) percents[s.role] = Number(shares[s.role]);
     const res = await post({ action: "percents", percents });
     setGood(res.ok);
@@ -256,9 +258,9 @@ export default function OrganisedCrimeSection() {
     textAlign: "center",
     fontSize: 12,
     color: "#d9c9a0",
-    background: "#2a3630",
+        background: "#2a3630",
     borderTop: "1px solid #3d4a41",
-        borderBottom: "1px solid #3d4a41"
+    borderBottom: "1px solid #3d4a41"
   };
   const cell: CSSProperties = {
     minWidth: 0,
@@ -413,6 +415,17 @@ export default function OrganisedCrimeSection() {
                   You can only do an organised crime every 8 hours. You can do another in {waitText}.
                 </div>
               )}
+              {wait > 0 && (
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={busy || (data.gold ?? 0) < (data.resetGold ?? 25)}
+                  onClick={() => act({ action: "resetTimer" })}
+                  style={{ padding: "4px 14px", fontSize: 12, marginBottom: 8, opacity: busy || (data.gold ?? 0) < (data.resetGold ?? 25) ? 0.55 : 1 }}
+                >
+                  Clear the wait for {data.resetGold ?? 25} gold
+                </button>
+              )}
               {(data.rankLevel ?? 99) < (data.minRank ?? 0) && (
                 <div style={{ fontSize: 12, color: "#e08f7f", marginBottom: 8 }}>
                   You need to be a Crook (rank {data.minRank}) to start one.
@@ -478,14 +491,14 @@ export default function OrganisedCrimeSection() {
                           aria-label="Equipment"
                           value={pick}
                           disabled={busy}
-                                                    onChange={(e) => setPick(e.target.value)}
+                          onChange={(e) => setPick(e.target.value)}
                           style={{ ...input, width: "100%", boxSizing: "border-box", height: 30, fontSize: 14 }}
                         >
                           <option value="">Choose…</option>
                           {OC_CHOICES.map((c) => (
                             <option key={c} value={c}>
                               {`${OC_ITEMS[s.role as OcRole][c]} · ${ocOdds(c)}% · £${ocCost(s.role, c).toLocaleString("en-GB")}`}
-                            </option>
+                                                          </option>
                           ))}
                         </select>
                       )}
@@ -553,24 +566,24 @@ export default function OrganisedCrimeSection() {
                     Commit OC
                   </button>
                 ) : (
-                <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-                  <button
-                    className="oc-pill"
-                    style={{ ...small, padding: "5px 12px", fontSize: 12, opacity: busy ? 0.55 : 1 }}
-                    disabled={busy}
-                    onClick={inviteAll}
-                  >
-                    Invite player
-                  </button>
-                  <button
-                    className="oc-pill"
-                    style={{ ...small, padding: "5px 12px", fontSize: 12, opacity: busy ? 0.55 : 1 }}
-                    disabled={busy}
-                    onClick={percentClick}
-                  >
-                    {editPct ? "Save percent" : "Set percent"}
-                  </button>
-                </div>
+                  <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
+                    <button
+                      className="oc-pill"
+                      style={{ ...small, padding: "5px 12px", fontSize: 12, opacity: busy ? 0.55 : 1 }}
+                      disabled={busy}
+                      onClick={inviteAll}
+                    >
+                      Invite player
+                    </button>
+                    <button
+                      className="oc-pill"
+                      style={{ ...small, padding: "5px 12px", fontSize: 12, opacity: busy ? 0.55 : 1 }}
+                      disabled={busy}
+                      onClick={percentClick}
+                    >
+                      {editPct ? "Save percent" : "Set percent"}
+                    </button>
+                  </div>
                 )}
 
                 {confirmDisband ? (
@@ -637,66 +650,66 @@ export default function OrganisedCrimeSection() {
 
       {!oc && (
         <>
-      <div style={{ ...bar, textAlign: "center", marginTop: 8 }}>Recent organised crimes</div>
-      <div style={{ border: "1px solid #6b5d3a", borderTop: 0, fontSize: 11 }}>
-        {(data.history ?? []).length === 0 && (
-          <div style={{ padding: 8, textAlign: "center", fontSize: 12, color: "#b7ad93", background: "#222e27" }}>
-            No organised crimes yet.
-          </div>
-        )}
-        {(data.history ?? []).slice(0, 10).map((h, i) => {
-          const failed = h.vault <= 0;
-          return (
-            <div key={i} style={{ background: "#222e27", borderTop: "1px solid #2b3630" }}>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  gap: 6,
-                  padding: "3px 8px",
-                  background: "#2a382f",
-                  borderBottom: "1px solid #6b5d3a",
-                  color: "#d9c9a0"
-                }}
-              >
-                <span>
-                  {new Date(h.at).toLocaleString("en-GB", {
-                    timeZone: "Europe/London",
-                    day: "numeric",
-                    month: "short",
-                    year: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit"
-                  })}
-                </span>
-                <span style={{ color: failed ? "#e08f7f" : "#7fe08f" }}>
-                  {failed ? "Failed" : `Vault £${h.vault.toLocaleString("en-GB")}`}
-                </span>
+          <div style={{ ...bar, textAlign: "center", marginTop: 8 }}>Recent organised crimes</div>
+          <div style={{ border: "1px solid #6b5d3a", borderTop: 0, fontSize: 11 }}>
+            {(data.history ?? []).length === 0 && (
+              <div style={{ padding: 8, textAlign: "center", fontSize: 12, color: "#b7ad93", background: "#222e27" }}>
+                No organised crimes yet.
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr" }}>
-                {(h.team.length > 0 ? h.team : [{ name: h.leader, role: "Leader" }]).map((m, j) => (
+            )}
+            {(data.history ?? []).slice(0, 10).map((h, i) => {
+              const failed = h.vault <= 0;
+              return (
+                <div key={i} style={{ background: "#222e27", borderTop: "1px solid #2b3630" }}>
                   <div
-                    key={j}
                     style={{
-                      padding: "4px 8px",
-                      textAlign: "center",
-                      borderRight: j % 2 === 0 ? "1px solid #2b3630" : 0,
-                      borderBottom: "1px solid #2b3630",
-                      color: "#f1e8d3"
+                      display: "flex",
+                      justifyContent: "space-between",
+                      gap: 6,
+                      padding: "3px 8px",
+                      background: "#2a382f",
+                      borderBottom: "1px solid #6b5d3a",
+                      color: "#d9c9a0"
                     }}
                   >
-                    <div style={{ fontSize: 12 }}>{m.name}</div>
-                    <div style={{ fontSize: 10, color: "#b7ad93" }}>{m.role}</div>
+                    <span>
+                      {new Date(h.at).toLocaleString("en-GB", {
+                        timeZone: "Europe/London",
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit"
+                      })}
+                    </span>
+                    <span style={{ color: failed ? "#e08f7f" : "#7fe08f" }}>
+                      {failed ? "Failed" : `Vault £${h.vault.toLocaleString("en-GB")}`}
+                    </span>
                   </div>
-                ))}
-              </div>
-              <div style={{ padding: "2px 8px 3px", textAlign: "center", fontSize: 10, color: "#b7ad93" }}>
-                {h.city} · You {h.amount < 0 ? "lost" : "made"} £{Math.abs(h.amount).toLocaleString("en-GB")}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr" }}>
+                    {(h.team.length > 0 ? h.team : [{ name: h.leader, role: "Leader" }]).map((m, j) => (
+                      <div
+                        key={j}
+                        style={{
+                          padding: "4px 8px",
+                          textAlign: "center",
+                          borderRight: j % 2 === 0 ? "1px solid #2b3630" : 0,
+                          borderBottom: "1px solid #2b3630",
+                          color: "#f1e8d3"
+                        }}
+                      >
+                        <div style={{ fontSize: 12 }}>{m.name}</div>
+                        <div style={{ fontSize: 10, color: "#b7ad93" }}>{m.role}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ padding: "2px 8px 3px", textAlign: "center", fontSize: 10, color: "#b7ad93" }}>
+                    {h.city} · You {h.amount < 0 ? "lost" : "made"} £{Math.abs(h.amount).toLocaleString("en-GB")}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </>
       )}
     </div>
