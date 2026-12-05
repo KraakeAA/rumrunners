@@ -5,6 +5,7 @@ import { useGame } from "@/components/GameContext";
 import AdminSection from "@/components/AdminSection";
 import AutoTheftSection from "@/components/AutoTheft";
 import BankSection from "@/components/BankSection";
+import TesterMoney from "@/components/TesterMoney";
 import CrewSection from "@/components/CrewSection";
 import EscrowSection from "@/components/EscrowSection";
 import GoldHub, { GoldTabs, type GoldTab } from "@/components/GoldHub";
@@ -83,7 +84,12 @@ export default function GameRoute({ page, tab }: { page: GamePage; tab?: GoldTab
   }
   if (page === "Jail") return <JailSection onChanged={g.refresh} onBrokeOut={g.showBreakout} />;
   if (page === "Local Bank") {
-    return <BankSection money={g.money} bank={g.bank} onMoney={g.setMoney} onBank={g.setBank} />;
+    return (
+      <>
+        <TesterMoney onMoney={g.setMoney} />
+        <BankSection money={g.money} bank={g.bank} onMoney={g.setMoney} onBank={g.setBank} />
+      </>
+    );
   }
   if (page === "Gold") return <GoldHub tab={tab === "Marketplace" ? undefined : tab} />;
   if (page === "Marketplace") {
