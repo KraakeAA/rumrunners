@@ -54,8 +54,6 @@ type Data = {
   minRank?: number;
   rankLevel?: number;
   cooldownLeft?: number;
-  resetGold?: number;
-  gold?: number;
   oc: Oc | null;
   invites: Invite[];
 };
@@ -258,7 +256,7 @@ export default function OrganisedCrimeSection() {
     textAlign: "center",
     fontSize: 12,
     color: "#d9c9a0",
-        background: "#2a3630",
+    background: "#2a3630",
     borderTop: "1px solid #3d4a41",
     borderBottom: "1px solid #3d4a41"
   };
@@ -413,18 +411,9 @@ export default function OrganisedCrimeSection() {
               {wait > 0 && (
                 <div style={{ fontSize: 12, color: "#e08f7f", marginBottom: 8 }}>
                   You can only do an organised crime every 8 hours. You can do another in {waitText}.
+                  <br />
+                  <span style={{ color: "#b7ad93" }}>Once 6 hours or less are left you can clear it in the Gold Shop.</span>
                 </div>
-              )}
-              {wait > 0 && (
-                <button
-                  type="button"
-                  className="button secondary"
-                  disabled={busy || (data.gold ?? 0) < (data.resetGold ?? 25)}
-                  onClick={() => act({ action: "resetTimer" })}
-                  style={{ padding: "4px 14px", fontSize: 12, marginBottom: 8, opacity: busy || (data.gold ?? 0) < (data.resetGold ?? 25) ? 0.55 : 1 }}
-                >
-                  Clear the wait for {data.resetGold ?? 25} gold
-                </button>
               )}
               {(data.rankLevel ?? 99) < (data.minRank ?? 0) && (
                 <div style={{ fontSize: 12, color: "#e08f7f", marginBottom: 8 }}>
@@ -443,8 +432,7 @@ export default function OrganisedCrimeSection() {
           </div>
         </div>
       )}
-
-      {/* ---------- IN A TEAM: one large box, a box in each corner ---------- */}
+            {/* ---------- IN A TEAM: one large box, a box in each corner ---------- */}
       {oc && (
         <div style={{ border: "1px solid #6b5d3a", background: "#1f2a25", marginTop: message ? 0 : 6 }}>
           <div style={{ ...subBar, borderTop: 0 }}>Rob the {oc.city} City Bank</div>
@@ -498,7 +486,7 @@ export default function OrganisedCrimeSection() {
                           {OC_CHOICES.map((c) => (
                             <option key={c} value={c}>
                               {`${OC_ITEMS[s.role as OcRole][c]} · ${ocOdds(c)}% · £${ocCost(s.role, c).toLocaleString("en-GB")}`}
-                                                          </option>
+                            </option>
                           ))}
                         </select>
                       )}
