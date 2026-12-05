@@ -228,7 +228,7 @@ function StatRow({
       >
         {value}
       </span>
-          </div>
+    </div>
   );
 }
 
@@ -258,7 +258,7 @@ function StatTable({
           color: "#d9b45f",
           background: "#161d19",
           borderBottom: "1px solid #6b5d3a"
-                  }}
+        }}
       >
         {columns.map((c, i) => (
           <span key={c} style={cell(i)}>
@@ -298,7 +298,7 @@ function StatTable({
       ))}
     </div>
   );
-}
+  }
 
 // Anything that acts on the game world is shut while you are in jail.
 // Pages that get a wide picture across the top. The picture file is
@@ -308,7 +308,7 @@ const BANNER_PAGES = new Set([
   "Whack", "Rackets",
   "Marketplace", "Railway", "Garage", "Bullet Factory", "Escrow",
   "Hospital", "Store",
-  "Pawn Shop", "Stock Market", "Brothel", "Crew", "Find Player"
+  "Pawn Shop", "Stock Market", "Brothel", "Find Player"
 ]);
 
 const JAIL_BLOCKED = new Set([
@@ -468,7 +468,7 @@ function TopIcon({ src, lit, size, fallback }: { src: string; lit: boolean; size
         }}
       />
     </>
-      );
+  );
 }
 
 // The little face in the top-left box: a close crop of the character picture.
@@ -485,7 +485,7 @@ function FaceIcon({ bottom = 10 }: { bottom?: number }) {
       <svg viewBox="0 0 40 44" width="24" height="27" aria-hidden="true" style={{ display: "block", margin: "2px auto 0" }}>
         <ellipse cx="20" cy="8" rx="12" ry="2.5" fill="#cbb98a" />
         <rect x="13" y="1" width="14" height="8" rx="2" fill="#e8d7b6" />
-                        <circle cx="20" cy="16" r="6" fill="#c9b48a" />
+        <circle cx="20" cy="16" r="6" fill="#c9b48a" />
         <path d="M6 42 Q8 26 20 24 Q32 26 34 42 Z" fill="#8a7a58" />
       </svg>
     );
@@ -551,7 +551,7 @@ export default function GameShell({
   const router = useRouter();
   const pathname = usePathname() ?? "/";
   const search = useSearchParams();
-    // /?to=Name opens a letter to that player; /?go=Forums opens a page by name.
+  // /?to=Name opens a letter to that player; /?go=Forums opens a page by name.
   const composeTo = pathname === "/" ? (search?.get("to") ?? "").slice(0, 40) : "";
   const startSection = pathname === "/" ? (search?.get("go") ?? "").slice(0, 40) : pathname;
   const [section, setSection] = useState(composeTo ? "Send Letter" : sectionFromAddress(groups, startSection));
@@ -625,7 +625,7 @@ export default function GameShell({
       /* storage unavailable */
     }
   }
-    // Opening another page can make the browser forget the zoomed-out desktop width,
+  // Opening another page can make the browser forget the zoomed-out desktop width,
   // so keep putting it back while desktop view is on.
   useEffect(() => {
     if (view !== "desktop") return;
@@ -638,7 +638,7 @@ export default function GameShell({
     keep();
     const t = window.setTimeout(keep, 200);
     const mo = new MutationObserver(keep);
-    mo.observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ["content"] });
+        mo.observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ["content"] });
     return () => {
       window.clearTimeout(t);
       mo.disconnect();
@@ -718,7 +718,7 @@ export default function GameShell({
   // sale), so check the balance every few seconds while the page is showing.
   const [liveUnread, setLiveUnread] = useState<number | null>(null);
   const [latestMailId, setLatestMailId] = useState("");
-    const [jailCount, setJailCount] = useState(0);
+  const [jailCount, setJailCount] = useState(0);
   const [rank, setRank] = useState(player.rank);
   const [rankLevel, setRankLevel] = useState(player.rankLevel);
   const [promotion, setPromotion] = useState<string | null>(null);
@@ -810,7 +810,7 @@ export default function GameShell({
 
     updateClock();
     const clockTimer = window.setInterval(updateClock, 1000);
-        return () => window.clearInterval(clockTimer);
+    return () => window.clearInterval(clockTimer);
   }, []);
 
   useEffect(() => {
@@ -965,7 +965,7 @@ export default function GameShell({
       setBusy(false);
     }
   }
-    async function bankAction(action: "deposit" | "withdraw") {
+  async function bankAction(action: "deposit" | "withdraw") {
     const amount = Number(bankAmount);
 
     if (!Number.isSafeInteger(amount) || amount < 1) {
@@ -1070,7 +1070,7 @@ export default function GameShell({
     const casinoBiggest = stats.casinoByGame.reduce(
       (n, g) => Math.max(n, g.biggestPayout),
       0
-          );
+    );
 
     const sortedCrimes = [...crimeByType].sort((a, b) =>
       a.crimeType.localeCompare(b.crimeType)
@@ -1144,22 +1144,6 @@ export default function GameShell({
               <StatRow label="Jobs completed" value={stats.ocsDone.toLocaleString("en-GB")} />
               <StatRow label="Jobs led" value={stats.ocsLed.toLocaleString("en-GB")} />
               <StatRow label="Earned from jobs" value={gbp(stats.ocEarned)} />
-
-              <StatGroup title="Character" />
-              <StatRow label="Rank" value={rank} />
-              <StatRow label="Level" value={rankLevel} />
-              <StatRow label="Wealth" value={wealthStatus(money, bank)} />
-              <StatRow
-                label="Experience"
-                value={`${xpCurrent.toLocaleString("en-GB")} / ${xpNext.toLocaleString("en-GB")}`}
-              />
-              <StatRow label="Level progress" value={`${xpProgress}%`} />
-              <StatRow label="Energy" value={`${energy} / ${status.maxEnergy}`} />
-              <StatRow label="Health" value={`${player.health}%`} />
-              <StatRow label="Protection" value={player.protection > 0 ? `Level ${player.protection}` : "None"} />
-              <StatRow label="Bullets" value={bullets.toLocaleString("en-GB")} />
-              <StatRow label="Kills" value={stats.kills.toLocaleString("en-GB")} />
-              <StatRow label="Location" value={currentCity} />
             </>
           )}
 
@@ -1228,7 +1212,7 @@ export default function GameShell({
 
           {statsCategory === "Economy" && (
             <>
-                            <StatGroup title="Money" />
+              <StatGroup title="Money" />
               <StatRow label="Cash on hand" value={gbp(money)} />
               <StatRow label="In bank" value={gbp(bank)} />
               <StatRow label="Cash and bank total" value={gbp(money + bank)} />
@@ -1299,7 +1283,7 @@ export default function GameShell({
       </div>
     );
   }
-    const sky = skyFor(ukClock);
+  const sky = skyFor(ukClock);
   // Shown under the energy bar only while it is not full: the next 10 points and when they arrive.
   const energyGain = Math.min(10, status.maxEnergy - energy);
   const energyWait = status.nextEnergyIn + Math.max(0, energyGain - 1) * 4;
@@ -1330,7 +1314,7 @@ export default function GameShell({
         refresh: status.refresh,
         showBreakout: () => setBrokeOut(true),
         playerId,
-                staffLevel,
+        staffLevel,
         latestMailId,
         mailChanged: () => {
           status.refresh();
@@ -1344,7 +1328,7 @@ export default function GameShell({
         notice,
         commitCrime,
         crimeLeft: status.crimeLeft
-      }}
+              }}
     >
     <div className="game" style={{ background: "#0b0f0d" }}>
       {/* TOP BAR */}
@@ -1478,7 +1462,7 @@ export default function GameShell({
             <div
               aria-label={`Energy ${energy} of ${status.maxEnergy}`}
               title={status.nextEnergyIn > 0 ? "Energy: +10 every 40 seconds" : "Energy is full"}
-                            style={{
+              style={{
                 position: "relative",
                 height: 13,
                 marginTop: 3,
@@ -1576,32 +1560,32 @@ export default function GameShell({
               size={28}
               lit={(liveUnread ?? status.unreadMail) > 0}
               fallback={
-            <svg
-              aria-hidden="true"
-              width="18"
-              height="32"
-              viewBox="0 0 18 32"
-              style={{
-                filter:
-                  (liveUnread ?? status.unreadMail) > 0
-                    ? "drop-shadow(0 0 4px #e4b822) drop-shadow(0 0 2px #ffd86b)"
-                    : "drop-shadow(0 1px 2px #000)",
-                opacity: (liveUnread ?? status.unreadMail) > 0 ? 1 : 0.75
-              }}
-            >
-              {/* A message in a bottle: cork, green glass, a sealed letter inside */}
-              <rect x="6.5" y="1" width="5" height="4" rx="1" fill="#b98a4e" stroke="#3a2610" strokeWidth="0.6" />
-              <path
-                d="M7 5 h4 v6 c0 2 4 3 4 7 v11 c0 1.2 -0.8 2 -2 2 h-8 c-1.2 0 -2 -0.8 -2 -2 v-11 c0 -4 4 -5 4 -7 z"
-                fill={(liveUnread ?? status.unreadMail) > 0 ? "#5f9a5a" : "#3f5a3c"}
-                stroke="#1e2a1a"
-                                strokeWidth="1"
-              />
-              <rect x="4.2" y="16.5" width="9.6" height="9" rx="1" fill="#efe2bd" stroke="#3a2610" strokeWidth="0.6" />
-              <path d="M5.8 19 h6.4 M5.8 21 h6.4 M5.8 23 h3.4" stroke="#8a6d3a" strokeWidth="0.7" fill="none" />
-              <circle cx="11.3" cy="23.4" r="1.5" fill="#8b1e1e" stroke="#3a0d0d" strokeWidth="0.4" />
-              <path d="M5.5 13 q0.5 -1.5 2 -2" stroke="#ffffff" strokeOpacity="0.45" strokeWidth="1" fill="none" />
-            </svg>
+                <svg
+                  aria-hidden="true"
+                  width="18"
+                  height="32"
+                  viewBox="0 0 18 32"
+                  style={{
+                    filter:
+                      (liveUnread ?? status.unreadMail) > 0
+                        ? "drop-shadow(0 0 4px #e4b822) drop-shadow(0 0 2px #ffd86b)"
+                        : "drop-shadow(0 1px 2px #000)",
+                    opacity: (liveUnread ?? status.unreadMail) > 0 ? 1 : 0.75
+                  }}
+                >
+                  {/* A message in a bottle: cork, green glass, a sealed letter inside */}
+                  <rect x="6.5" y="1" width="5" height="4" rx="1" fill="#b98a4e" stroke="#3a2610" strokeWidth="0.6" />
+                  <path
+                    d="M7 5 h4 v6 c0 2 4 3 4 7 v11 c0 1.2 -0.8 2 -2 2 h-8 c-1.2 0 -2 -0.8 -2 -2 v-11 c0 -4 4 -5 4 -7 z"
+                    fill={(liveUnread ?? status.unreadMail) > 0 ? "#5f9a5a" : "#3f5a3c"}
+                    stroke="#1e2a1a"
+                    strokeWidth="1"
+                  />
+                  <rect x="4.2" y="16.5" width="9.6" height="9" rx="1" fill="#efe2bd" stroke="#3a2610" strokeWidth="0.6" />
+                  <path d="M5.8 19 h6.4 M5.8 21 h6.4 M5.8 23 h3.4" stroke="#8a6d3a" strokeWidth="0.7" fill="none" />
+                  <circle cx="11.3" cy="23.4" r="1.5" fill="#8b1e1e" stroke="#3a0d0d" strokeWidth="0.4" />
+                  <path d="M5.5 13 q0.5 -1.5 2 -2" stroke="#ffffff" strokeOpacity="0.45" strokeWidth="1" fill="none" />
+                </svg>
               }
             />
             {(liveUnread ?? status.unreadMail) > 0 && (
@@ -1694,11 +1678,11 @@ export default function GameShell({
               cursor: "pointer"
             }}
           >
-            <span style={hasNewUpdate ? { color: "#f2cf5a", fontWeight: 700, textShadow: "0 0 6px #e4b822" } : undefined}>Menu</span>
+                        <span style={hasNewUpdate ? { color: "#f2cf5a", fontWeight: 700, textShadow: "0 0 6px #e4b822" } : undefined}>Menu</span>
           </button>
         </nav>
       </header>
-            {characterOpen && <CharacterPanel onClose={() => setCharacterOpen(false)} />}
+      {characterOpen && <CharacterPanel onClose={() => setCharacterOpen(false)} />}
 
       {/* Shown over whatever page you are on, so a failed job that sends you to
           jail still tells you what happened, and never turns up late. */}
@@ -1738,7 +1722,7 @@ export default function GameShell({
               <strong>{currentCity}</strong>
               <span>
                 {currentCity === "London"
-                                    ? "Greater London"
+                  ? "Greater London"
                   : "Britain"}
               </span>
             </div>
@@ -1778,7 +1762,7 @@ export default function GameShell({
         </div>
         </>
       )}
-                  <div className="game-layout">
+      <div className="game-layout">
         <main className="main-content">
           {/* MENU SCREEN */}
           {menuOpen && (
@@ -1837,7 +1821,7 @@ export default function GameShell({
 
                   <div className="nav-buttons">
                     {groups
-                                            .find((g) => g.title === menuGroup)
+                      .find((g) => g.title === menuGroup)
                       ?.items.map((item) => (
                         <button
                           key={item}
@@ -1963,7 +1947,7 @@ export default function GameShell({
           )}
         </aside>
 
-                {/* INFORMATION COLUMN — DESKTOP VIEW ONLY */}
+        {/* INFORMATION COLUMN — DESKTOP VIEW ONLY */}
         <aside className="rightcol">
           <div className="rc-box">
             <p className="rc-head">Information</p>
@@ -1974,7 +1958,7 @@ export default function GameShell({
               <small>{currentCity === "London" ? "Greater London" : "Britain"}</small>
               <small style={{ marginTop: 4 }}>Overcast</small>
             </div>
-             <div className="rc-icons">
+            <div className="rc-icons">
               <button type="button" className="rc-ico" title="Messages" onClick={() => navigate("Mailbox")}>
                 ✉{(liveUnread ?? status.unreadMail) > 0 && <b>{(liveUnread ?? status.unreadMail) > 99 ? "99+" : (liveUnread ?? status.unreadMail)}</b>}
               </button>
