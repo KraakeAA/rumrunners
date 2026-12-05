@@ -162,6 +162,7 @@ export async function POST(req: Request) {
         data: {
           username: newName,
           crewId: null,
+          crewRole: "member",
           rank: "Scum",
           rankLevel: 1,
           money: 500,
