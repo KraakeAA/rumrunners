@@ -8,6 +8,7 @@ import {
   CASINO_GAMES,
   CITIES,
   HOUSE_MAX_BET,
+  MIN_OWNER_MAX_BET,
   casinoDef,
   isHouseOnly,
   OPENING_WINDOW_MS,
@@ -64,6 +65,7 @@ export async function POST(req: Request) {
           data: {
             ownerId: player.id,
             ownedSince: new Date(),
+            maxBet: MIN_OWNER_MAX_BET,
             chips: 0,
             openAt: new Date(Date.now() + OPENING_WINDOW_MS),
             profit: 0,
@@ -79,7 +81,7 @@ export async function POST(req: Request) {
         if (casino.ownerId !== player.id) throw new Error("NOT_OWNER");
         if (casino.escrowId) throw new Error("IN_ESCROW");
         const maxBet = body?.unlimited === true ? ABSOLUTE_MAX_BET : Number(body?.maxBet);
-        if (!Number.isSafeInteger(maxBet) || maxBet < 1 || maxBet > ABSOLUTE_MAX_BET) {
+        if (!Number.isSafeInteger(maxBet) || maxBet < MIN_OWNER_MAX_BET || maxBet > ABSOLUTE_MAX_BET) {
           throw new Error("BAD_MAX_BET");
         }
         await tx.casino.update({ where: { id: casino.id }, data: { maxBet } });
@@ -139,7 +141,7 @@ export async function POST(req: Request) {
       NOT_OWNER: ["You do not own this casino.", 403],
       IN_ESCROW: ["This casino is in an escrow trade and can't be changed.", 400],
       BAD_MAX_BET: [
-        "Enter a maximum bet of at least £1, or tick No limit.",
+        "The maximum bet can't be lower than £2,500. Enter at least £2,500, or tick No limit.",
         400,
       ],
       BAD_AMOUNT: ["Enter a whole number of chips, at least 1.", 400],
