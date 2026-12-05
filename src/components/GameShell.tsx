@@ -228,7 +228,7 @@ function StatRow({
       >
         {value}
       </span>
-    </div>
+          </div>
   );
 }
 
@@ -248,7 +248,7 @@ function StatTable({
 
   return (
     <div>
-            <div
+      <div
         style={{
           display: "grid",
           gridTemplateColumns: template,
@@ -437,6 +437,39 @@ const SKYLINE = (() => {
   d += " V20 Z";
   return { d, windows };
 })();
+
+// A top-bar icon picture (public/images/icons/<name>.webp). It glows while "lit" (new mail, or
+// someone in jail). If the picture is missing, the old drawn icon is shown instead.
+function TopIcon({ src, lit, size, fallback }: { src: string; lit: boolean; size: number; fallback: ReactNode }) {
+  const [bad, setBad] = useState(false);
+  if (bad) return <>{fallback}</>;
+  return (
+    <>
+      <style>{`
+        @keyframes rrIconGlow {
+          0%, 100% { filter: drop-shadow(0 0 3px #e4b822) drop-shadow(0 0 1px #ffd86b); }
+          50% { filter: drop-shadow(0 0 8px #f2cf5a) drop-shadow(0 0 3px #ffe9a0); }
+        }
+      `}</style>
+      <img
+        src={src}
+        alt=""
+        width={size}
+        height={size}
+        onError={() => setBad(true)}
+        style={{
+          display: "block",
+          width: size,
+          height: size,
+          objectFit: "contain",
+          opacity: lit ? 1 : 0.7,
+          filter: lit ? undefined : "drop-shadow(0 1px 2px #000)",
+          animation: lit ? "rrIconGlow 1.8s ease-in-out infinite" : undefined
+        }}
+      />
+    </>
+      );
+}
 
 // The little face in the top-left box: a close crop of the character picture.
 // If you want it framed differently, change these three numbers.
@@ -685,7 +718,7 @@ export default function GameShell({
   // sale), so check the balance every few seconds while the page is showing.
   const [liveUnread, setLiveUnread] = useState<number | null>(null);
   const [latestMailId, setLatestMailId] = useState("");
-  const [jailCount, setJailCount] = useState(0);
+    const [jailCount, setJailCount] = useState(0);
   const [rank, setRank] = useState(player.rank);
   const [rankLevel, setRankLevel] = useState(player.rankLevel);
   const [promotion, setPromotion] = useState<string | null>(null);
@@ -778,7 +811,7 @@ export default function GameShell({
     updateClock();
     const clockTimer = window.setInterval(updateClock, 1000);
         return () => window.clearInterval(clockTimer);
-      }, []);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -945,7 +978,7 @@ export default function GameShell({
 
     try {
       const response = await fetch("/api/game/bank", {
-        method: "POST",
+                method: "POST",
         headers: {
           "Content-Type": "application/json"
         },
@@ -1028,7 +1061,7 @@ export default function GameShell({
 
     const theftTotal = stats.theftWins + stats.theftFails;
     const boozeProfit = stats.boozeEarned - stats.boozeSpent;
-        const signed = (n: number) => `${n < 0 ? "-" : n > 0 ? "+" : ""}${gbp(Math.abs(n))}`;
+    const signed = (n: number) => `${n < 0 ? "-" : n > 0 ? "+" : ""}${gbp(Math.abs(n))}`;
 
     const casinoPlays = stats.casinoByGame.reduce((n, g) => n + g.plays, 0);
     const casinoWagered = stats.casinoByGame.reduce((n, g) => n + g.wagered, 0);
@@ -1195,7 +1228,7 @@ export default function GameShell({
 
           {statsCategory === "Economy" && (
             <>
-              <StatGroup title="Money" />
+                            <StatGroup title="Money" />
               <StatRow label="Cash on hand" value={gbp(money)} />
               <StatRow label="In bank" value={gbp(bank)} />
               <StatRow label="Cash and bank total" value={gbp(money + bank)} />
@@ -1278,7 +1311,7 @@ export default function GameShell({
         setMoney,
         gold,
         setGold,
-                bank,
+        bank,
         setBank,
         bullets,
         setBullets,
@@ -1445,7 +1478,7 @@ export default function GameShell({
             <div
               aria-label={`Energy ${energy} of ${status.maxEnergy}`}
               title={status.nextEnergyIn > 0 ? "Energy: +10 every 40 seconds" : "Energy is full"}
-              style={{
+                            style={{
                 position: "relative",
                 height: 13,
                 marginTop: 3,
@@ -1528,7 +1561,7 @@ export default function GameShell({
               width: 34,
               height: 38,
               display: "grid",
-                            placeItems: "center",
+              placeItems: "center",
               padding: 0,
               border: 0,
               background: "transparent",
@@ -1538,6 +1571,11 @@ export default function GameShell({
               cursor: "pointer"
             }}
           >
+            <TopIcon
+              src="/images/icons/mail.webp"
+              size={28}
+              lit={(liveUnread ?? status.unreadMail) > 0}
+              fallback={
             <svg
               aria-hidden="true"
               width="18"
@@ -1564,6 +1602,8 @@ export default function GameShell({
               <circle cx="11.3" cy="23.4" r="1.5" fill="#8b1e1e" stroke="#3a0d0d" strokeWidth="0.4" />
               <path d="M5.5 13 q0.5 -1.5 2 -2" stroke="#ffffff" strokeOpacity="0.45" strokeWidth="1" fill="none" />
             </svg>
+              }
+            />
             {(liveUnread ?? status.unreadMail) > 0 && (
               <span
                 aria-hidden="true"
@@ -1611,7 +1651,7 @@ export default function GameShell({
               cursor: "pointer"
             }}
           >
-            ▥
+            <TopIcon src="/images/icons/jail.webp" size={26} lit={jailCount > 0} fallback={<>▥</>} />
             {jailCount > 0 && (
               <span
                 style={{
@@ -1698,7 +1738,7 @@ export default function GameShell({
               <strong>{currentCity}</strong>
               <span>
                 {currentCity === "London"
-                  ? "Greater London"
+                                    ? "Greater London"
                   : "Britain"}
               </span>
             </div>
@@ -1778,7 +1818,7 @@ export default function GameShell({
                             {c.city} {c.game}
                           </div>
                           <div style={{ fontSize: 14, fontStyle: "italic", color: c.profit < 0 ? "#e0584f" : "#6fcf6f", paddingLeft: 20 }}>
-                                                        {c.profit < 0 ? "-" : "+"}£{Math.abs(Math.round(c.profit)).toLocaleString("en-GB")}
+                            {c.profit < 0 ? "-" : "+"}£{Math.abs(Math.round(c.profit)).toLocaleString("en-GB")}
                           </div>
                         </div>
                       ))}
