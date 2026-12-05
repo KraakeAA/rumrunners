@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { denyIfDead } from "@/lib/alive";
 import { GOLD_SHOP, goldCost } from "@/lib/goldshop";
-import { FREE_OC_RESET } from "@/lib/testing";
+import { FREE_OC_RESET, FREE_TRAVEL_RESET } from "@/lib/testing";
 import { OC_RESET_WITHIN_HOURS, ocWaitLeft } from "@/lib/oc";
 
 class Refuse extends Error {}
@@ -66,7 +66,7 @@ export async function POST(req: Request) {
       await lockPlayer(tx, userId);
       const me = await tx.player.findUnique({ where: { userId } });
       if (!me) throw new Refuse("Player not found.");
-      const cost = goldCost(item, FREE_OC_RESET);
+      const cost = goldCost(item, FREE_OC_RESET, FREE_TRAVEL_RESET);
       if (me.gold < cost) throw new Refuse("You can't afford this.");
 
       const data: Prisma.PlayerUpdateInput = { gold: { decrement: cost } };
@@ -88,6 +88,12 @@ export async function POST(req: Request) {
         }
         data.ocResetAt = new Date();
         text = "Your organised crime wait is cleared.";
+      } else if (item.key === "travel") {
+        if (!me.travelArrivesAt || me.travelArrivesAt.getTime() <= Date.now()) {
+          throw new Refuse("You have no travel wait to clear.");
+        }
+        data.travelArrivesAt = null;
+        text = "Your travel wait is cleared. You can catch a train now.";
       } else if (item.key === "jail") {
         if (!me.jailUntil || me.jailUntil.getTime() <= Date.now()) throw new Refuse("You are not in jail.");
         data.jailUntil = null;
