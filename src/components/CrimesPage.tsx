@@ -7,6 +7,7 @@ import { crimeForCity } from "@/lib/city-crimes";
 import { GameImage, slugify } from "@/components/GameImage";
 import { useGame } from "@/components/GameContext";
 import { energyCostFor } from "@/lib/training";
+import { FREE_ENERGY } from "@/lib/testing";
 import { CRIMES, crimeChance, crimeCooldownSeconds } from "@/lib/game";
 
 const titleBarStyle = {
@@ -211,7 +212,6 @@ function useDesktopView() {
   }, []);
   return desk;
 }
-
 function TallCrime({
   slot,
   name,
@@ -243,7 +243,7 @@ function TallCrime({
         <div style={{ fontFamily: "Georgia, serif", fontSize: 15, fontWeight: 700, color: locked ? "#8a8470" : "#f7efdb" }}>{name}</div>
         <div style={{ fontSize: 12, color: "#b7ad93", lineHeight: 1.3 }}>{text}</div>
       </div>
-            <div style={{ display: "flex", gap: 12, padding: "10px", alignItems: "flex-start" }}>
+      <div style={{ display: "flex", gap: 12, padding: "10px", alignItems: "flex-start" }}>
         <div style={{ flex: 1, minWidth: 0, display: "grid", gap: 7 }}>
           {locked ? (
             <div style={{ fontSize: 12, color: "#8a8470" }}>Locked</div>
@@ -380,8 +380,8 @@ export default function CrimesPage() {
           const slot = `crimes/${slugify(g.currentCity)}/${crime.id}`;
           const locked = !g.isAdmin && crime.minRankLevel > g.rankLevel;
           const wait = g.isAdmin ? 0 : g.crimeLeft(crime.id);
-          const crimeEnergy = energyCostFor(crime.energyCost, g.staminaLevel);
-          const needsEnergy = !g.isAdmin && g.energy < crimeEnergy;
+          const crimeEnergy = FREE_ENERGY ? 0 : energyCostFor(crime.energyCost, g.staminaLevel);
+          const needsEnergy = !g.isAdmin && !FREE_ENERGY && g.energy < crimeEnergy;
           const jailed = !g.isAdmin && g.jailLeft > 0;
           const disabled = g.busy || locked || wait > 0 || needsEnergy || jailed;
           const label = jailed ? "Jailed" : wait > 0 ? clock(wait) : needsEnergy ? "No energy" : "Commit!";
