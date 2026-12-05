@@ -288,7 +288,7 @@ export default function CrewSection({
 
   const notices = (
     <>
-      {error && (
+            {error && (
         <p role="alert" style={{ color: "#f09a8c", margin: "0 0 8px", fontSize: 13, textAlign: "center" }}>
           {error}
         </p>
@@ -558,7 +558,7 @@ export default function CrewSection({
           <div style={{ minWidth: 0 }}>
             <div style={{ fontFamily: "Georgia, serif", fontSize: 19, lineHeight: 1.15, color: "#f7efdb", textShadow: "0 1px 3px #000", overflowWrap: "anywhere" }}>
               {crew.name}
-                          </div>
+            </div>
             <div style={sub}>
               Led by <strong style={{ color: "#e4c04d", fontWeight: 600 }}>{crew.leaderName}</strong>
             </div>
@@ -578,7 +578,7 @@ export default function CrewSection({
             type="button"
             onClick={() => {
               setTab(t.key);
-              setError("");
+                            setError("");
               setMessage("");
               setConfirm("");
             }}
@@ -654,6 +654,16 @@ export default function CrewSection({
                       style={{ ...ghostBtn, padding: "3px 9px", fontSize: 11, flexShrink: 0 }}
                     >
                       {m.role === "council" ? "Demote" : "Promote"}
+                    </button>
+                  )}
+                  {crew.isLeader && m.role === "council" && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => (confirm === `give:${m.username}` ? act({ action: "transfer", username: m.username }, () => setConfirm("")) : setConfirm(`give:${m.username}`))}
+                      style={{ ...ghostBtn, padding: "3px 9px", fontSize: 11, flexShrink: 0, ...(confirm === `give:${m.username}` ? { borderColor: "#b3584c", color: "#f09a8c" } : {}) }}
+                    >
+                      {confirm === `give:${m.username}` ? "Sure?" : "Make leader"}
                     </button>
                   )}
                   {crew.canManage && !m.isLeader && (crew.isLeader || m.role === "member") && (
@@ -827,19 +837,19 @@ export default function CrewSection({
           </Card>
 
           {crew.isLeader && (
-            <Card title="Disband">
-              <div style={{ textAlign: "center" }}>
-                <p style={{ ...sub, margin: "0 0 8px" }}>Disbanding ends the crew for everyone. What is left in the crew bank comes to you.</p>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => (confirm === "disband" ? act({ action: "disband" }, () => setConfirm("")) : setConfirm("disband"))}
-                  style={{ ...ghostBtn, borderColor: "#b3584c", color: "#f09a8c" }}
-                >
-                  {confirm === "disband" ? "Press again to disband" : "Disband crew"}
-                </button>
-              </div>
-            </Card>
+          <Card title="Disband">
+            <div style={{ textAlign: "center" }}>
+              <p style={{ ...sub, margin: "0 0 8px" }}>Disbanding ends the crew for everyone. What is left in the crew bank comes to you.</p>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => (confirm === "disband" ? act({ action: "disband" }, () => setConfirm("")) : setConfirm("disband"))}
+                style={{ ...ghostBtn, borderColor: "#b3584c", color: "#f09a8c" }}
+              >
+                {confirm === "disband" ? "Press again to disband" : "Disband crew"}
+              </button>
+            </div>
+          </Card>
           )}
         </>
       )}
