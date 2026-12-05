@@ -258,7 +258,7 @@ export function CasinoSection({
           <span style={{ color: "#c9bfa6" }}>Paid from the casino</span>
           <strong style={{ color: "#7fe08f" }}>{gbp(takenOver.payout)}</strong>
         </div>
-        <div style={{ padding: "5px 8px", color: "#b7ad93", lineHeight: 1.4 }}>
+                <div style={{ padding: "5px 8px", color: "#b7ad93", lineHeight: 1.4 }}>
           {takenOver.win > takenOver.payout
             ? "The casino could not cover the full win, so you were paid everything it had left."
             : "Your win took every chip the casino had, so it is now yours."}
@@ -518,7 +518,7 @@ export function CasinoSection({
             <p style={{ margin: "0 0 10px" }}>
               No one owns the {casino.city} {casino.label} casino, so it is shut. Buy it for{" "}
               <strong>{gbp(casino.price)}</strong> to open it and run it yourself.
-            </p>
+                          </p>
             <p style={{ margin: "0 0 10px", fontSize: 12, color: "#c9bfa6" }}>
               Your cash on hand: {gbp(cash)}
             </p>
@@ -721,13 +721,12 @@ export function CitiesSection() {
         {cities.map((city) => {
           const rows = data.casinos.filter((c) => c.city === city);
           const factory = data.factories.find((f) => f.city === city);
-          const here = data.currentCity === city;
 
           return (
             <div
               key={city}
               style={{
-                border: `1px solid ${here ? "#a08340" : "#6b5d3a"}`,
+                border: "1px solid #6b5d3a",
                 background: "#1f2a25"
               }}
             >
@@ -789,8 +788,7 @@ export function CitiesSection() {
                   </>
                 );
               })()}
-
-            </div>
+                          </div>
           );
         })}
       </div>
