@@ -163,6 +163,8 @@ model Player {
 
   // Crews (gangs): at most one crew joined or led, and any number of applications.
   crewId           String?
+  // "member" or "council". The leader is whoever Crew.leaderId points at.
+  crewRole         String            @default("member")
   crew             Crew?             @relation("CrewMembers", fields: [crewId], references: [id], onDelete: SetNull)
   ledCrew          Crew?             @relation("CrewLeader")
   crewApplications CrewApplication[]
@@ -176,7 +178,7 @@ model Player {
   @@index([crewId])
 }
 
-// A crew (gang). Only ten can exist at once. Members pay into the crew bank; only the leader can take money out.
+// A crew (gang). Only ten can exist at once. Members pay into the crew bank; the leader and council can take money out.
 model Crew {
   id        String   @id @default(cuid())
   name      String   @unique
@@ -194,7 +196,7 @@ model Crew {
   donations    CrewDonation[]
 }
 
-// A player's application to join a crew, with their answers. Deleted once the leader decides.
+// A player's application to join a crew, with their answers. Deleted once the leader or council decides.
 model CrewApplication {
   id        String   @id @default(cuid())
   crewId    String
@@ -325,7 +327,6 @@ model CasinoLog {
   payout    Float
   outcome   Json
   createdAt DateTime @default(now())
-
   player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
 
   @@index([playerId, createdAt])
