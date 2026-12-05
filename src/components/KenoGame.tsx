@@ -128,8 +128,8 @@ export default function KenoGame({
 
     const stake = Number(bet);
 
-    if (!Number.isSafeInteger(stake) || stake < 1) {
-      setMessage("Enter a valid whole-number stake.");
+    if (!Number.isSafeInteger(stake) || stake < 100) {
+      setMessage("The minimum bet is £100.");
       return;
     }
 
@@ -288,7 +288,7 @@ export default function KenoGame({
       >
         {result ? (
           (result.fullPayout ?? result.payout ?? 0) > 0 ? (
-            <span>
+                        <span>
               You matched <b>{matchCount}</b> numbers and won{" "}
               <b>£{(result.fullPayout ?? result.payout ?? 0).toLocaleString("en-GB")}</b>!
             </span>
