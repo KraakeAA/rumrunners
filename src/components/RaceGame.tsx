@@ -124,8 +124,8 @@ export default function RaceGame({ cash, onCash, ownerName, ownerCrewColor, weal
     setMessage("");
 
     const stake = Number(bet);
-    if (!Number.isSafeInteger(stake) || stake < 1) {
-      setMessage("Enter a valid whole-number stake.");
+    if (!Number.isSafeInteger(stake) || stake < 100) {
+      setMessage("The minimum bet is £100.");
       return;
     }
     if (!pick) {
@@ -248,7 +248,7 @@ export default function RaceGame({ cash, onCash, ownerName, ownerCrewColor, weal
             {ownerName}
           </a>
         ) : (
-          <span>Rumrunners</span>
+                  <span>Rumrunners</span>
         )}
       </div>
 
