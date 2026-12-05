@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useGame } from "@/components/GameContext";
 import { GoldIcon } from "@/components/CurrencyIcons";
 import { GoldItemIcon } from "@/components/GoldItemIcons";
-import { GOLD_PACKS, GOLD_SHOP, type GoldShopItem } from "@/lib/goldshop";
+import { GOLD_PACKS, GOLD_SHOP, goldCost, type GoldShopItem } from "@/lib/goldshop";
+import { FREE_OC_RESET } from "@/lib/testing";
 import { PURCHASE_TERMS, PURCHASE_TERMS_INTRO, PURCHASE_TERMS_UPDATED } from "@/lib/purchaseTerms";
 import { bar, cell, GOLD_MUTED, panel, radio, rowBg, table, tabStyle, th } from "@/components/goldStyles";
 
@@ -144,7 +145,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
                   <td style={{ ...cell, textAlign: "center", padding: "8px 4px" }}>
                     <div style={{ display: "grid", justifyItems: "center", gap: 2 }}>
                       <GoldIcon size={13} />
-                      <span style={{ fontSize: 14, fontWeight: 600, color: "#e4c04d" }}>{i.cost}</span>
+                      <span style={{ fontSize: 14, fontWeight: 600, color: "#e4c04d" }}>{goldCost(i, FREE_OC_RESET)}</span>
                     </div>
                   </td>
                   <td style={{ ...cell, padding: "8px 10px 8px 6px" }}>
@@ -176,7 +177,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
             <span style={{ fontSize: 12, color: GOLD_MUTED, minWidth: 0 }}>
               {chosen ? (
                 <>
-                  <span style={{ color: "#f7efdb" }}>{chosen.name}</span> for {chosen.cost} gold
+                  <span style={{ color: "#f7efdb" }}>{chosen.name}</span> for {goldCost(chosen, FREE_OC_RESET)} gold
                 </>
               ) : (
                 "Choose an item"
@@ -191,7 +192,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
                   setMessage("Choose an item first.");
                   return;
                 }
-                if (gold < chosen.cost) {
+                if (gold < goldCost(chosen, FREE_OC_RESET)) {
                   setGood(false);
                   setMessage("You can't afford this.");
                   return;
@@ -384,7 +385,8 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
           )}
         </>
       )}
-            {tab === "Transactions" && (
+
+      {tab === "Transactions" && (
         <>
           {(["Incoming", "Outgoing"] as const).map((dir) => {
             const rows = (dir === "Incoming" ? info?.incoming : info?.outgoing) ?? [];
