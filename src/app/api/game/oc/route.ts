@@ -20,7 +20,6 @@ import {
   ocOdds,
   ocXp,
   jobChance,
-  OC_RESET_GOLD,
   ocWaitLeft,
   roleName,
   rollVault,
@@ -156,8 +155,6 @@ export async function GET() {
     minRank: OC_MIN_RANK,
     rankLevel: me.rankLevel,
     cooldownLeft,
-    resetGold: OC_RESET_GOLD,
-    gold: me.gold,
     oc: view,
     invites,
     history
@@ -216,18 +213,6 @@ export async function POST(req: Request) {
         where: { playerId: me.id, state: { in: ["selecting", "ready"] } },
         include: { oc: true }
       });
-
-      // ---------- PAY GOLD TO CLEAR THE WAIT ----------
-      if (action === "resetTimer") {
-        const wait = await cooldownLeft(tx, me.id, now);
-        if (wait <= 0) throw new Error("NO_WAIT");
-        const paid = await tx.player.updateMany({
-          where: { id: me.id, gold: { gte: OC_RESET_GOLD } },
-          data: { gold: { decrement: OC_RESET_GOLD }, ocResetAt: now }
-        });
-        if (paid.count === 0) throw new Error("NO_GOLD");
-        return `Your wait is cleared. That cost ${OC_RESET_GOLD} gold.`;
-      }
 
       // ---------- START ----------
       if (action === "start") {
@@ -293,7 +278,7 @@ export async function POST(req: Request) {
         // Any other offers they were holding are now off the table.
         await tx.ocSlot.updateMany({
           where: { playerId: me.id, state: "invited", NOT: { id: slot.id } },
-          data: { state: "empty", playerId: null, percent: null }
+                    data: { state: "empty", playerId: null, percent: null }
         });
 
         await mail(
@@ -307,7 +292,8 @@ export async function POST(req: Request) {
 
         return `You are in. You will be ${slot.oc.leader.username}'s ${roleName(slot.role)}. Now sort your kit.`;
       }
-            // ---------- CHOOSE ITEMS ----------
+
+      // ---------- CHOOSE ITEMS ----------
       if (action === "choose") {
         if (jailed) throw new Error("JAILED");
         if (!joined) throw new Error("NOT_IN_OC");
@@ -550,9 +536,10 @@ export async function POST(req: Request) {
 
         return `Clean job. The vault held £${take.vault.toLocaleString("en-GB")}. You were on ${leaderPercent}% and walked away with £${leaderAmount.toLocaleString("en-GB")}.${take.boostNote ? " " + take.boostNote : ""}`;
       }
-            // ---------- DISBAND ----------
+
+      // ---------- DISBAND ----------
       if (action === "disband") {
-        const people = led.slots.filter((s) => s.playerId);
+                const people = led.slots.filter((s) => s.playerId);
         for (const s of people) {
           await mail(
             tx,
@@ -710,14 +697,6 @@ export async function POST(req: Request) {
         { error: `Everyone has to be in the team's city to commit. Not there yet: ${names}.` },
         { status: 400 }
       );
-    }
-
-    if (m === "NO_WAIT") {
-      return NextResponse.json({ error: "You have no wait to clear." }, { status: 400 });
-    }
-
-    if (m === "NO_GOLD") {
-      return NextResponse.json({ error: `You need ${OC_RESET_GOLD} gold to clear the wait.` }, { status: 400 });
     }
 
     if (m.startsWith("COOLDOWN:")) {
