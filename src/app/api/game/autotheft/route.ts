@@ -1,4 +1,5 @@
 import { energyCostFor, levelOf } from "@/lib/training";
+import { FREE_ENERGY } from "@/lib/testing";
 import { isAdminUser } from "@/lib/admin-bypass";
 import { lockPlayer } from "@/lib/lock";
 import { denyIfDead } from "@/lib/alive";
@@ -113,7 +114,8 @@ export async function POST(req: Request) {
 
       const maxEnergy = maxEnergyFor(player.rankLevel);
       const regen = energyAfterRegen(player.energy, maxEnergy, player.lastEnergyAt, now);
-      const energyCost = energyCostFor(level.energy, levelOf(player.staminaPts));
+      // Testing switch: with FREE_ENERGY on, jobs cost nothing.
+      const energyCost = FREE_ENERGY ? 0 : energyCostFor(level.energy, levelOf(player.staminaPts));
       if (!admin && regen.energy < energyCost) throw new Error("NO_ENERGY");
 
       const owned = await tx.car.count({ where: { ownerId: player.id } });
