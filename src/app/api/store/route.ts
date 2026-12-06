@@ -1,5 +1,6 @@
 import { levelOf } from "@/lib/training";
 import { isAdminUser, strengthFor } from "@/lib/admin-bypass";
+import { TESTER_GEAR } from "@/lib/testing";
 import { lockPlayer } from "@/lib/lock";
 import { denyIfDead } from "@/lib/alive";
 import { NextResponse } from "next/server";
@@ -36,7 +37,7 @@ async function view(playerId: string) {
     protectionHealth: wornHealth,
     repairCost: wornKey ? repairCost(wornKey, wornHealth).cash : 0,
     repairGold: wornKey ? repairCost(wornKey, wornHealth).gold : 0,
-    strengthLevel: adminView ? 30 : levelOf(player?.strengthPts ?? 0),
+    strengthLevel: adminView || TESTER_GEAR ? 30 : levelOf(player?.strengthPts ?? 0),
     protectionCap: PROTECTION_CAP,
     garageCap: GARAGE_CAP,
     items: CATALOGUE.map((i) => ({ ...i, owned: have.has(itemKey(i)) }))
@@ -138,7 +139,7 @@ export async function POST(req: Request) {
       if (already && already.quantity > 0) throw new Error("OWNED");
 
       if (item.kind === "garage" && me.garageSlots >= GARAGE_CAP) throw new Error("GARAGE_MAX");
-      if (!admin && item.kind === "gun" && levelOf(me.strengthPts) < (item.strength ?? 0)) throw new Error("TOO_WEAK");
+      if (!admin && !TESTER_GEAR && item.kind === "gun" && levelOf(me.strengthPts) < (item.strength ?? 0)) throw new Error("TOO_WEAK");
 
       if (item.gold) {
         const paidGold = await tx.player.updateMany({
