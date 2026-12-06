@@ -197,12 +197,25 @@ export default function OrganisedCrimeSection() {
     await load();
     setBusy(false);
   }
-    // Positions that are filled but have no share yet. Shares are final once set.
-  const unsetSlots = oc ? oc.slots.filter((s) => s.state !== "empty" && s.percent === null) : [];
-  const lockedTotal = oc ? oc.slots.reduce((n, s) => n + (s.state !== "empty" ? s.percent ?? 0 : 0), 0) : 0;
+
+  // Positions that are filled but have no share yet. Shares are final once set.
+  const unsetSlots = oc ? oc.slots.filter((s) => s.percent === null) : [];
+  const lockedTotal = oc ? oc.slots.reduce((n, s) => n + (s.percent ?? 0), 0) : 0;
   const typedTotal = unsetSlots.reduce((n, s) => n + (Number(shares[s.role]) || 0), 0);
   const leaderLeft = 100 - lockedTotal - typedTotal;
+  const anyTyped = unsetSlots.some((s) => (shares[s.role] ?? "") !== "");
   const readyToCommit = !!oc && oc.everyoneReady && oc.sharesSet;
+
+  // Fills every open box with an equal share: four players, 25% each.
+  function splitEvenly() {
+    if (!oc || unsetSlots.length === 0) return;
+    const each = Math.floor(100 / 4);
+    const next: Record<string, string> = {};
+    for (const s of unsetSlots) next[s.role] = String(each);
+    setShares(next);
+    setGood(true);
+    setMessage("");
+  }
 
   // Saves every typed percentage together.
   async function percentClick() {
@@ -245,8 +258,8 @@ export default function OrganisedCrimeSection() {
   const carSrc = carPick === "high" ? "/images/cars/ford_v8.webp" : carPick === "cheap" ? "/images/cars/austin_seven.webp" : "/images/oc-car.webp";
 
   // "Set percent:" with a box and a % sign, the same in every member's box.
-  const percentRow = (value: string, editable: boolean, onChange?: (v: string) => void, bad = false) => (
-    <label style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 12 }}>
+  const percentRow = (value: string, editable: boolean, onChange?: (v: string) => void, bad = false, locked = false) => (
+    <label style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 12, opacity: locked ? 0.45 : 1 }}>
       <strong style={{ color: "#f1e8d3" }}>Set percent:</strong>
       <input
         aria-label="Set percent"
@@ -254,7 +267,7 @@ export default function OrganisedCrimeSection() {
         value={value}
         readOnly={!editable}
         onChange={(e) => onChange?.(e.target.value.replace(/\D/g, ""))}
-        style={{ ...input, width: 52, boxSizing: "border-box", height: 28, textAlign: "center", background: "#ffffff", color: bad ? "#b3261e" : "#111111", border: "1px solid #a08340", padding: "0 4px" }}
+        style={{ ...input, width: 52, boxSizing: "border-box", height: 28, textAlign: "center", background: locked ? "#9a9a9a" : "#ffffff", color: bad ? "#b3261e" : "#111111", border: "1px solid #a08340", padding: "0 4px" }}
       />
       <span style={{ color: "#f1e8d3" }}>%</span>
     </label>
@@ -473,9 +486,9 @@ export default function OrganisedCrimeSection() {
           <div className="oc-grid">
             {/* The leader */}
             <div className="oc-cell" style={cell}>
-                            <div style={cellRole}>Leader</div>
+              <div style={cellRole}>Leader</div>
               <div style={cellName}>{oc.leader}</div>
-              {percentRow(String(oc.sharesSet ? oc.leaderPercent : leaderLeft), false, undefined, !oc.sharesSet && leaderLeft < 1)}
+              {percentRow(oc.sharesSet ? String(oc.leaderPercent) : anyTyped ? String(Math.max(0, leaderLeft)) : "", false, undefined, !oc.sharesSet && anyTyped && leaderLeft < 1, oc.sharesSet)}
             </div>
 
             {oc.slots.map((s) => {
@@ -505,8 +518,7 @@ export default function OrganisedCrimeSection() {
                       <div style={{ ...cellSmall, color: sent ? "#e0584f" : s.state === "ready" ? "#7fe08f" : "#d9c9a0" }}>
                         {sent ? "Invite sent" : s.state === "selecting" ? "Choosing items" : "Ready"}
                       </div>
-
-                      {/* The player's own drop-down, for their position */}
+                                            {/* The player's own drop-down, for their position */}
                       {s.mine && !s.choice && (
                         <select
                           aria-label="Equipment"
@@ -538,7 +550,6 @@ export default function OrganisedCrimeSection() {
                         </button>
                       )}
                       {s.choiceLabel && <div style={{ ...cellSmall, color: "#7fe08f" }}>{s.choiceLabel}</div>}
-                      {s.choice && <div style={cellSmall}>{ocOdds(s.choice)}% · Paid £{ocCost(s.role, s.choice).toLocaleString("en-GB")}</div>}
 
                       {oc.isLeader && (
                         <button
@@ -553,7 +564,7 @@ export default function OrganisedCrimeSection() {
                     </>
                   )}
                   {s.percent !== null
-                    ? percentRow(String(s.percent), false)
+                    ? percentRow(String(s.percent), false, undefined, false, true)
                     : percentRow(
                         s.state !== "empty" ? shares[s.role] ?? "" : "",
                         oc.isLeader && s.state !== "empty",
@@ -593,14 +604,26 @@ export default function OrganisedCrimeSection() {
                   >
                     Invite player
                   </button>
-                  <button
-                    className="oc-pill"
-                    style={{ ...small, padding: "5px 12px", fontSize: 12, opacity: busy ? 0.55 : 1 }}
-                    disabled={busy}
-                    onClick={percentClick}
-                  >
-                    Set percent
-                  </button>
+                  {!oc.sharesSet && (
+                    <>
+                      <button
+                        className="oc-pill"
+                        style={{ ...small, padding: "5px 12px", fontSize: 12, opacity: busy ? 0.55 : 1 }}
+                        disabled={busy}
+                        onClick={splitEvenly}
+                      >
+                        Split evenly
+                      </button>
+                      <button
+                        className="oc-pill"
+                        style={{ ...small, padding: "5px 12px", fontSize: 12, opacity: busy ? 0.55 : 1 }}
+                        disabled={busy}
+                        onClick={percentClick}
+                      >
+                        Set percent
+                      </button>
+                    </>
+                  )}
                 </div>
                 )}
 
