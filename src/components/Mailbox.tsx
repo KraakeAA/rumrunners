@@ -10,6 +10,7 @@ type Mail = {
   subject: string;
   body: string;
   ocId: string | null;
+  fromPlayer?: boolean;
   read: boolean;
   createdAt: string;
 };
@@ -45,16 +46,17 @@ const stamp = (iso: string) =>
     minute: "2-digit"
   });
 
-// In letters from the game itself, [[u:Name]] becomes a bold link to that player, and **text** becomes bold.
+// [[u:Name]] becomes a bold link to that player (only the game writes these tags; a player's own are broken up when sent). In letters from the game itself, **text** becomes bold.
 function renderText(text: string, system: boolean): ReactNode {
-  if (!system) return text;
   const parts: ReactNode[] = [];
   const re = /\[\[u:([^\]]+)\]\]|\*\*([^*]+)\*\*/g;
   let last = 0;
   let match: RegExpExecArray | null;
   while ((match = re.exec(text)) !== null) {
     if (match.index > last) parts.push(text.slice(last, match.index));
-    if (match[2] !== undefined) {
+    if (match[2] !== undefined && !system) {
+      parts.push(match[0]);
+    } else if (match[2] !== undefined) {
       parts.push(
         <strong key={`b${match.index}`} style={{ fontWeight: 700, color: "#fff4cf" }}>
           {match[2]}
@@ -281,7 +283,13 @@ export default function MailboxSection({
                       overflowWrap: "anywhere"
                     }}
                   >
-                    {m.from}
+                    {m.fromPlayer ? (
+                      <Link href={`/profile/${encodeURIComponent(m.from)}`} style={{ color: "#f7efdb", textDecoration: "underline", textDecorationColor: "#b0904a", textUnderlineOffset: 3 }}>
+                        {m.from}
+                      </Link>
+                    ) : (
+                      m.from
+                    )}
                     {lit && <span style={{ marginLeft: 6, fontSize: 9, letterSpacing: 0.6, color: "#ffe08a" }}>NEW</span>}
                   </span>
                   <span style={{ fontSize: 10, fontStyle: "italic", color: "#efe3c3", flexShrink: 0 }}>{stamp(m.createdAt)}</span>
