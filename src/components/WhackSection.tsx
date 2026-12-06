@@ -12,6 +12,8 @@ type Hunt = {
   foundCity: string | null;
   windowEndsAt: string | null;
   shots: number;
+  targetCity: string | null;
+  bulletsNeeded: number | null;
 };
 type Statement = {
   id: string;
@@ -88,10 +90,20 @@ export default function WhackSection({
   useEffect(() => {
     load();
     const tick = window.setInterval(() => setNow(Date.now()), 1000);
-    const poll = window.setInterval(load, 30000);
+    // Refresh often so the bullet cost follows any change to his armour or health, or to your gun.
+    const poll = window.setInterval(() => {
+      if (!document.hidden) load();
+    }, 5000);
+    const wake = () => {
+      if (!document.hidden) load();
+    };
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("focus", wake);
     return () => {
       window.clearInterval(tick);
       window.clearInterval(poll);
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("focus", wake);
     };
   }, [load]);
 
@@ -123,7 +135,7 @@ export default function WhackSection({
     if (h.status === "searching") return `Searching. Report in ${span(new Date(h.foundAt).getTime() - now)}.`;
     if (h.status === "found") {
       const left = h.windowEndsAt ? new Date(h.windowEndsAt).getTime() - now : 0;
-      return left > 0 ? `Found in ${h.foundCity}. ${span(left)} left to take the shot.` : "The trail went cold.";
+      return left > 0 ? `Found in ${h.targetCity ?? h.foundCity}. ${span(left)} left to take the shot.` : "The trail went cold.";
     }
     if (h.status === "done") return "Finished.";
     if (h.status === "failed") return "You took your shot and missed.";
@@ -141,7 +153,7 @@ export default function WhackSection({
       <div style={bar}>Whack</div>
       <div style={{ ...box, borderTop: 0, color: "#c9bfa6", fontSize: 12 }}>
         Once a detective has found your man, get to his city with a gun in your hand and take your one shot before the trail goes cold.
-        You choose how much of your bullets to fire: 50%, 75%, 90% or 100%. The more you fire, the better the chance of killing him, but it is never certain. If he survives, the detective is gone and you must hire again. Hire detectives on the Search page.
+        You choose your chance of killing him: 50%, 75%, 90% or 100%. A bigger chance costs more bullets, and none of them is ever certain. If he survives, the detective is gone and you must hire again. Hire detectives on the Search page.
       </div>
 
       {data && (
@@ -240,7 +252,8 @@ export default function WhackSection({
         ) : (
           targets.map((h) => {
             const live = isAdmin || (h.status === "found" && h.windowEndsAt && new Date(h.windowEndsAt).getTime() > now);
-            const here = isAdmin || data.city === h.foundCity;
+            const where = h.targetCity ?? h.foundCity;
+            const here = isAdmin || data.city === where;
             return (
               <div key={h.id} style={{ ...box, borderTop: 0 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
@@ -250,7 +263,7 @@ export default function WhackSection({
                 <div style={{ fontSize: 12, color: live ? "#e4c04d" : "#b7ad93" }}>{huntLine(h)}</div>
                 {live && !here && (
                   <div style={{ fontSize: 12, color: "#e08f7f", marginTop: 3 }}>
-                    Take the railway to {h.foundCity} first.
+                    Take the railway to {where} first.
                   </div>
                 )}
                 {live && here && (
@@ -277,7 +290,7 @@ export default function WhackSection({
                             <strong>{p}%</strong>
                             <br />
                             <span style={{ fontSize: 10 }}>
-                              {Math.max(1, Math.floor(((data?.bullets ?? 0) * p) / 100)).toLocaleString("en-GB")}
+                              {h.bulletsNeeded === null ? "—" : Math.max(1, Math.ceil((h.bulletsNeeded * p) / 100)).toLocaleString("en-GB")}
                             </span>
                           </button>
                         );
