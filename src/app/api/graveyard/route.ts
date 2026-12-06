@@ -43,8 +43,11 @@ export async function GET(req: Request) {
       prisma.player.findMany({
         where: deadWhere,
         select: {
+          userId: true,
           username: true,
           rank: true,
+          rankLevel: true,
+          bornAt: true,
           diedAt: true,
           killedBy: true,
           currentCity: true,
@@ -83,8 +86,33 @@ export async function GET(req: Request) {
     for (const p of dead) {
       const key = p.username.toLowerCase();
       if (!graves.has(key)) {
+        // A man who has just died gets his grave now, so it can be visited straight away.
+        let lifeId: string | null = null;
+        try {
+          const made = await prisma.pastLife.upsert({
+            where: { username: p.username },
+            create: {
+              userId: p.userId,
+              username: p.username,
+              rank: p.rank,
+              rankLevel: p.rankLevel,
+              diedAt: p.diedAt ?? new Date(),
+              killedBy: p.killedBy,
+              diedCity: p.currentCity,
+              pictureUrl: p.profilePictureUrl ?? null,
+              bornAt: p.bornAt,
+              crewName: p.crew?.name ?? null,
+              crewColor: p.crew?.color ?? null
+            },
+            update: {},
+            select: { id: true }
+          });
+          lifeId = made.id;
+        } catch (error) {
+          console.error("Grave filing failed:", error);
+        }
         graves.set(key, {
-          id: null,
+          id: lifeId,
           name: p.username,
           rank: p.rank,
           diedAt: (p.diedAt ?? new Date()).toISOString(),
