@@ -31,7 +31,8 @@ export function rollFindMinutes(d: { minMinutes: number; maxMinutes: number }, r
   return d.minMinutes + rng() * (d.maxMinutes - d.minMinutes);
 }
 
-// Bullets it takes to kill a target on full health. One volley, one chance.
+// Bullets for a 50% chance of killing a target on full health. One volley, one chance. A 100% chance costs twice this
+// (75% costs 1.5 times, 90% costs 1.8 times), so top v top with the best protection is 87,500 at 50% and 175,000 at 100%.
 // Two amounts added together: what his RANK costs, plus what his PROTECTION costs. Then the shooter's rank
 // adjusts it: every rank the shooter is BELOW his target multiplies the price by 1.436, and every rank he is
 // ABOVE his target takes 5% off (never more than 60% off). The gun does not change the price.
