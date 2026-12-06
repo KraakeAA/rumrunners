@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { denyIfDead } from "@/lib/alive";
+import { witnessStatementFor } from "@/lib/gravereveal";
 
 const MAX_COMMENT = 300;
 const COMMENT_GAP_MS = 15 * 1000;
@@ -23,10 +24,25 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
         killedBy: true,
         diedCity: true,
         lastWords: true,
-        bornAt: true
+        bornAt: true,
+        revealedKiller: true,
+        revealedHow: true,
+        revealedBy: true
       }
     });
     if (!life) return NextResponse.json({ error: "That grave could not be found." }, { status: 404 });
+
+    // Can this viewer name the killer? The killer can admit it, or a witness holding an opened statement can reveal them.
+    let canAdmit = false;
+    let canReveal = false;
+    const shot = !!life.killedBy && life.killedBy !== "suicide";
+    if (shot && !life.revealedKiller) {
+      const me = await prisma.player.findUnique({ where: { userId }, select: { id: true, username: true, health: true } });
+      if (me && me.health > 0) {
+        if (me.username.toLowerCase() === life.killedBy!.toLowerCase()) canAdmit = true;
+        else canReveal = !!(await witnessStatementFor(life, me.id));
+      }
+    }
 
     const comments = await prisma.graveComment.findMany({
       where: { lifeId: id },
@@ -44,7 +60,12 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
         killedBy: life.killedBy === "suicide" ? "suicide" : life.killedBy ? "shot" : null,
         city: life.diedCity,
         bornAt: life.bornAt ? life.bornAt.toISOString() : null,
-        lastWords: life.lastWords
+        lastWords: life.lastWords,
+        killer: life.revealedKiller,
+        revealedHow: life.revealedHow,
+        revealedBy: life.revealedBy,
+        canAdmit,
+        canReveal
       },
       comments: comments.map((c) => ({
         id: c.id,
