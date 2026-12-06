@@ -170,7 +170,7 @@ export async function cancelLedOc(
   for (const seat of seats) {
     await tx.ocSlot.update({
       where: { id: seat.id },
-      data: { state: "empty", playerId: null, percent: null, choice: null, carId: null }
+      data: { state: "empty", playerId: null, choice: null, carId: null }
     });
     if (seat.state !== "invited") {
       await tx.message.create({
