@@ -17,7 +17,9 @@ export function sentenceFor(
   rankLevel: number
 ): { seconds: number; security: number } {
   const u = Math.max(1, units);
-  const rankFactor = 1 + Math.max(0, rankLevel - 1) * 0.03;
+  // The 13 ranks are the top: a rank level set higher by an admin must not stretch sentences further.
+  const rank = Math.min(13, Math.max(1, Math.floor(Number(rankLevel) || 1)));
+  const rankFactor = 1 + (rank - 1) * 0.03;
 
   return {
     seconds: Math.max(5, Math.round(8 * Math.pow(u, 1.4) * rankFactor)),
