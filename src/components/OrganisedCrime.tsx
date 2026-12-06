@@ -566,8 +566,8 @@ export default function OrganisedCrimeSection() {
                   {s.percent !== null
                     ? percentRow(String(s.percent), false, undefined, false, true)
                     : percentRow(
-                        s.state !== "empty" ? shares[s.role] ?? "" : "",
-                        oc.isLeader && s.state !== "empty",
+                        shares[s.role] ?? "",
+                        oc.isLeader,
                         (v) => setShares({ ...shares, [s.role]: v })
                       )}
                 </div>
