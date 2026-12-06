@@ -115,14 +115,14 @@ export async function POST(request: NextRequest) {
       !categories.includes(category) ||
       typeof title !== "string" ||
       typeof body !== "string" ||
-      title.trim().length < 3 ||
-      title.trim().length > 100 ||
+      title.trim().length < 4 ||
+      title.trim().length > 80 ||
       body.trim().length < 3 ||
       body.trim().length > 5000
     ) {
       return NextResponse.json(
         {
-          error: "Titles must be 3–100 characters and messages must be 3–5,000 characters."
+          error: "Titles must be 4–50 characters and messages must be 3–5,000 characters."
         },
         { status: 400 }
       );
