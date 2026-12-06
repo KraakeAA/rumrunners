@@ -140,7 +140,7 @@ export default async function PlayerProfile({
   const alive = player.health > 0;
   const grave = alive
     ? null
-    : await prisma.pastLife.findUnique({ where: { username: player.username }, select: { diedAt: true } });
+    : await prisma.pastLife.findFirst({ where: { username: player.username }, orderBy: { diedAt: "desc" }, select: { diedAt: true } });
   const diedOn = alive ? null : (grave?.diedAt ?? player.updatedAt).toLocaleDateString("en-CA", { timeZone: "Europe/London" });
   const messages = player.forumTopics.length + player.forumPosts.length;
   const statusLive =
