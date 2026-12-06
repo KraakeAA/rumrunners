@@ -1,3 +1,4 @@
+import { fileGrave } from "@/lib/grave";
 import type { ComponentProps, ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { getSessionUserId } from "@/lib/session";
@@ -137,22 +138,18 @@ export async function loadGame(): Promise<GameLoad> {
     const deathCrew = player.crewId
       ? await prisma.crew.findUnique({ where: { id: player.crewId }, select: { name: true, color: true } })
       : null;
-    await prisma.pastLife.upsert({
-      where: { username: player.username },
-      create: {
-        userId,
-        username: player.username,
-        rank: player.rank,
-        rankLevel: player.rankLevel,
-        diedAt: player.diedAt ?? new Date(),
-        killedBy: player.killedBy,
-        diedCity: player.currentCity,
-        pictureUrl: player.profilePictureUrl ?? null,
-        bornAt: player.bornAt,
-        crewName: deathCrew?.name ?? null,
-        crewColor: deathCrew?.color ?? null
-      },
-      update: {}
+    await fileGrave(prisma, {
+      userId,
+      username: player.username,
+      rank: player.rank,
+      rankLevel: player.rankLevel,
+      diedAt: player.diedAt,
+      killedBy: player.killedBy,
+      currentCity: player.currentCity,
+      profilePictureUrl: player.profilePictureUrl ?? null,
+      bornAt: player.bornAt,
+      crewName: deathCrew?.name ?? null,
+      crewColor: deathCrew?.color ?? null
     });
 
     const pastLives = await prisma.pastLife.findMany({
@@ -160,7 +157,14 @@ export async function loadGame(): Promise<GameLoad> {
       orderBy: { diedAt: "desc" }
     });
 
-    const lives = pastLives.map((l) => ({
+    // One name can have several graves; the revive list offers each name once, by its latest death.
+    const seenNames = new Set<string>();
+    const lives = pastLives.filter((l) => {
+      const key = l.username.toLowerCase();
+      if (seenNames.has(key)) return false;
+      seenNames.add(key);
+      return true;
+    }).map((l) => ({
       id: l.id,
       username: l.username,
       rank: l.rank,
