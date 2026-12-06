@@ -200,8 +200,7 @@ export default function OrganisedCrimeSection() {
     await load();
     setBusy(false);
   }
-
-  // Positions that are filled but have no share yet. Shares are final once set.
+    // Positions that are filled but have no share yet. Shares are final once set.
   const unsetSlots = oc ? oc.slots.filter((s) => s.state !== "empty" && s.percent === null) : [];
   const lockedTotal = oc ? oc.slots.reduce((n, s) => n + (s.state !== "empty" ? s.percent ?? 0 : 0), 0) : 0;
   const typedTotal = unsetSlots.reduce((n, s) => n + (Number(shares[s.role]) || 0), 0);
@@ -251,6 +250,11 @@ export default function OrganisedCrimeSection() {
     setBusy(false);
   }
 
+  // The car in the picture: grey until the driver picks one, then it fills in with that car.
+  const driverSlot = oc ? oc.slots.find((x) => x.role === "driver") : undefined;
+  const carPick = driverSlot?.choice ?? (driverSlot?.mine ? pick : "");
+  const carSrc = carPick === "high" ? "/images/cars/ford_v8.webp" : carPick === "cheap" ? "/images/cars/austin_seven.webp" : "/images/oc-car.webp";
+
   const subBar: CSSProperties = {
     padding: "3px 8px",
     textAlign: "center",
@@ -258,7 +262,7 @@ export default function OrganisedCrimeSection() {
     color: "#d9c9a0",
     background: "#2a3630",
     borderTop: "1px solid #3d4a41",
-    borderBottom: "1px solid #3d4a41"
+        borderBottom: "1px solid #3d4a41"
   };
   const cell: CSSProperties = {
     minWidth: 0,
@@ -287,8 +291,20 @@ export default function OrganisedCrimeSection() {
   };
 
   return (
-    <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
+    <div className="oc-wrap" style={{ width: "100%", margin: "0 auto", minWidth: 0 }}>
       <style>{`
+        .oc-wrap { max-width: 560px; }
+        .oc-car { position: relative; padding: 10px; }
+        .oc-carimg { display: block; width: 100%; max-width: 300px; height: auto; margin: 0 auto 10px; transition: filter .5s, opacity .5s; }
+        .oc-carimg.oc-grey { filter: grayscale(1) brightness(0.5); opacity: 0.75; }
+        .oc-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+        @media (min-width: 901px) {
+          .oc-wrap { max-width: 760px; }
+          .oc-car { padding: 14px 18px 18px; }
+          .oc-carimg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 34%; max-width: none; margin: 0; }
+          .oc-grid { position: relative; grid-template-columns: repeat(2, 31%); justify-content: space-between; gap: 40px 0; }
+          .oc-cell { background: #17201c !important; }
+        }
         .oc-pill { border: 2px solid #0f56d9; background: #2b7fff; color: #fff; border-radius: 999px; font-weight: 400; font-family: inherit; cursor: pointer; line-height: 1.2; }
         .oc-pill:hover { background: #4391ff; }
         .oc-pill:disabled { opacity: 0.55; cursor: default; }
@@ -432,15 +448,26 @@ export default function OrganisedCrimeSection() {
           </div>
         </div>
       )}
-            {/* ---------- IN A TEAM: one large box, a box in each corner ---------- */}
+
+      {/* ---------- IN A TEAM: one large box, a box in each corner ---------- */}
       {oc && (
         <div style={{ border: "1px solid #6b5d3a", background: "#1f2a25", marginTop: message ? 0 : 6 }}>
           <div style={{ ...subBar, borderTop: 0 }}>Rob the {oc.city} City Bank</div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, padding: 10 }}>
+          <div className="oc-car">
+            <img
+              src={carSrc}
+              alt=""
+              className={carPick ? "oc-carimg" : "oc-carimg oc-grey"}
+              onError={(e) => {
+                const el = e.currentTarget;
+                if (!el.src.endsWith("/images/cars/ford_v8.webp")) el.src = "/images/cars/ford_v8.webp";
+              }}
+            />
+          <div className="oc-grid">
             {/* The leader */}
-            <div style={cell}>
-              <div style={cellRole}>Leader</div>
+            <div className="oc-cell" style={cell}>
+                            <div style={cellRole}>Leader</div>
               <div style={cellName}>{oc.leader}</div>
               <div style={{ ...cellSmall, color: leaderLeft < 1 && editPct ? "#e0584f" : "#e4c04d" }}>Share {editPct ? leaderLeft : oc.leaderPercent}%</div>
             </div>
@@ -449,7 +476,7 @@ export default function OrganisedCrimeSection() {
               const sent = s.state === "invited";
 
               return (
-                <div key={s.role} style={cell}>
+                <div key={s.role} className="oc-cell" style={cell}>
                   <div style={cellRole}>{s.roleName}</div>
 
                   {s.state === "empty" ? (
@@ -534,6 +561,7 @@ export default function OrganisedCrimeSection() {
               );
             })}
           </div>
+          </div>
 
           {/* Bottom of the box, in the middle */}
           <div style={{ display: "grid", gap: 10, justifyItems: "center", padding: "8px 8px 16px" }}>
@@ -554,24 +582,24 @@ export default function OrganisedCrimeSection() {
                     Commit OC
                   </button>
                 ) : (
-                  <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-                    <button
-                      className="oc-pill"
-                      style={{ ...small, padding: "5px 12px", fontSize: 12, opacity: busy ? 0.55 : 1 }}
-                      disabled={busy}
-                      onClick={inviteAll}
-                    >
-                      Invite player
-                    </button>
-                    <button
-                      className="oc-pill"
-                      style={{ ...small, padding: "5px 12px", fontSize: 12, opacity: busy ? 0.55 : 1 }}
-                      disabled={busy}
-                      onClick={percentClick}
-                    >
-                      {editPct ? "Save percent" : "Set percent"}
-                    </button>
-                  </div>
+                <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
+                  <button
+                    className="oc-pill"
+                    style={{ ...small, padding: "5px 12px", fontSize: 12, opacity: busy ? 0.55 : 1 }}
+                    disabled={busy}
+                    onClick={inviteAll}
+                  >
+                    Invite player
+                  </button>
+                  <button
+                    className="oc-pill"
+                    style={{ ...small, padding: "5px 12px", fontSize: 12, opacity: busy ? 0.55 : 1 }}
+                    disabled={busy}
+                    onClick={percentClick}
+                  >
+                    {editPct ? "Save percent" : "Set percent"}
+                  </button>
+                </div>
                 )}
 
                 {confirmDisband ? (
@@ -638,66 +666,66 @@ export default function OrganisedCrimeSection() {
 
       {!oc && (
         <>
-          <div style={{ ...bar, textAlign: "center", marginTop: 8 }}>Recent organised crimes</div>
-          <div style={{ border: "1px solid #6b5d3a", borderTop: 0, fontSize: 11 }}>
-            {(data.history ?? []).length === 0 && (
-              <div style={{ padding: 8, textAlign: "center", fontSize: 12, color: "#b7ad93", background: "#222e27" }}>
-                No organised crimes yet.
+      <div style={{ ...bar, textAlign: "center", marginTop: 8 }}>Recent organised crimes</div>
+      <div style={{ border: "1px solid #6b5d3a", borderTop: 0, fontSize: 11 }}>
+        {(data.history ?? []).length === 0 && (
+          <div style={{ padding: 8, textAlign: "center", fontSize: 12, color: "#b7ad93", background: "#222e27" }}>
+            No organised crimes yet.
+          </div>
+        )}
+        {(data.history ?? []).slice(0, 10).map((h, i) => {
+          const failed = h.vault <= 0;
+          return (
+            <div key={i} style={{ background: "#222e27", borderTop: "1px solid #2b3630" }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  gap: 6,
+                  padding: "3px 8px",
+                  background: "#2a382f",
+                  borderBottom: "1px solid #6b5d3a",
+                  color: "#d9c9a0"
+                }}
+              >
+                <span>
+                  {new Date(h.at).toLocaleString("en-GB", {
+                    timeZone: "Europe/London",
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit"
+                  })}
+                </span>
+                <span style={{ color: failed ? "#e08f7f" : "#7fe08f" }}>
+                  {failed ? "Failed" : `Vault £${h.vault.toLocaleString("en-GB")}`}
+                </span>
               </div>
-            )}
-            {(data.history ?? []).slice(0, 10).map((h, i) => {
-              const failed = h.vault <= 0;
-              return (
-                <div key={i} style={{ background: "#222e27", borderTop: "1px solid #2b3630" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr" }}>
+                {(h.team.length > 0 ? h.team : [{ name: h.leader, role: "Leader" }]).map((m, j) => (
                   <div
+                    key={j}
                     style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      gap: 6,
-                      padding: "3px 8px",
-                      background: "#2a382f",
-                      borderBottom: "1px solid #6b5d3a",
-                      color: "#d9c9a0"
+                      padding: "4px 8px",
+                      textAlign: "center",
+                      borderRight: j % 2 === 0 ? "1px solid #2b3630" : 0,
+                      borderBottom: "1px solid #2b3630",
+                      color: "#f1e8d3"
                     }}
                   >
-                    <span>
-                      {new Date(h.at).toLocaleString("en-GB", {
-                        timeZone: "Europe/London",
-                        day: "numeric",
-                        month: "short",
-                        year: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit"
-                      })}
-                    </span>
-                    <span style={{ color: failed ? "#e08f7f" : "#7fe08f" }}>
-                      {failed ? "Failed" : `Vault £${h.vault.toLocaleString("en-GB")}`}
-                    </span>
+                    <div style={{ fontSize: 12 }}>{m.name}</div>
+                    <div style={{ fontSize: 10, color: "#b7ad93" }}>{m.role}</div>
                   </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr" }}>
-                    {(h.team.length > 0 ? h.team : [{ name: h.leader, role: "Leader" }]).map((m, j) => (
-                      <div
-                        key={j}
-                        style={{
-                          padding: "4px 8px",
-                          textAlign: "center",
-                          borderRight: j % 2 === 0 ? "1px solid #2b3630" : 0,
-                          borderBottom: "1px solid #2b3630",
-                          color: "#f1e8d3"
-                        }}
-                      >
-                        <div style={{ fontSize: 12 }}>{m.name}</div>
-                        <div style={{ fontSize: 10, color: "#b7ad93" }}>{m.role}</div>
-                      </div>
-                    ))}
-                  </div>
-                  <div style={{ padding: "2px 8px 3px", textAlign: "center", fontSize: 10, color: "#b7ad93" }}>
-                    {h.city} · You {h.amount < 0 ? "lost" : "made"} £{Math.abs(h.amount).toLocaleString("en-GB")}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                ))}
+              </div>
+              <div style={{ padding: "2px 8px 3px", textAlign: "center", fontSize: 10, color: "#b7ad93" }}>
+                {h.city} · You {h.amount < 0 ? "lost" : "made"} £{Math.abs(h.amount).toLocaleString("en-GB")}
+              </div>
+            </div>
+          );
+        })}
+      </div>
         </>
       )}
     </div>
