@@ -188,6 +188,7 @@ html[data-view="desktop"] .game-layout {
   grid-template-columns: clamp(170px, 16vw, 260px) minmax(0, 1fr) clamp(190px, 18vw, 300px);
   gap: 12px;
   align-items: start;
+  min-height: 0;
   padding: 8px 12px 0;
 }
 html[data-view="desktop"] .sidebar { display: block !important; background: #121a16; border: 1px solid #a08340; }
