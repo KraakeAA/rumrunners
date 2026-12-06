@@ -1,15 +1,20 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import GravePage from "@/components/GravePage";
 
 type Grave = {
+  id: string | null;
   name: string;
   rank: string;
   diedAt: string;
   killedBy: string | null;
-  revived: boolean;
   city: string | null;
   picture: string | null;
+  crewName: string | null;
+  crewColor: string | null;
+  comments: number;
 };
 
 const bar: CSSProperties = {
@@ -48,9 +53,39 @@ function lastSevenDays(): { key: string; label: string }[] {
   return out;
 }
 
-function cause(g: Grave) {
-  return g.killedBy === "suicide" ? "Retired" : g.killedBy ? "Shot dead" : "Cause unknown";
+// A round badge in the crew colour carrying the first letter of the crew's name.
+function Crest({ name, color }: { name: string; color: string }) {
+  return (
+    <span
+      title={name}
+      style={{
+        width: 34,
+        height: 34,
+        borderRadius: "50%",
+        display: "grid",
+        placeItems: "center",
+        background: `radial-gradient(circle at 35% 30%, ${color}, #14110a 135%)`,
+        border: "2px solid #b0904a",
+        color: "#f7efdb",
+        fontFamily: "Georgia, serif",
+        fontWeight: 700,
+        fontSize: 15,
+        textShadow: "0 1px 2px #000"
+      }}
+    >
+      {(name.trim()[0] ?? "?").toUpperCase()}
+    </span>
+  );
 }
+
+const CREW_W = 52;
+const PIC_W = 76;
+const nameLink: CSSProperties = {
+  color: "#ffe08a",
+  textDecoration: "underline",
+  textDecorationColor: "#6b5d3a",
+  textUnderlineOffset: 3
+};
 
 export default function GraveyardSection() {
   const [graves, setGraves] = useState<Grave[] | null>(null);
@@ -59,6 +94,7 @@ export default function GraveyardSection() {
   const [q, setQ] = useState("");
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
 
   const load = useCallback(async (term: string) => {
     setBusy(true);
@@ -89,6 +125,8 @@ export default function GraveyardSection() {
     return graves.filter((g) => dayKey(new Date(g.diedAt)) === days[day].key);
   }, [graves, day, days, search]);
 
+  if (open) return <GravePage id={open} onBack={() => setOpen(null)} />;
+
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={bar}>Graveyard</div>
@@ -97,6 +135,9 @@ export default function GraveyardSection() {
         Those who have fallen across Britain. Below are the deaths of the last seven days, and the search finds the
         grave of anyone who has ever died. Death is final: a name that comes back starts again from nothing, and
         its grave stays here.
+        <br />
+        <br />
+        There is a guestbook for each grave so that you may leave behind a memory or thought about the deceased.
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -168,69 +209,103 @@ export default function GraveyardSection() {
         </div>
       )}
 
-      {shown.map((g) => (
-        <div key={g.name + g.diedAt} style={{ marginTop: 8, border: "1px solid #6b5d3a", background: "#1f2a25" }}>
-          <div style={{ display: "flex", gap: 10, padding: 8, alignItems: "center", borderBottom: "1px solid #3d4a40" }}>
-            <div
-              style={{
-                width: 72,
-                height: 72,
-                flexShrink: 0,
-                display: "grid",
-                placeItems: "center",
-                background: "#0e1411",
-                border: "1px solid #3d4a40",
-                overflow: "hidden",
-                textAlign: "center",
-                fontFamily: "Georgia, serif",
-                fontSize: 10,
-                color: "#6f6a5a",
-                letterSpacing: 1
-              }}
-            >
-              {g.picture ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={g.picture} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+      {shown.map((g) => {
+        const when = new Date(g.diedAt);
+        const date = when.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: LONDON });
+        const time = when.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: LONDON });
+        const rows: [string, string[]][] = [
+          ["Death Location/Time:", [g.city ?? "Unknown", `${date}, ${time}`]],
+          ["Visits:", [`${g.comments} comment${g.comments === 1 ? "" : "s"}`]]
+        ];
+        return (
+          <div key={g.name + g.diedAt} style={{ marginTop: 8, border: "1px solid #6b5d3a", background: "#1f2a25" }}>
+            <div style={{ height: 22, background: "linear-gradient(180deg, #8a7038, #4d3d1c)", borderBottom: "1px solid #b0904a" }} />
+            <div style={{ display: "flex", alignItems: "stretch" }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ display: "flex", borderBottom: "1px solid #3d4a40" }}>
+                  <div style={{ width: CREW_W, flexShrink: 0, display: "grid", placeItems: "center", background: "#17201c", borderRight: "1px solid #3d4a40" }}>
+                    {g.crewName && g.crewColor ? <Crest name={g.crewName} color={g.crewColor} /> : null}
+                  </div>
+                  <div
+                    style={{
+                      width: PIC_W,
+                      height: 76,
+                      flexShrink: 0,
+                      display: "grid",
+                      placeItems: "center",
+                      background: "#0e1411",
+                      borderRight: "1px solid #3d4a40",
+                      overflow: "hidden",
+                      textAlign: "center",
+                      fontFamily: "Georgia, serif",
+                      fontSize: 10,
+                      color: "#6f6a5a",
+                      letterSpacing: 1
+                    }}
+                  >
+                    {g.picture ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={g.picture} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                    ) : (
+                      <span>
+                        NO
+                        <br />
+                        PICTURE
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0, padding: "8px 10px", alignSelf: "center" }}>
+                    <div style={{ fontSize: 17, fontWeight: 700, color: "#f7efdb", overflowWrap: "anywhere", lineHeight: 1.2 }}>
+                      {g.id ? (
+                        <button
+                          type="button"
+                          onClick={() => setOpen(g.id as string)}
+                          style={{ ...nameLink, background: "none", border: 0, padding: 0, font: "inherit", cursor: "pointer", textAlign: "left", overflowWrap: "anywhere" }}
+                        >
+                          {g.name}
+                        </button>
+                      ) : (
+                        <Link href={`/profile/${encodeURIComponent(g.name)}`} style={nameLink}>
+                          {g.name}
+                        </Link>
+                      )}
+                    </div>
+                    <div style={{ fontStyle: "italic", fontSize: 14, color: "#d2b783", marginTop: 2 }}>{g.rank}</div>
+                  </div>
+                </div>
+                {rows.map(([label, lines]) => (
+                  <div key={label} style={{ display: "flex", borderBottom: "1px solid #2f3b34", fontSize: 12 }}>
+                    <div style={{ width: CREW_W + PIC_W, flexShrink: 0, boxSizing: "border-box", padding: "5px 8px", color: "#d4cab2", background: "#17201c", borderRight: "1px solid #2f3b34" }}>
+                      {label}
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0, padding: "5px 8px", color: "#e4dac3", textAlign: "center", lineHeight: 1.35 }}>
+                      {lines.map((l, i) => (
+                        <div key={i}>{l}</div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {g.id ? (
+                <button
+                  type="button"
+                  onClick={() => setOpen(g.id as string)}
+                  style={{ width: 62, flexShrink: 0, border: 0, borderLeft: "1px solid #6b5d3a", background: "#4a4030", color: "#f1e8d3", fontSize: 13, fontFamily: "inherit", cursor: "pointer" }}
+                >
+                  Visit
+                </button>
               ) : (
-                <span>
-                  NO
-                  <br />
-                  PICTURE
-                </span>
+                <Link
+                  href={`/profile/${encodeURIComponent(g.name)}`}
+                  style={{ width: 62, flexShrink: 0, display: "grid", placeItems: "center", borderLeft: "1px solid #6b5d3a", background: "#4a4030", color: "#f1e8d3", fontSize: 13 }}
+                >
+                  Visit
+                </Link>
               )}
             </div>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontFamily: "Georgia, serif", fontSize: 17, color: "#f7efdb", overflowWrap: "anywhere" }}>† {g.name}</div>
-              <div style={{ fontStyle: "italic", fontSize: 13, color: "#d2b783" }}>{g.rank}</div>
-              {g.revived && <div style={{ fontSize: 11, color: "#7fe08f", marginTop: 2 }}>Name since revived</div>}
-            </div>
           </div>
-          {(
-            [
-              ["Location", g.city ?? "Unknown"],
-              [
-                "Time",
-                new Date(g.diedAt).toLocaleString("en-GB", {
-                  weekday: "long",
-                  day: "numeric",
-                  month: "long",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                  timeZone: LONDON
-                })
-              ],
-              ["Cause", cause(g)]
-            ] as const
-          ).map(([label, value]) => (
-            <div key={label} style={{ display: "flex", borderTop: "1px solid #2f3b34", fontSize: 12 }}>
-              <div style={{ width: "26%", flexShrink: 0, padding: "4px 8px", fontWeight: 700, color: "#d4cab2", background: "#17201c", borderRight: "1px solid #2f3b34" }}>
-                {label}:
-              </div>
-              <div style={{ flex: 1, minWidth: 0, padding: "4px 8px", color: "#e4dac3", textAlign: "center" }}>{value}</div>
-            </div>
-          ))}
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
