@@ -24,25 +24,18 @@ const gold: CSSProperties = { color: "#e4c04d" };
 function Crest({ name, color, size }: { name: string; color: string; size: number }) {
   return (
     <span
+      title={name}
       aria-hidden="true"
       style={{
         width: size,
         height: size,
         flexShrink: 0,
         borderRadius: "50%",
-        display: "inline-grid",
-        placeItems: "center",
+        display: "inline-block",
         background: `radial-gradient(circle at 35% 30%, ${color}, #14110a 135%)`,
-        border: "2px solid #b0904a",
-        color: "#f7efdb",
-        fontFamily: "Georgia, serif",
-        fontWeight: 700,
-        fontSize: Math.round(size * 0.44),
-        textShadow: "0 1px 2px #000"
+        border: "2px solid #b0904a"
       }}
-    >
-      {(name.trim()[0] ?? "?").toUpperCase()}
-    </span>
+    />
   );
 }
 
@@ -215,7 +208,11 @@ export default async function CrewProfile({
                     }}
                   >
                     {m.username}
-                    <Crest name={crew.name} color={crew.color} size={16} />
+                    <span
+                      title={crew.name}
+                      aria-hidden="true"
+                      style={{ width: 16, height: 16, flexShrink: 0, borderRadius: 2, display: "inline-block", background: crew.color }}
+                    />
                   </Link>
                   <div style={{ fontSize: 11 }}>
                     {role && <span style={gold}>{role} &middot; </span>}
