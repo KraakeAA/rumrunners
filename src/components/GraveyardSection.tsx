@@ -176,8 +176,8 @@ export default function GraveyardSection() {
               style={{
                 flex: "1 1 0",
                 minWidth: 0,
-                padding: "4px 1px",
-                fontSize: 10,
+                padding: "10px 1px",
+                fontSize: 11,
                 lineHeight: 1.2,
                 border: 0,
                 borderRight: i < days.length - 1 ? "1px solid #3d4a40" : 0,
