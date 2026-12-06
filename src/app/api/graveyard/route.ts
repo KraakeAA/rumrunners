@@ -12,6 +12,8 @@ type Grave = {
   picture: string | null;
   crewName: string | null;
   crewColor: string | null;
+  // The crew's page, if that crew still exists.
+  crewId: string | null;
   comments: number;
 };
 
@@ -52,7 +54,7 @@ export async function GET(req: Request) {
           killedBy: true,
           currentCity: true,
           profilePictureUrl: true,
-          crew: { select: { name: true, color: true } }
+          crew: { select: { id: true, name: true, color: true } }
         },
         take: q ? 40 : 300
       })
@@ -80,6 +82,7 @@ export async function GET(req: Request) {
         picture: showPictures ? l.pictureUrl : null,
         crewName: l.crewName,
         crewColor: l.crewColor,
+        crewId: null,
         comments: countOf.get(l.id) ?? 0
       });
     }
@@ -121,8 +124,19 @@ export async function GET(req: Request) {
           picture: showPictures ? p.profilePictureUrl : null,
           crewName: p.crew?.name ?? null,
           crewColor: p.crew?.color ?? null,
+          crewId: p.crew?.id ?? null,
           comments: 0
         });
+      }
+    }
+
+    // Link each crest to its crew if that crew still exists.
+    const crewNames = [...new Set([...graves.values()].filter((g) => g.crewName && !g.crewId).map((g) => g.crewName as string))];
+    if (crewNames.length) {
+      const crews = await prisma.crew.findMany({ where: { name: { in: crewNames } }, select: { id: true, name: true } });
+      const idOf = new Map(crews.map((c) => [c.name, c.id]));
+      for (const g of graves.values()) {
+        if (g.crewName && !g.crewId) g.crewId = idOf.get(g.crewName) ?? null;
       }
     }
 
