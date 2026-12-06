@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { userTag } from "@/lib/mailtext";
 // Organised crime: pure data, safe for server and browser.
 
 export const OC_START_COST = 25000; // £ the leader pays to start a team
@@ -156,7 +157,7 @@ export async function cancelLedOc(
           toId: s.playerId,
           fromName: playerName,
           subject: "Team cancelled",
-          body: `${playerName} died, so the organised crime in ${led.city} has been cancelled.`
+          body: `${userTag(playerName)} died, so the organised crime in ${led.city} has been cancelled.`
         }
       });
     }
@@ -178,7 +179,7 @@ export async function cancelLedOc(
           toId: seat.oc.leaderId,
           fromName: playerName,
           subject: "Team member died",
-          body: `${playerName} has died. The ${seat.role} position in your ${seat.oc.city} team is open again.`
+          body: `${userTag(playerName)} has died. The ${seat.role} position in your ${seat.oc.city} team is open again.`
         }
       });
     }
