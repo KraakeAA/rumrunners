@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { RULES_BODY, RULES_ID, RULES_TITLE } from "@/lib/forumrules";
 
 export type ForumCategory = "OFFICIAL" | "CLASSIFIEDS" | "OFF_TOPIC" | "SUGGESTIONS" | "CREW";
 
@@ -24,6 +25,22 @@ type Topic = {
   author: { username: string };
   posts: Post[];
   _count: { posts: number };
+};
+
+// The built-in Forum Rules: always pinned and locked, never stored in the database.
+const RULES_TOPIC: Topic = {
+  id: RULES_ID,
+  authorId: "",
+  category: "OFFICIAL",
+  title: RULES_TITLE,
+  body: RULES_BODY,
+  pinned: true,
+  locked: true,
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-01T00:00:00.000Z",
+  author: { username: "Staff" },
+  posts: [],
+  _count: { posts: 0 }
 };
 
 const PER_PAGE = 15;
@@ -247,13 +264,17 @@ function Smiley({ name, size = 20 }: { name: SmileyName; size?: number }) {
     </svg>
   );
 }
-
-// Plain text with :name: swapped for the matching smiley.
+// Plain text with :name: swapped for the matching smiley, and **text** made bold.
 function withSmileys(text: string, keyBase: string): ReactNode[] {
-  return text.split(/(:(?:smile|sad|shock|tongue|unsure|nerd|grin|happy|cool|laugh|up|down):)/g).map((part, i) => {
-    const m = /^:(\w+):$/.exec(part);
-    if (m && (SMILEYS as readonly string[]).includes(m[1])) return <Smiley key={`${keyBase}-${i}`} name={m[1] as SmileyName} size={18} />;
-    return <span key={`${keyBase}-${i}`}>{part}</span>;
+  return text.split(/(\*\*[^*\n]+\*\*)/g).flatMap((chunk, c) => {
+    const bold = /^\*\*([^*\n]+)\*\*$/.exec(chunk);
+    const inner = bold ? bold[1] : chunk;
+    const parts = inner.split(/(:(?:smile|sad|shock|tongue|unsure|nerd|grin|happy|cool|laugh|up|down):)/g).map((part, i) => {
+      const m = /^:(\w+):$/.exec(part);
+      if (m && (SMILEYS as readonly string[]).includes(m[1])) return <Smiley key={`${keyBase}-${c}-${i}`} name={m[1] as SmileyName} size={18} />;
+      return <span key={`${keyBase}-${c}-${i}`}>{part}</span>;
+    });
+    return bold ? [<strong key={`${keyBase}-b${c}`}>{parts}</strong>] : parts;
   });
 }
 
@@ -342,7 +363,7 @@ export default function ForumBoard({
   const [reply, setReply] = useState("");
   const [postPage, setPostPage] = useState(0);
   const topicRef = useRef<HTMLDivElement>(null);
-  // The first time the forum loads, its top topic opens by itself (without scrolling), so the reply box is ready.
+  // The first time a forum loads, the Forum Rules open by themselves (without scrolling), so the reply box is ready at the top.
   const autoOpened = useRef(false);
   const skipScroll = useRef(false);
   const [staff, setStaff] = useState(isAdmin ? 3 : leader ? 1 : 0);
@@ -368,18 +389,24 @@ export default function ForumBoard({
       }
       if (!r.ok) throw new Error(d.error || "Could not load the forum.");
       setNoCrew(false);
-      setTopics(d.topics ?? []);
+      const real: Topic[] = (d.topics ?? []).filter((t: Topic) => !/^forum rules\b/i.test(t.title));
+      setTopics(category === "OFFICIAL" ? [RULES_TOPIC, ...real] : real);
       setError("");
-      if (!autoOpened.current && Array.isArray(d.topics) && d.topics.length > 0) {
+      if (!autoOpened.current && Array.isArray(d.topics)) {
         autoOpened.current = true;
         try {
-          // A topic with "rules" in its title opens first; otherwise the top topic does.
-          const first = (d.topics as Topic[]).find((t) => /\brules\b/i.test(t.title)) ?? d.topics[0];
-          const tr = await fetch(`/api/forum/topic/${first.id}`, { cache: "no-store" });
-          const td = await tr.json().catch(() => ({}));
-          if (tr.ok && td.topic) {
+          // Game, Classifieds and Off Topic all open on the built-in Forum Rules.
+          if (category === "OFFICIAL" || category === "CLASSIFIEDS" || category === "OFF_TOPIC") {
             skipScroll.current = true;
-            setSelected(td.topic);
+            setSelected(RULES_TOPIC);
+          } else if (real[0]) {
+            // Anywhere else the top topic opens, so the reply box is always ready.
+            const tr = await fetch(`/api/forum/topic/${real[0].id}`, { cache: "no-store" });
+            const td = await tr.json().catch(() => ({}));
+            if (tr.ok && td.topic) {
+              skipScroll.current = true;
+              setSelected(td.topic);
+            }
           }
         } catch {}
       }
@@ -407,6 +434,12 @@ export default function ForumBoard({
 
   async function openTopic(id: string) {
     setError("");
+    if (id === RULES_ID) {
+      setSelected(RULES_TOPIC);
+      setPostPage(0);
+      setReply("");
+      return;
+    }
     try {
       const r = await fetch(`/api/forum/topic/${id}`, { cache: "no-store" });
       const d = await r.json().catch(() => ({}));
@@ -418,8 +451,7 @@ export default function ForumBoard({
       setError(e instanceof Error ? e.message : "Could not open that topic.");
     }
   }
-
-  async function createTopic() {
+    async function createTopic() {
     setBusy(true);
     setError("");
     try {
@@ -449,6 +481,10 @@ export default function ForumBoard({
 
   async function sendReply() {
     if (!selected) return;
+    if (selected.locked) {
+      setError("This topic is locked, so it can't be replied to.");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -628,10 +664,7 @@ export default function ForumBoard({
         <>
           <div style={bar}>Add reply</div>
           <div style={panel}>
-            {selected.locked ? (
-              <p style={{ margin: 0, fontSize: SIZE.name, color: "#b7ad93", textAlign: "center" }}>This discussion has been locked.</p>
-            ) : (
-              <>
+            <>
                 <textarea
                   aria-label="Your reply"
                   rows={5}
@@ -663,8 +696,7 @@ export default function ForumBoard({
                     </button>
                   ))}
                 </div>
-              </>
-            )}
+            </>
           </div>
         </>
       )}
@@ -797,7 +829,7 @@ export default function ForumBoard({
               </span>
               <span style={{ flexShrink: 0, color: "#cfc6ad" }}>
                 {splitTag(t.title).tag ? <small style={{ marginRight: 8, color: "#b8944a", fontSize: SIZE.small }}>{splitTag(t.title).tag}</small> : null}
-                {t._count.posts}
+                {t.id === RULES_ID ? "" : t._count.posts}
               </span>
             </button>
           ))
@@ -831,42 +863,49 @@ export default function ForumBoard({
               {selected.locked ? <Padlock size={13} /> : null}
               {selected.pinned ? "★ " : ""}
               {splitTag(selected.title).text}
-            </strong>{" "}
-            -{" "}
-            <a href={`/profile/${encodeURIComponent(selected.author.username)}`} style={{ color: "#f7efdb", textDecoration: "none" }}>
-              {selected.author.username}
-            </a>{" "}
-            <button
-              type="button"
-              aria-label={`Quote ${selected.author.username}`}
-              title="Quote"
-              onClick={() => quote(selected.author.username, selected.body)}
-              style={{ ...linkButton, textDecoration: "none", color: "#cfc6ad" }}
-            >
-              (Q)
-            </button>
-            {selected.authorId !== playerId && (
-              <button
-                type="button"
-                aria-label={`Report ${selected.author.username}`}
-                title="Report"
-                onClick={() => report(selected.author.username, selected.body)}
-                style={{ ...linkButton, textDecoration: "none", color: "#cfc6ad" }}
-              >
-                {" "}(Report)
-              </button>
+            </strong>
+            {selected.id !== RULES_ID && (
+              <>
+                {" "}
+                -{" "}
+                <a href={`/profile/${encodeURIComponent(selected.author.username)}`} style={{ color: "#f7efdb", textDecoration: "none" }}>
+                  {selected.author.username}
+                </a>{" "}
+                <button
+                  type="button"
+                  aria-label={`Quote ${selected.author.username}`}
+                  title="Quote"
+                  onClick={() => quote(selected.author.username, selected.body)}
+                  style={{ ...linkButton, textDecoration: "none", color: "#cfc6ad" }}
+                >
+                  (Q)
+                </button>
+                {selected.authorId !== playerId && (
+                  <button
+                    type="button"
+                    aria-label={`Report ${selected.author.username}`}
+                    title="Report"
+                    onClick={() => report(selected.author.username, selected.body)}
+                    style={{ ...linkButton, textDecoration: "none", color: "#cfc6ad" }}
+                  >
+                    {" "}(Report)
+                  </button>
+                )}
+              </>
             )}
           </div>
           <div style={{ border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25", marginBottom: 8 }}>
             <div style={{ padding: "7px 8px", whiteSpace: "pre-wrap", wordBreak: "break-word", fontSize: SIZE.body, lineHeight: 1.35, color: "#e8dfc8" }}>
               {renderBody(selected.body)}
             </div>
-            <div style={{ margin: "0 4px 4px", padding: "5px 8px", textAlign: "right", fontSize: SIZE.small, color: "#9a937d", background: "#17201c" }}>
-              {stamp(selected.createdAt)}
-            </div>
+            {selected.id !== RULES_ID && (
+              <div style={{ margin: "0 4px 4px", padding: "5px 8px", textAlign: "right", fontSize: SIZE.small, color: "#9a937d", background: "#17201c" }}>
+                {stamp(selected.createdAt)}
+              </div>
+            )}
           </div>
 
-          {(staff >= 1 || isAdmin || leader || selected.authorId === playerId) && (
+          {selected.id !== RULES_ID && (staff >= 1 || isAdmin || leader || selected.authorId === playerId) && (
             <div style={{ display: "flex", justifyContent: "flex-end", margin: "0 0 8px" }}>
               <div style={{ width: "58%", border: "1px solid #6b5d3a", background: "#1f2a25" }}>
                 <div style={{ ...bar, fontSize: SIZE.name, padding: "3px 8px" }}>Privileges</div>
