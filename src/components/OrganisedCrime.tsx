@@ -88,8 +88,6 @@ const input: CSSProperties = {
 
 const small: CSSProperties = { padding: "5px 10px", fontSize: 12, flexShrink: 0 };
 
-const pct = (n: number | null) => (n === null ? "Not set" : `${n}%`);
-
 export default function OrganisedCrimeSection() {
   const [data, setData] = useState<Data | null>(null);
   const [busy, setBusy] = useState(false);
@@ -99,7 +97,6 @@ export default function OrganisedCrimeSection() {
   const [shares, setShares] = useState<Record<string, string>>({});
   const [pick, setPick] = useState("");
   const [confirmDisband, setConfirmDisband] = useState(false);
-  const [editPct, setEditPct] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -207,22 +204,17 @@ export default function OrganisedCrimeSection() {
   const leaderLeft = 100 - lockedTotal - typedTotal;
   const readyToCommit = !!oc && oc.everyoneReady && oc.sharesSet;
 
-  // First press shows the percent boxes; the second saves them all together.
+  // Saves every typed percentage together.
   async function percentClick() {
     if (!oc) return;
-    if (!editPct) {
-      if (oc.slots.some((s) => s.state === "empty")) {
-        setGood(false);
-        setMessage("Invite all three players before setting percentages.");
-        return;
-      }
-      if (unsetSlots.length === 0) {
-        setGood(false);
-        setMessage("The percentages are already set and can't be changed.");
-        return;
-      }
-      setMessage("");
-      setEditPct(true);
+    if (oc.slots.some((s) => s.state === "empty")) {
+      setGood(false);
+      setMessage("Invite all three players before setting percentages.");
+      return;
+    }
+    if (unsetSlots.length === 0) {
+      setGood(false);
+      setMessage("The percentages are already set and can't be changed.");
       return;
     }
     if (unsetSlots.some((s) => !(Number(shares[s.role]) >= 1))) {
@@ -242,10 +234,7 @@ export default function OrganisedCrimeSection() {
     const res = await post({ action: "percents", percents });
     setGood(res.ok);
     setMessage(res.ok ? "" : res.msg);
-    if (res.ok) {
-      setEditPct(false);
-      setShares({});
-    }
+    if (res.ok) setShares({});
     await load();
     setBusy(false);
   }
@@ -254,6 +243,22 @@ export default function OrganisedCrimeSection() {
   const driverSlot = oc ? oc.slots.find((x) => x.role === "driver") : undefined;
   const carPick = driverSlot?.choice ?? (driverSlot?.mine ? pick : "");
   const carSrc = carPick === "high" ? "/images/cars/ford_v8.webp" : carPick === "cheap" ? "/images/cars/austin_seven.webp" : "/images/oc-car.webp";
+
+  // "Set percent:" with a box and a % sign, the same in every member's box.
+  const percentRow = (value: string, editable: boolean, onChange?: (v: string) => void, bad = false) => (
+    <label style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 12 }}>
+      <strong style={{ color: "#f1e8d3" }}>Set percent:</strong>
+      <input
+        aria-label="Set percent"
+        inputMode="numeric"
+        value={value}
+        readOnly={!editable}
+        onChange={(e) => onChange?.(e.target.value.replace(/\D/g, ""))}
+        style={{ ...input, width: 52, boxSizing: "border-box", height: 28, textAlign: "center", background: "#ffffff", color: bad ? "#b3261e" : "#111111", border: "1px solid #a08340", padding: "0 4px" }}
+      />
+      <span style={{ color: "#f1e8d3" }}>%</span>
+    </label>
+  );
 
   const subBar: CSSProperties = {
     padding: "3px 8px",
@@ -300,10 +305,10 @@ export default function OrganisedCrimeSection() {
         .oc-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
         @media (min-width: 901px) {
           .oc-wrap { max-width: 760px; }
-          .oc-car { padding: 14px 18px 18px; }
-          .oc-carimg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 34%; max-width: none; margin: 0; }
-          .oc-grid { position: relative; grid-template-columns: repeat(2, 31%); justify-content: space-between; gap: 40px 0; }
-          .oc-cell { background: #17201c !important; }
+          .oc-car { padding: 18px 22px 24px; min-height: 440px; }
+          .oc-carimg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 36%; max-width: none; margin: 0; }
+          .oc-grid { position: relative; grid-template-columns: repeat(2, 31%); justify-content: space-between; gap: 170px 0; }
+          .oc-cell { background: #17201c !important; min-height: 130px !important; padding: 14px 10px 16px !important; }
         }
         .oc-pill { border: 2px solid #0f56d9; background: #2b7fff; color: #fff; border-radius: 999px; font-weight: 400; font-family: inherit; cursor: pointer; line-height: 1.2; }
         .oc-pill:hover { background: #4391ff; }
@@ -469,7 +474,7 @@ export default function OrganisedCrimeSection() {
             <div className="oc-cell" style={cell}>
                             <div style={cellRole}>Leader</div>
               <div style={cellName}>{oc.leader}</div>
-              <div style={{ ...cellSmall, color: leaderLeft < 1 && editPct ? "#e0584f" : "#e4c04d" }}>Share {editPct ? leaderLeft : oc.leaderPercent}%</div>
+              {percentRow(String(oc.sharesSet ? oc.leaderPercent : leaderLeft), false, undefined, !oc.sharesSet && leaderLeft < 1)}
             </div>
 
             {oc.slots.map((s) => {
@@ -534,17 +539,6 @@ export default function OrganisedCrimeSection() {
                       {s.choiceLabel && <div style={{ ...cellSmall, color: "#7fe08f" }}>{s.choiceLabel}</div>}
                       {s.choice && <div style={cellSmall}>{ocOdds(s.choice)}% · Paid £{ocCost(s.role, s.choice).toLocaleString("en-GB")}</div>}
 
-                      <div style={{ ...cellSmall, color: "#e4c04d" }}>Share {pct(s.percent)}</div>
-                      {oc.isLeader && editPct && s.percent === null && (
-                        <input
-                          aria-label={`Share for ${s.roleName}`}
-                          placeholder="%"
-                          inputMode="numeric"
-                          value={shares[s.role] ?? ""}
-                          onChange={(e) => setShares({ ...shares, [s.role]: e.target.value.replace(/\D/g, "") })}
-                          style={{ ...whiteInput, width: 64 }}
-                        />
-                      )}
                       {oc.isLeader && (
                         <button
                           className="oc-pill"
@@ -557,6 +551,13 @@ export default function OrganisedCrimeSection() {
                       )}
                     </>
                   )}
+                  {s.percent !== null
+                    ? percentRow(String(s.percent), false)
+                    : percentRow(
+                        s.state !== "empty" ? shares[s.role] ?? "" : "",
+                        oc.isLeader && s.state !== "empty",
+                        (v) => setShares({ ...shares, [s.role]: v })
+                      )}
                 </div>
               );
             })}
@@ -597,7 +598,7 @@ export default function OrganisedCrimeSection() {
                     disabled={busy}
                     onClick={percentClick}
                   >
-                    {editPct ? "Save percent" : "Set percent"}
+                    Set percent
                   </button>
                 </div>
                 )}
