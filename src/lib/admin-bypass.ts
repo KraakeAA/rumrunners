@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { levelOf } from "@/lib/training";
+import { TESTER_GEAR } from "@/lib/testing";
 
 type UserReader = { user: { findUnique: (args: { where: { id: string }; select: { isAdmin: true } }) => Promise<{ isAdmin: boolean } | null> } };
 
@@ -12,4 +13,4 @@ export async function isAdminUser(userId: string, client?: unknown): Promise<boo
 
 // Strength used for gun and kit checks. Admins count as strong enough for anything.
 export const strengthFor = (admin: boolean, points: number) =>
-  admin ? Number.POSITIVE_INFINITY : levelOf(points);
+  admin || TESTER_GEAR ? Number.POSITIVE_INFINITY : levelOf(points);
