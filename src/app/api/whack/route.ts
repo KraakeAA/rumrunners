@@ -193,8 +193,7 @@ export async function POST(req: Request) {
 
         const stats = equipmentStats(cleanEquipped(me.equipped), strengthFor(admin, me.strengthPts));
         if (!admin && stats.firepower <= 0) throw new Refuse("You need a gun in your hand. Equip one from your Character.");
-
-        // Lock the target so two shooters can't both "kill" him and both collect the bounties.
+                // Lock the target so two shooters can't both "kill" him and both collect the bounties.
         await lockPlayerId(tx, hunt.targetId);
         const target = await tx.player.findUnique({ where: { id: hunt.targetId } });
         if (!target || target.health <= 0) {
@@ -210,10 +209,11 @@ export async function POST(req: Request) {
         if (isHiddenStaff(shotUser)) throw new Refuse("The trail has gone cold.");
         if (!admin && isShielded(target, now)) throw new Refuse("That player is under protection.");
 
-        // How many bullets go into the one volley. They are spent whether he dies or not.
-        const bulletsUsed = Math.floor(Number(body.bullets));
-        if (!Number.isSafeInteger(bulletsUsed) || bulletsUsed < 1) throw new Refuse("Enter how many bullets to use.");
-        if (!admin && bulletsUsed > me.bullets) throw new Refuse(`You only have ${me.bullets.toLocaleString("en-GB")} bullets.`);
+        // How much of his stock goes into the one volley: 50, 75, 90 or 100%. The bullets are spent whether he dies or not.
+        const pct = Math.floor(Number(body.percent));
+        if (![50, 75, 90, 100].includes(pct)) throw new Refuse("Choose how many of your bullets to fire.");
+        if (!admin && me.bullets < 1) throw new Refuse("You have no bullets.");
+        const bulletsUsed = Math.max(1, Math.floor((me.bullets * pct) / 100));
         if (!admin) {
           const spent = await tx.player.updateMany({
             where: { id: me.id, bullets: { gte: bulletsUsed } },
@@ -234,8 +234,12 @@ export async function POST(req: Request) {
         // Broken protection (0%) stops helping until it is repaired.
         const armourNow = armourCondition > 0 ? armourLevel : 0;
         const needed = bulletsToKill(me.rankLevel, target.rankLevel, stats.firepower, armourNow, healed.health);
-        const power = (bulletsUsed * rollLuck()) / needed;
-        const killed = power >= 1;
+        // Firing more bullets raises the chance of a kill, but it is never certain: 95% at the very most.
+        const ratio = bulletsUsed / needed;
+        const killChance = Math.min(0.95, ratio / (ratio + 0.5));
+        const killed = Math.random() < killChance;
+        // A volley that does not kill still hurts him, but never takes more than 90% of his health.
+        const power = Math.min(0.9, ratio * rollLuck());
         const damage = killed ? healed.health : Math.round(healed.health * power);
         // Protection is hit first. Only what it cannot soak up reaches his health.
         const worn = armourLevel > 0 ? armourCondition : 0;
@@ -315,7 +319,10 @@ export async function POST(req: Request) {
             message += ` The bounties on him paid £${reward.toLocaleString("en-GB")}.`;
           }
         } else {
-          message = `You fired everything you put into it, but ${target.username} survived. The detective has gone, so you will have to hire again.`;
+          const hit = healed.health - left;
+          message = `You fired everything you put into it, but ${target.username} survived. ${
+            soaked > 0 ? `His protection soaked up ${soaked}% of the volley${hit <= 0 ? ", so none of it reached him" : ""}. ` : ""
+          }${hit > 0 ? `He lost ${hit}% health. ` : ""}The detective has gone, so you will have to hire again.`;
         }
         return;
       }
