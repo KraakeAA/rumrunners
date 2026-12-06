@@ -305,10 +305,10 @@ export default function OrganisedCrimeSection() {
         .oc-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
         @media (min-width: 901px) {
           .oc-wrap { max-width: 640px; }
-          .oc-car { padding: 10px; overflow: hidden; }
-          .oc-carimg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 76%; max-width: none; max-height: 100%; object-fit: contain; margin: 0; }
-          .oc-grid { position: relative; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
-          .oc-cell { background: rgba(23, 32, 28, 0.84) !important; min-height: 120px !important; }
+          .oc-car { padding: 14px; overflow: hidden; }
+          .oc-carimg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 82%; max-width: none; max-height: 100%; object-fit: contain; margin: 0; }
+          .oc-grid { position: relative; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 18px; }
+          .oc-cell { background: rgba(23, 32, 28, 0.84) !important; min-height: 190px !important; }
         }
         .oc-pill { border: 2px solid #0f56d9; background: #2b7fff; color: #fff; border-radius: 999px; font-weight: 400; font-family: inherit; cursor: pointer; line-height: 1.2; }
         .oc-pill:hover { background: #4391ff; }
