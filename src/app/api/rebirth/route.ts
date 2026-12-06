@@ -54,6 +54,9 @@ export async function POST(req: Request) {
           bornAt: me.bornAt,
           crewName: deathCrew?.name ?? null,
           crewColor: deathCrew?.color ?? null,
+          revealedKiller: null,
+          revealedHow: null,
+          revealedBy: null,
           revivedAt: null
         }
       });
