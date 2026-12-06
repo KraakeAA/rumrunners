@@ -3,13 +3,16 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 
 type Grave = {
+  id: string | null;
   name: string;
   rank: string;
   diedAt: string;
   killedBy: string | null;
-  revived: boolean;
   city: string | null;
   picture: string | null;
+  crewName: string | null;
+  crewColor: string | null;
+  comments: number;
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -45,36 +48,52 @@ export async function GET(req: Request) {
           diedAt: true,
           killedBy: true,
           currentCity: true,
-          profilePictureUrl: true
+          profilePictureUrl: true,
+          crew: { select: { name: true, color: true } }
         },
         take: q ? 40 : 300
       })
     ]);
 
+    const counts = lives.length
+      ? await prisma.graveComment.groupBy({
+          by: ["lifeId"],
+          where: { lifeId: { in: lives.map((l) => l.id) } },
+          _count: { _all: true }
+        })
+      : [];
+    const countOf = new Map(counts.map((c) => [c.lifeId, c._count._all]));
+
     const cause = (k: string | null) => (k === "suicide" ? "suicide" : k ? "shot" : null);
     const graves = new Map<string, Grave>();
     for (const l of lives) {
       graves.set(l.username.toLowerCase(), {
+        id: l.id,
         name: l.username,
         rank: l.rank,
         diedAt: l.diedAt.toISOString(),
         killedBy: cause(l.killedBy),
-        revived: l.revivedAt !== null,
         city: l.diedCity,
-        picture: showPictures ? l.pictureUrl : null
+        picture: showPictures ? l.pictureUrl : null,
+        crewName: l.crewName,
+        crewColor: l.crewColor,
+        comments: countOf.get(l.id) ?? 0
       });
     }
     for (const p of dead) {
       const key = p.username.toLowerCase();
       if (!graves.has(key)) {
         graves.set(key, {
+          id: null,
           name: p.username,
           rank: p.rank,
           diedAt: (p.diedAt ?? new Date()).toISOString(),
           killedBy: cause(p.killedBy),
-          revived: false,
           city: p.currentCity,
-          picture: showPictures ? p.profilePictureUrl : null
+          picture: showPictures ? p.profilePictureUrl : null,
+          crewName: p.crew?.name ?? null,
+          crewColor: p.crew?.color ?? null,
+          comments: 0
         });
       }
     }
