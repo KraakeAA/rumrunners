@@ -134,6 +134,9 @@ export async function loadGame(): Promise<GameLoad> {
 
   if (player.health <= 0) {
     // File the name that has just died, so it appears in the revive list.
+    const deathCrew = player.crewId
+      ? await prisma.crew.findUnique({ where: { id: player.crewId }, select: { name: true, color: true } })
+      : null;
     await prisma.pastLife.upsert({
       where: { username: player.username },
       create: {
@@ -144,7 +147,10 @@ export async function loadGame(): Promise<GameLoad> {
         diedAt: player.diedAt ?? new Date(),
         killedBy: player.killedBy,
         diedCity: player.currentCity,
-        pictureUrl: player.profilePictureUrl ?? null
+        pictureUrl: player.profilePictureUrl ?? null,
+        bornAt: player.bornAt,
+        crewName: deathCrew?.name ?? null,
+        crewColor: deathCrew?.color ?? null
       },
       update: {}
     });
