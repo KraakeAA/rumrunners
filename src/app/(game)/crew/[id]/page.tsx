@@ -17,6 +17,7 @@ const bar: CSSProperties = {
   borderBottom: "1px solid #b0904a",
   textShadow: "0 1px 2px #000"
 };
+const ONLINE_MS = 5 * 60 * 1000;
 const panel: CSSProperties = { border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25", fontSize: 12, boxSizing: "border-box" };
 const gold: CSSProperties = { color: "#e4c04d" };
 
@@ -78,7 +79,7 @@ export default async function CrewProfile({
       motto: true,
       createdAt: true,
       leader: { select: { username: true } },
-      members: { select: { username: true, rank: true, crewRole: true }, orderBy: { username: "asc" } }
+      members: { select: { username: true, rank: true, crewRole: true, updatedAt: true }, orderBy: { username: "asc" } }
     }
   });
   if (!crew) notFound();
@@ -163,50 +164,3 @@ export default async function CrewProfile({
             Members
           </Link>
         </div>
-
-        {!showMembers ? (
-          <div style={{ ...panel, borderTop: "1px solid #6b5d3a", padding: "10px 10px", textAlign: "center" }}>
-            <div style={{ fontWeight: 700, color: "#f7efdb", fontSize: 13, marginBottom: 6, overflowWrap: "anywhere" }}>{crew.name}</div>
-            <div style={{ overflowWrap: "anywhere", lineHeight: 1.45, color: "#e4dac3" }}>
-              {crew.motto ? renderBB(crew.motto) : <span style={{ color: "#8f8873" }}>No description yet.</span>}
-            </div>
-            {canApply && (
-              <div style={{ marginTop: 10, color: "#d4cab2" }}>
-                Interested in becoming a member?{" "}
-                <Link href="/?go=Crew" style={{ ...gold, textDecoration: "underline" }}>
-                  Fill out an application form.
-                </Link>
-              </div>
-            )}
-          </div>
-        ) : (
-          <div style={{ ...panel, borderTop: "1px solid #6b5d3a", padding: 6, display: "grid", gap: 5 }}>
-            {members.map((m) => (
-              <div
-                key={m.username}
-                style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 6px", border: "1px solid #3d4a40", background: "#17201c" }}
-              >
-                <Crest name={crew.name} color={crew.color} size={22} />
-                <Link
-                  href={`/profile/${encodeURIComponent(m.username)}`}
-                  style={{ color: "#f7efdb", fontWeight: 600, fontSize: 13, flex: 1, minWidth: 0, overflowWrap: "anywhere" }}
-                >
-                  {m.username}
-                </Link>
-                <span style={{ textAlign: "right", fontSize: 11, color: "#b7ad93", lineHeight: 1.25 }}>
-                  {m.username === crew.leader.username ? (
-                    <span style={gold}>Leader</span>
-                  ) : m.crewRole === "council" ? (
-                    <span style={gold}>Council</span>
-                  ) : null}
-                  {m.username === crew.leader.username || m.crewRole === "council" ? <br /> : null}
-                  {m.rank}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
