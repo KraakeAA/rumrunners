@@ -240,7 +240,7 @@ export async function POST(req: Request) {
       }
 
       // ---------- ACCEPT / DECLINE ----------
-      if (action === "accept" || action === "decline") {
+               if (action === "accept" || action === "decline") {
         const ocId = String(body.ocId ?? "");
         const slot = await tx.ocSlot.findFirst({
           where: { ocId, playerId: me.id, state: "invited" },
@@ -278,7 +278,7 @@ export async function POST(req: Request) {
         // Any other offers they were holding are now off the table.
         await tx.ocSlot.updateMany({
           where: { playerId: me.id, state: "invited", NOT: { id: slot.id } },
-                    data: { state: "empty", playerId: null, percent: null }
+          data: { state: "empty", playerId: null, percent: null }
         });
 
         await mail(
@@ -344,11 +344,9 @@ export async function POST(req: Request) {
         }
         return "You have walked away from the job.";
       }
-
-      // Everything below belongs to the leader.
+            // Everything below belongs to the leader.
       if (!led) throw new Error("NOT_LEADER");
-
-      // ---------- COMMIT ----------
+            // ---------- COMMIT ----------
       if (action === "commit") {
         if (jailed) throw new Error("JAILED");
         if (me.currentCity !== led.city) throw new Error("LEADER_ELSEWHERE");
@@ -475,7 +473,7 @@ export async function POST(req: Request) {
         // Rank comes from experience: everyone on a successful job earns the same XP.
         const chance = jobChance([weapons.choice, explosives.choice, driver.choice]);
         const xp = ocXp(take.vault, chance);
-        for (const p of payouts) {
+                for (const p of payouts) {
           const before = await tx.player.findUnique({ where: { id: p.playerId }, select: { experience: true, rankLevel: true } });
           const newXp = (before?.experience ?? 0) + xp;
           const newLevel = Math.max(before?.rankLevel ?? 1, levelFromXp(newXp));
@@ -516,16 +514,12 @@ export async function POST(req: Request) {
           await mail(
             tx,
             p.playerId,
-            me.username,
+            "Organised Crime",
             "Organised crime successful",
             [
-              `Clean job. The ${led.city} City Bank vault is open and the team is away before the first copper arrives.`,
+              `Organised Crime:`,
               ``,
-              `The vault held £${take.vault.toLocaleString("en-GB")}.`,
-              take.boostNote,
-              `You were on ${p.percent}%, which comes to £${p.amount.toLocaleString("en-GB")}.`,
-              p.cost > 0 ? `Gear and expenses: -£${p.cost.toLocaleString("en-GB")}` : "",
-              `In your pocket: £${(p.amount - p.cost).toLocaleString("en-GB")}`
+              `Your team successfully committed the organised crime! There was **£${take.vault.toLocaleString("en-GB")}** in the vault. You received **£${p.amount.toLocaleString("en-GB")}** (**${p.percent}%**) of the profit.`
             ]
               .filter((line, i, all) => line !== "" || all[i - 1] !== "")
               .join("\n")
@@ -539,7 +533,7 @@ export async function POST(req: Request) {
 
       // ---------- DISBAND ----------
       if (action === "disband") {
-                const people = led.slots.filter((s) => s.playerId);
+        const people = led.slots.filter((s) => s.playerId);
         for (const s of people) {
           await mail(
             tx,
@@ -552,8 +546,7 @@ export async function POST(req: Request) {
         await tx.organisedCrime.delete({ where: { id: led.id } });
         return "The job is called off and the team is finished.";
       }
-
-      // ---------- SET ALL PERCENTAGES ----------
+            // ---------- SET ALL PERCENTAGES ----------
       // The leader sets every share in one go. Shares are final once set, every position has to
       // be filled, and the leader keeps whatever the three members don't take.
       if (action === "percents") {
