@@ -45,25 +45,33 @@ const stamp = (iso: string) =>
     minute: "2-digit"
   });
 
-// In letters from the game itself, [[u:Name]] becomes a bold link to that player.
+// In letters from the game itself, [[u:Name]] becomes a bold link to that player, and **text** becomes bold.
 function renderText(text: string, system: boolean): ReactNode {
   if (!system) return text;
   const parts: ReactNode[] = [];
-  const re = /\[\[u:([^\]]+)\]\]/g;
+  const re = /\[\[u:([^\]]+)\]\]|\*\*([^*]+)\*\*/g;
   let last = 0;
   let match: RegExpExecArray | null;
   while ((match = re.exec(text)) !== null) {
     if (match.index > last) parts.push(text.slice(last, match.index));
-    const name = match[1];
-    parts.push(
-      <Link
-        key={`${match.index}-${name}`}
-        href={`/profile/${encodeURIComponent(name)}`}
-        style={{ fontWeight: 700, color: "#ffe08a", textDecoration: "underline", textDecorationColor: "#6b5d3a", textUnderlineOffset: 3 }}
-      >
-        {name}
-      </Link>
-    );
+    if (match[2] !== undefined) {
+      parts.push(
+        <strong key={`b${match.index}`} style={{ fontWeight: 700, color: "#fff4cf" }}>
+          {match[2]}
+        </strong>
+      );
+    } else {
+      const name = match[1];
+      parts.push(
+        <Link
+          key={`${match.index}-${name}`}
+          href={`/profile/${encodeURIComponent(name)}`}
+          style={{ fontWeight: 700, color: "#ffe08a", textDecoration: "underline", textDecorationColor: "#6b5d3a", textUnderlineOffset: 3 }}
+        >
+          {name}
+        </Link>
+      );
+    }
     last = match.index + match[0].length;
   }
   if (last < text.length) parts.push(text.slice(last));
