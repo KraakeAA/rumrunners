@@ -303,10 +303,10 @@ export default function OrganisedCrimeSection() {
         .oc-carimg { display: block; width: 100%; max-width: 300px; height: auto; margin: 0 auto 10px; transition: filter .5s, opacity .5s; }
         .oc-carimg.oc-grey { filter: grayscale(1) brightness(0.5); opacity: 0.75; }
         .oc-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-        @media (min-width: 901px) {
+        @media (min-width: 901px) and (hover: hover) and (pointer: fine) {
           .oc-wrap { max-width: 640px; }
-          .oc-car { padding: 10px; }
-          .oc-carimg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 76%; max-width: none; margin: 0; }
+          .oc-car { padding: 10px; overflow: hidden; }
+          .oc-carimg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 76%; max-width: none; max-height: 100%; object-fit: contain; margin: 0; }
           .oc-grid { position: relative; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
           .oc-cell { background: rgba(23, 32, 28, 0.84) !important; min-height: 120px !important; }
         }
