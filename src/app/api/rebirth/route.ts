@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { fileGrave } from "@/lib/grave";
 import { lockPlayer } from "@/lib/lock";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -29,36 +30,18 @@ export async function POST(req: Request) {
       const deathCrew = me.crewId
         ? await tx.crew.findUnique({ where: { id: me.crewId }, select: { name: true, color: true } })
         : null;
-      await tx.pastLife.upsert({
-        where: { username: me.username },
-        create: {
-          userId,
-          username: me.username,
-          rank: me.rank,
-          rankLevel: me.rankLevel,
-          diedAt: me.diedAt ?? new Date(),
-          killedBy: me.killedBy,
-          diedCity: me.currentCity,
-          pictureUrl: me.profilePictureUrl ?? null,
-          bornAt: me.bornAt,
-          crewName: deathCrew?.name ?? null,
-          crewColor: deathCrew?.color ?? null
-        },
-        update: {
-          rank: me.rank,
-          rankLevel: me.rankLevel,
-          diedAt: me.diedAt ?? new Date(),
-          killedBy: me.killedBy,
-          diedCity: me.currentCity,
-          pictureUrl: me.profilePictureUrl ?? null,
-          bornAt: me.bornAt,
-          crewName: deathCrew?.name ?? null,
-          crewColor: deathCrew?.color ?? null,
-          revealedKiller: null,
-          revealedHow: null,
-          revealedBy: null,
-          revivedAt: null
-        }
+      await fileGrave(tx, {
+        userId,
+        username: me.username,
+        rank: me.rank,
+        rankLevel: me.rankLevel,
+        diedAt: me.diedAt,
+        killedBy: me.killedBy,
+        currentCity: me.currentCity,
+        profilePictureUrl: me.profilePictureUrl ?? null,
+        bornAt: me.bornAt,
+        crewName: deathCrew?.name ?? null,
+        crewColor: deathCrew?.color ?? null
       });
 
       let newName = "";
