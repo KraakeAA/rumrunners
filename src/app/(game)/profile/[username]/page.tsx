@@ -138,6 +138,10 @@ export default async function PlayerProfile({
   const online = Date.now() - player.updatedAt.getTime() < ONLINE_MS;
   const jailed = player.jailUntil ? player.jailUntil.getTime() > Date.now() : false;
   const alive = player.health > 0;
+  const grave = alive
+    ? null
+    : await prisma.pastLife.findUnique({ where: { username: player.username }, select: { diedAt: true } });
+  const diedOn = alive ? null : (grave?.diedAt ?? player.updatedAt).toLocaleDateString("en-CA", { timeZone: "Europe/London" });
   const messages = player.forumTopics.length + player.forumPosts.length;
   const statusLive =
     player.profileStatus && (!player.statusExpiresAt || player.statusExpiresAt.getTime() > Date.now());
@@ -282,9 +286,20 @@ export default async function PlayerProfile({
           <div style={row}>
             <div style={label}>Status:</div>
             <div style={value}>
-              {alive ? "Alive" : "Dead"}
-              {jailed ? " - In jail" : ""} -{" "}
-              <span style={{ color: online ? "#00ff00" : "#b7ad93" }}>{online ? "Online" : "Offline"}</span>
+              {alive ? (
+                <>
+                  Alive
+                  {jailed ? " - In jail" : ""} -{" "}
+                  <span style={{ color: online ? "#00ff00" : "#b7ad93" }}>{online ? "Online" : "Offline"}</span>
+                </>
+              ) : (
+                <>
+                  Dead -{" "}
+                  <Link href="/graveyard" style={{ color: "#c0392b", textDecoration: "underline" }}>
+                    {diedOn}
+                  </Link>
+                </>
+              )}
             </div>
           </div>
           <div style={row}>
