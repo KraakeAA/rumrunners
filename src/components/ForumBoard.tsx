@@ -52,7 +52,7 @@ const SIZE = { bar: 14, row: 11, name: 12, body: 12, small: 10, input: 16 };
 
 const bar: CSSProperties = {
   position: "relative",
-  padding: "5px 8px",
+  padding: "3px 8px",
   textAlign: "center",
   fontFamily: "Georgia, serif",
   fontSize: SIZE.bar,
@@ -67,7 +67,7 @@ const panel: CSSProperties = {
   border: "1px solid #6b5d3a",
   borderTop: 0,
   background: "#1f2a25",
-  padding: 6
+  padding: 4
 };
 
 const field: CSSProperties = {
@@ -88,8 +88,8 @@ const whiteBox: CSSProperties = {
   display: "block",
   width: "100%",
   boxSizing: "border-box",
-  minHeight: 100,
-  padding: "8px 10px",
+  minHeight: 70,
+  padding: "6px 8px",
   border: 0,
   borderRadius: 8,
   background: "#fff",
@@ -100,23 +100,23 @@ const whiteBox: CSSProperties = {
 };
 
 const blueButton: CSSProperties = {
-  padding: "3px 18px",
+  padding: "1px 16px",
   border: "2px solid #4aa3ff",
   borderRadius: 14,
   background: "#0a6cf0",
   color: "#fff",
-  fontSize: 13,
+  fontSize: 12,
   fontFamily: "inherit",
   cursor: "pointer"
 };
 
 const greyButton: CSSProperties = {
-  padding: "3px 16px",
+  padding: "1px 14px",
   border: "2px solid #7a7a7a",
   borderRadius: 14,
   background: "linear-gradient(180deg, #f4f4f4, #c8c8c8)",
   color: "#222",
-  fontSize: 13,
+  fontSize: 12,
   fontFamily: "inherit",
   cursor: "pointer"
 };
@@ -126,7 +126,7 @@ const pill: CSSProperties = {
   display: "block",
   width: "100%",
   boxSizing: "border-box",
-  height: 34,
+  height: 28,
   padding: "0 10px",
   border: "1px solid #9a9a9a",
   borderRadius: 17,
@@ -305,7 +305,7 @@ function withSmileys(text: string, keyBase: string): ReactNode[] {
     const inner = bold ? bold[1] : chunk;
     const parts = inner.split(/(:(?:smile|sad|shock|tongue|unsure|nerd|grin|happy|cool|laugh|up|down):)/g).map((part, i) => {
       const m = /^:(\w+):$/.exec(part);
-      if (m && (SMILEYS as readonly string[]).includes(m[1])) return <Smiley key={`${keyBase}-${c}-${i}`} name={m[1] as SmileyName} size={18} />;
+      if (m && (SMILEYS as readonly string[]).includes(m[1])) return <Smiley key={`${keyBase}-${c}-${i}`} name={m[1] as SmileyName} size={15} />;
       return <span key={`${keyBase}-${c}-${i}`}>{part}</span>;
     });
     return bold ? [<strong key={`${keyBase}-b${c}`}>{parts}</strong>] : parts;
@@ -701,7 +701,7 @@ export default function ForumBoard({
             <>
                 <textarea
                   aria-label="Your reply"
-                  rows={5}
+                  rows={3}
                   maxLength={5000}
                   value={reply}
                   onChange={(e) => setReply(e.target.value)}
@@ -717,7 +717,7 @@ export default function ForumBoard({
                     Post
                   </button>
                 </div>
-                <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 6, marginTop: 4 }}>
+                <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 3, marginTop: 3 }}>
                   {SMILEYS.map((e) => (
                     <button
                       key={e}
@@ -726,7 +726,7 @@ export default function ForumBoard({
                       onClick={() => setReply((cur) => `${cur}:${e}:`)}
                       style={{ ...linkButton, textDecoration: "none", lineHeight: 1, padding: 2 }}
                     >
-                      <Smiley name={e} size={22} />
+                      <Smiley name={e} size={17} />
                     </button>
                   ))}
                 </div>
@@ -746,7 +746,7 @@ export default function ForumBoard({
               value={subject}
               maxLength={50}
               onChange={(e) => setSubject(e.target.value)}
-              style={{ ...field, height: 34, margin: "4px 0 6px" }}
+              style={{ ...field, height: 28, margin: "3px 0 4px" }}
             />
             <label style={{ fontSize: SIZE.name, color: "#d4cab2" }}>Message:</label>
             <textarea
@@ -843,7 +843,7 @@ export default function ForumBoard({
                 alignItems: "center",
                 justifyContent: "space-between",
                 gap: 8,
-                padding: "5px 6px",
+                padding: "3px 6px",
                 margin: 0,
                 border: 0,
                 background: selected?.id === t.id ? "#5a4444" : i % 2 === 0 ? "#2a382f" : "#222e27",
@@ -868,7 +868,7 @@ export default function ForumBoard({
           ))
         )}
 
-        <div style={{ display: "flex", justifyContent: "space-between", padding: "14px 22px 14px", fontSize: SIZE.name, minHeight: 20 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", padding: "6px 14px 6px", fontSize: SIZE.name, minHeight: 20 }}>
           <span>
             {pageNo > 0 && (
               <button type="button" onClick={() => setPage(pageNo - 1)} style={{ ...linkButton, textDecoration: "none", color: "#f7efdb" }}>
@@ -991,10 +991,13 @@ export default function ForumBoard({
 
       <div className="fl">
       <div style={{ ...bar, marginTop: 6 }}>Search</div>
-      <div style={{ ...panel, display: "flex", gap: 6, alignItems: "center" }}>
+      <div style={{ ...panel, display: "flex", gap: 6, alignItems: "center", padding: "4px 5px" }}>
+        <label htmlFor="forum-search" style={{ fontSize: SIZE.name, color: "#d4cab2", flexShrink: 0 }}>
+          Search for:
+        </label>
         <input
+          id="forum-search"
           aria-label="Search topics"
-          placeholder="Search for…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
@@ -1003,11 +1006,11 @@ export default function ForumBoard({
               setPage(0);
             }
           }}
-          style={{ ...field, flex: 1, minWidth: 0, height: 32, borderRadius: 8 }}
+          style={{ ...field, flex: 1, minWidth: 0, height: 28, borderRadius: 8, background: "#fff", color: "#111", border: 0 }}
         />
         <button
           type="button"
-          style={{ ...blueButton, padding: "3px 14px", flexShrink: 0 }}
+          style={{ ...greyButton, padding: "1px 12px", flexShrink: 0 }}
           onClick={() => {
             setSearch(query.trim());
             setPage(0);
