@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
+import { fileGrave } from "@/lib/grave";
 
 // The most a player can leave: one short line.
 const LAST_WORDS_MAX = 80;
@@ -12,7 +13,7 @@ export async function GET() {
     if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
     const me = await prisma.player.findUnique({ where: { userId }, select: { username: true, health: true } });
     if (!me || me.health > 0) return NextResponse.json({ words: "" });
-    const life = await prisma.pastLife.findUnique({ where: { username: me.username }, select: { lastWords: true } });
+    const life = await prisma.pastLife.findFirst({ where: { username: me.username }, orderBy: { diedAt: "desc" }, select: { lastWords: true } });
     return NextResponse.json({ words: life?.lastWords ?? "" });
   } catch {
     return NextResponse.json({ words: "" });
@@ -57,24 +58,23 @@ export async function POST(req: Request) {
       ? await prisma.crew.findUnique({ where: { id: me.crewId }, select: { name: true, color: true } })
       : null;
 
-    await prisma.pastLife.upsert({
-      where: { username: me.username },
-      create: {
+    await fileGrave(
+      prisma,
+      {
         userId,
         username: me.username,
         rank: me.rank,
         rankLevel: me.rankLevel,
-        diedAt: me.diedAt ?? new Date(),
+        diedAt: me.diedAt,
         killedBy: me.killedBy,
-        diedCity: me.currentCity,
-        pictureUrl: me.profilePictureUrl ?? null,
+        currentCity: me.currentCity,
+        profilePictureUrl: me.profilePictureUrl ?? null,
         bornAt: me.bornAt,
         crewName: deathCrew?.name ?? null,
-        crewColor: deathCrew?.color ?? null,
-        lastWords: words || null
+        crewColor: deathCrew?.color ?? null
       },
-      update: { lastWords: words || null }
-    });
+      words
+    );
 
     return NextResponse.json({ ok: true, words });
   } catch (error) {
