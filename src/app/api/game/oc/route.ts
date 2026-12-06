@@ -114,7 +114,7 @@ export async function GET() {
 
   if (oc) {
     const isLeader = oc.leaderId === me.id;
-    const members = oc.slots.reduce((sum, s) => sum + (s.state === "empty" ? 0 : s.percent ?? 0), 0);
+    const members = oc.slots.reduce((sum, s) => sum + (s.percent ?? 0), 0);
 
     const everyoneReady = OC_ROLES.every((r) => oc.slots.find((x) => x.role === r.key)?.state === "ready");
     const sharesSet = OC_ROLES.every((r) => oc.slots.find((x) => x.role === r.key)?.percent !== null);
@@ -251,7 +251,7 @@ export async function POST(req: Request) {
         if (action === "decline") {
           await tx.ocSlot.update({
             where: { id: slot.id },
-            data: { state: "empty", playerId: null, percent: null }
+            data: { state: "empty", playerId: null }
           });
           await mail(
             tx,
@@ -268,7 +268,7 @@ export async function POST(req: Request) {
         if (led || joined) throw new Error("ALREADY_IN_OC");
         if (me.currentCity !== slot.oc.city) throw new Error("WRONG_CITY:" + slot.oc.city);
         const waitJoin = await cooldownLeft(tx, me.id, now);
-        if (waitJoin > 0) throw new Error("COOLDOWN:" + waitJoin);
+                         if (waitJoin > 0) throw new Error("COOLDOWN:" + waitJoin);
 
         await tx.ocSlot.update({
           where: { id: slot.id },
@@ -278,7 +278,7 @@ export async function POST(req: Request) {
         // Any other offers they were holding are now off the table.
         await tx.ocSlot.updateMany({
           where: { playerId: me.id, state: "invited", NOT: { id: slot.id } },
-          data: { state: "empty", playerId: null, percent: null }
+          data: { state: "empty", playerId: null }
         });
 
         await mail(
@@ -329,7 +329,7 @@ export async function POST(req: Request) {
 
         await tx.ocSlot.update({
           where: { id: joined.id },
-          data: { state: "empty", playerId: null, percent: null, choice: null, carId: null }
+          data: { state: "empty", playerId: null, choice: null, carId: null }
         });
 
         if (leader) {
@@ -346,7 +346,8 @@ export async function POST(req: Request) {
       }
             // Everything below belongs to the leader.
       if (!led) throw new Error("NOT_LEADER");
-            // ---------- COMMIT ----------
+
+      // ---------- COMMIT ----------
       if (action === "commit") {
         if (jailed) throw new Error("JAILED");
         if (me.currentCity !== led.city) throw new Error("LEADER_ELSEWHERE");
@@ -537,7 +538,7 @@ export async function POST(req: Request) {
         for (const s of people) {
           await mail(
             tx,
-            s.playerId as string,
+                        s.playerId as string,
             me.username,
             "Team disbanded",
             `${me.username} has called off the ${led.city} job. The team is finished.`
@@ -546,7 +547,8 @@ export async function POST(req: Request) {
         await tx.organisedCrime.delete({ where: { id: led.id } });
         return "The job is called off and the team is finished.";
       }
-            // ---------- SET ALL PERCENTAGES ----------
+
+      // ---------- SET ALL PERCENTAGES ----------
       // The leader sets every share in one go. Shares are final once set, every position has to
       // be filled, and the leader keeps whatever the three members don't take.
       if (action === "percents") {
@@ -606,7 +608,7 @@ export async function POST(req: Request) {
         const wasInvite = slot.state === "invited";
         await tx.ocSlot.update({
           where: { id: slot.id },
-          data: { state: "empty", playerId: null, percent: null, choice: null, carId: null }
+          data: { state: "empty", playerId: null, choice: null, carId: null }
         });
         await mail(
           tx,
@@ -634,6 +636,7 @@ export async function POST(req: Request) {
         });
         if (!target) throw new Error("NO_SUCH_PLAYER");
         if (target.id === me.id) throw new Error("SELF_INVITE");
+        if (me.currentCity !== led.city) throw new Error("LEADER_AWAY");
         const targetAlive = await tx.player.findUnique({ where: { id: target.id }, select: { health: true } });
         if (!targetAlive || targetAlive.health <= 0) throw new Error("NO_SUCH_PLAYER");
 
@@ -650,8 +653,8 @@ export async function POST(req: Request) {
         });
         if (already) throw new Error("ALREADY_ASKED");
 
-        // No share yet: the leader sets everyone's percentage once the team is full.
-        const percent: number | null = null;
+        // A position keeps its share once the leader has set it, whoever fills it.
+        const percent: number | null = slot.percent;
 
         await tx.ocSlot.update({
           where: { id: slot.id },
@@ -739,6 +742,7 @@ export async function POST(req: Request) {
       BAD_CHOICE: ["Pick one of the two options.", 400],
       NOT_READY: ["Everyone has to be ready before you can commit.", 400],
       SHARES_UNSET: ["Set a share for every team member first.", 400],
+      LEADER_AWAY: ["You have to be in the team's city to invite anyone.", 400],
       LEADER_ELSEWHERE: ["You have to be in the team's city to commit.", 400],
       BAD_ROLE: ["Unknown position.", 400],
       BAD_PERCENT: ["Each share must be a whole number from 1 to 99.", 400],
