@@ -14,21 +14,22 @@ type Grave = {
   picture: string | null;
   crewName: string | null;
   crewColor: string | null;
+  crewId: string | null;
   comments: number;
 };
 
 const bar: CSSProperties = {
-  padding: "6px 8px",
+  padding: "3px 8px",
   textAlign: "center",
   fontFamily: "Georgia, serif",
-  fontSize: 15,
+  fontSize: 14,
   color: "#f7efdb",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
   borderTop: "1px solid #b0904a",
   borderBottom: "1px solid #b0904a",
   textShadow: "0 1px 2px #000"
 };
-const box: CSSProperties = { border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25", padding: "8px 10px", fontSize: 13 };
+const box: CSSProperties = { border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25", padding: "6px 8px", fontSize: 12 };
 
 const LONDON = "Europe/London";
 const dayKey = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: LONDON });
@@ -78,8 +79,8 @@ function Crest({ name, color, size = 34 }: { name: string; color: string; size?:
   );
 }
 
-const CREW_W = 40;
-const PIC_W = 56;
+const CREW_W = 34;
+const PIC_W = 48;
 const nameLink: CSSProperties = {
   color: "#fff",
   textDecoration: "underline",
@@ -131,11 +132,10 @@ export default function GraveyardSection() {
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={bar}>Graveyard</div>
 
-      <div style={{ ...box, textAlign: "center", color: "#d4cab2", lineHeight: 1.45, fontSize: 12 }}>
+      <div style={{ ...box, textAlign: "center", color: "#d4cab2", lineHeight: 1.35, fontSize: 11 }}>
         Those who have fallen across Britain. Below are the deaths of the last seven days, and the search finds the
         grave of anyone who has ever died. Death is final: a name that comes back starts again from nothing, and
         its grave stays here.
-        <br />
         <br />
         There is a guestbook for each grave so that you may leave behind a memory or thought about the deceased.
         <form
@@ -143,9 +143,9 @@ export default function GraveyardSection() {
             e.preventDefault();
             load(q.trim());
           }}
-          style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "center", marginTop: 10 }}
+          style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "center", marginTop: 6 }}
         >
-          <label htmlFor="grave-search" style={{ fontSize: 13 }}>
+          <label htmlFor="grave-search" style={{ fontSize: 12 }}>
             Search records:
           </label>
           <input
@@ -153,9 +153,9 @@ export default function GraveyardSection() {
             value={q}
             maxLength={30}
             onChange={(e) => setQ(e.target.value)}
-            style={{ flex: "0 1 170px", minWidth: 0, boxSizing: "border-box", height: 30, padding: "0 8px", border: "1px solid #a08340", borderRadius: 0, background: "#fff", color: "#111", fontSize: 16, fontFamily: "inherit" }}
+            style={{ flex: "0 1 150px", minWidth: 0, boxSizing: "border-box", height: 26, padding: "0 8px", border: "1px solid #a08340", borderRadius: 0, background: "#fff", color: "#111", fontSize: 16, fontFamily: "inherit" }}
           />
-          <button type="submit" className="button" disabled={busy} style={{ padding: "4px 12px", fontSize: 13, opacity: busy ? 0.6 : 1 }}>
+          <button type="submit" className="button" disabled={busy} style={{ padding: "2px 10px", fontSize: 12, opacity: busy ? 0.6 : 1 }}>
             Search!
           </button>
         </form>
@@ -172,7 +172,7 @@ export default function GraveyardSection() {
           </button>
         )}
       </div>
-            <div style={{ ...bar, marginTop: 8 }}>{search ? `Records for "${search}"` : "Recent deaths"}</div>
+            <div style={{ ...bar, marginTop: 6 }}>{search ? `Records for "${search}"` : "Recent deaths"}</div>
 
       {!search && (
         <div style={{ display: "flex", border: "1px solid #6b5d3a", borderTop: 0 }}>
@@ -184,8 +184,8 @@ export default function GraveyardSection() {
               style={{
                 flex: "1 1 0",
                 minWidth: 0,
-                padding: "7px 1px",
-                fontSize: 11,
+                padding: "4px 1px",
+                fontSize: 10,
                 lineHeight: 1.2,
                 border: 0,
                 borderRight: i < days.length - 1 ? "1px solid #3d4a40" : 0,
@@ -216,15 +216,25 @@ export default function GraveyardSection() {
           ["Death Location/Time:", [g.city ?? "Unknown", `${date}, ${time}`]],
           ["Visits:", [`${g.comments} comment${g.comments === 1 ? "" : "s"}`]]
         ];
-        const visit: CSSProperties = { width: 52, flexShrink: 0, border: 0, borderLeft: "1px solid #6b5d3a", background: "#4a4030", color: "#f1e8d3", fontSize: 12, fontFamily: "inherit", cursor: "pointer", display: "grid", placeItems: "center" };
+        const visit: CSSProperties = { width: 46, flexShrink: 0, border: 0, borderLeft: "1px solid #6b5d3a", background: "#4a4030", color: "#f1e8d3", fontSize: 11, fontFamily: "inherit", cursor: "pointer", display: "grid", placeItems: "center" };
         return (
           <div key={g.name + g.diedAt} style={{ marginTop: 6, border: "1px solid #6b5d3a", background: "#1f2a25" }}>
-            <div style={{ height: 12, background: "linear-gradient(180deg, #8a7038, #4d3d1c)", borderBottom: "1px solid #b0904a" }} />
+            <div style={{ height: 8, background: "linear-gradient(180deg, #8a7038, #4d3d1c)", borderBottom: "1px solid #b0904a" }} />
             <div style={{ display: "flex", alignItems: "stretch" }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: "flex", borderBottom: "1px solid #3d4a40" }}>
                   <div style={{ width: CREW_W, flexShrink: 0, display: "grid", placeItems: "center", background: "#17201c", borderRight: "1px solid #3d4a40" }}>
-                    {g.crewName && g.crewColor ? <Crest name={g.crewName} color={g.crewColor} size={26} /> : null}
+                    {g.crewName && g.crewColor ? (
+                      g.crewId ? (
+                        <Link href={`/crew/${g.crewId}`} title={g.crewName} style={{ display: "grid" }}>
+                          <Crest name={g.crewName} color={g.crewColor} size={22} />
+                        </Link>
+                      ) : (
+                        <span title="This crew no longer exists" style={{ fontSize: 9, color: "#d4cab2", textAlign: "center", lineHeight: 1.1, padding: "0 2px", overflowWrap: "anywhere" }}>
+                          {g.crewName}
+                        </span>
+                      )
+                    ) : null}
                   </div>
                   <div
                     style={{
@@ -255,20 +265,20 @@ export default function GraveyardSection() {
                     )}
                   </div>
                   <div style={{ flex: 1, minWidth: 0, padding: "4px 8px", alignSelf: "center" }}>
-                    <div style={{ fontSize: 15, fontWeight: 700, color: "#f7efdb", overflowWrap: "anywhere", lineHeight: 1.2 }}>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: "#f7efdb", overflowWrap: "anywhere", lineHeight: 1.2 }}>
                       <Link href={`/profile/${encodeURIComponent(g.name)}`} style={nameLink}>
                         {g.name}
                       </Link>
                     </div>
-                    <div style={{ fontStyle: "italic", fontSize: 12, color: "#fff", marginTop: 1 }}>{g.rank}</div>
+                    <div style={{ fontStyle: "italic", fontSize: 11, color: "#fff", marginTop: 0 }}>{g.rank}</div>
                   </div>
                 </div>
                 {rows.map(([label, lines]) => (
-                  <div key={label} style={{ display: "flex", borderBottom: "1px solid #2f3b34", fontSize: 11 }}>
-                    <div style={{ width: CREW_W + PIC_W, flexShrink: 0, boxSizing: "border-box", padding: "3px 6px", color: "#d4cab2", background: "#17201c", borderRight: "1px solid #2f3b34" }}>
+                  <div key={label} style={{ display: "flex", borderBottom: "1px solid #2f3b34", fontSize: 10 }}>
+                    <div style={{ width: CREW_W + PIC_W, flexShrink: 0, boxSizing: "border-box", padding: "2px 6px", color: "#d4cab2", background: "#17201c", borderRight: "1px solid #2f3b34" }}>
                       {label}
                     </div>
-                    <div style={{ flex: 1, minWidth: 0, padding: "3px 6px", color: "#e4dac3", textAlign: "center", lineHeight: 1.3 }}>
+                    <div style={{ flex: 1, minWidth: 0, padding: "2px 6px", color: "#e4dac3", textAlign: "center", lineHeight: 1.3 }}>
                       {lines.map((l, i) => (
                         <div key={i}>{l}</div>
                       ))}
