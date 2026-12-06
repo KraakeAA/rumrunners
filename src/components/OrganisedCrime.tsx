@@ -203,7 +203,6 @@ export default function OrganisedCrimeSection() {
   const lockedTotal = oc ? oc.slots.reduce((n, s) => n + (s.percent ?? 0), 0) : 0;
   const typedTotal = unsetSlots.reduce((n, s) => n + (Number(shares[s.role]) || 0), 0);
   const leaderLeft = 100 - lockedTotal - typedTotal;
-  const anyTyped = unsetSlots.some((s) => (shares[s.role] ?? "") !== "");
   const readyToCommit = !!oc && oc.everyoneReady && oc.sharesSet;
 
   // Fills every open box with an equal share: four players, 25% each.
@@ -488,7 +487,7 @@ export default function OrganisedCrimeSection() {
             <div className="oc-cell" style={cell}>
               <div style={cellRole}>Leader</div>
               <div style={cellName}>{oc.leader}</div>
-              {percentRow(oc.sharesSet ? String(oc.leaderPercent) : anyTyped ? String(Math.max(0, leaderLeft)) : "", false, undefined, !oc.sharesSet && anyTyped && leaderLeft < 1, oc.sharesSet)}
+              {percentRow(oc.sharesSet ? String(oc.leaderPercent) : "", false, undefined, false, oc.sharesSet)}
             </div>
 
             {oc.slots.map((s) => {
