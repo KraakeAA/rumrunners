@@ -101,35 +101,14 @@ export default function GravePage({ id, onBack }: { id: string; onBack: () => vo
 
       {grave && (
         <>
-          <div style={{ position: "relative", border: "1px solid #6b5d3a", borderTop: 0, overflow: "hidden", background: "#0e1411" }}>
-            <svg viewBox="0 0 560 300" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" style={{ position: "absolute", inset: 0, display: "block" }} aria-hidden="true">
-              <defs>
-                <linearGradient id="gv-sky" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stopColor="#1c2a24" />
-                  <stop offset="1" stopColor="#3a4639" />
-                </linearGradient>
-              </defs>
-              <rect width="560" height="300" fill="url(#gv-sky)" />
-              <circle cx="470" cy="60" r="26" fill="#e9dfc2" opacity="0.5" />
-              <path d="M0 220 Q140 170 280 205 T560 190 L560 300 L0 300 Z" fill="#17201c" />
-              <g fill="#5d6a5c" stroke="#8c9886" strokeWidth="1.5">
-                <path d="M60 250 V205 Q60 188 78 188 Q96 188 96 205 V250 Z" />
-                <path d="M150 262 V222 Q150 208 164 208 Q178 208 178 222 V262 Z" />
-                <path d="M400 255 V210 Q400 194 418 194 Q436 194 436 210 V255 Z" />
-                <path d="M480 265 V228 Q480 215 493 215 Q506 215 506 228 V265 Z" />
-              </g>
-              <g stroke="#8c9886" strokeWidth="2">
-                <path d="M78 205 v22 M69 214 h18" />
-                <path d="M418 211 v22 M409 220 h18" />
-              </g>
-              <g fill="#0f1613" stroke="#6d7a69" strokeWidth="2">
-                <path d="M215 262 V170 Q215 140 280 140 Q345 140 345 170 V262 Z" />
-              </g>
-              <path d="M0 262 H560 V300 H0 Z" fill="#101712" />
-            </svg>
-            <div style={{ position: "relative", padding: "64px 16px 54px", textAlign: "center", textShadow: "0 1px 3px #000" }}>
+          <div style={{ position: "relative", border: "1px solid #6b5d3a", borderTop: 0, overflow: "hidden", aspectRatio: "2 / 1", minHeight: 190, display: "grid", alignItems: "center", background: "#0e1411 url(/images/graveyard.webp) center / cover no-repeat" }}>
+            <div style={{ position: "relative", padding: "14px 16px", textAlign: "center", textShadow: "0 1px 3px #000" }}>
               <div style={{ fontSize: 13, color: "#d4cab2" }}>Here lies</div>
-              <div style={{ fontFamily: "Georgia, serif", fontSize: 28, fontWeight: 700, color: "#f7efdb", overflowWrap: "anywhere" }}>{grave.name}</div>
+              <div style={{ fontFamily: "Georgia, serif", fontSize: 28, fontWeight: 700, color: "#f7efdb", overflowWrap: "anywhere" }}>
+                <Link href={`/profile/${encodeURIComponent(grave.name)}`} style={{ color: "#fff", textDecoration: "underline", textDecorationColor: "#8a8a8a", textUnderlineOffset: 5 }}>
+                  {grave.name}
+                </Link>
+              </div>
               <div style={{ fontSize: 13, color: "#d4cab2", marginTop: 4 }}>
                 {grave.bornAt ? `${shortDate(grave.bornAt)} - ${shortDate(grave.diedAt)}` : `Died ${shortDate(grave.diedAt)}`}
               </div>
@@ -174,7 +153,7 @@ export default function GravePage({ id, onBack }: { id: string; onBack: () => vo
           {comments.map((c) => (
             <div key={c.id} style={{ ...box, borderTop: "1px solid #2f3b34" }}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 12 }}>
-                <Link href={`/profile/${encodeURIComponent(c.author)}`} style={{ fontWeight: 700, color: "#ffe08a", textDecoration: "underline", textDecorationColor: "#6b5d3a", textUnderlineOffset: 3, overflowWrap: "anywhere" }}>
+                <Link href={`/profile/${encodeURIComponent(c.author)}`} style={{ fontWeight: 700, color: "#fff", textDecoration: "underline", textDecorationColor: "#8a8a8a", textUnderlineOffset: 3, overflowWrap: "anywhere" }}>
                   {c.author}
                 </Link>
                 <span style={{ fontStyle: "italic", color: "#b7ad93", flexShrink: 0 }}>
