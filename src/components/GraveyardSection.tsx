@@ -211,7 +211,7 @@ export default function GraveyardSection() {
         const visit: CSSProperties = { width: 46, flexShrink: 0, border: 0, borderLeft: "1px solid #6b5d3a", background: "#4a4030", color: "#f1e8d3", fontSize: 11, fontFamily: "inherit", cursor: "pointer", display: "grid", placeItems: "center" };
         return (
           <div key={g.name + g.diedAt} style={{ marginTop: 6, border: "1px solid #6b5d3a", background: "#1f2a25" }}>
-            <div style={{ height: 8, background: "linear-gradient(180deg, #8a7038, #4d3d1c)", borderBottom: "1px solid #b0904a" }} />
+            <div style={bar}>&nbsp;</div>
             <div style={{ display: "flex", alignItems: "stretch" }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: "flex", borderBottom: "1px solid #3d4a40" }}>
