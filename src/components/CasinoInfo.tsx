@@ -51,7 +51,7 @@ const RULES: Record<InfoGame, { title: string; intro: string[]; lines?: string[]
   Blackjack: {
     title: "Blackjack",
     intro: ["Get closer to 21 than the dealer without going over. Hit to take a card, stand to keep your hand. The dealer stands on 17. Double down for one more card on a doubled bet, or split a pair into two hands (once). If the dealer shows an ace you can take insurance for half your bet."],
-    lines: ["Blackjack will pay out your bet x 2.5", "A winning hand will pay out your bet x 2", "A push returns your bet", "Insurance pays 2 to 1 if the dealer has blackjack", "A 21 after a split is not a blackjack"]
+    lines: ["Blackjack will pay out your bet x 2.5", "A winning hand will pay out your bet x 2", "A push returns your bet", "Insurance is offered when the dealer shows an Ace. It costs half your bet, on top of your bet, and pays 2 to 1 if the dealer has blackjack. You need enough cash to cover it", "A 21 after a split is not a blackjack"]
   },
   Racetrack: {
     title: "Racetrack",
