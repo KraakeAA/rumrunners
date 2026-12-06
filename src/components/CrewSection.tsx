@@ -116,53 +116,57 @@ function Card({ title, accent, children }: { title?: string; accent?: string; ch
   );
 }
 
-function Swatches({ value, onPick }: { value: string; onPick: (c: string) => void }) {
+function Swatches({ value, onPick, taken = [] }: { value: string; onPick: (c: string) => void; taken?: string[] }) {
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(8, 1fr)", gap: 6, maxWidth: 320 }}>
-      {CREW_COLOURS.map((c) => (
-        <button
-          key={c}
-          type="button"
-          aria-label={`Colour ${c}`}
-          onClick={() => onPick(c)}
-          style={{
-            height: 26,
-            padding: 0,
-            background: c,
-            borderRadius: 3,
-            border: value === c ? "2px solid #f7efdb" : "1px solid #3a3a34",
-            boxShadow: value === c ? "0 0 0 1px #000" : "none",
-            cursor: "pointer"
-          }}
-        />
-      ))}
+      {CREW_COLOURS.map((c) => {
+        const used = taken.includes(c);
+        return (
+          <button
+            key={c}
+            type="button"
+            disabled={used}
+            aria-label={used ? `Colour ${c} is taken` : `Colour ${c}`}
+            title={used ? "Used by another crew" : undefined}
+            onClick={() => onPick(c)}
+            style={{
+              height: 26,
+              padding: 0,
+              background: c,
+              borderRadius: 3,
+              border: value === c ? "2px solid #f7efdb" : "1px solid #3a3a34",
+              boxShadow: value === c ? "0 0 0 1px #000" : "none",
+              cursor: used ? "not-allowed" : "pointer",
+              opacity: used ? 0.25 : 1,
+              color: "#fff",
+              fontSize: 14,
+              lineHeight: 1
+            }}
+          >
+            {used ? "✕" : ""}
+          </button>
+        );
+      })}
     </div>
   );
 }
 
-// A round badge in the crew colour carrying the first letter of the name.
+// A round badge in the crew colour.
 function Crest({ name, color, size = 34 }: { name: string; color: string; size?: number }) {
   return (
     <span
+      title={name}
       aria-hidden="true"
       style={{
         flexShrink: 0,
         width: size,
         height: size,
         borderRadius: "50%",
-        display: "grid",
-        placeItems: "center",
+        display: "block",
         background: `radial-gradient(circle at 35% 30%, ${color}, #14110a 135%)`,
-        border: "2px solid #b0904a",
-        color: "#f7efdb",
-        fontFamily: "Georgia, serif",
-        fontWeight: 700,
-        fontSize: size * 0.44,
-        textShadow: "0 1px 2px #000"
+        border: "2px solid #b0904a"
       }}
-    >
-      {(name.trim()[0] ?? "?").toUpperCase()}
-    </span>
+    />
   );
 }
 
@@ -204,6 +208,13 @@ export default function CrewSection({
   const [questions, setQuestions] = useState<string[]>([]);
   const [confirm, setConfirm] = useState("");
   const [giveTo, setGiveTo] = useState("");
+
+  // Start the colour picker on a colour no other crew is using.
+  useEffect(() => {
+    if (!data || data.mine) return;
+    const used = data.crews.map((c) => c.color);
+    setColor((cur) => (used.includes(cur) ? CREW_COLOURS.find((c) => !used.includes(c)) ?? cur : cur));
+  }, [data]);
 
   const sync = useCallback(
     (d: Data) => {
@@ -289,7 +300,7 @@ export default function CrewSection({
 
   const notices = (
     <>
-            {error && (
+      {error && (
         <p role="alert" style={{ color: "#f09a8c", margin: "0 0 8px", fontSize: 13, textAlign: "center" }}>
           {error}
         </p>
@@ -368,8 +379,7 @@ export default function CrewSection({
         </div>
       );
     }
-
-    return (
+        return (
       <div style={wrap}>
         {/* Title */}
         <div style={{ textAlign: "center", margin: "2px 0 10px" }}>
@@ -473,7 +483,7 @@ export default function CrewSection({
               </label>
               <div style={{ display: "grid", gap: 4 }}>
                 <strong style={{ fontSize: 12, color: "#e4c04d" }}>Colour</strong>
-                <Swatches value={color} onPick={setColor} />
+                <Swatches value={color} onPick={setColor} taken={data ? data.crews.map((c) => c.color) : []} />
                 <div style={sub}>Your colour is the banner shown on every member&apos;s profile.</div>
               </div>
               <div
@@ -579,7 +589,7 @@ export default function CrewSection({
             type="button"
             onClick={() => {
               setTab(t.key);
-                            setError("");
+              setError("");
               setMessage("");
               setConfirm("");
             }}
@@ -602,8 +612,7 @@ export default function CrewSection({
           leader={crew.isLeader}
         />
       )}
-
-      {tab === "overview" && (
+            {tab === "overview" && (
         <>
           <Card title="About the crew">
             {crew.motto ? (
@@ -796,7 +805,7 @@ export default function CrewSection({
               </label>
               <div style={{ display: "grid", gap: 4 }}>
                 <strong style={{ fontSize: 12, color: "#e4c04d" }}>Colour</strong>
-                <Swatches value={setColour} onPick={setSetColour} />
+                <Swatches value={setColour} onPick={setSetColour} taken={data ? data.crews.filter((c) => c.id !== data.mine?.id).map((c) => c.color) : []} />
               </div>
               <div style={{ display: "grid", gap: 4 }}>
                 <strong style={{ fontSize: 12, color: "#e4c04d" }}>Application questions</strong>
