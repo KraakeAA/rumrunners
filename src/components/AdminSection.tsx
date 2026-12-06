@@ -18,6 +18,8 @@ type Target = {
   gold: number;
   bullets: number;
   health: number;
+  gun: string;
+  protection: string;
   jailed: boolean;
   city: string;
   crew: string;
@@ -191,6 +193,8 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
               {t.rank} (level {t.rankLevel}) · {t.city} · health {t.health}%{t.jailed ? " · in jail" : ""}
               {t.crew ? ` · crew ${t.crew}` : ""}
             </div>
+            <div>Gun: {t.gun}</div>
+            <div>Protection: {t.protection}</div>
             <div style={sub}>{t.email}</div>
             <div>
               Cash £{n(t.money)} · Bank £{n(t.bank)} · Gold {n(t.gold)} · Bullets {n(t.bullets)}
@@ -238,7 +242,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
           </div>
 
           <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>Give</div>
-                        <div style={box}>
+          <div style={box}>
             <select value={giveKey} onChange={(e) => setGiveKey(e.target.value)} style={field}>
               <option value="">Pick something to give…</option>
               <optgroup label="Money and supplies">
