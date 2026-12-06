@@ -6,6 +6,7 @@ import { xpForLevel } from "@/lib/game";
 import { CARS, carModel, makePlate, SHIP_CITIES } from "@/lib/era";
 import { staffLevel } from "@/lib/staff";
 import { OPENING_WINDOW_MS } from "@/lib/venues";
+import { cleanEquipped, findByType, PROTECTION_CAP } from "@/lib/store";
 
 class Refuse extends Error {}
 
@@ -41,6 +42,7 @@ async function profile(username: string) {
       gold: true,
       bullets: true,
       health: true,
+      equipped: true,
       jailUntil: true,
       currentCity: true,
       crew: { select: { name: true } },
@@ -51,6 +53,15 @@ async function profile(username: string) {
     }
   });
   if (!p) return null;
+
+  // What he is carrying: the gun, and the protection with the condition it is in right now.
+  const worn = cleanEquipped(p.equipped);
+  const gun = worn.primary ? findByType(worn.primary) : undefined;
+  const armourItem = worn.protection ? findByType(worn.protection) : undefined;
+  const armourRow = worn.protection
+    ? await prisma.inventoryItem.findUnique({ where: { playerId_itemType: { playerId: p.id, itemType: worn.protection } } })
+    : null;
+
   return {
     id: p.id,
     username: p.username,
@@ -66,6 +77,10 @@ async function profile(username: string) {
     gold: p.gold,
     bullets: p.bullets,
     health: p.health,
+    gun: gun ? `${gun.name} (firepower ${gun.value})` : "None",
+    protection: armourItem
+      ? `${armourItem.name} (level ${Math.min(PROTECTION_CAP, armourItem.value)}, condition ${armourRow ? armourRow.condition : 0}%)`
+      : "None",
     jailed: p.jailUntil ? p.jailUntil.getTime() > Date.now() : false,
     city: p.currentCity,
     crew: p.crew?.name ?? "",
