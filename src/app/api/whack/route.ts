@@ -46,6 +46,28 @@ async function view(playerId: string) {
   const now = new Date();
   const stats = equipmentStats(cleanEquipped(me.equipped), strengthFor(await isAdminUser(me.userId), me.strengthPts));
 
+  // For a man who has been found: where he is right now, and the bullets it would take to kill him as he is.
+  const huntRows = [];
+  for (const h of hunts) {
+    let bulletsNeeded: number | null = null;
+    let targetCity: string | null = null;
+    if (h.status === "found") {
+      const t = await prisma.player.findUnique({ where: { id: h.targetId } });
+      if (t && t.health > 0) {
+        targetCity = t.currentCity;
+        const key = cleanEquipped(t.equipped).protection;
+        const row = key
+          ? await prisma.inventoryItem.findUnique({ where: { playerId_itemType: { playerId: t.id, itemType: key } } })
+          : null;
+        const level = equipmentStats(cleanEquipped(t.equipped)).protection;
+        const armourNow = row && row.condition > 0 ? level : 0;
+        const healedNow = regenHealth(t.health, t.healthAt, now.getTime());
+        bulletsNeeded = bulletsToKill(me.rankLevel, t.rankLevel, stats.firepower, armourNow, healedNow.health);
+      }
+    }
+    huntRows.push({ ...h, bulletsNeeded, targetCity });
+  }
+
   return {
     money: me.money,
     city: me.currentCity,
@@ -64,7 +86,7 @@ async function view(playerId: string) {
       // Who did it is only ever sent once the statement has been opened.
       killerName: x.opened ? x.killerName : null
     })),
-    hunts: hunts.map((h) => ({
+    hunts: huntRows.map((h) => ({
       id: h.id,
       targetName: h.targetName,
       tier: h.tier,
@@ -72,7 +94,9 @@ async function view(playerId: string) {
       foundAt: h.foundAt.toISOString(),
       foundCity: h.foundCity,
       windowEndsAt: h.windowEndsAt ? h.windowEndsAt.toISOString() : null,
-      shots: h.shots
+      shots: h.shots,
+      targetCity: h.targetCity,
+      bulletsNeeded: h.bulletsNeeded
     }))
   };
 }
@@ -187,9 +211,6 @@ export async function POST(req: Request) {
         if (!admin && (hunt.status !== "found" || !hunt.windowEndsAt || hunt.windowEndsAt <= now)) {
           throw new Refuse("The trail has gone cold. You will need to hire again.");
         }
-        if (!admin && me.currentCity !== hunt.foundCity) {
-          throw new Refuse(`You need to be in ${hunt.foundCity} to take the shot.`);
-        }
 
         const stats = equipmentStats(cleanEquipped(me.equipped), strengthFor(admin, me.strengthPts));
         if (!admin && stats.firepower <= 0) throw new Refuse("You need a gun in your hand. Equip one from your Character.");
@@ -201,26 +222,13 @@ export async function POST(req: Request) {
           await prisma.hunt.update({ where: { id: hunt.id }, data: { status: "done" } });
           throw new Refuse("He is already dead.");
         }
-        if (!admin && target.currentCity !== hunt.foundCity) {
-          await prisma.hunt.update({ where: { id: hunt.id }, data: { status: "lost" } });
-          throw new Refuse("He has left the city. The trail is lost.");
+        // He may have moved since he was found: you have to be in the city he is in now.
+        if (!admin && me.currentCity !== target.currentCity) {
+          throw new Refuse(`He is in ${target.currentCity} now. You need to be there to take the shot.`);
         }
         const shotUser = await tx.user.findUnique({ where: { id: target.userId }, select: { isAdmin: true, staffRole: true } });
         if (isHiddenStaff(shotUser)) throw new Refuse("The trail has gone cold.");
         if (!admin && isShielded(target, now)) throw new Refuse("That player is under protection.");
-
-        // How much of his stock goes into the one volley: 50, 75, 90 or 100%. The bullets are spent whether he dies or not.
-        const pct = Math.floor(Number(body.percent));
-        if (![50, 75, 90, 100].includes(pct)) throw new Refuse("Choose how many of your bullets to fire.");
-        if (!admin && me.bullets < 1) throw new Refuse("You have no bullets.");
-        const bulletsUsed = Math.max(1, Math.floor((me.bullets * pct) / 100));
-        if (!admin) {
-          const spent = await tx.player.updateMany({
-            where: { id: me.id, bullets: { gte: bulletsUsed } },
-            data: { bullets: { decrement: bulletsUsed } }
-          });
-          if (spent.count !== 1) throw new Refuse("You do not have that many bullets.");
-        }
 
         // Let them heal first. The volley is judged against what it takes to kill him as he is now.
         const healed = regenHealth(target.health, target.healthAt, now.getTime());
@@ -234,12 +242,23 @@ export async function POST(req: Request) {
         // Broken protection (0%) stops helping until it is repaired.
         const armourNow = armourCondition > 0 ? armourLevel : 0;
         const needed = bulletsToKill(me.rankLevel, target.rankLevel, stats.firepower, armourNow, healed.health);
-        // Firing more bullets raises the chance of a kill, but it is never certain: 95% at the very most.
-        const ratio = bulletsUsed / needed;
-        const killChance = Math.min(0.95, ratio / (ratio + 0.5));
+        // The choice is the chance of killing him: 50, 75, 90 or 95%. A bigger chance costs more of the bullets it takes to kill him.
+        const pct = Math.floor(Number(body.percent));
+        if (![50, 75, 90, 100].includes(pct)) throw new Refuse("Choose your chance of killing him.");
+        const cost = Math.max(1, Math.ceil((needed * pct) / 100));
+        if (!admin) {
+          if (me.bullets < cost) throw new Refuse(`You need ${cost.toLocaleString("en-GB")} bullets for that and only have ${me.bullets.toLocaleString("en-GB")}.`);
+          // Spent whether he dies or not.
+          const spent = await tx.player.updateMany({
+            where: { id: me.id, bullets: { gte: cost } },
+            data: { bullets: { decrement: cost } }
+          });
+          if (spent.count !== 1) throw new Refuse("You do not have that many bullets.");
+        }
+        const killChance = Math.min(95, pct) / 100;
         const killed = Math.random() < killChance;
         // A volley that does not kill still hurts him, but never takes more than 90% of his health.
-        const power = Math.min(0.9, ratio * rollLuck());
+        const power = Math.min(0.9, (pct / 100) * rollLuck());
         const damage = killed ? healed.health : Math.round(healed.health * power);
         // Protection is hit first. Only what it cannot soak up reaches his health.
         const worn = armourLevel > 0 ? armourCondition : 0;
@@ -270,8 +289,8 @@ export async function POST(req: Request) {
             fromName: "The Evening Standard",
             subject: killed ? "You were shot dead" : "You were shot",
             body: killed
-              ? `${userTag(me.username)} found you in ${hunt.foundCity} and shot you dead.`
-              : `${userTag(me.username)} found you in ${hunt.foundCity} and shot at you, but you survived. ${soaked > 0 ? `Your protection took ${soaked}% of it${worn - soaked <= 0 ? " and is now broken" : ""}. ` : ""}Your health is ${left}%.`
+              ? `${userTag(me.username)} found you in ${target.currentCity} and shot you dead.`
+              : `${userTag(me.username)} found you in ${target.currentCity} and shot at you, but you survived. ${soaked > 0 ? `Your protection took ${soaked}% of it${worn - soaked <= 0 ? " and is now broken" : ""}. ` : ""}Your health is ${left}%.`
           }
         });
 
@@ -279,7 +298,7 @@ export async function POST(req: Request) {
           await cancelLedOc(tx, target.id, target.username);
           await dropCasinosOf(tx, target.id);
           await sendWitnessStatements(tx, {
-            city: hunt.foundCity ?? target.currentCity,
+            city: target.currentCity,
             victimId: target.id,
             victimName: target.username,
             killer: { id: me.id, username: me.username }
@@ -300,7 +319,7 @@ export async function POST(req: Request) {
             }
           });
           await notifyPromotion(tx, me.id, me.rankLevel, newLevel);
-          message = `${target.username} is dead. You shot him down in ${hunt.foundCity}.`;
+          message = `${target.username} is dead. You shot him down in ${target.currentCity}.`;
 
           // Whoever kills him collects every bounty on his head.
           const prizes = await tx.bounty.findMany({
