@@ -123,14 +123,11 @@ export default function CasinoManage({
               <button type="button" style={btn} disabled={busy} onClick={() => send({ action: "withdraw", amount: num(chipsAmt) })}>
                 Remove
               </button>
-              <button type="button" style={btn} disabled={busy || casino.chips < 1} onClick={() => send({ action: "withdraw", amount: casino.chips })}>
-                Remove all
-              </button>
             </div>
 
             <div style={label}>Max bet (min £2,500)</div>
             <div style={row}>
-              <input style={input} inputMode="numeric" placeholder="Amount" value={maxAmt} onChange={(e) => setMaxAmt(e.target.value)} />
+              <input style={input} inputMode="numeric" placeholder={casino.maxBet >= UNLIMITED ? "No limit" : `Now ${gbp(casino.maxBet)}`} value={maxAmt} onChange={(e) => setMaxAmt(e.target.value)} />
               <button type="button" style={btn} disabled={busy} onClick={() => send({ action: "setMaxBet", maxBet: num(maxAmt) })}>
                 Set
               </button>
