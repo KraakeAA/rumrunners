@@ -7,37 +7,54 @@ import { renderBB } from "@/lib/bbcode";
 import { MAX_MEMBERS } from "@/lib/crew";
 
 const bar: CSSProperties = {
-  padding: "6px 8px",
+  padding: "3px 8px",
   textAlign: "center",
   fontFamily: "Georgia, serif",
-  fontSize: 15,
+  fontSize: 14,
   color: "#f7efdb",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
   borderTop: "1px solid #b0904a",
   borderBottom: "1px solid #b0904a",
   textShadow: "0 1px 2px #000"
 };
-const row: CSSProperties = {
-  display: "flex",
-  border: "1px solid #6b5d3a",
-  borderTop: 0,
-  background: "#1f2a25",
-  fontSize: 13,
-  boxSizing: "border-box"
-};
-const label: CSSProperties = {
-  width: "34%",
-  flexShrink: 0,
-  padding: "5px 8px",
-  fontWeight: 700,
-  color: "#d4cab2",
-  borderRight: "1px solid #6b5d3a",
-  background: "#17201c"
-};
-const value: CSSProperties = { flex: 1, minWidth: 0, padding: "5px 8px", overflowWrap: "anywhere" };
+const panel: CSSProperties = { border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25", fontSize: 12, boxSizing: "border-box" };
+const gold: CSSProperties = { color: "#e4c04d" };
 
-export default async function CrewProfile({ params }: { params: Promise<{ id: string }> }) {
+function Crest({ name, color, size }: { name: string; color: string; size: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      style={{
+        width: size,
+        height: size,
+        flexShrink: 0,
+        borderRadius: "50%",
+        display: "inline-grid",
+        placeItems: "center",
+        background: `radial-gradient(circle at 35% 30%, ${color}, #14110a 135%)`,
+        border: "2px solid #b0904a",
+        color: "#f7efdb",
+        fontFamily: "Georgia, serif",
+        fontWeight: 700,
+        fontSize: Math.round(size * 0.44),
+        textShadow: "0 1px 2px #000"
+      }}
+    >
+      {(name.trim()[0] ?? "?").toUpperCase()}
+    </span>
+  );
+}
+
+export default async function CrewProfile({
+  params,
+  searchParams
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ tab?: string }>;
+}) {
   const { id } = await params;
+  const { tab } = await searchParams;
+  const showMembers = tab === "members";
   const userId = await getSessionUserId();
 
   if (!userId) {
@@ -72,102 +89,123 @@ export default async function CrewProfile({ params }: { params: Promise<{ id: st
   });
   const canApply = viewer !== null && viewer.crewId === null;
 
+  const council = crew.members.filter((m) => m.crewRole === "council" && m.username !== crew.leader.username).length;
+  const roleOf = (m: { username: string; crewRole: string }) =>
+    m.username === crew.leader.username ? 0 : m.crewRole === "council" ? 1 : 2;
+  const members = [...crew.members].sort((a, b) => roleOf(a) - roleOf(b) || a.username.localeCompare(b.username));
+
+  const created = crew.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const tabStyle = (active: boolean): CSSProperties => ({
+    flex: "0 0 auto",
+    padding: "4px 16px",
+    fontSize: 12,
+    textDecoration: active ? "underline" : "none",
+    textUnderlineOffset: 3,
+    color: active ? "#fff" : "#b7ad93",
+    background: active ? "#2f3a34" : "#18211d",
+    border: "1px solid #6b5d3a",
+    borderBottom: active ? "1px solid #2f3a34" : "1px solid #6b5d3a",
+    borderRadius: "6px 6px 0 0",
+    marginRight: 4,
+    marginBottom: -1,
+    position: "relative"
+  });
+
   return (
-    <div style={{ fontSize: 13 }}>
+    <div style={{ fontSize: 12 }}>
       <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
         <div style={bar}>Crew Profile For {crew.name}</div>
 
         <div
           style={{
-            ...row,
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 10,
-            padding: "14px 10px",
-            borderLeft: `6px solid ${crew.color}`,
-            background: "linear-gradient(180deg, #26332d, #1b2520)",
+            ...panel,
+            textAlign: "center",
+            padding: "14px 10px 10px",
+            background: `linear-gradient(180deg, ${crew.color}33, #1b2520 70%)`,
             color: "#f7efdb",
-            textShadow: "0 1px 3px #000",
-            fontFamily: "Georgia, serif",
-            fontSize: 20
+            textShadow: "0 1px 3px #000"
           }}
         >
-          <span
-            aria-hidden="true"
-            style={{
-              width: 38,
-              height: 38,
-              flexShrink: 0,
-              borderRadius: "50%",
-              display: "grid",
-              placeItems: "center",
-              background: `radial-gradient(circle at 35% 30%, ${crew.color}, #14110a 135%)`,
-              border: "2px solid #b0904a",
-              fontWeight: 700,
-              fontSize: 17
-            }}
-          >
-            {(crew.name.trim()[0] ?? "?").toUpperCase()}
-          </span>
-          <span style={{ overflowWrap: "anywhere" }}>{crew.name}</span>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
+            <Crest name={crew.name} color={crew.color} size={48} />
+            <span style={{ fontFamily: "Georgia, serif", fontSize: 24, overflowWrap: "anywhere" }}>{crew.name}</span>
+          </div>
+          <div style={{ fontSize: 12, color: "#d4cab2", marginTop: 6 }}>Created {created}</div>
+          <div style={{ fontSize: 11, color: "#b7ad93", letterSpacing: 2, textTransform: "uppercase", marginTop: 2 }}>Crew</div>
         </div>
 
-        {canApply && (
-          <div style={row}>
-            <Link
-              href="/?go=Crew"
-              style={{ flex: 1, textAlign: "center", padding: "6px 0", color: "#f1e8d3", textDecoration: "none", fontSize: 12 }}
-            >
-              ✉ Apply to join
-            </Link>
-          </div>
-        )}
-
-        <div>
-          <div style={row}>
-            <div style={label}>Leader:</div>
-            <div style={value}>
-              <Link href={`/profile/${encodeURIComponent(crew.leader.username)}`} style={{ color: "#e4c04d" }}>
+        <div style={{ ...panel, display: "flex", textAlign: "center", background: "#17201c" }}>
+          <div style={{ flex: 1, minWidth: 0, padding: "6px 4px", borderRight: "1px solid #2f3b34" }}>
+            <div style={{ fontSize: 13, overflowWrap: "anywhere" }}>
+              <Link href={`/profile/${encodeURIComponent(crew.leader.username)}`} style={gold}>
                 {crew.leader.username}
               </Link>
             </div>
+            <div style={{ fontSize: 11, color: "#b7ad93" }}>Leader</div>
           </div>
-          <div style={row}>
-            <div style={label}>Members:</div>
-            <div style={value}>
+          <div style={{ flex: 1, minWidth: 0, padding: "6px 4px", borderRight: "1px solid #2f3b34" }}>
+            <div style={{ fontSize: 13, color: "#f7efdb" }}>
               {crew.members.length}/{MAX_MEMBERS}
             </div>
+            <div style={{ fontSize: 11, color: "#b7ad93" }}>Members</div>
           </div>
-          <div style={row}>
-            <div style={label}>Founded:</div>
-            <div style={value}>
-              {crew.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+          <div style={{ flex: 1, minWidth: 0, padding: "6px 4px" }}>
+            <div style={{ fontSize: 13, color: "#f7efdb" }}>{council}</div>
+            <div style={{ fontSize: 11, color: "#b7ad93" }}>Council</div>
+          </div>
+        </div>
+
+        <div style={{ display: "flex", marginTop: 8, paddingLeft: 2 }}>
+          <Link href={`/crew/${crew.id}`} style={tabStyle(!showMembers)}>
+            Profile
+          </Link>
+          <Link href={`/crew/${crew.id}?tab=members`} style={tabStyle(showMembers)}>
+            Members
+          </Link>
+        </div>
+
+        {!showMembers ? (
+          <div style={{ ...panel, borderTop: "1px solid #6b5d3a", padding: "10px 10px", textAlign: "center" }}>
+            <div style={{ fontWeight: 700, color: "#f7efdb", fontSize: 13, marginBottom: 6, overflowWrap: "anywhere" }}>{crew.name}</div>
+            <div style={{ overflowWrap: "anywhere", lineHeight: 1.45, color: "#e4dac3" }}>
+              {crew.motto ? renderBB(crew.motto) : <span style={{ color: "#8f8873" }}>No description yet.</span>}
             </div>
+            {canApply && (
+              <div style={{ marginTop: 10, color: "#d4cab2" }}>
+                Interested in becoming a member?{" "}
+                <Link href="/?go=Crew" style={{ ...gold, textDecoration: "underline" }}>
+                  Fill out an application form.
+                </Link>
+              </div>
+            )}
           </div>
-        </div>
-
-        <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>Description</div>
-        <div style={{ ...row, padding: "8px 10px", minHeight: 36, overflowWrap: "anywhere", lineHeight: 1.4 }}>
-          {crew.motto ? renderBB(crew.motto) : <span style={{ color: "#8f8873" }}>No description yet.</span>}
-        </div>
-
-        <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>Members</div>
-        {crew.members.map((m) => (
-          <div key={m.username} style={{ ...row, padding: "5px 8px", alignItems: "center", gap: 8 }}>
-            <Link
-              href={`/profile/${encodeURIComponent(m.username)}`}
-              style={{ color: "#f7efdb", textDecoration: "none", fontWeight: 600, flex: 1, minWidth: 0 }}
-            >
-              {m.username}
-              {m.username === crew.leader.username ? (
-                <span style={{ color: "#e4c04d", fontSize: 11 }}> · Leader</span>
-              ) : m.crewRole === "council" ? (
-                <span style={{ color: "#e4c04d", fontSize: 11 }}> · Council</span>
-              ) : null}
-            </Link>
-            <span style={{ color: "#b7ad93", fontSize: 11 }}>{m.rank}</span>
+        ) : (
+          <div style={{ ...panel, borderTop: "1px solid #6b5d3a", padding: 6, display: "grid", gap: 5 }}>
+            {members.map((m) => (
+              <div
+                key={m.username}
+                style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 6px", border: "1px solid #3d4a40", background: "#17201c" }}
+              >
+                <Crest name={crew.name} color={crew.color} size={22} />
+                <Link
+                  href={`/profile/${encodeURIComponent(m.username)}`}
+                  style={{ color: "#f7efdb", fontWeight: 600, fontSize: 13, flex: 1, minWidth: 0, overflowWrap: "anywhere" }}
+                >
+                  {m.username}
+                </Link>
+                <span style={{ textAlign: "right", fontSize: 11, color: "#b7ad93", lineHeight: 1.25 }}>
+                  {m.username === crew.leader.username ? (
+                    <span style={gold}>Leader</span>
+                  ) : m.crewRole === "council" ? (
+                    <span style={gold}>Council</span>
+                  ) : null}
+                  {m.username === crew.leader.username || m.crewRole === "council" ? <br /> : null}
+                  {m.rank}
+                </span>
+              </div>
+            ))}
           </div>
-        ))}
+        )}
       </div>
     </div>
   );
