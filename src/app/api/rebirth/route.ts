@@ -203,6 +203,7 @@ export async function POST(req: Request) {
           ocsDone: 0,
           ocsLed: 0,
           ocEarned: 0,
+          ocResetAt: new Date(),
           currentCity: "London",
           travelDestination: null,
           travelStartedAt: null,
