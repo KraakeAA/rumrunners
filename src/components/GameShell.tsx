@@ -307,7 +307,7 @@ function StatTable({
 const BANNER_PAGES = new Set([
   "Local Bank",
   "Whack", "Rackets",
-  "Marketplace", "Railway", "Garage", "Bullet Factory", "Escrow",
+  "Marketplace", "Railway", "Garage", "Escrow",
   "Hospital", "Store",
   "Pawn Shop", "Stock Market", "Brothel", "Find Player"
 ]);
@@ -328,7 +328,7 @@ const menuGroups = [
       "Logout", "Full Site"
     ]
   },
-    {
+  {
     title: "Messaging",
     items: [
       "Forums", "Crew", "Game", "Classifieds",
@@ -798,7 +798,7 @@ export default function GameShell({
       setUkClock(
         new Intl.DateTimeFormat("en-GB", {
           timeZone: "Europe/London",
-                    hour: "2-digit",
+          hour: "2-digit",
           minute: "2-digit",
           second: "2-digit",
           hour12: false
@@ -838,7 +838,7 @@ export default function GameShell({
         }
       } catch {
         // Keep the current city if the request fails.
-      }
+            }
     }
 
     loadLocation();
@@ -1258,7 +1258,7 @@ export default function GameShell({
                     g.plays.toLocaleString("en-GB"),
                     gbp(g.wagered),
                     gbp(g.returned)
-                  ])}
+                                      ])}
                 />
               )}
             </>
@@ -1298,7 +1298,7 @@ export default function GameShell({
 
   return (
     <GameContext.Provider
-            value={{
+      value={{
         money,
         setMoney,
         gold,
@@ -1678,7 +1678,7 @@ export default function GameShell({
               minWidth: 42,
               height: 38,
               padding: "0 6px",
-              border: "1px solid #b9b6ad",
+                            border: "1px solid #b9b6ad",
               borderRadius: 2,
               background: "rgba(0, 0, 0, 0.6)",
               color: "#f7efdb",
@@ -1698,7 +1698,8 @@ export default function GameShell({
       {manage && <CasinoManage casino={manage} cash={money} onClose={() => setManage(null)} onChanged={() => setSideTick((n) => n + 1)} />}
       {!outcome && promotion && <PromotionPopup rank={promotion} onClose={() => setPromotion(null)} />}
       {!outcome && !promotion && brokeOut && <BreakoutPopup onClose={() => setBrokeOut(false)} />}
-            {/* LOCATION AND TIME — ONLY WHILE THE MENU IS OPEN */}
+
+      {/* LOCATION AND TIME — ONLY WHILE THE MENU IS OPEN */}
       {menuOpen && (
         <>
         <div
