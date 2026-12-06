@@ -78,7 +78,8 @@ function Crest({ name, color, size = 34 }: { name: string; color: string; size?:
   );
 }
 
-const PIC_W = 44;
+const CREW_W = 40;
+const PIC_W = 56;
 const nameLink: CSSProperties = {
   color: "#fff",
   textDecoration: "underline",
@@ -207,78 +208,87 @@ export default function GraveyardSection() {
         </div>
       )}
 
-      {shown.length > 0 && (
-        <div style={{ border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25" }}>
-          {shown.map((g, i) => {
-            const when = new Date(g.diedAt);
-            const date = when.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: LONDON });
-            const time = when.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: LONDON });
-            const cause = g.killedBy === "suicide" ? "Retired" : g.killedBy === "shot" ? "Shot down" : "Unknown cause";
-            const visit: CSSProperties = { padding: "3px 12px", fontSize: 12, flexShrink: 0 };
-            return (
-              <div
-                key={g.name + g.diedAt}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  padding: "6px 8px",
-                  borderTop: i === 0 ? 0 : "1px solid #2f3b34",
-                  background: i % 2 ? "#1b2520" : "#1f2a25"
-                }}
-              >
-                <div
-                  style={{
-                    width: PIC_W,
-                    height: PIC_W,
-                    flexShrink: 0,
-                    display: "grid",
-                    placeItems: "center",
-                    background: "#0e1411",
-                    border: "1px solid #3d4a40",
-                    overflow: "hidden"
-                  }}
-                >
-                  {g.picture ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={g.picture} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", filter: "grayscale(0.55) brightness(0.9)" }} />
-                  ) : (
-                    <svg width="22" height="26" viewBox="0 0 34 40" aria-hidden="true">
-                      <path d="M5 38 V15 Q5 4 17 4 Q29 4 29 15 V38 Z" fill="#3c463b" stroke="#6f7b6c" strokeWidth="1.5" />
-                      <text x="17" y="22" textAnchor="middle" fontSize="8" fontWeight="700" fill="#9aa596" fontFamily="Georgia, serif">RIP</text>
-                      <path d="M2 38 H32" stroke="#6f7b6c" strokeWidth="2" />
-                    </svg>
-                  )}
-                </div>
-                <div style={{ flex: 1, minWidth: 0, display: "grid", gap: 1 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, flexWrap: "wrap", lineHeight: 1.25 }}>
-                    {g.crewName && g.crewColor && <Crest name={g.crewName} color={g.crewColor} size={16} />}
-                    <Link href={`/profile/${encodeURIComponent(g.name)}`} style={{ ...nameLink, fontSize: 15, fontWeight: 700, overflowWrap: "anywhere" }}>
-                      {g.name}
-                    </Link>
-                    <span style={{ fontStyle: "italic", fontSize: 12, color: "#e4dac3" }}>{g.rank}</span>
+      {shown.map((g) => {
+        const when = new Date(g.diedAt);
+        const date = when.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: LONDON });
+        const time = when.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: LONDON });
+        const rows: [string, string[]][] = [
+          ["Death Location/Time:", [g.city ?? "Unknown", `${date}, ${time}`]],
+          ["Visits:", [`${g.comments} comment${g.comments === 1 ? "" : "s"}`]]
+        ];
+        const visit: CSSProperties = { width: 52, flexShrink: 0, border: 0, borderLeft: "1px solid #6b5d3a", background: "#4a4030", color: "#f1e8d3", fontSize: 12, fontFamily: "inherit", cursor: "pointer", display: "grid", placeItems: "center" };
+        return (
+          <div key={g.name + g.diedAt} style={{ marginTop: 6, border: "1px solid #6b5d3a", background: "#1f2a25" }}>
+            <div style={{ height: 12, background: "linear-gradient(180deg, #8a7038, #4d3d1c)", borderBottom: "1px solid #b0904a" }} />
+            <div style={{ display: "flex", alignItems: "stretch" }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ display: "flex", borderBottom: "1px solid #3d4a40" }}>
+                  <div style={{ width: CREW_W, flexShrink: 0, display: "grid", placeItems: "center", background: "#17201c", borderRight: "1px solid #3d4a40" }}>
+                    {g.crewName && g.crewColor ? <Crest name={g.crewName} color={g.crewColor} size={26} /> : null}
                   </div>
-                  <div style={{ fontSize: 11, color: "#b7ad93", lineHeight: 1.3 }}>
-                    {cause} &middot; {g.city ?? "Unknown"} &middot; {date}, {time}
+                  <div
+                    style={{
+                      width: PIC_W,
+                      height: PIC_W,
+                      flexShrink: 0,
+                      display: "grid",
+                      placeItems: "center",
+                      background: "#0e1411",
+                      borderRight: "1px solid #3d4a40",
+                      overflow: "hidden",
+                      textAlign: "center",
+                      fontFamily: "Georgia, serif",
+                      fontSize: 9,
+                      color: "#6f6a5a",
+                      letterSpacing: 1
+                    }}
+                  >
+                    {g.picture ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={g.picture} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                    ) : (
+                      <span>
+                        NO
+                        <br />
+                        PICTURE
+                      </span>
+                    )}
                   </div>
-                  <div style={{ fontSize: 11, color: "#b7ad93" }}>
-                    {g.comments} comment{g.comments === 1 ? "" : "s"}
+                  <div style={{ flex: 1, minWidth: 0, padding: "4px 8px", alignSelf: "center" }}>
+                    <div style={{ fontSize: 15, fontWeight: 700, color: "#f7efdb", overflowWrap: "anywhere", lineHeight: 1.2 }}>
+                      <Link href={`/profile/${encodeURIComponent(g.name)}`} style={nameLink}>
+                        {g.name}
+                      </Link>
+                    </div>
+                    <div style={{ fontStyle: "italic", fontSize: 12, color: "#fff", marginTop: 1 }}>{g.rank}</div>
                   </div>
                 </div>
-                {g.id ? (
-                  <button type="button" className="button" onClick={() => setOpen(g.id as string)} style={visit}>
-                    Visit
-                  </button>
-                ) : (
-                  <Link href={`/profile/${encodeURIComponent(g.name)}`} className="button" style={visit}>
-                    Visit
-                  </Link>
-                )}
+                {rows.map(([label, lines]) => (
+                  <div key={label} style={{ display: "flex", borderBottom: "1px solid #2f3b34", fontSize: 11 }}>
+                    <div style={{ width: CREW_W + PIC_W, flexShrink: 0, boxSizing: "border-box", padding: "3px 6px", color: "#d4cab2", background: "#17201c", borderRight: "1px solid #2f3b34" }}>
+                      {label}
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0, padding: "3px 6px", color: "#e4dac3", textAlign: "center", lineHeight: 1.3 }}>
+                      {lines.map((l, i) => (
+                        <div key={i}>{l}</div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
-            );
-          })}
-        </div>
-      )}
+              {g.id ? (
+                <button type="button" onClick={() => setOpen(g.id as string)} style={visit}>
+                  Visit
+                </button>
+              ) : (
+                <Link href={`/profile/${encodeURIComponent(g.name)}`} style={visit}>
+                  Visit
+                </Link>
+              )}
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
