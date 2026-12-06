@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import KenoGame from "@/components/KenoGame";
+import { GameImage } from "@/components/GameImage";
 import RaceGame from "@/components/RaceGame";
 import TableGames from "@/components/TableGames";
 import SlotsMachine from "@/components/SlotsMachine";
@@ -258,7 +259,7 @@ export function CasinoSection({
           <span style={{ color: "#c9bfa6" }}>Paid from the casino</span>
           <strong style={{ color: "#7fe08f" }}>{gbp(takenOver.payout)}</strong>
         </div>
-                <div style={{ padding: "5px 8px", color: "#b7ad93", lineHeight: 1.4 }}>
+        <div style={{ padding: "5px 8px", color: "#b7ad93", lineHeight: 1.4 }}>
           {takenOver.win > takenOver.payout
             ? "The casino could not cover the full win, so you were paid everything it had left."
             : "Your win took every chip the casino had, so it is now yours."}
@@ -377,7 +378,7 @@ export function CasinoSection({
             </div>
             <div style={{ display: "flex", gap: 6 }}>
               <button
-                type="button"
+                                type="button"
                 style={mBtn}
                 disabled={busy}
                 onClick={async () => {
@@ -518,7 +519,7 @@ export function CasinoSection({
             <p style={{ margin: "0 0 10px" }}>
               No one owns the {casino.city} {casino.label} casino, so it is shut. Buy it for{" "}
               <strong>{gbp(casino.price)}</strong> to open it and run it yourself.
-                          </p>
+            </p>
             <p style={{ margin: "0 0 10px", fontSize: 12, color: "#c9bfa6" }}>
               Your cash on hand: {gbp(cash)}
             </p>
@@ -757,7 +758,7 @@ export function CitiesSection() {
                   const c = rows.find((r) => r.game === game);
                   if (!c) return null;
                   return (
-                    <CityRow key={c.id} label={`${c.label} Owner`}>
+                                        <CityRow key={c.id} label={`${c.label} Owner`}>
                       <OwnerLine
                         owner={c.ownerName}
                         figure={c.ownerId ? betText(c.maxBet) : `Buy ${gbp(c.price)}`}
@@ -798,6 +799,7 @@ export function CitiesSection() {
   );
 }
 /* --------------------------- Bullet factory --------------------------- */
+
 function countdown(iso: string | null, now: number): string {
   if (!iso) return "";
   const s = Math.max(0, Math.round((new Date(iso).getTime() - now) / 1000));
@@ -924,6 +926,7 @@ export function BulletFactorySection({
     <div>
       <div style={panel}>
         <Bar>{title}</Bar>
+        <GameImage slot="banners/bullet-factory" width="100%" ratio={1150 / 300} bare />
         {factory.ownerId ? (
           <Row label="Owner">
             <strong>{factory.isMine ? `${factory.ownerName} (you)` : factory.ownerName}</strong>
@@ -1005,7 +1008,8 @@ export function BulletFactorySection({
           </div>
         </div>
       )}
-            {mine && confirmDrop && (
+
+      {mine && confirmDrop && (
         <div
           role="dialog"
           aria-modal="true"
