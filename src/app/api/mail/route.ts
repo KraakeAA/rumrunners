@@ -29,11 +29,19 @@ export async function GET() {
     select: { blocked: { select: { username: true } } }
   });
 
+  // Which senders are real players (their name links to a profile). Crews and the game itself are not.
+  const senderNames = [...new Set(rows.map((m) => m.fromName))];
+  const senders = senderNames.length
+    ? await prisma.player.findMany({ where: { username: { in: senderNames } }, select: { username: true } })
+    : [];
+  const isPlayer = new Set(senders.map((p) => p.username));
+
   return NextResponse.json({
     blocked: blocks.map((b) => b.blocked.username),
     messages: rows.map((m) => ({
       id: m.id,
       from: m.fromName,
+      fromPlayer: isPlayer.has(m.fromName),
       subject: m.subject,
       body: m.body,
       ocId: m.ocId,
@@ -67,7 +75,8 @@ export async function POST(req: Request) {
 
   if (body.action === "send") {
     const name = String(body.to ?? "").trim();
-    const text = String(body.body ?? "").trim();
+    // Name tags are for letters the game writes. A player's own "[[" is broken up so it can never act as one.
+    const text = String(body.body ?? "").trim().replace(/\[\[/g, "[ [");
 
     if (!name) {
       return NextResponse.json({ error: "Type the name of the player to write to." }, { status: 400 });
