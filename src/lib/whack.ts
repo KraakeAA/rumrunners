@@ -42,7 +42,11 @@ export const BULLET_BASE = 2000;
 export const BULLET_MIN = 5000;
 const RANK_GROWTH = 1.5; // per rank of the target
 const GAP_GROWTH = 1.436; // per rank the shooter is below the target
-export function bulletsForFullHealth(shooterRank: number, targetRank: number, firepower: number, protection: number): number {
+const MAX_RANK = 13; // Legendary Crime Baron
+export function bulletsForFullHealth(shooterRankIn: number, targetRankIn: number, firepower: number, protection: number): number {
+  // A stray rank level (a test account bumped past the top, say) must never blow the cost up.
+  const shooterRank = Math.min(MAX_RANK, Math.max(1, Math.floor(Number(shooterRankIn) || 1)));
+  const targetRank = Math.min(MAX_RANK, Math.max(1, Math.floor(Number(targetRankIn) || 1)));
   const rank = Math.pow(RANK_GROWTH, Math.max(1, targetRank) - 1);
   const gap = targetRank > shooterRank ? Math.pow(GAP_GROWTH, targetRank - shooterRank) : Math.max(0.4, Math.pow(0.95, shooterRank - targetRank));
   const gun = Math.sqrt(Math.max(firepower, 1) / 5);
