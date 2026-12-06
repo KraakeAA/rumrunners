@@ -170,95 +170,129 @@ const SMILEYS = ["smile", "sad", "shock", "tongue", "unsure", "nerd", "grin", "h
 type SmileyName = (typeof SMILEYS)[number];
 
 function Smiley({ name, size = 20 }: { name: SmileyName; size?: number }) {
-  const ink = "#4a3200";
+  const ink = "#3a2400";
+  const defs = (
+    <defs>
+      <radialGradient id="sm-face" cx="0.35" cy="0.28" r="0.85">
+        <stop offset="0" stopColor="#fff59a" />
+        <stop offset="0.45" stopColor="#ffd62a" />
+        <stop offset="1" stopColor="#e08c00" />
+      </radialGradient>
+      <linearGradient id="sm-skin" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#ffe2b8" />
+        <stop offset="1" stopColor="#e5a060" />
+      </linearGradient>
+    </defs>
+  );
   const face = (
     <>
-      <circle cx="10" cy="10" r="9" fill="#ffd93b" stroke="#a97c00" strokeWidth="1" />
-      <ellipse cx="7" cy="5.2" rx="4" ry="2" fill="#fff6b0" opacity="0.55" />
+      <circle cx="12" cy="12" r="11" fill="url(#sm-face)" stroke="#6b4300" strokeWidth="1.2" />
+      <ellipse cx="9" cy="6" rx="5" ry="2.6" fill="#fff" opacity="0.45" />
     </>
+  );
+  const eye = (cx: number) => (
+    <g>
+      <ellipse cx={cx} cy="10" rx="1.6" ry="2.2" fill={ink} />
+      <circle cx={cx - 0.5} cy="9.1" r="0.55" fill="#fff" />
+    </g>
   );
   const eyes = (
     <>
-      <circle cx="7" cy="8" r="1.2" fill={ink} />
-      <circle cx="13" cy="8" r="1.2" fill={ink} />
+      {eye(8.4)}
+      {eye(15.6)}
     </>
   );
+  const line = { fill: "none", stroke: ink, strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   let inner: ReactNode = null;
-  if (name === "smile") inner = <>{eyes}<path d="M5.5 12 Q10 16.5 14.5 12" fill="none" stroke={ink} strokeWidth="1.3" strokeLinecap="round" /></>;
-  if (name === "sad") inner = <>{eyes}<path d="M6 15 Q10 11 14 15" fill="none" stroke={ink} strokeWidth="1.3" strokeLinecap="round" /></>;
+  if (name === "smile") inner = <>{eyes}<path d="M6.6 14 Q12 19.6 17.4 14" {...line} /></>;
+  if (name === "sad") inner = <>{eyes}<path d="M7 18.4 Q12 13.4 17 18.4" {...line} /></>;
   if (name === "shock")
     inner = (
       <>
-        <ellipse cx="7" cy="7.6" rx="1.7" ry="2.1" fill="#fff" stroke={ink} strokeWidth="0.8" />
-        <ellipse cx="13" cy="7.6" rx="1.7" ry="2.1" fill="#fff" stroke={ink} strokeWidth="0.8" />
-        <circle cx="7" cy="7.8" r="0.8" fill={ink} />
-        <circle cx="13" cy="7.8" r="0.8" fill={ink} />
-        <ellipse cx="10" cy="14" rx="2" ry="2.6" fill={ink} />
+        <circle cx="8.4" cy="9.6" r="2.5" fill="#fff" stroke={ink} strokeWidth="1" />
+        <circle cx="15.6" cy="9.6" r="2.5" fill="#fff" stroke={ink} strokeWidth="1" />
+        <circle cx="8.4" cy="9.8" r="1.1" fill={ink} />
+        <circle cx="15.6" cy="9.8" r="1.1" fill={ink} />
+        <ellipse cx="12" cy="17.4" rx="2.3" ry="3" fill={ink} />
       </>
     );
   if (name === "tongue")
     inner = (
       <>
         {eyes}
-        <path d="M5.5 12 Q10 15.5 14.5 12" fill="none" stroke={ink} strokeWidth="1.3" strokeLinecap="round" />
-        <path d="M8 13.4 H12 V15.6 Q10 17.8 8 15.6 Z" fill="#e0384f" stroke={ink} strokeWidth="0.6" />
+        <path d="M6.8 14.2 Q12 19 17.2 14.2" {...line} />
+        <path d="M9.6 16.4 H14.4 V19 Q12 22 9.6 19 Z" fill="#ef4b6c" stroke={ink} strokeWidth="1" strokeLinejoin="round" />
+        <path d="M12 16.8 V19.4" stroke={ink} strokeWidth="0.7" />
       </>
     );
-  if (name === "unsure") inner = <>{eyes}<path d="M6 14 L14 12.6" fill="none" stroke={ink} strokeWidth="1.3" strokeLinecap="round" /></>;
+  if (name === "unsure")
+    inner = (
+      <>
+        {eyes}
+        <path d="M6.2 6.6 L10.6 7.4 M13.6 7.4 L17.8 6.2" {...line} strokeWidth={1.3} />
+        <path d="M7.6 17.2 L16.4 15.6" {...line} />
+      </>
+    );
   if (name === "nerd")
     inner = (
       <>
-        <circle cx="6.6" cy="8" r="2.6" fill="#fff" stroke={ink} strokeWidth="1" />
-        <circle cx="13.4" cy="8" r="2.6" fill="#fff" stroke={ink} strokeWidth="1" />
-        <path d="M9.2 8 H10.8" stroke={ink} strokeWidth="1" />
-        <circle cx="6.8" cy="8.2" r="0.9" fill={ink} />
-        <circle cx="13.2" cy="8.2" r="0.9" fill={ink} />
-        <path d="M6 13 Q10 16.5 14 13" fill="none" stroke={ink} strokeWidth="1.2" strokeLinecap="round" />
+        <circle cx="8" cy="10" r="3.6" fill="#fff" stroke={ink} strokeWidth="1.4" />
+        <circle cx="16" cy="10" r="3.6" fill="#fff" stroke={ink} strokeWidth="1.4" />
+        <path d="M11.6 10 H12.4" stroke={ink} strokeWidth="1.4" />
+        <path d="M4.4 9.4 L2.4 8.6 M19.6 9.4 L21.6 8.6" stroke={ink} strokeWidth="1.2" strokeLinecap="round" />
+        <circle cx="8.3" cy="10.3" r="1.2" fill={ink} />
+        <circle cx="15.7" cy="10.3" r="1.2" fill={ink} />
+        <path d="M7.2 16 Q12 20 16.8 16" {...line} />
+        <rect x="11" y="17.2" width="2" height="2" rx="0.4" fill="#fff" stroke={ink} strokeWidth="0.7" />
       </>
     );
   if (name === "grin")
     inner = (
       <>
         {eyes}
-        <path d="M4.8 11.2 H15.2 Q14 16.8 10 16.8 Q6 16.8 4.8 11.2 Z" fill="#fff" stroke={ink} strokeWidth="1" strokeLinejoin="round" />
-        <path d="M5 13 H15" stroke={ink} strokeWidth="0.6" />
+        <path d="M5.8 13.6 H18.2 Q17.4 21 12 21 Q6.6 21 5.8 13.6 Z" fill="#fff" stroke={ink} strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M6.6 16.8 H17.4 M12 13.8 V20.8" stroke={ink} strokeWidth="0.8" />
       </>
     );
-  if (name === "happy") inner = <>{eyes}<path d="M6.5 12.6 Q10 15 13.5 12.6" fill="none" stroke={ink} strokeWidth="1.2" strokeLinecap="round" /></>;
+  if (name === "happy") inner = <>{eyes}<path d="M7.6 14.6 Q12 18 16.4 14.6" {...line} /></>;
   if (name === "cool")
     inner = (
       <>
-        <path d="M3.6 6.6 H16.4 V8.2 Q16.4 10.4 14.2 10.4 Q12 10.4 11.6 8.2 H8.4 Q8 10.4 5.8 10.4 Q3.6 10.4 3.6 8.2 Z" fill="#1d1d1d" />
-        <path d="M5.5 13 Q10 16.8 14.5 13" fill="none" stroke={ink} strokeWidth="1.3" strokeLinecap="round" />
+        <path d="M3.4 7.6 H20.6 V10 Q20.6 13.4 17.2 13.4 Q14 13.4 13.4 10 H10.6 Q10 13.4 6.8 13.4 Q3.4 13.4 3.4 10 Z" fill="#1a1a1a" stroke="#000" strokeWidth="0.8" strokeLinejoin="round" />
+        <path d="M5.4 9 L8.4 8.6 M14.6 9 L17.6 8.6" stroke="#8a8a8a" strokeWidth="0.9" strokeLinecap="round" />
+        <path d="M6.8 15.6 Q12 20.4 17.2 15.6" {...line} />
       </>
     );
   if (name === "laugh")
     inner = (
       <>
-        <path d="M4.8 8.6 L7 6.8 L9.2 8.6" fill="none" stroke={ink} strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M10.8 8.6 L13 6.8 L15.2 8.6" fill="none" stroke={ink} strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M5 11.4 H15 Q14 17 10 17 Q6 17 5 11.4 Z" fill="#fff" stroke={ink} strokeWidth="1" strokeLinejoin="round" />
+        <path d="M5.8 10.4 L8.4 7.8 L11 10.4" {...line} strokeWidth={1.5} />
+        <path d="M13 10.4 L15.6 7.8 L18.2 10.4" {...line} strokeWidth={1.5} />
+        <path d="M5.4 13.4 H18.6 Q17.6 21.4 12 21.4 Q6.4 21.4 5.4 13.4 Z" fill="#7a1f1f" stroke={ink} strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M6 13.8 H18 V15.6 H6 Z" fill="#fff" />
+        <path d="M9.4 18.6 Q12 16.4 14.6 18.6 Q12 21 9.4 18.6 Z" fill="#ef4b6c" />
       </>
     );
-  const thumb = (up: boolean) => (
-    <g transform={up ? undefined : "translate(0 20) scale(1 -1)"}>
-      <path
-        d="M2 10 H5.6 V18 H2 Z M5.6 10.6 L8.4 5.6 Q9.2 2.4 11.2 3.2 Q12.4 4 11.6 6.6 L11 8.4 H16.6 Q18.4 8.6 18 10.6 L17.2 15.6 Q16.8 17.6 15 17.6 H8 Q6.4 17.6 5.6 16.4 Z"
-        fill="#f1c48c"
-        stroke="#8a5a2a"
-        strokeWidth="0.9"
-        strokeLinejoin="round"
-      />
-    </g>
-  );
   if (name === "up" || name === "down")
     return (
-      <svg viewBox="0 0 20 20" width={size} height={size} aria-label={name === "up" ? "thumbs up" : "thumbs down"} style={{ display: "inline-block", verticalAlign: "-0.3em" }}>
-        {thumb(name === "up")}
+      <svg viewBox="0 0 24 24" width={size} height={size} aria-label={name === "up" ? "thumbs up" : "thumbs down"} style={{ display: "inline-block", verticalAlign: "-0.3em" }}>
+        {defs}
+        <g transform={name === "up" ? undefined : "translate(0 24) scale(1 -1)"}>
+          <path d="M2 11.5 H6.6 V21.6 H2 Z" fill="#5a7ea8" stroke="#1d2f45" strokeWidth="1.1" strokeLinejoin="round" />
+          <path
+            d="M7.4 12.2 L10.4 6 Q11.2 2.4 13.8 3.4 Q15.4 4.4 14.4 7.4 L13.6 9.8 H20 Q22.2 10 21.8 12.4 L20.8 18.4 Q20.4 20.8 18.2 20.8 H10 Q8.2 20.8 7.4 19.4 Z"
+            fill="url(#sm-skin)"
+            stroke="#7a4a1a"
+            strokeWidth="1.1"
+            strokeLinejoin="round"
+          />
+          <path d="M11 14.6 H19.4 M10.6 17.4 H19" stroke="#b97a3a" strokeWidth="0.7" strokeLinecap="round" />
+        </g>
       </svg>
     );
   return (
-    <svg viewBox="0 0 20 20" width={size} height={size} aria-label={name} style={{ display: "inline-block", verticalAlign: "-0.3em" }}>
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-label={name} style={{ display: "inline-block", verticalAlign: "-0.3em" }}>
+      {defs}
       {face}
       {inner}
     </svg>
@@ -451,7 +485,8 @@ export default function ForumBoard({
       setError(e instanceof Error ? e.message : "Could not open that topic.");
     }
   }
-    async function createTopic() {
+
+  async function createTopic() {
     setBusy(true);
     setError("");
     try {
@@ -545,8 +580,7 @@ export default function ForumBoard({
       setError("Unable to connect. Please try again.");
     }
   }
-
-  const quote = (author: string, text: string) => {
+    const quote = (author: string, text: string) => {
     const short = text.length > 300 ? text.slice(0, 300) + "…" : text;
     setReply((cur) => `${cur}${cur ? "\n" : ""}[${author} wrote]\n${short}\n\n`);
   };
@@ -680,7 +714,7 @@ export default function ForumBoard({
                     disabled={busy || !reply.trim()}
                     onClick={sendReply}
                   >
-                    Add!
+                    Post
                   </button>
                 </div>
                 <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 6, marginTop: 4 }}>
@@ -710,7 +744,7 @@ export default function ForumBoard({
             <input
               aria-label="Subject"
               value={subject}
-              maxLength={100 - (category === "CLASSIFIEDS" && newTag ? newTag.length + 3 : 0)}
+              maxLength={50}
               onChange={(e) => setSubject(e.target.value)}
               style={{ ...field, height: 34, margin: "4px 0 6px" }}
             />
@@ -738,15 +772,15 @@ export default function ForumBoard({
             )}
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
               <button type="button" style={greyButton} onClick={() => setShowNew(false)}>
-                {selected ? "Add reply" : "Cancel"}
+                Cancel
               </button>
               <button
                 type="button"
-                style={{ ...blueButton, opacity: busy || subject.trim().length < 3 || body.trim().length < 3 ? 0.55 : 1 }}
-                disabled={busy || subject.trim().length < 3 || body.trim().length < 3}
+                style={{ ...blueButton, opacity: busy || subject.trim().length < 4 || body.trim().length < 3 ? 0.55 : 1 }}
+                disabled={busy || subject.trim().length < 4 || body.trim().length < 3}
                 onClick={createTopic}
               >
-                Add!
+                Post
               </button>
             </div>
           </div>
@@ -757,7 +791,7 @@ export default function ForumBoard({
         {title}
         {" "}(
         <button type="button" onClick={() => setShowNew((v) => !v)} style={{ ...linkButton, color: "#f7efdb" }}>
-          {showNew ? (selected ? "Add reply" : "Cancel") : "Add topic"}
+          {showNew ? "Cancel" : "Add topic"}
         </button>
         )
         <button
@@ -769,8 +803,7 @@ export default function ForumBoard({
           ⟳
         </button>
       </div>
-
-      {category === "CLASSIFIEDS" && (
+              {category === "CLASSIFIEDS" && (
         <div style={{ border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25", padding: "5px 5px 2px" }}>
           <select
             aria-label="Filter classifieds"
@@ -905,6 +938,27 @@ export default function ForumBoard({
             )}
           </div>
 
+          {postRows.map((p) => postCard(p.id, p.n, p.author, p.text, stamp(p.at)))}
+
+          {postPages > 1 && (
+            <div style={{ textAlign: "center", fontSize: SIZE.name, color: "#d4cab2", padding: "4px 0 8px" }}>
+              Page
+              <br />
+              <select
+                aria-label="Page"
+                value={postPageNo}
+                onChange={(e) => setPostPage(Number(e.target.value))}
+                style={{ ...field, display: "inline-block", width: "auto", padding: "2px 8px", marginTop: 3 }}
+              >
+                {Array.from({ length: postPages }, (_, i) => (
+                  <option key={i} value={i}>
+                    {i + 1}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           {selected.id !== RULES_ID && (staff >= 1 || isAdmin || leader || selected.authorId === playerId) && (
             <div style={{ display: "flex", justifyContent: "flex-end", margin: "0 0 8px" }}>
               <div style={{ width: "58%", border: "1px solid #6b5d3a", background: "#1f2a25" }}>
@@ -930,27 +984,6 @@ export default function ForumBoard({
                   </select>
                 </div>
               </div>
-            </div>
-          )}
-
-          {postRows.map((p) => postCard(p.id, p.n, p.author, p.text, stamp(p.at)))}
-
-          {postPages > 1 && (
-            <div style={{ textAlign: "center", fontSize: SIZE.name, color: "#d4cab2", padding: "4px 0 8px" }}>
-              Page
-              <br />
-              <select
-                aria-label="Page"
-                value={postPageNo}
-                onChange={(e) => setPostPage(Number(e.target.value))}
-                style={{ ...field, display: "inline-block", width: "auto", padding: "2px 8px", marginTop: 3 }}
-              >
-                {Array.from({ length: postPages }, (_, i) => (
-                  <option key={i} value={i}>
-                    {i + 1}
-                  </option>
-                ))}
-              </select>
             </div>
           )}
         </div>
