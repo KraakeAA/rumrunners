@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { GameImage } from "@/components/GameImage";
 
 type Detective = { key: string; name: string; note: string; price: number; minMinutes: number; maxMinutes: number; windowMinutes: number };
 type Hunt = {
@@ -197,6 +198,7 @@ export default function WhackSection({
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={bar}>Whack</div>
+      <GameImage slot="banners/whack" width="100%" ratio={1150 / 300} bare />
       <div style={{ ...card, marginTop: 0, borderTopLeftRadius: 0, borderTopRightRadius: 0, color: "#c9bfa6", fontSize: 12, lineHeight: 1.4 }}>
         Once a detective has found your man, get to his city with a gun in your hand and take your one shot before the trail goes cold.
         Pick your chance of killing him: 50%, 75%, 90% or 100%. A bigger chance costs more bullets, and none is ever certain. If he survives, the detective is gone and you must hire again. Hire detectives on the Search page.
