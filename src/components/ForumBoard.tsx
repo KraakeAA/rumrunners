@@ -165,6 +165,36 @@ const linkButton: CSSProperties = {
   cursor: "pointer"
 };
 
+// A small flag button for reporting a post to staff.
+function ReportButton({ author, onClick, style }: { author: string; onClick: () => void; style?: CSSProperties }) {
+  return (
+    <button
+      type="button"
+      aria-label={`Report ${author}`}
+      title="Report this post"
+      onClick={onClick}
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        width: 24,
+        height: 22,
+        padding: 0,
+        border: "1px solid #7a5a3a",
+        borderRadius: 6,
+        background: "linear-gradient(180deg, #3a2a22, #26180f)",
+        cursor: "pointer",
+        ...style
+      }}
+    >
+      <svg viewBox="0 0 14 14" width={13} height={13} aria-hidden="true">
+        <path d="M3 1.5 V13" stroke="#d9c9a0" strokeWidth="1.4" strokeLinecap="round" />
+        <path d="M3.6 2 H11.4 L9.6 4.8 L11.4 7.6 H3.6 Z" fill="#d9542f" stroke="#8a2a12" strokeWidth="0.8" strokeLinejoin="round" />
+      </svg>
+    </button>
+  );
+}
+
 // The forum smileys: yellow faces drawn here, typed into a post as :name:.
 const SMILEYS = ["smile", "sad", "shock", "tongue", "unsure", "nerd", "grin", "happy", "cool", "laugh", "up", "down"] as const;
 type SmileyName = (typeof SMILEYS)[number];
@@ -633,17 +663,11 @@ export default function ForumBoard({
           >
             (Q)
           </button>
-          <button
-            type="button"
-            aria-label={`Report ${author}`}
-            title="Report"
-            onClick={() => report(author, text)}
-            style={{ ...linkButton, textDecoration: "none", color: "#b7ad93", padding: "4px 2px", marginLeft: 18 }}
-          >
-            (Report)
-          </button>
         </span>
-        <span style={{ fontStyle: "italic", color: "#8f8873" }}>#{n}</span>
+        <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <ReportButton author={author} onClick={() => report(author, text)} />
+          <span style={{ fontStyle: "italic", color: "#8f8873" }}>#{n}</span>
+        </span>
       </div>
       <div style={{ padding: "7px 8px", whiteSpace: "pre-wrap", wordBreak: "break-word", fontSize: SIZE.body, lineHeight: 1.35, color: "#e8dfc8" }}>
         {renderBody(text)}
@@ -928,7 +952,7 @@ export default function ForumBoard({
       {/* ---------- THE OPEN TOPIC (beside the list on desktop, below it on a phone) ---------- */}
       {selected && (
         <div className="fr" ref={topicRef} style={{ marginTop: 10, scrollMarginTop: 8 }}>
-          <div style={{ ...bar, textAlign: "left", paddingLeft: 6 }}>
+          <div style={{ ...bar, textAlign: "left", paddingLeft: 6, paddingRight: 36 }}>
             <strong>
               {selected.locked ? <Padlock size={13} /> : null}
               {selected.pinned ? "★ " : ""}
@@ -951,15 +975,11 @@ export default function ForumBoard({
                   (Q)
                 </button>
                 {selected.authorId !== playerId && (
-                  <button
-                    type="button"
-                    aria-label={`Report ${selected.author.username}`}
-                    title="Report"
+                  <ReportButton
+                    author={selected.author.username}
                     onClick={() => report(selected.author.username, selected.body)}
-                    style={{ ...linkButton, textDecoration: "none", color: "#cfc6ad", padding: "4px 2px", marginLeft: 18 }}
-                  >
-                    (Report)
-                  </button>
+                    style={{ position: "absolute", right: 6, top: "50%", transform: "translateY(-50%)" }}
+                  />
                 )}
               </>
             )}
