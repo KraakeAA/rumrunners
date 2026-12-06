@@ -48,17 +48,6 @@ const bar: CSSProperties = {
   textShadow: "0 1px 2px #000"
 };
 const box: CSSProperties = { border: "1px solid #6b5d3a", background: "#1f2a25", padding: "7px 9px", fontSize: 13 };
-const input: CSSProperties = {
-  height: 32,
-  width: "100%",
-  boxSizing: "border-box",
-  padding: "0 8px",
-  border: "1px solid #a08340",
-  background: "#0e1411",
-  color: "#f7efdb",
-  fontSize: 16
-};
-
 function span(ms: number) {
   const total = Math.max(0, Math.ceil(ms / 1000));
   const h = Math.floor(total / 3600);
@@ -152,7 +141,7 @@ export default function WhackSection({
       <div style={bar}>Whack</div>
       <div style={{ ...box, borderTop: 0, color: "#c9bfa6", fontSize: 12 }}>
         Once a detective has found your man, get to his city with a gun in your hand and take your one shot before the trail goes cold.
-        You choose how many bullets to fire. If he survives, the detective is gone and you must hire again. Hire detectives on the Search page.
+        You choose how much of your bullets to fire: 50%, 75%, 90% or 100%. The more you fire, the better the chance of killing him, but it is never certain. If he survives, the detective is gone and you must hire again. Hire detectives on the Search page.
       </div>
 
       {data && (
@@ -266,21 +255,41 @@ export default function WhackSection({
                 )}
                 {live && here && (
                   <div style={{ marginTop: 6 }}>
-                    <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                      <input
-                        style={{ ...input, width: 120 }}
-                        inputMode="numeric"
-                        placeholder="Bullets"
-                        aria-label="Bullets to fire"
-                        value={bulletInput[h.id] ?? ""}
-                        onChange={(e) => setBulletInput({ ...bulletInput, [h.id]: e.target.value.replace(/\D/g, "") })}
-                      />
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 4 }}>
+                      {[50, 75, 90, 100].map((p) => {
+                        const on = bulletInput[h.id] === String(p);
+                        return (
+                          <button
+                            key={p}
+                            type="button"
+                            disabled={busy}
+                            onClick={() => setBulletInput({ ...bulletInput, [h.id]: String(p) })}
+                            style={{
+                              padding: "4px 2px",
+                              fontSize: 12,
+                              lineHeight: 1.25,
+                              border: `1px solid ${on ? "#e4c04d" : "#6b5d3a"}`,
+                              background: on ? "#4d3d1c" : "#17201c",
+                              color: on ? "#f7efdb" : "#c9bfa6",
+                              cursor: "pointer"
+                            }}
+                          >
+                            <strong>{p}%</strong>
+                            <br />
+                            <span style={{ fontSize: 10 }}>
+                              {Math.max(1, Math.floor(((data?.bullets ?? 0) * p) / 100)).toLocaleString("en-GB")}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "center", marginTop: 6 }}>
                       <button
                         type="button"
                         className="button"
-                        style={{ padding: "5px 18px", fontSize: 13, opacity: busy || !(Number(bulletInput[h.id]) > 0) ? 0.55 : 1 }}
-                        disabled={busy || !(Number(bulletInput[h.id]) > 0)}
-                        onClick={() => act({ action: "shoot", id: h.id, bullets: Number(bulletInput[h.id]) })}
+                        style={{ padding: "5px 18px", fontSize: 13, opacity: busy || !bulletInput[h.id] ? 0.55 : 1 }}
+                        disabled={busy || !bulletInput[h.id]}
+                        onClick={() => act({ action: "shoot", id: h.id, percent: Number(bulletInput[h.id]) })}
                       >
                         Shoot
                       </button>
