@@ -1,4 +1,5 @@
 import { denyIfDead } from "@/lib/alive";
+import { userTag } from "@/lib/mailtext";
 import { lockPlayer } from "@/lib/lock";
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
@@ -258,7 +259,7 @@ export async function POST(req: Request) {
             slot.oc.leader.id,
             me.username,
             "Invitation declined",
-            `${me.username} has turned you down. The ${roleName(slot.role)} job is still open.`,
+            `${userTag(me.username)} has turned you down. The ${roleName(slot.role)} job is still open.`,
             slot.ocId
           );
           return "You turned the job down.";
@@ -268,7 +269,7 @@ export async function POST(req: Request) {
         if (led || joined) throw new Error("ALREADY_IN_OC");
         if (me.currentCity !== slot.oc.city) throw new Error("WRONG_CITY:" + slot.oc.city);
         const waitJoin = await cooldownLeft(tx, me.id, now);
-                         if (waitJoin > 0) throw new Error("COOLDOWN:" + waitJoin);
+        if (waitJoin > 0) throw new Error("COOLDOWN:" + waitJoin);
 
         await tx.ocSlot.update({
           where: { id: slot.id },
@@ -286,7 +287,7 @@ export async function POST(req: Request) {
           slot.oc.leader.id,
           me.username,
           "Invitation accepted",
-          `${me.username} is in. They will be your ${roleName(slot.role)}.`,
+          `${userTag(me.username)} is in. They will be your ${roleName(slot.role)}.`,
           slot.ocId
         );
 
@@ -338,7 +339,7 @@ export async function POST(req: Request) {
             leader.id,
             me.username,
             "Team member left",
-            `${me.username} has walked away from the job. You need a new ${roleName(joined.role)}.`,
+            `${userTag(me.username)} has walked away from the job. You need a new ${roleName(joined.role)}.`,
             joined.ocId
           );
         }
@@ -452,7 +453,7 @@ export async function POST(req: Request) {
               [
                 `It all fell apart at the ${led.city} City Bank.`,
                 ``,
-                `${names.join(" and ")} lost their nerve at the wrong moment. The alarm went up, the Flying Squad were on the doorstep within minutes, and there was no way out of the street.`,
+                `${names.map(userTag).join(" and ")} lost their nerve at the wrong moment. The alarm went up, the Flying Squad were on the doorstep within minutes, and there was no way out of the street.`,
                 ``,
                 `You were taken away in handcuffs. The job is over and the vault stays shut.`,
                 wornDown > 0 ? `The shoot-out chewed up your protection: ${wornDown}% worn away.` : "",
@@ -538,10 +539,10 @@ export async function POST(req: Request) {
         for (const s of people) {
           await mail(
             tx,
-                        s.playerId as string,
+            s.playerId as string,
             me.username,
             "Team disbanded",
-            `${me.username} has called off the ${led.city} job. The team is finished.`
+            `${userTag(me.username)} has called off the ${led.city} job. The team is finished.`
           );
         }
         await tx.organisedCrime.delete({ where: { id: led.id } });
@@ -616,8 +617,8 @@ export async function POST(req: Request) {
           me.username,
           wasInvite ? "Invitation withdrawn" : "Removed from team",
           wasInvite
-            ? `${me.username} has withdrawn the ${roleName(role)} invitation.`
-            : `${me.username} has removed you from their team in ${led.city}.`,
+            ? `${userTag(me.username)} has withdrawn the ${roleName(role)} invitation.`
+            : `${userTag(me.username)} has removed you from their team in ${led.city}.`,
           led.id
         );
         return wasInvite ? "Invitation withdrawn." : "They have been removed from the team.";
@@ -667,7 +668,7 @@ export async function POST(req: Request) {
           me.username,
           "Organised crime invitation",
           [
-            `${me.username} is planning a job on the ${led.city} City Bank and wants you in.`,
+            `${userTag(me.username)} is planning a job on the ${led.city} City Bank and wants you in.`,
             ``,
             `Your part: ${roleName(role)}`,
             `Your cut: ${percent === null ? "to be agreed" : percent + "%"}`,
