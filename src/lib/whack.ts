@@ -32,26 +32,28 @@ export function rollFindMinutes(d: { minMinutes: number; maxMinutes: number }, r
 }
 
 // Bullets it takes to kill a target on full health. One volley, one chance.
-// Every rank the target has climbed multiplies the cost, and every rank a shooter is below his
-// target multiplies it again, so a Scum going for the top man needs millions of bullets.
-// A bigger gun brings it down; the target's protection level (0 to 7) multiplies it by 1 + level.
-//   Crime Boss v Crime Boss, Browning, level 7 protection: about 154,000
-export const BULLET_BASE = 2000;
-// Even the strongest man with the best gun against the weakest unprotected target needs at least this many
-// bullets to kill a man on full health.
-export const BULLET_MIN = 5000;
-const RANK_GROWTH = 1.5; // per rank of the target
+// Two amounts added together: what his RANK costs, plus what his PROTECTION costs. Then the shooter's rank
+// adjusts it: every rank the shooter is BELOW his target multiplies the price by 1.436, and every rank he is
+// ABOVE his target takes 5% off (never more than 60% off). The gun does not change the price.
+//   Legendary Crime Baron v Legendary Crime Baron wearing level 7 protection: 32,500 + 55,000 = 87,500.
+export const BULLET_MIN = 5000; // no man costs less than this on full health
 const GAP_GROWTH = 1.436; // per rank the shooter is below the target
-const MAX_RANK = 13; // Legendary Crime Baron
-export function bulletsForFullHealth(shooterRankIn: number, targetRankIn: number, firepower: number, protection: number): number {
-  // A stray rank level (a test account bumped past the top, say) must never blow the cost up.
-  const shooterRank = Math.min(MAX_RANK, Math.max(1, Math.floor(Number(shooterRankIn) || 1)));
-  const targetRank = Math.min(MAX_RANK, Math.max(1, Math.floor(Number(targetRankIn) || 1)));
-  const rank = Math.pow(RANK_GROWTH, Math.max(1, targetRank) - 1);
-  const gap = targetRank > shooterRank ? Math.pow(GAP_GROWTH, targetRank - shooterRank) : Math.max(0.4, Math.pow(0.95, shooterRank - targetRank));
-  const gun = Math.sqrt(Math.max(firepower, 1) / 5);
-  const armour = protectionMultiplier(protection);
-  return Math.max(BULLET_MIN, Math.ceil((BULLET_BASE * rank * gap * armour) / gun));
+
+// Bullets for the target's rank, from Scum (rank 1) up to Legendary Crime Baron (rank 13).
+export const RANK_BULLETS = [500, 1000, 1500, 2500, 3500, 5000, 7500, 10000, 13500, 17500, 22500, 27500, 32500];
+
+// Bullets for the protection he is wearing, level 0 (none) up to level 7.
+export const PROTECTION_BULLETS = [0, 2500, 5000, 10000, 17500, 27500, 40000, 55000];
+
+export function bulletsForFullHealth(shooterRankIn: number, targetRankIn: number, _firepower: number, protectionIn: number): number {
+  const shooterRank = Math.min(RANK_BULLETS.length, Math.max(1, Math.floor(Number(shooterRankIn) || 1)));
+  const targetRank = Math.min(RANK_BULLETS.length, Math.max(1, Math.floor(Number(targetRankIn) || 1)));
+  const protection = Math.min(PROTECTION_BULLETS.length - 1, Math.max(0, Math.floor(Number(protectionIn) || 0)));
+  const gap =
+    targetRank > shooterRank
+      ? Math.pow(GAP_GROWTH, targetRank - shooterRank)
+      : Math.max(0.4, Math.pow(0.95, shooterRank - targetRank));
+  return Math.max(BULLET_MIN, Math.ceil((RANK_BULLETS[targetRank - 1] + PROTECTION_BULLETS[protection]) * gap));
 }
 
 // Bullets to finish a target on the health he has now (health is a percentage).
