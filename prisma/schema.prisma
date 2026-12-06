@@ -178,7 +178,7 @@ model Player {
   @@index([crewId])
 }
 
-// A crew (gang). Only ten can exist at once. Members pay into the crew bank; the leader and council can take money out.
+// A crew (gang). Only ten can exist at once. Members pay into the crew bank; only the leader can take money out.
 model Crew {
   id        String   @id @default(cuid())
   name      String   @unique
@@ -196,7 +196,7 @@ model Crew {
   donations    CrewDonation[]
 }
 
-// A player's application to join a crew, with their answers. Deleted once the leader or council decides.
+// A player's application to join a crew, with their answers. Deleted once the leader decides.
 model CrewApplication {
   id        String   @id @default(cuid())
   crewId    String
@@ -327,6 +327,7 @@ model CasinoLog {
   payout    Float
   outcome   Json
   createdAt DateTime @default(now())
+
   player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
 
   @@index([playerId, createdAt])
@@ -492,7 +493,6 @@ model LotteryDraw {
   winnerName String?
   drawnAt    DateTime @default(now())
 }
-
 // A name that has died. Names are kept so they stay reserved and can be revived.
 model PastLife {
   id        String    @id @default(cuid())
@@ -506,8 +506,29 @@ model PastLife {
   // Where they died and the picture they had, kept for the Graveyard.
   diedCity  String?
   pictureUrl String? @db.Text
+  // The one line the player left on the dead screen, shown on their grave.
+  lastWords String?
+  // When that life began, and the crew they belonged to when they died (for the badge on the Graveyard).
+  bornAt    DateTime?
+  crewName  String?
+  crewColor String?
+  comments  GraveComment[]
 
   @@index([userId])
+}
+
+// A guestbook comment left on a grave.
+model GraveComment {
+  id         String   @id @default(cuid())
+  lifeId     String
+  life       PastLife @relation(fields: [lifeId], references: [id], onDelete: Cascade)
+  authorId   String
+  authorName String
+  body       String
+  createdAt  DateTime @default(now())
+
+  @@index([lifeId, createdAt])
+  @@index([authorId, createdAt])
 }
 // A detective hired to find another player. When found there is a window to shoot them.
 // status: searching, found, done, lost, expired.
