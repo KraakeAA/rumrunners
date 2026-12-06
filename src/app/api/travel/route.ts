@@ -191,6 +191,17 @@ export async function POST(request: Request) {
       );
     }
 
+    // A leader with a job planned has to stay in that city until it is done or called off.
+    if (!admin) {
+      const leading = await prisma.organisedCrime.findUnique({ where: { leaderId: player.id }, select: { id: true } });
+      if (leading) {
+        return NextResponse.json(
+          { error: "You can't leave the city while you are leading an organised crime. Commit it or call it off first." },
+          { status: 400 }
+        );
+      }
+    }
+
     // Every journey is by railway.
     const minutes = RAIL_MINUTES;
     const cooldownUntil = new Date(now.getTime() + minutes * 60 * 1000);
