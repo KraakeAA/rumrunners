@@ -494,11 +494,11 @@ model LotteryDraw {
   drawnAt    DateTime @default(now())
 }
 
-// A name that has died. Names are kept so they stay reserved and can be revived.
+// A death. Every death has its own grave, so one name can have several. Names are kept so they stay reserved and can be revived.
 model PastLife {
   id        String    @id @default(cuid())
   userId    String
-  username  String    @unique
+  username  String
   rank      String
   rankLevel Int       @default(1)
   diedAt    DateTime  @default(now())
@@ -521,6 +521,7 @@ model PastLife {
   comments  GraveComment[]
 
   @@index([userId])
+  @@index([username, diedAt])
 }
 
 // A guestbook comment left on a grave.
