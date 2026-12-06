@@ -26,6 +26,9 @@ export async function POST(req: Request) {
       if (me.health > 0) throw new Refuse("You are still alive.");
 
       // Keep the name that just died, so it stays reserved and can be revived later.
+      const deathCrew = me.crewId
+        ? await tx.crew.findUnique({ where: { id: me.crewId }, select: { name: true, color: true } })
+        : null;
       await tx.pastLife.upsert({
         where: { username: me.username },
         create: {
@@ -36,7 +39,10 @@ export async function POST(req: Request) {
           diedAt: me.diedAt ?? new Date(),
           killedBy: me.killedBy,
           diedCity: me.currentCity,
-          pictureUrl: me.profilePictureUrl ?? null
+          pictureUrl: me.profilePictureUrl ?? null,
+          bornAt: me.bornAt,
+          crewName: deathCrew?.name ?? null,
+          crewColor: deathCrew?.color ?? null
         },
         update: {
           rank: me.rank,
@@ -45,6 +51,9 @@ export async function POST(req: Request) {
           killedBy: me.killedBy,
           diedCity: me.currentCity,
           pictureUrl: me.profilePictureUrl ?? null,
+          bornAt: me.bornAt,
+          crewName: deathCrew?.name ?? null,
+          crewColor: deathCrew?.color ?? null,
           revivedAt: null
         }
       });
