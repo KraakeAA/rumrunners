@@ -46,7 +46,7 @@ async function view(playerId: string) {
   const now = new Date();
   const stats = equipmentStats(cleanEquipped(me.equipped), strengthFor(await isAdminUser(me.userId), me.strengthPts));
 
-  // For a man who has been found: where he is right now, and the bullets it would take to kill him as he is.
+  // For a man who has been found: the bullets it would take to kill him as he is right now.
   const huntRows = [];
   for (const h of hunts) {
     let bulletsNeeded: number | null = null;
@@ -214,7 +214,8 @@ export async function POST(req: Request) {
 
         const stats = equipmentStats(cleanEquipped(me.equipped), strengthFor(admin, me.strengthPts));
         if (!admin && stats.firepower <= 0) throw new Refuse("You need a gun in your hand. Equip one from your Character.");
-                // Lock the target so two shooters can't both "kill" him and both collect the bounties.
+
+        // Lock the target so two shooters can't both "kill" him and both collect the bounties.
         await lockPlayerId(tx, hunt.targetId);
         const target = await tx.player.findUnique({ where: { id: hunt.targetId } });
         if (!target || target.health <= 0) {
@@ -245,7 +246,8 @@ export async function POST(req: Request) {
         // The choice is the chance of killing him: 50, 75, 90 or 95%. A bigger chance costs more of the bullets it takes to kill him.
         const pct = Math.floor(Number(body.percent));
         if (![50, 75, 90, 100].includes(pct)) throw new Refuse("Choose your chance of killing him.");
-        const cost = Math.max(1, Math.ceil((needed * pct) / 100));
+        // The price in lib/whack.ts is for a 50% chance. 75% costs 1.5 times that, 90% 1.8 times, 100% twice.
+        const cost = Math.max(1, Math.ceil((needed * pct) / 50));
         if (!admin) {
           if (me.bullets < cost) throw new Refuse(`You need ${cost.toLocaleString("en-GB")} bullets for that and only have ${me.bullets.toLocaleString("en-GB")}.`);
           // Spent whether he dies or not.
