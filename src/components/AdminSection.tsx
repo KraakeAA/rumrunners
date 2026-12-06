@@ -338,7 +338,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
           <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>Rank, health and jail</div>
           <div style={box}>
             {full && <div style={{ display: "flex", gap: 6 }}>
-              <input value={level} placeholder="Rank level (1-100)" onChange={(e) => setLevel(e.target.value.replace(/\D/g, ""))} style={{ ...field, flex: 1, minWidth: 0 }} />
+              <input value={level} placeholder="Rank level (1-13)" onChange={(e) => setLevel(e.target.value.replace(/\D/g, ""))} style={{ ...field, flex: 1, minWidth: 0 }} />
               <button type="button" className="button" disabled={busy || !level} onClick={() => act({ action: "setrank", level: Number(level) }, () => setLevel(""))} style={{ ...btn, flexShrink: 0 }}>
                 Set rank
               </button>
