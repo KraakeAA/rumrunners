@@ -5,7 +5,7 @@ import { rankForLevel } from "@/lib/ranks";
 import { xpForLevel } from "@/lib/game";
 import { CARS, carModel, makePlate, SHIP_CITIES } from "@/lib/era";
 import { staffLevel } from "@/lib/staff";
-import { OPENING_WINDOW_MS } from "@/lib/venues";
+import { MIN_OWNER_MAX_BET, OPENING_WINDOW_MS } from "@/lib/venues";
 import { cleanEquipped, findByType, PROTECTION_CAP } from "@/lib/store";
 
 class Refuse extends Error {}
@@ -241,7 +241,7 @@ export async function POST(req: Request) {
         const before = await prisma.casino.findUnique({ where: { id }, select: { ownerId: true, chips: true } });
         const done = await prisma.casino.updateMany({
           where: { id },
-          data: { ownerId: target.id, ownedSince: new Date(), chips: 0, openAt: new Date(Date.now() + OPENING_WINDOW_MS) }
+          data: { ownerId: target.id, ownedSince: new Date(), chips: 0, maxBet: MIN_OWNER_MAX_BET, openAt: new Date(Date.now() + OPENING_WINDOW_MS) }
         });
         if (done.count !== 1) throw new Refuse("That casino no longer exists.");
         // Chips left by the previous owner go back to them as cash.
