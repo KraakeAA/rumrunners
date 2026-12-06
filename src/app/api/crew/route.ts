@@ -284,3 +284,239 @@ export async function POST(req: Request) {
       );
       message = `Your application to ${crew.name} has been sent.`;
     }
+        // --------------------------------------------------------------- review
+    else if (action === "review") {
+      const applicationId = String(body.applicationId ?? "");
+      const accept = body.accept === true;
+
+      const crew = await manage();
+      if (!crew) {
+        return NextResponse.json({ error: "Only the leader or the council can do that." }, { status: 403 });
+      }
+
+      const app = await prisma.crewApplication.findUnique({
+        where: { id: applicationId },
+        select: { id: true, crewId: true, playerId: true, player: { select: { username: true, crewId: true } } }
+      });
+      if (!app || app.crewId !== crew.id) {
+        return NextResponse.json({ error: "That application is no longer there." }, { status: 404 });
+      }
+
+      if (!accept) {
+        await prisma.crewApplication.delete({ where: { id: app.id } });
+        await mail(app.playerId, crew.name, `${crew.name}: application declined`, `${crew.name} has turned down your application.`);
+        message = `${app.player.username}'s application was declined.`;
+      } else {
+        await prisma.$transaction(async (tx) => {
+          if (app.player.crewId) throw new Refuse("That player has already joined another crew.");
+          if ((await tx.player.count({ where: { crewId: crew.id } })) >= MAX_MEMBERS) {
+            throw new Refuse("Your crew is full.");
+          }
+          await tx.player.update({ where: { id: app.playerId }, data: { crewId: crew.id, crewRole: "member" } });
+          // Their other applications fall away.
+          await tx.crewApplication.deleteMany({ where: { playerId: app.playerId } });
+        });
+        await mail(app.playerId, crew.name, `Welcome to ${crew.name}`, `${crew.name} has accepted you. You are now a member.`);
+        message = `${app.player.username} has joined the crew.`;
+      }
+    }
+    // --------------------------------------------------------------- donate
+    else if (action === "donate") {
+      const amount = Number(body.amount);
+      if (!Number.isSafeInteger(amount) || amount < 1) {
+        return NextResponse.json({ error: "Enter a whole number of pounds." }, { status: 400 });
+      }
+      if (!me.crewId) return NextResponse.json({ error: "You are not in a crew." }, { status: 400 });
+      const crewId = me.crewId;
+
+      await prisma.$transaction(async (tx) => {
+        const paid = await tx.player.updateMany({
+          where: { id: me.id, money: { gte: amount } },
+          data: { money: { decrement: amount } }
+        });
+        if (paid.count !== 1) throw new Refuse("You don't have that much cash.");
+        // Donations go in whole. The 10% fee is taken when the leader withdraws.
+        await tx.crew.update({ where: { id: crewId }, data: { bank: { increment: amount } } });
+        await tx.crewDonation.create({ data: { crewId, playerId: me.id, amount } });
+      });
+      message = `You put ${gbp(amount)} into the crew bank.`;
+    }
+
+    // ------------------------------------------------------------- withdraw
+    else if (action === "withdraw") {
+      const amount = Number(body.amount);
+      if (!Number.isSafeInteger(amount) || amount < 1) {
+        return NextResponse.json({ error: "Enter a whole number of pounds." }, { status: 400 });
+      }
+      const crew = await manage();
+      if (!crew) {
+        return NextResponse.json({ error: "Only the leader or the council can take money out of the crew bank." }, { status: 403 });
+      }
+
+      await prisma.$transaction(async (tx) => {
+        const taken = await tx.crew.updateMany({
+          where: { id: crew.id, bank: { gte: amount } },
+          data: { bank: { decrement: amount } }
+        });
+        if (taken.count !== 1) throw new Refuse("The crew bank doesn't hold that much.");
+        // Whoever takes the money out gets it less the 10% fee.
+        const { received } = splitTransfer(amount);
+        await tx.player.update({ where: { id: me.id }, data: { money: { increment: received } } });
+      });
+      const { received: landed, fee } = splitTransfer(amount);
+      message = `You took ${gbp(amount)} out of the crew bank. ${gbp(fee)} was taken as the 10% fee, so you received ${gbp(landed)}.`;
+    }
+
+    // ----------------------------------------------------------------- edit
+    else if (action === "edit") {
+      const crew = await manage();
+      if (!crew) {
+        return NextResponse.json({ error: "Only the leader or the council can change the crew." }, { status: 403 });
+      }
+
+      const data: { motto?: string | null; color?: string; questions?: Prisma.InputJsonValue } = {};
+      if (body.motto !== undefined) {
+        const motto = String(body.motto ?? "").trim();
+        if (motto.length > MAX_MOTTO_LENGTH) {
+          return NextResponse.json({ error: `The crew description can be up to ${MAX_MOTTO_LENGTH} characters.` }, { status: 400 });
+        }
+        data.motto = motto || null;
+      }
+      if (body.color !== undefined) {
+        if (!isCrewColour(body.color)) return NextResponse.json({ error: "Choose one of the colours." }, { status: 400 });
+        const colourTaken = await prisma.crew.findFirst({
+          where: { color: body.color, id: { not: crew.id } },
+          select: { id: true }
+        });
+        if (colourTaken) return NextResponse.json({ error: "Another crew is already using that colour." }, { status: 400 });
+        data.color = body.color;
+      }
+      if (body.questions !== undefined) {
+        data.questions = JSON.parse(JSON.stringify(cleanQuestions(body.questions)));
+      }
+      await prisma.crew.update({ where: { id: crew.id }, data });
+      message = "Saved.";
+    }
+
+    // ----------------------------------------------------------------- kick
+    else if (action === "kick") {
+      const name = String(body.username ?? "");
+      const crew = await manage();
+      if (!crew) {
+        return NextResponse.json({ error: "Only the leader or the council can remove members." }, { status: 403 });
+      }
+      const target = await prisma.player.findFirst({
+        where: { username: { equals: name, mode: "insensitive" }, crewId: crew.id },
+        select: { id: true, username: true, crewRole: true }
+      });
+      if (!target) return NextResponse.json({ error: "That player isn't in your crew." }, { status: 404 });
+      if (target.id === me.id) {
+        return NextResponse.json({ error: "You can't remove yourself. Disband the crew instead." }, { status: 400 });
+      }
+      // Council can remove members only. The leader can remove anyone.
+      if (!crew.leader && target.crewRole === "council") {
+        return NextResponse.json({ error: "Only the leader can remove a council member." }, { status: 403 });
+      }
+      await prisma.player.update({ where: { id: target.id }, data: { crewId: null, crewRole: "member" } });
+      await mail(target.id, crew.name, `Removed from ${crew.name}`, `You have been removed from ${crew.name}.`);
+      message = `${target.username} has been removed.`;
+    }
+
+    // ------------------------------------------------------- promote / demote
+    else if (action === "promote" || action === "demote") {
+      const crew = await manage();
+      if (!crew || !crew.leader) {
+        return NextResponse.json({ error: "Only the leader can promote or demote." }, { status: 403 });
+      }
+      const target = await prisma.player.findFirst({
+        where: { username: { equals: String(body.username ?? ""), mode: "insensitive" }, crewId: crew.id },
+        select: { id: true, username: true, crewRole: true }
+      });
+      if (!target) return NextResponse.json({ error: "That player isn't in your crew." }, { status: 404 });
+      if (target.id === me.id) return NextResponse.json({ error: "You are already the leader." }, { status: 400 });
+      const up = action === "promote";
+      if (up && target.crewRole === "council") return NextResponse.json({ error: "They are already on the council." }, { status: 400 });
+      if (!up && target.crewRole !== "council") return NextResponse.json({ error: "They are already a member." }, { status: 400 });
+      await prisma.player.update({ where: { id: target.id }, data: { crewRole: up ? "council" : "member" } });
+      await mail(
+        target.id,
+        crew.name,
+        up ? `Promoted in ${crew.name}` : `Demoted in ${crew.name}`,
+        up ? `You are now on the council of ${crew.name}.` : `You are now a member of ${crew.name} again.`
+      );
+      message = up ? `${target.username} is now on the council.` : `${target.username} is a member again.`;
+    }
+
+    // ---------------------------------------------------------------- leave
+    else if (action === "leave") {
+      if (!me.crewId) return NextResponse.json({ error: "You are not in a crew." }, { status: 400 });
+      const crew = await prisma.crew.findUnique({ where: { id: me.crewId }, select: { leaderId: true, name: true } });
+      if (crew && crew.leaderId === me.id) {
+        return NextResponse.json({ error: "A leader can't leave. Disband the crew instead." }, { status: 400 });
+      }
+      await prisma.player.update({ where: { id: me.id }, data: { crewId: null, crewRole: "member" } });
+      message = `You left ${crew?.name ?? "the crew"}.`;
+    }
+
+    // ------------------------------------------------------------- transfer
+    else if (action === "transfer") {
+      const crew = await manage();
+      if (!crew || !crew.leader) {
+        return NextResponse.json({ error: "Only the leader can hand over the crew." }, { status: 403 });
+      }
+      const target = await prisma.player.findFirst({
+        where: { username: { equals: String(body.username ?? ""), mode: "insensitive" }, crewId: crew.id },
+        select: { id: true, username: true, crewRole: true }
+      });
+      if (!target) return NextResponse.json({ error: "That player isn't in your crew." }, { status: 404 });
+      if (target.id === me.id) return NextResponse.json({ error: "You already lead this crew." }, { status: 400 });
+      if (target.crewRole !== "council") return NextResponse.json({ error: "Promote them to the council first." }, { status: 400 });
+      await prisma.$transaction([
+        prisma.crew.update({ where: { id: crew.id }, data: { leaderId: target.id } }),
+        prisma.player.update({ where: { id: target.id }, data: { crewRole: "member" } }),
+        prisma.player.update({ where: { id: me.id }, data: { crewRole: "council" } })
+      ]);
+      await mail(target.id, crew.name, `You now lead ${crew.name}`, `${me.username} has handed you leadership of ${crew.name}.`);
+      message = `${target.username} now leads ${crew.name}. You are on the council.`;
+    }
+
+    // -------------------------------------------------------------- disband
+    else if (action === "disband") {
+      const crew = me.crewId
+        ? await prisma.crew.findUnique({ where: { id: me.crewId }, select: { id: true, name: true, leaderId: true, bank: true } })
+        : null;
+      if (!crew || crew.leaderId !== me.id) {
+        return NextResponse.json({ error: "Only the leader can disband the crew." }, { status: 403 });
+      }
+      const others = await prisma.player.findMany({
+        where: { crewId: crew.id, NOT: { id: me.id } },
+        select: { id: true }
+      });
+      await prisma.$transaction(async (tx) => {
+        // Whatever is left in the crew bank goes to the leader.
+        const fresh = await tx.crew.findUnique({ where: { id: crew.id }, select: { bank: true } });
+        if (fresh && fresh.bank > 0) {
+          await tx.player.update({ where: { id: me.id }, data: { money: { increment: fresh.bank } } });
+        }
+        await tx.player.update({ where: { id: me.id }, data: { crewId: null } });
+        // The crew's private forum goes with it.
+        await tx.forumTopic.deleteMany({ where: { category: `CREW:${crew.id}` } });
+        await tx.crew.delete({ where: { id: crew.id } });
+      });
+      for (const o of others) {
+        await mail(o.id, crew.name, `${crew.name} has been disbanded`, `${crew.name} was disbanded by its leader.`);
+      }
+      message = `${crew.name} has been disbanded.`;
+    } else {
+      return NextResponse.json({ error: "Unknown action." }, { status: 400 });
+    }
+
+    return NextResponse.json({ ok: true, message, ...(await view(me.id)) });
+  } catch (error) {
+    if (error instanceof Refuse) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    console.error("Crew action failed:", error);
+    return NextResponse.json({ error: "That could not be completed." }, { status: 500 });
+  }
+}
