@@ -195,7 +195,7 @@ export async function POST(req: Request) {
       });
     } else if (action === "setrank") {
       const level = Number(body.level);
-      if (!Number.isSafeInteger(level) || level < 1 || level > 100) throw new Refuse("Enter a rank level from 1 to 100.");
+      if (!Number.isSafeInteger(level) || level < 1 || level > 13) throw new Refuse("Enter a rank level from 1 to 13.");
       await prisma.player.update({
         where: { id: target.id },
         data: { rankLevel: level, rank: rankForLevel(level), experience: xpForLevel(level) }
