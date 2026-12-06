@@ -305,8 +305,8 @@ export async function POST(req: Request) {
         const row = created as unknown as Row;
         const money = await moneyOf(tx, playerId);
 
-        // An Ace showing: offer insurance first (when the half-stake can be paid).
-        if (dealer[0].r === 1 && Math.floor(bet / 2) >= 1 && money >= Math.floor(bet / 2)) {
+        // An Ace showing: always offer insurance. If they can't pay the half-stake the button is greyed out.
+        if (dealer[0].r === 1 && Math.floor(bet / 2) >= 1) {
           st.phase = "insurance";
           await save(tx, row, st, rest);
           return { done: false, ...view(st, dealer, money, false) };
