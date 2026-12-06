@@ -10,7 +10,7 @@ export async function GET() {
   try {
     const userId = await getSessionUserId();
     if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
-    const me = await prisma.player.findUnique({ where: { userId }, select: { id: true, equipped: true } });
+    const me = await prisma.player.findUnique({ where: { userId }, select: { id: true, equipped: true, money: true } });
     if (!me) return NextResponse.json({ error: "Player not found." }, { status: 404 });
 
     const worn = cleanEquipped(me.equipped);
@@ -19,16 +19,20 @@ export async function GET() {
 
     const owned = await prisma.casino.findMany({
       where: { ownerId: me.id },
-      select: { city: true, game: true, profit: true },
+      select: { city: true, game: true, profit: true, chips: true, maxBet: true, escrowId: true },
       orderBy: { ownedSince: "asc" }
     });
     const casinos = owned.map((c) => ({
       city: c.city,
       game: CASINO_GAMES.find((g) => g.key === c.game)?.label ?? c.game,
-      profit: c.profit
+      profit: c.profit,
+      gameKey: c.game,
+      chips: c.chips,
+      maxBet: c.maxBet,
+      locked: !!c.escrowId
     }));
 
-    return NextResponse.json({ gun, vest, casinos });
+    return NextResponse.json({ gun, vest, casinos, money: me.money });
   } catch (error) {
     console.error("Sidebar load failed:", error);
     return NextResponse.json({ error: "Could not load." }, { status: 500 });
