@@ -334,10 +334,11 @@ const stamp = (value: string) => {
   return `${g("month")} ${nth(Number(g("day")))}, ${g("year")} ${g("hour")}:${g("minute")}:${g("second")} ${g("dayPeriod")}`;
 };
 
-// Turns "[Name wrote]\n...text...\n\n" (what the (Q) button adds) into speech bubbles.
+// Turns "[quote=Name]...text...[/quote]" (what the (Q) button adds) into speech bubbles.
+// The older "[Name wrote]" quotes still work too.
 function renderBody(text: string) {
   const out: ReactNode[] = [];
-  const re = /\[([^\]\n]{1,40}) wrote\]\n([\s\S]*?)(?:\n\n|$)/g;
+  const re = /\[quote=([^\]\n]{1,40})\]([\s\S]*?)\[\/quote\]\n?|\[([^\]\n]{1,40}) wrote\]\n([\s\S]*?)(?:\n\n|$)/g;
   let last = 0;
   let m: RegExpExecArray | null;
   let k = 0;
@@ -355,9 +356,9 @@ function renderBody(text: string) {
             wordBreak: "break-word"
           }}
         >
-          {withSmileys(m[2], `q${k}`)}
+          {withSmileys(m[2] ?? m[4] ?? "", `q${k}`)}
         </div>
-        <div style={{ textAlign: "right", fontSize: SIZE.row, color: "#cfc6ad", padding: "2px 10px 0" }}>{m[1]} said</div>
+        <div style={{ textAlign: "right", fontSize: SIZE.row, color: "#cfc6ad", padding: "2px 10px 0" }}>{m[1] ?? m[3]} said</div>
       </div>
     );
     last = m.index + m[0].length;
@@ -581,8 +582,14 @@ export default function ForumBoard({
     }
   }
     const quote = (author: string, text: string) => {
-    const short = text.length > 300 ? text.slice(0, 300) + "…" : text;
-    setReply((cur) => `${cur}${cur ? "\n" : ""}[${author} wrote]\n${short}\n\n`);
+    // Quotes inside the quoted post are dropped, so they never nest.
+    const plain = text
+      .replace(/\[quote=[^\]\n]*\][\s\S]*?\[\/quote\]\n?/g, "")
+      .replace(/\[[^\]\n]{1,40} wrote\]\n[\s\S]*?(?:\n\n|$)/g, "")
+      .trim();
+    const short = (plain.length > 300 ? plain.slice(0, 300) + "…" : plain).replace(/\n+/g, " ");
+    setReply((cur) => `${cur}${cur ? "\n" : ""}[quote=${author}]${short}[/quote]\n`);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const shown = topics.filter(
@@ -622,16 +629,16 @@ export default function ForumBoard({
             aria-label={`Quote ${author}`}
             title="Quote"
             onClick={() => quote(author, text)}
-            style={{ ...linkButton, textDecoration: "none", color: "#b7ad93" }}
+            style={{ ...linkButton, textDecoration: "none", color: "#b7ad93", padding: "4px 2px" }}
           >
             (Q)
-          </button>{" "}
+          </button>
           <button
             type="button"
             aria-label={`Report ${author}`}
             title="Report"
             onClick={() => report(author, text)}
-            style={{ ...linkButton, textDecoration: "none", color: "#b7ad93" }}
+            style={{ ...linkButton, textDecoration: "none", color: "#b7ad93", padding: "4px 2px", marginLeft: 18 }}
           >
             (Report)
           </button>
@@ -939,7 +946,7 @@ export default function ForumBoard({
                   aria-label={`Quote ${selected.author.username}`}
                   title="Quote"
                   onClick={() => quote(selected.author.username, selected.body)}
-                  style={{ ...linkButton, textDecoration: "none", color: "#cfc6ad" }}
+                  style={{ ...linkButton, textDecoration: "none", color: "#cfc6ad", padding: "4px 2px" }}
                 >
                   (Q)
                 </button>
@@ -949,9 +956,9 @@ export default function ForumBoard({
                     aria-label={`Report ${selected.author.username}`}
                     title="Report"
                     onClick={() => report(selected.author.username, selected.body)}
-                    style={{ ...linkButton, textDecoration: "none", color: "#cfc6ad" }}
+                    style={{ ...linkButton, textDecoration: "none", color: "#cfc6ad", padding: "4px 2px", marginLeft: 18 }}
                   >
-                    {" "}(Report)
+                    (Report)
                   </button>
                 )}
               </>
