@@ -6,7 +6,7 @@ import { getSessionUserId } from "@/lib/session";
 import { denyIfDead } from "@/lib/alive";
 import { splitTransfer, TRANSFER_FEE } from "@/lib/fees";
 import { carModel } from "@/lib/era";
-import { casinoDef, OPENING_WINDOW_MS } from "@/lib/venues";
+import { casinoDef, MIN_OWNER_MAX_BET, OPENING_WINDOW_MS } from "@/lib/venues";
 import {
   MAX_AMOUNT,
   MAX_CASH_AMOUNT,
@@ -192,6 +192,7 @@ async function complete(tx: Tx, escrowId: string) {
           escrowId: null,
           ownedSince: new Date(),
           chips: 0,
+          maxBet: MIN_OWNER_MAX_BET,
           openAt: new Date(Date.now() + OPENING_WINDOW_MS),
           profit: 0,
           plays: 0,
