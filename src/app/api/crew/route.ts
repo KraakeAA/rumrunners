@@ -1,4 +1,5 @@
 import { denyIfDead } from "@/lib/alive";
+import { userTag } from "@/lib/mailtext";
 import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -280,11 +281,12 @@ export async function POST(req: Request) {
         crew.leaderId,
         me.username,
         `Crew application: ${me.username}`,
-        `${me.username} has applied to join ${crew.name}. Open Crew to read the answers and decide.`
+        `${userTag(me.username)} has applied to join ${crew.name}. Open Crew to read the answers and decide.`
       );
       message = `Your application to ${crew.name} has been sent.`;
     }
-        // --------------------------------------------------------------- review
+
+    // --------------------------------------------------------------- review
     else if (action === "review") {
       const applicationId = String(body.applicationId ?? "");
       const accept = body.accept === true;
@@ -476,7 +478,7 @@ export async function POST(req: Request) {
         prisma.player.update({ where: { id: target.id }, data: { crewRole: "member" } }),
         prisma.player.update({ where: { id: me.id }, data: { crewRole: "council" } })
       ]);
-      await mail(target.id, crew.name, `You now lead ${crew.name}`, `${me.username} has handed you leadership of ${crew.name}.`);
+      await mail(target.id, crew.name, `You now lead ${crew.name}`, `${userTag(me.username)} has handed you leadership of ${crew.name}.`);
       message = `${target.username} now leads ${crew.name}. You are on the council.`;
     }
 
