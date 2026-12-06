@@ -232,6 +232,7 @@ export default function BlackjackTable({
   const [settled, setSettled] = useState(true);
   const busyRef = useRef(false);
   const timers = useRef<number[]>([]);
+
   function clearTimers() {
     timers.current.forEach((t) => window.clearTimeout(t));
     timers.current = [];
@@ -409,12 +410,22 @@ export default function BlackjackTable({
 
             {insuring && (
               <div className="bj-ins">
-                <button type="button" className="bj-btn" disabled={busy} onClick={() => send({ action: "insurance", take: true })}>
-                  INSURANCE
+                <button
+                  type="button"
+                  className="bj-btn"
+                  disabled={busy || (view!.money ?? 0) < Math.floor((view!.hands[0]?.bet ?? 0) / 2)}
+                  onClick={() => send({ action: "insurance", take: true })}
+                >
+                  INSURANCE {gbp(Math.floor((view!.hands[0]?.bet ?? 0) / 2))}
                 </button>
                 <button type="button" className="bj-btn" disabled={busy} onClick={() => send({ action: "insurance", take: false })}>
                   NO INSURANCE
                 </button>
+                {(view!.money ?? 0) < Math.floor((view!.hands[0]?.bet ?? 0) / 2) && (
+                  <p className="notice" style={{ margin: "6px 0 0", textAlign: "center" }}>
+                    Not enough cash for insurance.
+                  </p>
+                )}
               </div>
             )}
           </>
