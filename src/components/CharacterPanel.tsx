@@ -764,9 +764,9 @@ export default function CharacterPanel({
                     </span>
                   </div>
                   <div style={{ position: "relative", height: 13, marginTop: 4, background: "#120d09", border: "1px solid #3d3b34", borderRadius: 3, overflow: "hidden" }}>
-                    <div style={{ width: `${Math.max(0, Math.min(100, data.protectionHealth))}%`, height: "100%", background: "linear-gradient(180deg, #8ad0f5, #3a86bf)" }} />
+                    <div style={{ width: `${slotCol("left")[0]?.item ? Math.max(0, Math.min(100, data.protectionHealth)) : 0}%`, height: "100%", background: "linear-gradient(180deg, #8ad0f5, #3a86bf)" }} />
                     <span style={{ position: "absolute", inset: 0, fontSize: 9, lineHeight: "12px", fontWeight: 700, color: "#fff", textShadow: "0 1px 1px #000" }}>
-                      {data.protectionHealth} / 100
+                      {slotCol("left")[0]?.item ? `${data.protectionHealth} / 100` : "No protection"}
                     </span>
                   </div>
                 </div>
