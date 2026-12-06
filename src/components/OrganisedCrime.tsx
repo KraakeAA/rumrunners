@@ -304,11 +304,11 @@ export default function OrganisedCrimeSection() {
         .oc-carimg.oc-grey { filter: grayscale(1) brightness(0.5); opacity: 0.75; }
         .oc-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
         @media (min-width: 901px) {
-          .oc-wrap { max-width: 760px; }
-          .oc-car { padding: 18px 22px 24px; min-height: 480px; }
-          .oc-carimg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 48%; max-width: none; margin: 0; }
-          .oc-grid { position: relative; grid-template-columns: repeat(2, 31%); justify-content: space-between; gap: 190px 0; }
-          .oc-cell { background: #17201c !important; min-height: 130px !important; padding: 14px 10px 16px !important; }
+          .oc-wrap { max-width: 640px; }
+          .oc-car { padding: 10px; }
+          .oc-carimg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 76%; max-width: none; margin: 0; }
+          .oc-grid { position: relative; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+          .oc-cell { background: rgba(23, 32, 28, 0.84) !important; min-height: 120px !important; }
         }
         .oc-pill { border: 2px solid #0f56d9; background: #2b7fff; color: #fff; border-radius: 999px; font-weight: 400; font-family: inherit; cursor: pointer; line-height: 1.2; }
         .oc-pill:hover { background: #4391ff; }
