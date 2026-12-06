@@ -493,6 +493,7 @@ model LotteryDraw {
   winnerName String?
   drawnAt    DateTime @default(now())
 }
+
 // A name that has died. Names are kept so they stay reserved and can be revived.
 model PastLife {
   id        String    @id @default(cuid())
@@ -512,6 +513,11 @@ model PastLife {
   bornAt    DateTime?
   crewName  String?
   crewColor String?
+  // Who killed them, once made public: by the killer admitting it ("confessed") or by a witness ("witness").
+  revealedKiller String?
+  revealedHow    String?
+  // For a witness reveal: the witness who named them.
+  revealedBy     String?
   comments  GraveComment[]
 
   @@index([userId])
