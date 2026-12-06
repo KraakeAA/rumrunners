@@ -202,7 +202,7 @@ export default function OrganisedCrimeSection() {
   const unsetSlots = oc ? oc.slots.filter((s) => s.percent === null) : [];
   const lockedTotal = oc ? oc.slots.reduce((n, s) => n + (s.percent ?? 0), 0) : 0;
   const typedTotal = unsetSlots.reduce((n, s) => n + (Number(shares[s.role]) || 0), 0);
-  const leaderLeft = 100 - lockedTotal - typedTotal;
+  const leaderTyped = Number(shares.leader) || 0;
   const readyToCommit = !!oc && oc.everyoneReady && oc.sharesSet;
 
   // Fills every open box with an equal share: four players, 25% each.
@@ -211,6 +211,7 @@ export default function OrganisedCrimeSection() {
     const each = Math.floor(100 / 4);
     const next: Record<string, string> = {};
     for (const s of unsetSlots) next[s.role] = String(each);
+    next.leader = String(each);
     setShares(next);
     setGood(true);
     setMessage("");
@@ -219,11 +220,6 @@ export default function OrganisedCrimeSection() {
   // Saves every typed percentage together.
   async function percentClick() {
     if (!oc) return;
-    if (oc.slots.some((s) => s.state === "empty")) {
-      setGood(false);
-      setMessage("Invite all three players before setting percentages.");
-      return;
-    }
     if (unsetSlots.length === 0) {
       setGood(false);
       setMessage("The percentages are already set and can't be changed.");
@@ -234,9 +230,9 @@ export default function OrganisedCrimeSection() {
       setMessage("Type a percentage in every box.");
       return;
     }
-    if (leaderLeft < 1) {
+    if (leaderTyped < 1 || lockedTotal + typedTotal + leaderTyped !== 100) {
       setGood(false);
-      setMessage("The four shares have to add up to 100%, and you need at least 1%.");
+      setMessage("The four shares have to add up to exactly 100%, and the leader needs at least 1%.");
       return;
     }
     setBusy(true);
@@ -487,7 +483,7 @@ export default function OrganisedCrimeSection() {
             <div className="oc-cell" style={cell}>
               <div style={cellRole}>Leader</div>
               <div style={cellName}>{oc.leader}</div>
-              {percentRow(oc.sharesSet ? String(oc.leaderPercent) : "", false, undefined, false, oc.sharesSet)}
+              {percentRow(oc.sharesSet ? String(oc.leaderPercent) : shares.leader ?? "", oc.isLeader && !oc.sharesSet, (v) => setShares({ ...shares, leader: v }), false, oc.sharesSet)}
             </div>
 
             {oc.slots.map((s) => {
