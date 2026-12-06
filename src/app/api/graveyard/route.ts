@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
+import { fileGrave } from "@/lib/grave";
 
 type Grave = {
   id: string | null;
@@ -20,7 +21,7 @@ type Grave = {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // With no search: everyone who died in the last week. With ?q=name: anyone, ever, whose name
-// contains it. A name that has been revived and died again shows its latest grave.
+// contains it. A name that has died more than once has a grave for each death.
 export async function GET(req: Request) {
   try {
     const userId = await getSessionUserId();
@@ -70,9 +71,10 @@ export async function GET(req: Request) {
     const countOf = new Map(counts.map((c) => [c.lifeId, c._count._all]));
 
     const cause = (k: string | null) => (k === "suicide" ? "suicide" : k ? "shot" : null);
+    // Every death is its own grave, so a name that has died twice appears twice.
     const graves = new Map<string, Grave>();
     for (const l of lives) {
-      graves.set(l.username.toLowerCase(), {
+      graves.set(l.id, {
         id: l.id,
         name: l.username,
         rank: l.rank,
@@ -87,47 +89,39 @@ export async function GET(req: Request) {
       });
     }
     for (const p of dead) {
-      const key = p.username.toLowerCase();
-      if (!graves.has(key)) {
-        // A man who has just died gets his grave now, so it can be visited straight away.
-        let lifeId: string | null = null;
-        try {
-          const made = await prisma.pastLife.upsert({
-            where: { username: p.username },
-            create: {
-              userId: p.userId,
-              username: p.username,
-              rank: p.rank,
-              rankLevel: p.rankLevel,
-              diedAt: p.diedAt ?? new Date(),
-              killedBy: p.killedBy,
-              diedCity: p.currentCity,
-              pictureUrl: p.profilePictureUrl ?? null,
-              bornAt: p.bornAt,
-              crewName: p.crew?.name ?? null,
-              crewColor: p.crew?.color ?? null
-            },
-            update: {},
-            select: { id: true }
-          });
-          lifeId = made.id;
-        } catch (error) {
-          console.error("Grave filing failed:", error);
-        }
-        graves.set(key, {
-          id: lifeId,
-          name: p.username,
+      // A man who has just died gets his grave now, so it can be visited straight away.
+      let lifeId: string | null = null;
+      try {
+        lifeId = await fileGrave(prisma, {
+          userId: p.userId,
+          username: p.username,
           rank: p.rank,
-          diedAt: (p.diedAt ?? new Date()).toISOString(),
-          killedBy: cause(p.killedBy),
-          city: p.currentCity,
-          picture: showPictures ? p.profilePictureUrl : null,
+          rankLevel: p.rankLevel,
+          diedAt: p.diedAt,
+          killedBy: p.killedBy,
+          currentCity: p.currentCity,
+          profilePictureUrl: p.profilePictureUrl ?? null,
+          bornAt: p.bornAt,
           crewName: p.crew?.name ?? null,
-          crewColor: p.crew?.color ?? null,
-          crewId: p.crew?.id ?? null,
-          comments: 0
+          crewColor: p.crew?.color ?? null
         });
+      } catch (error) {
+        console.error("Grave filing failed:", error);
       }
+      if (lifeId && graves.has(lifeId)) continue;
+      graves.set(lifeId ?? `dead:${p.userId}`, {
+        id: lifeId,
+        name: p.username,
+        rank: p.rank,
+        diedAt: (p.diedAt ?? new Date()).toISOString(),
+        killedBy: cause(p.killedBy),
+        city: p.currentCity,
+        picture: showPictures ? p.profilePictureUrl : null,
+        crewName: p.crew?.name ?? null,
+        crewColor: p.crew?.color ?? null,
+        crewId: p.crew?.id ?? null,
+        comments: 0
+      });
     }
 
     // Link each crest to its crew if that crew still exists.
