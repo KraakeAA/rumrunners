@@ -557,7 +557,7 @@ export async function POST(req: Request) {
         const updates: { id: string; percent: number }[] = [];
         for (const r of ROLE_KEYS) {
           const sl = led.slots.find((x) => x.role === r);
-          if (!sl || sl.state === "empty") throw new Error("SLOTS_NOT_FULL");
+          if (!sl) throw new Error("SLOTS_NOT_FULL");
           if (sl.percent !== null) {
             total += sl.percent;
             continue;
