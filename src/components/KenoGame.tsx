@@ -59,6 +59,12 @@ export default function KenoGame({
   // After a win the board is held for a moment so the win can be seen; taps do nothing until then.
   const holdUntil = useRef(0);
   const holding = () => Date.now() < holdUntil.current;
+  // Holding Enter bets again and again. One bet at a time, and a refused bet stops the run until the key is released.
+  const inFlight = useRef(false);
+  const halted = useRef(false);
+  const playRef = useRef<() => void>(() => {});
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const [hasKeyboard, setHasKeyboard] = useState(false);
 
   const numbers = useMemo(
     () => Array.from({ length: 80 }, (_, i) => i + 1),
@@ -123,21 +129,24 @@ export default function KenoGame({
   }
 
   async function play() {
-    if (holding()) return;
+    if (holding() || inFlight.current) return;
     setMessage("");
 
     const stake = Number(bet);
 
     if (!Number.isSafeInteger(stake) || stake < 100) {
+      halted.current = true;
       setMessage("The minimum bet is £100.");
       return;
     }
 
     if (selected.length !== 10) {
+      halted.current = true;
       setMessage("Choose exactly 10 numbers.");
       return;
     }
 
+    inFlight.current = true;
     setBusy(true);
 
     try {
@@ -152,6 +161,7 @@ export default function KenoGame({
       const data: Result = await response.json();
 
       if (!response.ok) {
+        halted.current = true;
         setMessage(data.error || "The game could not be played.");
       } else {
         setResult(data);
@@ -173,11 +183,60 @@ export default function KenoGame({
         }
       }
     } catch {
+      halted.current = true;
       setMessage("Unable to connect. Please try again.");
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }
+
+  // Always call the newest play(), so the key handler below sees the current bet and numbers.
+  useEffect(() => {
+    playRef.current = play;
+  });
+
+  // Desktop: hold Enter to keep betting without clicking.
+  useEffect(() => {
+    setHasKeyboard(window.matchMedia("(hover: hover) and (pointer: fine)").matches);
+
+    // Either Enter key (main or numpad).
+    const isBetKey = (e: KeyboardEvent) => e.key === "Enter";
+
+    function onKeyDown(e: KeyboardEvent) {
+      if (!isBetKey(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+      const el = e.target instanceof HTMLElement ? e.target : null;
+      const tag = el?.tagName;
+      if (tag === "TEXTAREA" || tag === "SELECT" || tag === "A" || el?.isContentEditable) return;
+      if (tag === "INPUT" && el?.getAttribute("aria-label") !== "Keno bet amount") return;
+      if (tag === "BUTTON" && !sectionRef.current?.contains(el)) return;
+
+      // Stop a focused button also being clicked by the same key.
+      e.preventDefault();
+      if (tag === "BUTTON") el?.blur();
+
+      if (e.repeat && halted.current) return;
+      if (!e.repeat) halted.current = false;
+      playRef.current();
+    }
+
+    function onKeyUp(e: KeyboardEvent) {
+      if (isBetKey(e)) halted.current = false;
+    }
+
+    function onBlur() {
+      halted.current = false;
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+    };
+  }, []);
     const drawn = result?.drawn || [];
   const matchCount = result?.matches ?? 0;
   const won = (result?.fullPayout ?? result?.payout ?? 0) > 0;
@@ -200,6 +259,7 @@ export default function KenoGame({
 
   return (
     <section
+      ref={sectionRef}
       style={{
         width: "calc(100% + 6px)",
         margin: "0 -3px",
@@ -288,7 +348,7 @@ export default function KenoGame({
       >
         {result ? (
           (result.fullPayout ?? result.payout ?? 0) > 0 ? (
-                        <span>
+            <span>
               You matched <b>{matchCount}</b> numbers and won{" "}
               <b>£{(result.fullPayout ?? result.payout ?? 0).toLocaleString("en-GB")}</b>!
             </span>
@@ -458,6 +518,7 @@ export default function KenoGame({
         <div>
           <b>Maximum bet:</b> {limit >= 2_000_000_000 ? "No limit" : `£${limit.toLocaleString("en-GB")}`}
         </div>
+        {hasKeyboard ? <div style={{ color: "#b7ad93" }}>Hold Enter to keep betting.</div> : null}
         {wealth ? (
           <div>
             <b>Wealth:</b> {wealth}
