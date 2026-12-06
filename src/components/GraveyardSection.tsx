@@ -54,7 +54,7 @@ function lastSevenDays(): { key: string; label: string }[] {
   return out;
 }
 
-// A round badge in the crew colour carrying the first letter of the crew's name.
+// A round badge in the crew colour.
 function Crest({ name, color, size = 34 }: { name: string; color: string; size?: number }) {
   return (
     <span
@@ -63,19 +63,11 @@ function Crest({ name, color, size = 34 }: { name: string; color: string; size?:
         width: size,
         height: size,
         borderRadius: "50%",
-        display: "grid",
-        placeItems: "center",
+        display: "block",
         background: `radial-gradient(circle at 35% 30%, ${color}, #14110a 135%)`,
-        border: "1.5px solid #b0904a",
-        color: "#f7efdb",
-        fontFamily: "Georgia, serif",
-        fontWeight: 700,
-        fontSize: Math.round(size * 0.44),
-        textShadow: "0 1px 2px #000"
+        border: "1.5px solid #b0904a"
       }}
-    >
-      {(name.trim()[0] ?? "?").toUpperCase()}
-    </span>
+    />
   );
 }
 
