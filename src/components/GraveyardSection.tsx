@@ -81,9 +81,9 @@ function Crest({ name, color }: { name: string; color: string }) {
 const CREW_W = 52;
 const PIC_W = 76;
 const nameLink: CSSProperties = {
-  color: "#ffe08a",
+  color: "#fff",
   textDecoration: "underline",
-  textDecorationColor: "#6b5d3a",
+  textDecorationColor: "#8a8a8a",
   textUnderlineOffset: 3
 };
 
@@ -256,21 +256,11 @@ export default function GraveyardSection() {
                   </div>
                   <div style={{ flex: 1, minWidth: 0, padding: "8px 10px", alignSelf: "center" }}>
                     <div style={{ fontSize: 17, fontWeight: 700, color: "#f7efdb", overflowWrap: "anywhere", lineHeight: 1.2 }}>
-                      {g.id ? (
-                        <button
-                          type="button"
-                          onClick={() => setOpen(g.id as string)}
-                          style={{ ...nameLink, background: "none", border: 0, padding: 0, font: "inherit", cursor: "pointer", textAlign: "left", overflowWrap: "anywhere" }}
-                        >
-                          {g.name}
-                        </button>
-                      ) : (
-                        <Link href={`/profile/${encodeURIComponent(g.name)}`} style={nameLink}>
-                          {g.name}
-                        </Link>
-                      )}
+                      <Link href={`/profile/${encodeURIComponent(g.name)}`} style={nameLink}>
+                        {g.name}
+                      </Link>
                     </div>
-                    <div style={{ fontStyle: "italic", fontSize: 14, color: "#d2b783", marginTop: 2 }}>{g.rank}</div>
+                    <div style={{ fontStyle: "italic", fontSize: 14, color: "#fff", marginTop: 2 }}>{g.rank}</div>
                   </div>
                 </div>
                 {rows.map(([label, lines]) => (
