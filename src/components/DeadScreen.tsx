@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 
 type Life = { id: string; username: string; rank: string; diedAt: string; killedBy: string | null };
 
@@ -44,6 +44,34 @@ export default function DeadScreen({
   const [pick, setPick] = useState(lives[0]?.id ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [words, setWords] = useState("");
+  const [wordsNote, setWordsNote] = useState("");
+
+  // Fill the box with anything already written.
+  useEffect(() => {
+    fetch("/api/lastwords", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => setWords(String(d.words ?? "")))
+      .catch(() => null);
+  }, []);
+
+  async function saveWords() {
+    setBusy(true);
+    setWordsNote("");
+    try {
+      const res = await fetch("/api/lastwords", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ words })
+      });
+      const d = await res.json().catch(() => ({}));
+      setWordsNote(res.ok ? "Saved to your grave." : String(d.error ?? "That could not be saved."));
+    } catch {
+      setWordsNote("Unable to connect. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function go(body: Record<string, string>) {
     setBusy(true);
@@ -80,6 +108,30 @@ export default function DeadScreen({
           Everything is lost: rank, cash, cars, kit and all. Only your gold survives
           {gold > 0 ? ` (${gold.toLocaleString("en-GB")}).` : "."}
         </p>
+      </div>
+
+      <div style={{ marginTop: 10 }}>
+        <div style={{ ...bar, background: "linear-gradient(180deg, #8a7038, #4d3d1c)", borderColor: "#b0904a" }}>
+          Your last words
+        </div>
+        <div style={{ ...box, borderTop: 0, display: "grid", gap: 8 }}>
+          <input
+            style={input}
+            placeholder="One line for your grave"
+            aria-label="Your last words"
+            maxLength={80}
+            value={words}
+            onChange={(e) => {
+              setWords(e.target.value.replace(/[\r\n]+/g, " "));
+              setWordsNote("");
+            }}
+          />
+          <div style={{ fontSize: 11, color: "#b7ad93", textAlign: "right" }}>{words.length} / 80</div>
+          <button type="button" className="button secondary" disabled={busy} onClick={saveWords}>
+            Save last words
+          </button>
+          {wordsNote && <p style={{ margin: 0, fontSize: 12, color: "#c9bfa6", textAlign: "center" }}>{wordsNote}</p>}
+        </div>
       </div>
 
       <div style={{ marginTop: 10 }}>
