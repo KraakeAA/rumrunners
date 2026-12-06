@@ -11,7 +11,8 @@ export const SYSTEM_SENDERS = [
   "Help Desk",
   "A Witness",
   "The Lottery",
-  "The Casino"
+  "The Casino",
+  "Organised Crime"
 ];
 
 export const userTag = (name: string) => `[[u:${name}]]`;
