@@ -108,7 +108,8 @@ export default async function PlayerProfile({
   if (!isMe) {
     const updated = await prisma.player.update({
       where: { id: player.id },
-      data: { profileViews: { increment: 1 } },
+      // Keep updatedAt as it was: it is what shows a player as online, and a view is not them being active.
+      data: { profileViews: { increment: 1 }, updatedAt: player.updatedAt },
       select: { profileViews: true }
     });
     views = updated.profileViews;
