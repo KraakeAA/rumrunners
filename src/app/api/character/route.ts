@@ -1,5 +1,6 @@
 import { levelOf } from "@/lib/training";
 import { isAdminUser, strengthFor } from "@/lib/admin-bypass";
+import { TESTER_GEAR } from "@/lib/testing";
 import { denyIfDead } from "@/lib/alive";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -150,7 +151,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "You don't own that." }, { status: 400 });
       }
       const adminUser = await isAdminUser(userId);
-      if (!adminUser && !canWield(item, levelOf(me.strengthPts))) {
+      if (!adminUser && !TESTER_GEAR && !canWield(item, levelOf(me.strengthPts))) {
         return NextResponse.json(
           { error: `You need Strength ${item.strength} to hold that. Train at the Gymnasium.` },
           { status: 400 }
