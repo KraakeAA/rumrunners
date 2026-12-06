@@ -701,11 +701,11 @@ export default function ForumBoard({
             <>
                 <textarea
                   aria-label="Your reply"
-                  rows={3}
+                  rows={4}
                   maxLength={5000}
                   value={reply}
                   onChange={(e) => setReply(e.target.value)}
-                                    style={whiteBox}
+                                    style={{ ...whiteBox, minHeight: 96 }}
                 />
                 <div style={{ display: "flex", justifyContent: "flex-end", margin: "6px 4px 0" }}>
                   <button
@@ -886,6 +886,36 @@ export default function ForumBoard({
         </div>
       </div>
 
+      <div style={{ ...bar, marginTop: 0 }}>Search</div>
+      <div style={{ ...panel, display: "flex", gap: 6, alignItems: "center", padding: "4px 5px" }}>
+        <label htmlFor="forum-search" style={{ fontSize: SIZE.name, color: "#d4cab2", flexShrink: 0 }}>
+          Search for:
+        </label>
+        <input
+          id="forum-search"
+          aria-label="Search topics"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              setSearch(query.trim());
+              setPage(0);
+            }
+          }}
+          style={{ ...field, flex: 1, minWidth: 0, height: 28, borderRadius: 8, background: "#fff", color: "#111", border: 0 }}
+        />
+        <button
+          type="button"
+          style={{ ...greyButton, padding: "1px 12px", flexShrink: 0 }}
+          onClick={() => {
+            setSearch(query.trim());
+            setPage(0);
+          }}
+        >
+          Search!
+        </button>
+      </div>
+
       </div>
 
       {/* ---------- THE OPEN TOPIC (beside the list on desktop, below it on a phone) ---------- */}
@@ -988,38 +1018,6 @@ export default function ForumBoard({
           )}
         </div>
       )}
-
-      <div className="fl">
-      <div style={{ ...bar, marginTop: 6 }}>Search</div>
-      <div style={{ ...panel, display: "flex", gap: 6, alignItems: "center", padding: "4px 5px" }}>
-        <label htmlFor="forum-search" style={{ fontSize: SIZE.name, color: "#d4cab2", flexShrink: 0 }}>
-          Search for:
-        </label>
-        <input
-          id="forum-search"
-          aria-label="Search topics"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              setSearch(query.trim());
-              setPage(0);
-            }
-          }}
-          style={{ ...field, flex: 1, minWidth: 0, height: 28, borderRadius: 8, background: "#fff", color: "#111", border: 0 }}
-        />
-        <button
-          type="button"
-          style={{ ...greyButton, padding: "1px 12px", flexShrink: 0 }}
-          onClick={() => {
-            setSearch(query.trim());
-            setPage(0);
-          }}
-        >
-          Search!
-        </button>
-      </div>
-      </div>
     </div>
   );
 }
