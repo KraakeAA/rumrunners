@@ -92,6 +92,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
   const [staffPick, setStaffPick] = useState("helper");
   const [subject, setSubject] = useState("");
   const [text, setText] = useState("");
+  const [wipeWord, setWipeWord] = useState("");
 
   useEffect(() => {
     fetch("/api/admin", { cache: "no-store" })
@@ -144,6 +145,30 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
     setBusy(false);
   }
 
+  // Empties all cash, banks, crew banks and casino bankrolls. Needs WIPE typed first.
+  async function wipeMoney() {
+    setBusy(true);
+    setErr("");
+    setMsg("");
+    try {
+      const r = await fetch("/api/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "wipemoney", confirm: wipeWord })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) setErr(d.error ?? "That could not be completed.");
+      else {
+        setMsg(d.message ?? "Done.");
+        setWipeWord("");
+        if (t) find(t.username);
+      }
+    } catch {
+      setErr("That could not be completed.");
+    }
+    setBusy(false);
+  }
+
   const n = (v: number) => v.toLocaleString("en-GB");
   const propChoices = lists ? [...lists.casinos.map((c) => ({ ...c, kind: "casino" })), ...lists.factories.map((f) => ({ ...f, kind: "factory" }))] : [];
 
@@ -181,8 +206,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
         {err && <div style={{ color: "#f09a8c" }}>{err}</div>}
         {msg && <div style={{ color: "#9be39f" }}>{msg}</div>}
       </div>
-
-      {t && (
+            {t && (
         <>
           <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>
             {t.username}
@@ -357,8 +381,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
               </button>
             </div>}
           </div>
-
-          {full && (
+                    {full && (
             <>
           <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>Cars</div>
           <div style={box}>
@@ -461,6 +484,40 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
             >
               Send
             </button>
+          </div>
+        </>
+      )}
+
+      {full && lists && lists.cars.length > 0 && (
+        <>
+          <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 12, borderColor: "#b13f38", background: "linear-gradient(180deg, #7a2f2a, #43191a)" }}>
+            Wipe all money
+          </div>
+          <div style={{ ...box, borderColor: "#b13f38" }}>
+            <div style={sub}>
+              Takes every player&apos;s cash and bank to £0, every crew bank to £0 and every casino to £0, both its chips and its profit. It also clears
+              hands in play, open bounties, cash held in trades and uncollected racket takings. Gold, cars and property stay.
+              This cannot be undone.
+            </div>
+            <div style={{ display: "flex", gap: 6 }}>
+              <input
+                value={wipeWord}
+                placeholder="Type WIPE"
+                autoCapitalize="characters"
+                autoCorrect="off"
+                onChange={(e) => setWipeWord(e.target.value)}
+                style={{ ...field, flex: 1, minWidth: 0 }}
+              />
+              <button
+                type="button"
+                className="button"
+                disabled={busy || wipeWord !== "WIPE"}
+                onClick={wipeMoney}
+                style={{ ...btn, flexShrink: 0, background: "#7a2f2a", borderColor: "#b13f38" }}
+              >
+                Wipe
+              </button>
+            </div>
           </div>
         </>
       )}
