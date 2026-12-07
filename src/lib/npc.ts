@@ -3,8 +3,10 @@ import { randomBytes } from "crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { CITIES } from "@/lib/venues";
-import { levelFromXp } from "@/lib/game";
+import { CRIMES, levelFromXp } from "@/lib/game";
 import { rankForLevel } from "@/lib/ranks";
+import { sentenceFor } from "@/lib/jail";
+import { userTag } from "@/lib/mailtext";
 
 // Computer-run filler accounts. They are ordinary players in every list, profile and fight,
 // but nobody can sign in to them: their password is random and thrown away.
@@ -20,13 +22,21 @@ export const NPC_NAMES = [
   "Gravel", "MoonDog", "Callum_R", "Ashgrove", "Yorkie",
   "Lemmy2", "Drover", "Sable", "Thorne_", "bigmikey",
   "Juno", "Crispin", "Ratchet", "Wolfie", "Elm_Street",
-  "Hobbs", "Kipper", "Nyx", "Stoker", "Marlowe"
+  "Hobbs", "Kipper", "Nyx", "Stoker", "Marlowe",
+  "Fallow", "Cobb", "Tilly_B", "Ozzy", "Rook",
+  "Amberly", "Dex", "Norrie", "Pike", "Lark",
+  "Bexley", "Flint", "Gaz_88", "Nell", "Rafferty",
+  "Sully", "Venn", "Orla", "Tuck", "Hale",
+  "Mabel", "Jory", "Bracken", "Piper", "Zed"
 ];
 
 // The highest rank they climb to, so real players stay ahead of them.
 const MAX_NPC_LEVEL = 7;
 const TICK_MS = 3 * 60_000;
 const REVIVE_AFTER_MS = 2 * 60_000;
+// About this many are online at once. It drifts a few either way through the day, highest in the evening.
+const ONLINE_TARGET = 50;
+const ONLINE_SWING = 4;
 
 let lastTick = 0;
 let running = false;
@@ -39,6 +49,32 @@ function paceOf(name: string) {
   let h = 0;
   for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 1000;
   return 0.5 + h / 1000;
+}
+
+function hashOf(text: string, salt: number) {
+  let h = salt;
+  for (let i = 0; i < text.length; i++) h = (h * 33 + text.charCodeAt(i)) % 1_000_003;
+  return h;
+}
+
+// Who is "logged in" right now. Each one has its own cycle of 100 to 240 minutes, so they drift in and out at different times.
+// At any moment exactly the target number are online (about 50, a few more in the evening and a few fewer in the small hours,
+// British time), and it is the ones nearest the start of their cycle. Worked out from the clock, so nothing needs storing.
+function onlineNow(names: string[], at: Date) {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "numeric", hour12: false, timeZone: "Europe/London" })
+      .formatToParts(at)
+      .reduce((n, p) => (p.type === "hour" ? n + Number(p.value) % 24 : p.type === "minute" ? n + Number(p.value) / 60 : n), 0)
+  );
+  const target = Math.min(names.length, Math.round(ONLINE_TARGET + ONLINE_SWING * Math.cos(((hour - 20.5) / 24) * 2 * Math.PI)));
+  const minutes = Math.floor(at.getTime() / 60_000);
+  const scored = names.map((name) => {
+    const period = 100 + (hashOf(name, 7) % 141);
+    const offset = hashOf(name, 13) % period;
+    return { name, score: ((minutes + offset) % period) / period };
+  });
+  scored.sort((x, y) => x.score - y.score);
+  return new Set(scored.slice(0, target).map((x) => x.name));
 }
 
 // Called from the presence ping. At most one tick every few minutes, and only while someone is playing.
@@ -94,7 +130,7 @@ async function npcTick() {
   const now = new Date();
   const npcs = await prisma.player.findMany({
     where: { isNpc: true },
-    select: { id: true, username: true, experience: true, rankLevel: true, health: true, diedAt: true }
+    select: { id: true, username: true, experience: true, rankLevel: true, health: true, diedAt: true, jailUntil: true, bustWins: true, bustFails: true }
   });
 
   const have = new Set(npcs.map((n) => n.username));
@@ -104,8 +140,18 @@ async function npcTick() {
     return;
   }
 
-  // Everyone alive shows as online.
-  await prisma.player.updateMany({ where: { isNpc: true, health: { gt: 0 } }, data: { updatedAt: now } });
+  // Only those who are "logged in" right now get their last-seen time refreshed; the rest slip offline after five minutes.
+  const online = onlineNow(NPC_NAMES, now);
+  await prisma.player.updateMany({
+    where: { isNpc: true, health: { gt: 0 }, username: { in: [...online] } },
+    data: { updatedAt: now }
+  });
+
+  // Everyone locked up right now: someone out on the street may try to break them out.
+  const inside = await prisma.player.findMany({
+    where: { jailUntil: { gt: now }, health: { gt: 0 } },
+    select: { id: true, username: true, jailSecurity: true, bustNotices: true, isNpc: true }
+  });
 
   for (const n of npcs) {
     // Shot dead: a couple of minutes later they start again from the bottom, like a player who rebirths.
@@ -135,6 +181,70 @@ async function npcTick() {
           }
         });
       }
+      continue;
+    }
+
+    if (!online.has(n.username)) continue;
+
+    // Behind bars: nothing else happens until they are out (or a player busts them out).
+    if (n.jailUntil && n.jailUntil.getTime() > now.getTime()) continue;
+
+    // Now and then one tries to bust a prisoner out. Same odds as a player with no training; a failure puts them inside.
+    if (inside.length > 0 && Math.random() < 0.06) {
+      const i = Math.floor(Math.random() * inside.length);
+      const target = inside[i];
+      // Real players are only picked now and then, so the NPCs mostly free each other.
+      if (target.id !== n.id && (target.isNpc || Math.random() < 0.4)) {
+        const chance = Math.min(0.7, Math.max(0.2, 0.7 - (target.jailSecurity - 1) * 0.12));
+        if (Math.random() < chance) {
+          const freed = await prisma.player.updateMany({
+            where: { id: target.id, jailUntil: { gt: now } },
+            data: { jailUntil: null, jailReason: null }
+          });
+          if (freed.count > 0) {
+            inside.splice(i, 1);
+            await prisma.player.update({
+              where: { id: n.id },
+              data: { experience: { increment: 4 + target.jailSecurity * 4 }, bustWins: { increment: 1 } }
+            });
+            if (target.bustNotices && !target.isNpc) {
+              await prisma.message.create({
+                data: {
+                  toId: target.id,
+                  fromName: "The Underworld",
+                  subject: "You were busted out of prison",
+                  body: `${userTag(n.username)} busted you out of prison. You're a free man again.`
+                }
+              });
+            }
+          }
+        } else {
+          await prisma.player.update({
+            where: { id: n.id },
+            data: {
+              bustFails: { increment: 1 },
+              jailUntil: new Date(now.getTime() + sentenceFor(target.jailSecurity, n.rankLevel).seconds * 1000 + rand(60, 240) * 1000),
+              jailReason: `Caught trying to bust out ${target.username}`,
+              jailSecurity: target.jailSecurity,
+              selfBustUsed: false
+            }
+          });
+        }
+        continue;
+      }
+    }
+
+    // Now and then one gets nicked, for two to ten minutes, so the jail always has a few inmates.
+    if (Math.random() < 0.04) {
+      await prisma.player.update({
+        where: { id: n.id },
+        data: {
+          jailUntil: new Date(now.getTime() + rand(120, 600) * 1000),
+          jailReason: `Caught during ${pick(CRIMES).name}`,
+          jailSecurity: 1 + Math.floor(Math.random() * 3),
+          selfBustUsed: false
+        }
+      });
       continue;
     }
 
