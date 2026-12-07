@@ -32,9 +32,15 @@ export const NPC_NAMES = [
 
 // The highest rank they climb to, so real players stay ahead of them.
 const MAX_NPC_LEVEL = 7;
-const TICK_MS = 30_000;
+// The update runs at most this often. Players' pages ping every 30 seconds, so it lands about every 30 s.
+const TICK_MS = 25_000;
 // All the chances below were set for one update every 3 minutes; this scales them to the real interval.
-const PER_TICK = TICK_MS / (3 * 60_000);
+// Each NPC has their own check timer, a different random length each time, so they act at different moments
+// instead of all together. The chances are scaled to the real time since that NPC was last checked.
+const CHECK_MIN_MS = 20_000;
+const CHECK_MAX_MS = 100_000;
+const nextCheck = new Map<string, number>();
+const lastCheck = new Map<string, number>();
 const REVIVE_AFTER_MS = 2 * 60_000;
 // About this many are online at once. It drifts a few either way through the day, highest in the evening.
 const ONLINE_TARGET = 50;
@@ -127,7 +133,6 @@ async function createMissing(names: string[]) {
     }
   }
 }
-
 async function npcTick() {
   const now = new Date();
   const npcs = await prisma.player.findMany({
@@ -188,11 +193,25 @@ async function npcTick() {
 
     if (!online.has(n.username)) continue;
 
+    // Their own timer: not due yet, so nothing happens for this one this time.
+    const nowMs = now.getTime();
+    const due = nextCheck.get(n.username);
+    if (due === undefined) {
+      nextCheck.set(n.username, nowMs + rand(0, CHECK_MAX_MS));
+      lastCheck.set(n.username, nowMs);
+      continue;
+    }
+    if (nowMs < due) continue;
+    // Time since this NPC was last checked, as a share of the 3 minutes all the chances were set for.
+    const per = Math.min(2 * CHECK_MAX_MS, nowMs - (lastCheck.get(n.username) ?? nowMs - TICK_MS)) / (3 * 60_000);
+    lastCheck.set(n.username, nowMs);
+    nextCheck.set(n.username, nowMs + rand(CHECK_MIN_MS, CHECK_MAX_MS));
+
     // Behind bars: nothing else happens until they are out (or a player busts them out).
     if (n.jailUntil && n.jailUntil.getTime() > now.getTime()) continue;
 
     // Now and then one tries to bust a prisoner out. Same odds as a player with no training; a failure puts them inside.
-    if (inside.length > 0 && Math.random() < 0.06 * PER_TICK) {
+    if (inside.length > 0 && Math.random() < 0.06 * per) {
       const i = Math.floor(Math.random() * inside.length);
       const target = inside[i];
       // Real players are only picked now and then, so the NPCs mostly free each other.
@@ -238,7 +257,7 @@ async function npcTick() {
 
     // Now and then one gets caught on a job they could really do at their rank, and gets the same sentence a player would:
     // the job's size and their rank set the time and the prison security (see sentenceFor in src/lib/jail.ts).
-    if (Math.random() < 0.25 * PER_TICK) {
+    if (Math.random() < 0.25 * per) {
       const crime = pick(CRIMES.filter((c) => c.minRankLevel <= n.rankLevel));
       const sentence = sentenceFor(crime.energyCost / ENERGY_UNIT, n.rankLevel);
       await prisma.player.update({
@@ -254,7 +273,7 @@ async function npcTick() {
     }
 
     // Slow progress: most ticks nothing happens.
-    if (Math.random() > 0.3 * paceOf(n.username) * PER_TICK) continue;
+    if (Math.random() > 0.3 * paceOf(n.username) * per) continue;
     const gain = 1 + Math.floor(Math.random() * 6);
     const capped = n.rankLevel >= MAX_NPC_LEVEL;
     const experience = capped ? n.experience : n.experience + gain;
@@ -269,8 +288,8 @@ async function npcTick() {
         theftWins: { increment: Math.random() < 0.6 ? 1 : 0 },
         theftFails: { increment: Math.random() < 0.25 ? 1 : 0 },
         // They do organised crimes with each other, so the count creeps up now and then.
-        ocsDone: { increment: Math.random() < 0.04 * PER_TICK ? 1 : 0 },
-        ...(Math.random() < 0.05 * PER_TICK ? { currentCity: pick(CITIES) } : {})
+        ocsDone: { increment: Math.random() < 0.04 * per ? 1 : 0 },
+        ...(Math.random() < 0.05 * per ? { currentCity: pick(CITIES) } : {})
       }
     });
   }
