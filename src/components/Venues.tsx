@@ -976,14 +976,15 @@ export function BulletFactorySection({
   const qtyNum = Number(qty) || 0;
 
   return (
-    <div style={{ color: "#f1e8d3" }}>
+    <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, color: "#f1e8d3" }}>
       <div
         style={{
           padding: "3px 8px",
           textAlign: "center",
           fontFamily: "Georgia, serif",
           fontWeight: 400,
-          fontSize: 15,
+          fontSize: 13,
+          textShadow: "0 1px 2px #000",
           color: "#f7efdb",
           background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
           borderRadius: "10px 10px 0 0",
