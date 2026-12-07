@@ -308,7 +308,7 @@ const BANNER_PAGES = new Set([
   "Local Bank",
   "Marketplace", "Garage", "Escrow",
   "Hospital", "Store",
-  "Pawn Shop", "Stock Market", "Brothel", "Find Player"
+  "Pawn Shop", "Stock Market", "Find Player"
 ]);
 
 const JAIL_BLOCKED = new Set([
