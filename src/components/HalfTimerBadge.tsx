@@ -10,8 +10,8 @@ function mmss(ms: number) {
   return h > 0 ? `${h}h ${String(m).padStart(2, "0")}m` : `${m}m ${String(r).padStart(2, "0")}s`;
 }
 
-// Whether Dolly's "half timers" favour is running, and how many milliseconds of it are left. Ticks every second.
-export function useHalfTimers() {
+// How long a brothel favour has left, in milliseconds, read from /api/brothel. Ticks every second.
+function useFavourLeft(field: "halfMs" | "gymMs") {
   const [ms, setMs] = useState(0);
   const at = useRef(Date.now());
   const [, setTick] = useState(0);
@@ -21,9 +21,9 @@ export function useHalfTimers() {
     fetch("/api/brothel", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (alive && d && typeof d.halfMs === "number") {
+        if (alive && d && typeof d[field] === "number") {
           at.current = Date.now();
-          setMs(d.halfMs);
+          setMs(d[field]);
         }
       })
       .catch(() => {});
@@ -32,15 +32,27 @@ export function useHalfTimers() {
       alive = false;
       window.clearInterval(t);
     };
-  }, []);
+  }, [field]);
 
   const left = Math.max(0, ms - (Date.now() - at.current));
   return { active: left > 0, left };
 }
 
-// A small gold note shown while the favour is running. Shows nothing otherwise.
-export default function HalfTimerBadge({ what }: { what: string }) {
-  const { active, left } = useHalfTimers();
+// Dolly's "half timers" favour: is it running, and how long is left.
+export function useHalfTimers() {
+  return useFavourLeft("halfMs");
+}
+
+// Maisie's "half gym energy" favour: is it running, and how long is left.
+export function useGymHalf() {
+  return useFavourLeft("gymMs");
+}
+
+// A small gold note shown while a favour is running. Shows nothing otherwise.
+export default function HalfTimerBadge({ what, favour = "timers" }: { what: string; favour?: "timers" | "gym" }) {
+  const timers = useHalfTimers();
+  const gym = useGymHalf();
+  const { active, left } = favour === "gym" ? gym : timers;
   if (!active) return null;
   return (
     <div style={{ display: "flex", justifyContent: "center", margin: "6px 0" }}>
@@ -55,7 +67,8 @@ export default function HalfTimerBadge({ what }: { what: string }) {
           fontSize: 11
         }}
       >
-        Dolly&apos;s favour: {what} waits halved · <b style={{ color: "#ffe08a", fontWeight: 400 }}>{mmss(left)} left</b>
+        {favour === "gym" ? "Maisie" : "Dolly"}&apos;s favour: {what} {favour === "gym" ? "halved" : "waits halved"} ·{" "}
+        <b style={{ color: "#f0c14b", fontWeight: 400 }}>{mmss(left)} left</b>
       </span>
     </div>
   );
