@@ -4,7 +4,7 @@ export type GoldShopItem = { key: string; name: string; note: string; cost: numb
 export const GOLD_SHOP: GoldShopItem[] = [
   { key: "health", name: "Full Health", note: "Instantly heal to full health.", cost: 15 },
   { key: "bullets", name: "50 Bullets", note: "Add 50 bullets to your current stock.", cost: 1 },
-  { key: "jail", name: "Get Out of Jail", note: "Get yourself out of jail, no questions asked.", cost: 1 },
+  { key: "jail", name: "Get Out of Jail", note: "Get yourself out of jail, no questions asked.", cost: 0 },
   { key: "oc", name: "Reset Organised Crime Timer", note: "Clear your organised crime wait. Only works once 6 hours or less are left.", cost: 60 },
   { key: "travel", name: "Reset Travel Timer", note: "Clear your railway wait so you can travel again straight away.", cost: 10 }
 ];
