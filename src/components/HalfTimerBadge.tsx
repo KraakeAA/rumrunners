@@ -10,8 +10,8 @@ function mmss(ms: number) {
   return h > 0 ? `${h}h ${String(m).padStart(2, "0")}m` : `${m}m ${String(r).padStart(2, "0")}s`;
 }
 
-// A small gold note shown while Dolly's "half timers" favour is running. Shows nothing otherwise.
-export default function HalfTimerBadge() {
+// Whether Dolly's "half timers" favour is running, and how many milliseconds of it are left. Ticks every second.
+export function useHalfTimers() {
   const [ms, setMs] = useState(0);
   const at = useRef(Date.now());
   const [, setTick] = useState(0);
@@ -34,8 +34,14 @@ export default function HalfTimerBadge() {
     };
   }, []);
 
-  const left = ms - (Date.now() - at.current);
-  if (left <= 0) return null;
+  const left = Math.max(0, ms - (Date.now() - at.current));
+  return { active: left > 0, left };
+}
+
+// A small gold note shown while the favour is running. Shows nothing otherwise.
+export default function HalfTimerBadge({ what }: { what: string }) {
+  const { active, left } = useHalfTimers();
+  if (!active) return null;
   return (
     <div style={{ display: "flex", justifyContent: "center", margin: "6px 0" }}>
       <span
@@ -49,7 +55,7 @@ export default function HalfTimerBadge() {
           fontSize: 11
         }}
       >
-        Waits halved <b style={{ color: "#ffe08a", fontWeight: 400 }}>{mmss(left)}</b>
+        Dolly&apos;s favour: {what} waits halved · <b style={{ color: "#ffe08a", fontWeight: 400 }}>{mmss(left)} left</b>
       </span>
     </div>
   );
