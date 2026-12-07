@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Banner, GameImage } from "@/components/GameImage";
 
 type Racket = { key: string; name: string; note: string; rate: number; influence: number; locked: boolean; unlockRank: string };
-type Active = { id: string; key: string; name: string; rate: number; influence: number; city: string; profit: number; full: boolean };
+type Active = { id: string; key: string; name: string; rate: number; influence: number; city: string; profit: number; full: boolean; nextInMs: number };
 type Data = {
   money: number;
   city: string;
@@ -52,6 +52,11 @@ const goldBtn: CSSProperties = {
 const greyBtn: CSSProperties = { ...goldBtn, border: "1px solid #3d4a41", background: "#1a221e", color: "#7d7663", cursor: "not-allowed" };
 const label: CSSProperties = { fontSize: 9, letterSpacing: 1.2, textTransform: "uppercase", color: "#b8944a" };
 
+const clock = (ms: number) => {
+  const t = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+};
+
 const Bolt = ({ n }: { n: number }) => (
   <span style={{ color: "#7fb2ff", fontSize: 11, fontWeight: 700, whiteSpace: "nowrap" }}>⚡{n}</span>
 );
@@ -62,6 +67,9 @@ export default function RacketsSection({ onCash }: { onCash?: (money: number) =>
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [, setTick] = useState(0);
+  const fetchedAt = useRef(Date.now());
+  const reloadedAt = useRef(0);
 
   const load = useCallback(async () => {
     try {
@@ -71,6 +79,8 @@ export default function RacketsSection({ onCash }: { onCash?: (money: number) =>
         setError(String(d.error ?? "Could not load your rackets."));
         return;
       }
+      fetchedAt.current = Date.now();
+      reloadedAt.current = Date.now();
       setData(d);
     } catch {
       setError("Unable to connect. Please try again.");
@@ -80,7 +90,11 @@ export default function RacketsSection({ onCash }: { onCash?: (money: number) =>
   useEffect(() => {
     load();
     const poll = window.setInterval(load, 60000);
-    return () => window.clearInterval(poll);
+    const tick = window.setInterval(() => setTick((n) => n + 1), 1000);
+    return () => {
+      window.clearInterval(poll);
+      window.clearInterval(tick);
+    };
   }, [load]);
 
   async function act(body: Record<string, string>) {
@@ -98,6 +112,7 @@ export default function RacketsSection({ onCash }: { onCash?: (money: number) =>
         setError(String(d.error ?? "That could not be completed."));
         load();
       } else {
+        fetchedAt.current = Date.now();
         setData(d);
         setMessage(String(d.message ?? ""));
         if (typeof d.money === "number") onCash?.(d.money);
@@ -109,13 +124,20 @@ export default function RacketsSection({ onCash }: { onCash?: (money: number) =>
     setBusy(false);
   }
 
+  // When a racket's countdown reaches zero, fetch the new takings.
+  const left = (a: Active) => a.nextInMs - (Date.now() - fetchedAt.current);
+  if (data && data.active.some((a) => !a.full && left(a) <= 0) && Date.now() - reloadedAt.current > 4000) {
+    reloadedAt.current = Date.now();
+    window.setTimeout(load, 0);
+  }
+
   const free = data ? data.capacity - data.used : 0;
   const pct = data && data.capacity > 0 ? Math.min(100, (free / data.capacity) * 100) : 0;
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={bar}>Rackets</div>
-      <div style={{ marginTop: 6 }}><Banner slot="banners/rackets" /></div>
+      <div style={{ marginBottom: -6 }}><Banner slot="banners/rackets" /></div>
 
       <div style={{ ...card, display: "flex", alignItems: "center", gap: 8, padding: "6px 10px" }}>
         <span style={{ color: "#7fb2ff", fontSize: 18 }}>⚡</span>
@@ -183,6 +205,9 @@ export default function RacketsSection({ onCash }: { onCash?: (money: number) =>
                   <strong style={{ color: "#f7efdb", fontFamily: "Georgia, serif", fontSize: 13 }}>{a.name}</strong>
                   <div style={{ fontSize: 11, color: "#b7ad93", marginTop: 2 }}>
                     {gbp(a.rate)}/hour · {a.city}
+                  </div>
+                  <div style={{ fontSize: 10, color: "#9cc3ff", marginTop: 1 }}>
+                    {a.full ? "Full. Collect to start it again" : `Next ${gbp(a.rate)} in ${clock(left(a))}`}
                   </div>
                   <button
                     type="button"
