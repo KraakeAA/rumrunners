@@ -20,7 +20,7 @@ type Played = { takeover?: boolean; previousOwner?: string | null; payout?: numb
 
 // Every table game fills the width of the screen: no panel and no title bar.
 export default function TableGames({ game, cash, onCash, ownerName, wealth, maxBet, onPlayed }: Props) {
-  const limit = maxBet ?? 2_000_000_000;
+  const limit = maxBet ?? 1_000_000_000_000_000;
 
   function report(d: Played) {
     if (typeof d.money === "number") onCash(d.money);
