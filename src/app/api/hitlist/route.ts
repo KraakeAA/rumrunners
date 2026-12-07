@@ -101,6 +101,15 @@ export async function POST(req: Request) {
             anonymous
           }
         });
+        // The target is told they are on the list, and nothing more.
+        await tx.message.create({
+          data: {
+            toId: target.id,
+            fromName: "The Hitlist",
+            subject: "You have been added to the Hitlist",
+            body: "You have been added to the Hitlist."
+          }
+        });
         message = `A £${amount.toLocaleString("en-GB")} bounty is now on ${target.username}. The fee was £${fee.toLocaleString("en-GB")}.`;
         return;
       }
