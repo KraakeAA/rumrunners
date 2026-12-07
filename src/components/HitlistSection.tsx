@@ -72,109 +72,337 @@ function when(iso: string) {
   return new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short" });
 }
 
-// One wanted poster: a pinned sheet with the name, the price and the message. Tap it to pick it.
-function Poster({ b, on, onPick }: { b: Bounty; on: boolean; onPick: () => void }) {
+// A 1930s police wanted notice: aged paper, black ink, WANTED across the top, a photograph,
+// the name in capitals, what he is wanted for and the reward. Tap it to pick it.
+const INK = "#1d1812";
+
+function PosterPlain({ b, on, onPick }: { b: Bounty; on: boolean; onPick: () => void }) {
   return (
-    <button
-      type="button"
+    <div
+      role="button"
+      tabIndex={0}
       aria-pressed={on}
       aria-label={`Select the bounty on ${b.targetName}`}
       onClick={onPick}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onPick();
+        }
+      }}
       style={{
         position: "relative",
         display: "flex",
         flexDirection: "column",
         minWidth: 0,
-        padding: "0 0 5px",
+        padding: 4,
         textAlign: "center",
         cursor: "pointer",
-        color: "#f1e8d3",
-        background: "linear-gradient(180deg, #2c2719 0%, #1c1910 100%)",
-        border: on ? "1px solid #f0dfa8" : "1px solid #6b5d3a",
-        boxShadow: on ? "0 0 0 1px #f0dfa8, 0 0 12px rgba(240,193,75,0.35)" : "inset 0 0 18px rgba(0,0,0,0.45)",
-        outline: "none",
-        appearance: "none",
-        WebkitAppearance: "none"
+        color: INK,
+        background: "radial-gradient(ellipse at 50% 40%, #e3d6b3 0%, #d2c196 70%, #bfae82 100%)",
+        boxShadow: on
+          ? "0 0 0 2px #f0c14b, 0 0 14px rgba(240,193,75,0.5)"
+          : "0 2px 6px rgba(0,0,0,0.6), inset 0 0 22px rgba(90,70,30,0.35)",
+        outline: "none"
       }}
     >
+      {/* Printed double border */}
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          flex: 1,
+          minWidth: 0,
+          border: `2px solid ${INK}`,
+          outline: `1px solid ${INK}`,
+          outlineOffset: -5,
+          padding: "5px 6px 6px"
+        }}
+      >
+        <div
+          style={{
+            fontFamily: "Georgia, 'Times New Roman', serif",
+            fontSize: 24,
+            fontWeight: 900,
+            letterSpacing: 3,
+            textIndent: 3,
+            lineHeight: 1,
+            color: INK
+          }}
+        >
+          WANTED
+        </div>
+        <div
+          style={{
+            margin: "2px 0 4px",
+            fontSize: 7,
+            letterSpacing: 2,
+            textIndent: 2,
+            textTransform: "uppercase",
+            borderTop: `1px solid ${INK}`,
+            borderBottom: `1px solid ${INK}`,
+            padding: "1px 0"
+          }}
+        >
+          Information Required
+        </div>
+
+        {/* The photograph: a grey print of a head and shoulders */}
+        <div
+          style={{
+            alignSelf: "center",
+            width: 64,
+            height: 74,
+            border: `2px solid ${INK}`,
+            background: "linear-gradient(180deg, #8d8777, #5e5a4d)",
+            overflow: "hidden"
+          }}
+        >
+          <svg viewBox="0 0 64 74" width="64" height="74" aria-hidden="true" style={{ display: "block" }}>
+            <ellipse cx="32" cy="29" rx="12" ry="15" fill="#25221b" />
+            <path d="M6 74 C8 52 20 46 32 46 C44 46 56 52 58 74 Z" fill="#25221b" />
+            <path d="M27 42 L32 50 L37 42 Z" fill="#6f6a5b" />
+          </svg>
+        </div>
+
+        <strong
+          style={{
+            marginTop: 5,
+            fontFamily: "Georgia, 'Times New Roman', serif",
+            fontSize: 13,
+            fontWeight: 900,
+            letterSpacing: 1,
+            textTransform: "uppercase",
+            lineHeight: 1.15,
+            overflowWrap: "anywhere"
+          }}
+        >
+          <a
+            href={`/profile/${encodeURIComponent(b.targetName)}`}
+            onClick={(e) => e.stopPropagation()}
+            style={{ color: INK, textDecoration: "underline", textUnderlineOffset: 2 }}
+          >
+            {b.targetName}
+          </a>
+        </strong>
+
+        <div
+          style={{
+            flex: 1,
+            marginTop: 3,
+            fontSize: 10,
+            lineHeight: 1.3,
+            fontStyle: "italic",
+            overflowWrap: "anywhere"
+          }}
+        >
+          {b.reason ? `Wanted for: “${b.reason}”` : "Wanted for questioning."}
+        </div>
+
+        <div style={{ marginTop: 5, borderTop: `1px solid ${INK}`, paddingTop: 3 }}>
+          <div style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontSize: 18, fontWeight: 900, lineHeight: 1 }}>
+            {gbp(b.amount)}
+          </div>
+          <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: 4, textIndent: 4 }}>REWARD</div>
+        </div>
+
+        <div style={{ marginTop: 3, fontSize: 8, lineHeight: 1.25, color: "#4a4030" }}>
+          Offered by {b.paidBy} · {when(b.createdAt)}
+        </div>
+      </div>
+
       {/* The pin */}
       <span
         aria-hidden="true"
         style={{
           position: "absolute",
-          top: 3,
+          top: -3,
           left: "50%",
-          width: 7,
-          height: 7,
-          marginLeft: -3,
+          width: 9,
+          height: 9,
+          marginLeft: -4,
           borderRadius: "50%",
           background: "radial-gradient(circle at 35% 30%, #e8b3a8, #8c2f27)",
-          boxShadow: "0 1px 2px #000"
+          boxShadow: "0 1px 3px #000"
         }}
       />
-      <span
-        style={{
-          padding: "13px 0 2px",
-          fontFamily: "Georgia, serif",
-          fontSize: 9,
-          letterSpacing: 4,
-          textIndent: 4,
-          color: on ? GOLD : "#b0904a"
-        }}
-      >
-        WANTED
-      </span>
-      <span style={{ margin: "0 8px", borderTop: "1px solid #6b5d3a" }} />
-      <strong
-        style={{
-          padding: "4px 6px 0",
-          fontFamily: "Georgia, serif",
-          fontSize: 14,
-          fontWeight: 700,
-          color: "#f7efdb",
-          overflowWrap: "anywhere",
-          lineHeight: 1.15
-        }}
-      >
-        {b.targetName}
-      </strong>
-      <span style={{ padding: "2px 0 3px", fontFamily: "Georgia, serif", fontSize: 15, color: GOLD, textShadow: "0 1px 2px #000" }}>
-        {gbp(b.amount)}
-      </span>
-      <span
-        style={{
-          flex: 1,
-          padding: "0 8px",
-          fontSize: 10,
-          lineHeight: 1.3,
-          fontStyle: "italic",
-          color: b.reason ? "#d9cfb4" : "#6f7a70",
-          overflowWrap: "anywhere"
-        }}
-      >
-        {b.reason ? `“${b.reason}”` : "No message"}
-      </span>
-      <span style={{ marginTop: 4, padding: "0 6px", fontSize: 9, color: "#8f8770" }}>
-        {b.paidBy} · {when(b.createdAt)}
-      </span>
       {on && (
         <span
           aria-hidden="true"
           style={{
             position: "absolute",
-            top: 3,
-            right: 4,
-            fontSize: 11,
-            lineHeight: 1,
-            color: GOLD
+            top: 6,
+            right: 6,
+            width: 16,
+            height: 16,
+            borderRadius: "50%",
+            background: "#8c2f27",
+            color: "#f7efdb",
+            fontSize: 10,
+            lineHeight: "16px",
+            textAlign: "center"
           }}
         >
           ✓
         </span>
       )}
-    </button>
+    </div>
   );
 }
+// The same notice drawn on the printed poster picture (public/images/hitlist/poster.webp).
+// Everything is placed as a share of the poster's width, so it scales on any phone.
+function PosterArt({ b, on, onPick }: { b: Bounty; on: boolean; onPick: () => void }) {
+  const n = b.targetName.length;
+  return (
+    <div
+      className="hl-poster"
+      role="button"
+      tabIndex={0}
+      aria-pressed={on}
+      aria-label={`Select the bounty on ${b.targetName}`}
+      onClick={onPick}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onPick();
+        }
+      }}
+      style={{
+        position: "relative",
+        aspectRatio: "800 / 1067",
+        minWidth: 0,
+        cursor: "pointer",
+        color: INK,
+        textAlign: "center",
+        boxShadow: on ? "0 0 0 2px #f0c14b, 0 0 14px rgba(240,193,75,0.55)" : "0 2px 6px rgba(0,0,0,0.6)",
+        outline: "none"
+      }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/images/hitlist/poster.webp"
+        alt=""
+        draggable={false}
+        style={{ position: "absolute", inset: 0, width: "100%", height: "100%", display: "block", userSelect: "none" }}
+      />
+
+      {/* The photograph: a head and shoulders in the printed frame */}
+      <div style={{ position: "absolute", left: "24.2%", top: "22.6%", width: "51.6%", height: "35.5%", overflow: "hidden" }}>
+        <svg viewBox="0 0 100 90" width="100%" height="100%" preserveAspectRatio="xMidYMax slice" aria-hidden="true" style={{ display: "block" }}>
+          <ellipse cx="50" cy="34" rx="19" ry="23" fill="#25221b" />
+          <path d="M6 90 C8 66 28 58 50 58 C72 58 92 66 94 90 Z" fill="#25221b" />
+          <path d="M42 54 L50 64 L58 54 Z" fill="#6f6a5b" />
+        </svg>
+      </div>
+
+      <div
+        style={{
+          position: "absolute",
+          left: "8%",
+          right: "8%",
+          top: "60.5%",
+          height: "7%",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center"
+        }}
+      >
+        <a
+          href={`/profile/${encodeURIComponent(b.targetName)}`}
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            maxWidth: "100%",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+            fontFamily: "Georgia, 'Times New Roman', serif",
+            fontSize: n > 14 ? "5.6cqw" : n > 10 ? "7cqw" : "8.4cqw",
+            fontWeight: 900,
+            lineHeight: 1.1,
+            letterSpacing: 0.5,
+            textTransform: "uppercase",
+            color: INK,
+            textDecoration: "underline",
+            textUnderlineOffset: 2
+          }}
+        >
+          {b.targetName}
+        </a>
+      </div>
+
+      <div
+        style={{
+          position: "absolute",
+          left: "10%",
+          right: "10%",
+          top: "69.4%",
+          height: "11.2%",
+          overflow: "hidden",
+          fontSize: "4.9cqw",
+          lineHeight: 1.2,
+          fontStyle: "italic",
+          display: "-webkit-box",
+          WebkitBoxOrient: "vertical",
+          WebkitLineClamp: 2,
+          overflowWrap: "anywhere"
+        }}
+      >
+        {b.reason ? `“${b.reason}”` : "Wanted for questioning."}
+      </div>
+
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          top: "82.2%",
+          fontFamily: "Georgia, 'Times New Roman', serif",
+          fontSize: b.amount >= 100_000_000 ? "8cqw" : "11cqw",
+          fontWeight: 900,
+          lineHeight: 1.1
+        }}
+      >
+        {gbp(b.amount)}
+      </div>
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          top: "92.4%",
+          fontFamily: "Georgia, 'Times New Roman', serif",
+          fontSize: "4cqw",
+          fontWeight: 700,
+          letterSpacing: "0.4em",
+          textIndent: "0.4em"
+        }}
+      >
+        REWARD
+      </div>
+
+      {on && (
+        <span
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            top: "3.5%",
+            right: "6%",
+            width: "9cqw",
+            height: "9cqw",
+            borderRadius: "50%",
+            background: "#8c2f27",
+            color: "#f7efdb",
+            fontSize: "6cqw",
+            lineHeight: "9cqw"
+          }}
+        >
+          ✓
+        </span>
+      )}
+    </div>
+  );
+}
+
 export default function HitlistSection({ onCash }: { onCash?: (money: number) => void }) {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
@@ -185,6 +413,13 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const [anonymous, setAnonymous] = useState(false);
+  // Use the printed poster picture once it has loaded; until then (or without it) the drawn poster shows.
+  const [art, setArt] = useState(false);
+  useEffect(() => {
+    const img = new Image();
+    img.onload = () => setArt(true);
+    img.src = "/images/hitlist/poster.webp";
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -233,8 +468,7 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
     }
     setBusy(false);
   }
-
-  const picked = data?.bounties.find((b) => b.id === pick);
+    const picked = data?.bounties.find((b) => b.id === pick);
   const canBuyOff = Boolean(picked);
   const reasonMax = data?.reasonMax ?? 150;
   const amountNum = Number(amount);
@@ -243,6 +477,7 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
+      <style>{`.hl-poster { container-type: inline-size; }`}</style>
       <Banner slot="banners/hitlist" />
 
       {error && (
@@ -270,9 +505,13 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
           </div>
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 6, padding: 6 }}>
-            {data.bounties.map((b) => (
-              <Poster key={b.id} b={b} on={pick === b.id} onPick={() => setPick(pick === b.id ? "" : b.id)} />
-            ))}
+            {data.bounties.map((b) =>
+              art ? (
+                <PosterArt key={b.id} b={b} on={pick === b.id} onPick={() => setPick(pick === b.id ? "" : b.id)} />
+              ) : (
+                <PosterPlain key={b.id} b={b} on={pick === b.id} onPick={() => setPick(pick === b.id ? "" : b.id)} />
+              )
+            )}
           </div>
         )}
 
@@ -287,8 +526,13 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
             borderTop: "1px solid #3d4a40"
           }}
         >
-          <span style={{ fontSize: 10, color: "#b7ad93", flex: 1 }}>
+          <span style={{ fontSize: 10, color: "#b7ad93", flex: 1, minWidth: 0 }}>
             {picked ? `Pay to remove the bounty on ${picked.targetName}.` : "Tap a poster to pick it, then pay it off."}
+            {picked && (
+              <span style={{ display: "block", marginTop: 2, fontSize: 10, fontStyle: "italic", color: "#8f8770", overflowWrap: "anywhere" }}>
+                Offered by {picked.paidBy}, {when(picked.createdAt)}.{picked.reason ? ` “${picked.reason}”` : ""}
+              </span>
+            )}
           </span>
           <button
             type="button"
