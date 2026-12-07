@@ -120,14 +120,48 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
     }
   }
 
+  // Pay 1 gold to walk out. The first tap asks you to confirm so it is never spent by accident.
+  const [confirmOut, setConfirmOut] = useState(false);
+  useEffect(() => {
+    if (!confirmOut) return;
+    const t = window.setTimeout(() => setConfirmOut(false), 4000);
+    return () => window.clearTimeout(t);
+  }, [confirmOut]);
+
+  async function payOut() {
+    if (!confirmOut) {
+      setConfirmOut(true);
+      return;
+    }
+    setConfirmOut(false);
+    setBusy(true);
+    setMessage("");
+    try {
+      const r = await fetch("/api/gold", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ item: "jail" })
+      });
+      const d = await r.json().catch(() => ({}));
+      setGood(r.ok);
+      setMessage(d.message || d.error || "");
+    } catch {
+      setGood(false);
+      setMessage("Unable to connect. Please try again.");
+    } finally {
+      setBusy(false);
+      await load();
+      onChanged();
+    }
+  }
+
   const myLeft = me ? Math.max(0, me.remaining - tick) : 0;
   const locked = myLeft > 0;
   // Anyone still inside, with you always at the top.
   const visible = inmates
     .filter((i) => Math.max(0, i.remaining - tick) > 0)
     .sort((a, b) => Number(b.username === me?.username) - Number(a.username === me?.username));
-
-  return (
+    return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={bar}>
         <span style={{ flex: 1, textAlign: "center" }}>Pentonville Prison</span>
@@ -239,6 +273,30 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
           </div>
         ))}
       </div>
+
+      {locked && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={payOut}
+          style={{
+            display: "block",
+            width: "100%",
+            marginTop: 6,
+            padding: "6px 10px",
+            border: "1px solid #b0904a",
+            borderRadius: 3,
+            background: confirmOut ? "linear-gradient(180deg, #b0904a, #6b5526)" : "linear-gradient(180deg, #8a7038, #4d3d1c)",
+            color: "#f7efdb",
+            fontFamily: "Georgia, serif",
+            fontSize: 12,
+            cursor: busy ? "default" : "pointer",
+            opacity: busy ? 0.55 : 1
+          }}
+        >
+          {confirmOut ? "Tap again to spend 1 gold" : "Get out of jail · 1 gold"}
+        </button>
+      )}
 
       {stats && (
         <>
