@@ -225,6 +225,11 @@ export default function SearchSection({
 
   const chosen = data?.detectives.find((d) => d.key === tier) ?? data?.detectives[0];
 
+  // Only searches still under way: waiting for the report, or found with the shooting window open.
+  const liveHunts = (data?.hunts ?? []).filter(
+    (h) => h.status === "searching" || (h.status === "found" && h.windowEndsAt !== null && new Date(h.windowEndsAt).getTime() > now)
+  );
+
   function huntLine(h: Hunt) {
     if (h.status === "searching") return `Searching. Report in ${span(new Date(h.foundAt).getTime() - now)}.`;
     if (h.status === "found") {
@@ -314,36 +319,40 @@ export default function SearchSection({
             >
               <Silhouette n={Math.max(0, data?.detectives.findIndex((d) => d.key === chosen.key) ?? 0)} />
             </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <strong style={{ flex: 1, minWidth: 0, color: "#f7efdb", fontSize: 13 }}>{chosen.name}</strong>
-                <span style={badge("#e4c04d")}>{gbp(chosen.price)}</span>
-              </div>
-              <div style={{ fontSize: 11, color: "#b7ad93", marginTop: 4, lineHeight: 1.35 }}>{chosen.note}</div>
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, marginTop: 6 }}>
-                <span style={chip}>⏱ Reports in {rangeText(chosen.minMinutes, chosen.maxMinutes)}</span>
-                <span style={chip}>🎯 {minutesText(chosen.windowMinutes)} to shoot</span>
+            <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+              <strong style={{ color: "#f7efdb", fontFamily: "Georgia, serif", fontSize: 14, lineHeight: 1.2 }}>{chosen.name}</strong>
+              <div style={{ fontSize: 11, fontStyle: "italic", color: "#b7ad93", marginTop: 4, lineHeight: 1.35 }}>{chosen.note}</div>
+              <div style={{ marginTop: "auto", paddingTop: 6 }}>
+                <span style={{ ...badge("#e4c04d"), fontSize: 12, padding: "2px 10px" }}>{gbp(chosen.price)}</span>
               </div>
             </div>
           </div>
 
-          <input
-            style={{ ...input, marginTop: 8 }}
-            placeholder="Name of the man to find"
-            aria-label="Target name"
-            autoCapitalize="none"
-            autoCorrect="off"
-            value={target}
-            onChange={(e) => setTarget(e.target.value)}
-          />
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginTop: 8 }}>
-            <span style={{ fontSize: 12 }}>
-              Cost: <strong style={{ color: "#e4c04d" }}>{gbp(chosen.price)}</strong>
-            </span>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", marginTop: 8, borderTop: "1px solid #6b5d3a", borderBottom: "1px solid #6b5d3a" }}>
+            <div style={{ textAlign: "center", padding: "5px 4px", borderRight: "1px solid #6b5d3a" }}>
+              <div style={{ fontSize: 9, letterSpacing: 1.2, textTransform: "uppercase", color: "#b8944a" }}>Reports in</div>
+              <div style={{ fontFamily: "Georgia, serif", fontSize: 13, color: "#f7efdb", marginTop: 1 }}>{rangeText(chosen.minMinutes, chosen.maxMinutes)}</div>
+            </div>
+            <div style={{ textAlign: "center", padding: "5px 4px" }}>
+              <div style={{ fontSize: 9, letterSpacing: 1.2, textTransform: "uppercase", color: "#b8944a" }}>Time to shoot</div>
+              <div style={{ fontFamily: "Georgia, serif", fontSize: 13, color: "#f7efdb", marginTop: 1 }}>{minutesText(chosen.windowMinutes)}</div>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8 }}>
+            <input
+              style={{ ...input, flex: 1, minWidth: 0, width: "auto" }}
+              placeholder="Name of the man to find"
+              aria-label="Target name"
+              autoCapitalize="none"
+              autoCorrect="off"
+              value={target}
+              onChange={(e) => setTarget(e.target.value)}
+            />
             <button
               type="button"
               className="button"
-              style={{ padding: "3px 18px", fontSize: 13, opacity: busy || !target.trim() ? 0.55 : 1 }}
+              style={{ flexShrink: 0, padding: "4px 16px", fontSize: 13, opacity: busy || !target.trim() ? 0.55 : 1 }}
               disabled={busy || !target.trim() || (data ? data.money < chosen.price : true)}
               onClick={() => act({ action: "hire", tier: chosen.key, target: target.trim() })}
             >
@@ -360,10 +369,10 @@ export default function SearchSection({
         <span>Current searches</span>
         <span style={rule} />
       </div>
-      {!data || data.hunts.length === 0 ? (
+      {!data || liveHunts.length === 0 ? (
         <div style={{ ...card, color: "#c9bfa6", textAlign: "center" }}>You do not have any current searches.</div>
       ) : (
-        data.hunts.map((h) => {
+        liveHunts.map((h) => {
           const live = h.status === "found" && h.windowEndsAt && new Date(h.windowEndsAt).getTime() > now;
           const state = h.status === "searching" ? "Searching" : live ? "Found" : h.status === "done" ? "Finished" : "Cold";
           const stateColor = h.status === "searching" ? "#8ec9e8" : live ? "#7fe08f" : "#b7ad93";
