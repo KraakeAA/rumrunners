@@ -21,9 +21,9 @@ export async function GET() {
 
   // Mail rides along so the inbox badge and an open mailbox update at once.
   const [unreadMail, latest, jailCount] = await Promise.all([
-    prisma.message.count({ where: { toId: me.id, readAt: null } }),
+    prisma.message.count({ where: { toId: me.id, readAt: null, createdAt: { lte: new Date() } } }),
     prisma.message.findFirst({
-      where: { toId: me.id },
+      where: { toId: me.id, createdAt: { lte: new Date() } },
       orderBy: { createdAt: "desc" },
       select: { id: true }
     }),
