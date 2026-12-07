@@ -141,6 +141,37 @@ export async function POST(req: Request) {
 
     const admin = await requireStaff(MOD_ACTIONS.includes(action) ? 2 : 3);
     if (!admin) return NextResponse.json({ error: "You don't have access to that." }, { status: 403 });
+
+    // Empties every pocket, bank and casino in the game. Admins only, and it has to be confirmed by typing.
+    if (action === "wipemoney") {
+      if (String(body.confirm ?? "") !== "WIPE") throw new Refuse("Type WIPE to confirm.");
+      const now = new Date();
+      const counts = await prisma.$transaction(async (tx) => {
+        const players = await tx.player.updateMany({ data: { money: 0, bank: 0 } });
+        const crews = await tx.crew.updateMany({ data: { bank: 0 } });
+        // The bankroll in chips, and the profit the owner could still take out.
+        const casinos = await tx.casino.updateMany({ data: { chips: 0, profit: 0, wagered: 0 } });
+        // Money that is only being held for something else would come back out later, so it goes too.
+        await tx.blackjackHand.deleteMany({});
+        await tx.pokerHand.deleteMany({});
+        await tx.bounty.updateMany({ where: { status: "active" }, data: { status: "cancelled", resolvedAt: now } });
+        const openTrades = await tx.escrow.findMany({ where: { completedAt: null }, select: { id: true } });
+        if (openTrades.length > 0) {
+          await tx.escrowItem.updateMany({
+            where: { kind: "cash", escrowId: { in: openTrades.map((e) => e.id) } },
+            data: { amount: 0 }
+          });
+        }
+        // Racket takings that have built up but not been collected start again from now.
+        await tx.playerRacket.updateMany({ data: { lastCollectAt: now } });
+        return { players: players.count, crews: crews.count, casinos: casinos.count };
+      });
+      return NextResponse.json({
+        ok: true,
+                message: `All money is gone: ${counts.players} players' cash and bank, ${counts.crews} crew banks and ${counts.casinos} casinos (chips and profit).`
+      });
+    }
+
     const username = String(body.username ?? "").trim();
 
     const target = await prisma.player.findFirst({
