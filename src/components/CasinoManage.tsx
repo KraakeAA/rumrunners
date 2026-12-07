@@ -12,7 +12,7 @@ export type OwnedCasino = {
   locked: boolean;
 };
 
-const UNLIMITED = 2_000_000_000;
+const UNLIMITED = 1_000_000_000_000_000;
 const gbp = (n: number) => `£${Math.round(n).toLocaleString("en-GB")}`;
 
 // Small owner popup: current chips, add or remove chips, and set the max bet.
