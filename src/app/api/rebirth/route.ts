@@ -114,6 +114,7 @@ export async function POST(req: Request) {
       // Wipe everything the old life owned.
       await tx.inventoryItem.deleteMany({ where: { playerId: me.id } });
       await tx.car.deleteMany({ where: { ownerId: me.id } });
+      await tx.playerRacket.deleteMany({ where: { playerId: me.id } });
       await tx.crimeLog.deleteMany({ where: { playerId: me.id } });
       await tx.casinoLog.deleteMany({ where: { playerId: me.id } });
       await tx.bustMilestone.deleteMany({ where: { playerId: me.id } });
