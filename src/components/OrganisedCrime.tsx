@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Banner } from "@/components/GameImage";
 import { OC_CHOICES, OC_ITEMS, jobChance, ocCost, ocOdds, type OcChoice, type OcRole } from "@/lib/oc";
 
@@ -97,11 +97,14 @@ export default function OrganisedCrimeSection() {
   const [shares, setShares] = useState<Record<string, string>>({});
   const [pick, setPick] = useState("");
   const [confirmDisband, setConfirmDisband] = useState(false);
+  const [, setTick] = useState(0);
+  const fetchedAt = useRef(Date.now());
 
   const load = useCallback(async () => {
     try {
       const r = await fetch("/api/game/oc", { cache: "no-store" });
       if (!r.ok) return;
+      fetchedAt.current = Date.now();
       setData(await r.json());
     } catch {
       /* keep what is on screen */
@@ -111,7 +114,11 @@ export default function OrganisedCrimeSection() {
   useEffect(() => {
     load();
     const t = window.setInterval(load, 10000);
-    return () => window.clearInterval(t);
+    const tick = window.setInterval(() => setTick((n) => n + 1), 1000);
+    return () => {
+      window.clearInterval(t);
+      window.clearInterval(tick);
+    };
   }, [load]);
 
   async function act(payload: Record<string, unknown>) {
@@ -163,8 +170,8 @@ export default function OrganisedCrimeSection() {
   }
 
   const { oc, invites, me } = data;
-  const wait = data.cooldownLeft ?? 0;
-  const waitText = `${Math.floor(wait / 3600) > 0 ? `${Math.floor(wait / 3600)}h ` : ""}${Math.ceil((wait % 3600) / 60)}m`;
+  const wait = Math.max(0, (data.cooldownLeft ?? 0) - Math.floor((Date.now() - fetchedAt.current) / 1000));
+  const clock = `${Math.floor(wait / 3600)}:${String(Math.floor((wait % 3600) / 60)).padStart(2, "0")}:${String(wait % 60).padStart(2, "0")}`;
 
   // Invites every empty box that has a name typed in it.
   async function inviteAll() {
@@ -371,7 +378,7 @@ export default function OrganisedCrimeSection() {
                       alignItems: "center",
                       gap: 8,
                       padding: "5px 0",
-                      borderTop: "1px solid #2f3b34"
+                                            borderTop: "1px solid #2f3b34"
                     }}
                   >
                     <div style={{ flex: 1, minWidth: 0, fontSize: 12, lineHeight: 1.35 }}>
@@ -439,10 +446,10 @@ export default function OrganisedCrimeSection() {
                 in {me.city}.
               </div>
               {wait > 0 && (
-                <div style={{ fontSize: 12, color: "#e08f7f", marginBottom: 8 }}>
-                  You can only do an organised crime every 8 hours. You can do another in {waitText}.
-                  <br />
-                  <span style={{ color: "#b7ad93" }}>Once 6 hours or less are left you can clear it in the Gold Shop.</span>
+                <div style={{ margin: "0 auto 8px", padding: "5px 12px", maxWidth: 260, borderRadius: 10, border: "1px solid #6b5a30", background: "rgba(176,144,74,0.12)" }}>
+                  <div style={{ fontSize: 11, color: "#b7ad93" }}>Next organised crime in</div>
+                  <div style={{ fontFamily: "Georgia, serif", fontSize: 20, color: "#ffe08a", letterSpacing: 1 }}>{clock}</div>
+                  {wait <= 6 * 3600 && <div style={{ fontSize: 10, color: "#8f8670" }}>You can clear it in the Gold Shop.</div>}
                 </div>
               )}
               {(data.rankLevel ?? 99) < (data.minRank ?? 0) && (
