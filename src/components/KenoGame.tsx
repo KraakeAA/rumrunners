@@ -37,7 +37,7 @@ export default function KenoGame({
   maxBet,
   onPlayed,
 }: Props) {
-  const limit = maxBet ?? 2_000_000_000;
+  const limit = maxBet ?? 1_000_000_000_000_000;
   const [bet, setBet] = useState("");
   const [selected, setSelected] = useState<number[]>([]);
   const [savedSets, setSavedSets] = useState<number[][]>([]);
@@ -516,7 +516,7 @@ export default function KenoGame({
 
       <div style={{ textAlign: "center", fontSize: 11, lineHeight: 1.4, color: "#f1e8d3", padding: "1px 8px 5px" }}>
         <div>
-          <b>Maximum bet:</b> {limit >= 2_000_000_000 ? "No limit" : `£${limit.toLocaleString("en-GB")}`}
+          <b>Maximum bet:</b> {limit >= 1_000_000_000_000_000 ? "No limit" : `£${limit.toLocaleString("en-GB")}`}
         </div>
         {hasKeyboard ? <div style={{ color: "#b7ad93" }}>Hold Enter to keep betting.</div> : null}
         {wealth ? (
