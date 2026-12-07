@@ -223,12 +223,13 @@ export default function RacketsSection({ onCash }: { onCash?: (money: number) =>
                   <div style={label}>{a.full ? "Full" : "Uncollected"}</div>
                   <button
                     type="button"
-                    disabled={busy || a.profit <= 0}
+                    disabled={busy || a.profit <= 0 || a.city !== data.city}
                     onClick={() => act({ action: "collect", id: a.id })}
-                    style={{ ...(busy || a.profit <= 0 ? greyBtn : goldBtn), height: 22, marginTop: 4, fontSize: 11 }}
+                    style={{ ...(busy || a.profit <= 0 || a.city !== data.city ? greyBtn : goldBtn), height: 22, marginTop: 4, fontSize: 11 }}
                   >
                     Collect
                   </button>
+                  {a.city !== data.city && <div style={{ marginTop: 2, fontSize: 9, color: "#7d7663" }}>Be in {a.city}</div>}
                 </div>
               </div>
             ))}
