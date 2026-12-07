@@ -4,8 +4,9 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { lockPlayer } from "@/lib/lock";
 import { denyIfDead } from "@/lib/alive";
-import { HOSTESSES } from "@/lib/brothel";
-import { currentHeat } from "@/lib/era";
+import { BUFF_MS, GYM_HALF_KEY, HALF_TIMERS_KEY, HOSTESSES, OC_SHAVE_KEY, OC_SHAVE_MS } from "@/lib/brothel";
+import { ocShaveMs } from "@/lib/brothel-server";
+import { OC_COOLDOWN_MS, ocWaitLeft } from "@/lib/oc";
 import { maxEnergyFor } from "@/lib/game";
 
 class Refuse extends Error {}
@@ -14,8 +15,12 @@ async function view(playerId: string) {
   const me = await prisma.player.findUnique({ where: { id: playerId }, select: { gold: true } });
   const rows = await prisma.brothelVisit.findMany({ where: { playerId } });
   const now = Date.now();
+  const half = rows.find((r) => r.key === HALF_TIMERS_KEY);
+  const gym = rows.find((r) => r.key === GYM_HALF_KEY);
   return {
     gold: me?.gold ?? 0,
+    halfMs: half ? Math.max(0, half.readyAt.getTime() - now) : 0,
+    gymMs: gym ? Math.max(0, gym.readyAt.getTime() - now) : 0,
     hostesses: HOSTESSES.map((h) => {
       const row = rows.find((r) => r.key === h.key);
       const left = row ? Math.max(0, row.readyAt.getTime() - now) : 0;
@@ -70,24 +75,33 @@ export async function POST(req: Request) {
         data.lastEnergyAt = now;
         text = "Violet sends you home feeling like a new man. Your energy is full.";
       } else if (girl.key === "maisie") {
-        if (me.health >= 100) throw new Refuse("You are already in perfect health.");
-        data.health = 100;
-        data.healthAt = null;
-        text = "Maisie tends to you gently. You are back to full health.";
+        const until = new Date(now.getTime() + BUFF_MS);
+        await tx.brothelVisit.upsert({
+          where: { playerId_key: { playerId: me.id, key: GYM_HALF_KEY } },
+          create: { playerId: me.id, key: GYM_HALF_KEY, readyAt: until },
+          update: { readyAt: until }
+        });
+        text = "Maisie gets you back on your feet. Gym sessions cost half the energy for the next hour.";
       } else if (girl.key === "vera") {
-        if (!me.jailUntil || me.jailUntil.getTime() <= now.getTime()) throw new Refuse("You are not in jail.");
-        const left = me.jailUntil.getTime() - now.getTime();
-        data.jailUntil = new Date(now.getTime() + Math.floor(left / 2));
-        text = "Vera has a quiet word with a friend at the station. Your sentence is cut in half.";
+        const last = await tx.ocRecord.findFirst({ where: { playerId: me.id }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
+        const shaved = await ocShaveMs(tx, me.id, last?.createdAt);
+        const wait = ocWaitLeft(last?.createdAt, me.ocResetAt, now, shaved);
+        if (!last || wait <= 0) throw new Refuse("You have no organised crime wait to cut down.");
+        const total = Math.min(OC_COOLDOWN_MS, shaved + OC_SHAVE_MS);
+        await tx.brothelVisit.upsert({
+          where: { playerId_key: { playerId: me.id, key: OC_SHAVE_KEY } },
+          create: { playerId: me.id, key: OC_SHAVE_KEY, readyAt: last.createdAt, amount: total },
+          update: { readyAt: last.createdAt, amount: total }
+        });
+        text = "Vera has a word with the right people. Two hours come off your organised crime wait.";
       } else if (girl.key === "dolly") {
-        const cars = await tx.car.findMany({ where: { ownerId: me.id }, select: { id: true, heat: true, heatAt: true } });
-        const hot = cars.filter((c) => currentHeat(c.heat, c.heatAt, now.getTime()) > 0);
-        if (hot.length === 0) throw new Refuse("None of your cars are hot.");
-        for (const c of hot) {
-          const h = currentHeat(c.heat, c.heatAt, now.getTime());
-          await tx.car.update({ where: { id: c.id }, data: { heat: Math.max(0, h - 20), heatAt: now } });
-        }
-        text = "Dolly makes your troubles disappear. Your cars are 20 heat cooler.";
+        const until = new Date(now.getTime() + BUFF_MS);
+        await tx.brothelVisit.upsert({
+          where: { playerId_key: { playerId: me.id, key: HALF_TIMERS_KEY } },
+          create: { playerId: me.id, key: HALF_TIMERS_KEY, readyAt: until },
+          update: { readyAt: until }
+        });
+        text = "Dolly keeps you company. Crime and auto theft waits run at half length for the next hour.";
       }
 
       await tx.player.update({ where: { id: me.id }, data });
