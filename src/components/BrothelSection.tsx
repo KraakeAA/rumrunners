@@ -237,22 +237,6 @@ export default function BrothelSection() {
                         cursor: "pointer"
                       }}
                     />
-                    <div
-                      style={{
-                        position: "absolute",
-                        left: `${spot.x}%`,
-                        top: `${spot.y + 50}%`,
-                        transform: "translateX(-50%)",
-                        pointerEvents: "none",
-                        fontFamily: "Georgia, serif",
-                        fontSize: 11,
-                        color: on ? "#ffe08a" : "#f7efdb",
-                        opacity: resting ? 0.65 : 1,
-                        textShadow: "0 1px 3px #000, 0 0 6px #000"
-                      }}
-                    >
-                      {g.name}
-                    </div>
                     {on && (
                       <div
                         style={{
