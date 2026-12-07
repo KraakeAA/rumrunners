@@ -1,4 +1,5 @@
 import { energyCostFor, levelOf } from "@/lib/training";
+import { timerFactor } from "@/lib/brothel-server";
 import { FREE_ENERGY } from "@/lib/testing";
 import { isAdminUser } from "@/lib/admin-bypass";
 import { lockPlayer } from "@/lib/lock";
@@ -96,7 +97,7 @@ export async function POST(req: Request) {
         player.theftTimes && typeof player.theftTimes === "object"
           ? (player.theftTimes as Record<string, string>)
           : {};
-      const cooldownMs = (THEFT_COOLDOWNS[level.level] ?? 180) * 1000;
+      const cooldownMs = (THEFT_COOLDOWNS[level.level] ?? 180) * 1000 * (await timerFactor(tx, player.id, now.getTime()));
       // Each level has its own wait, counted from your last attempt at that level.
       let lastTry: Date | null = null;
       const lastRaw = times[String(level.level)];
