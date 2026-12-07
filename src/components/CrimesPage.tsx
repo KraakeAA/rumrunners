@@ -6,7 +6,7 @@ import { clock } from "@/components/EnergyBar";
 import { crimeForCity } from "@/lib/city-crimes";
 import { GameImage, slugify } from "@/components/GameImage";
 import { useGame } from "@/components/GameContext";
-import HalfTimerBadge from "@/components/HalfTimerBadge";
+import HalfTimerBadge, { useHalfTimers } from "@/components/HalfTimerBadge";
 import { energyCostFor } from "@/lib/training";
 import { FREE_ENERGY } from "@/lib/testing";
 import { CRIMES, crimeChance, crimeCooldownSeconds } from "@/lib/game";
@@ -255,7 +255,7 @@ function TallCrime({
                   <BoltIcon color={needsEnergy ? "#e0735f" : "#f2cf5a"} />
                   {energy}
                 </span>
-                <span title="Wait before you can do it again" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 13, color: "#d8cfb6", whiteSpace: "nowrap" }}>
+                <span title="Wait before you can do it again" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 13, color: wait.endsWith("½") ? "#ffe08a" : "#d8cfb6", whiteSpace: "nowrap" }}>
                   <ClockIcon />
                   {wait}
                 </span>
@@ -285,6 +285,9 @@ function TallCrime({
 export default function CrimesPage() {
   const g = useGame();
   const desk = useDesktopView();
+  const half = useHalfTimers().active;
+  // The wait shown on each crime: halved (and marked) while Dolly's favour is running.
+  const waitShown = (secs: number) => `${waitWords(half ? secs / 2 : secs)}${half ? " ½" : ""}`;
   const [crimeTier, setCrimeTier] = useState(-1);
 
   // How many times you have tried each crime: your chance grows with every attempt.
@@ -338,7 +341,7 @@ export default function CrimesPage() {
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <style>{`@keyframes crimeInR { from { opacity: 0; transform: translateX(36px); } to { opacity: 1; transform: none; } } @keyframes crimeInL { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }`}</style>
       <div style={titleBarStyle}>Crimes</div>
-      <HalfTimerBadge />
+      <HalfTimerBadge what="crime" />
 
       {g.jailLeft > 0 && (
         <p className="notice">
@@ -432,7 +435,7 @@ export default function CrimesPage() {
                 locked={locked}
                 chance={crimeChance(baseCrime, practice[crime.id] ?? 0)}
                 energy={crimeEnergy}
-                wait={waitWords(crimeCooldownSeconds(crime.energyCost))}
+                wait={waitShown(crimeCooldownSeconds(crime.energyCost))}
                 needsEnergy={needsEnergy}
                 label={label}
                 disabled={disabled}
@@ -463,10 +466,10 @@ export default function CrimesPage() {
                   </span>
                   <span
                     title="Wait before you can do it again"
-                    style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 13, color: "#d8cfb6", whiteSpace: "nowrap", flexShrink: 0 }}
+                    style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 13, color: half ? "#ffe08a" : "#d8cfb6", whiteSpace: "nowrap", flexShrink: 0 }}
                   >
                     <ClockIcon />
-                    {waitWords(crimeCooldownSeconds(crime.energyCost))}
+                    {waitShown(crimeCooldownSeconds(crime.energyCost))}
                   </span>
                   <ChanceBar chance={crimeChance(baseCrime, practice[crime.id] ?? 0)} />
                   <button
