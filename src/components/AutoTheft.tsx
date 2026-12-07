@@ -189,6 +189,16 @@ function waitWords(secs: number) {
   return `${Math.round(secs)} sec`;
 }
 
+// Small clock for the wait.
+function ClockIcon({ color }: { color: string }) {
+  return (
+    <svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true" style={{ flexShrink: 0 }}>
+      <circle cx="8" cy="8" r="6.6" fill="none" stroke={color} strokeWidth="1.5" />
+      <path d="M8 4.2 V8.2 L10.8 9.8" fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 // Countdown on a button: m:ss, or h:mm:ss for the long waits.
 function countdown(secs: number) {
   const h = Math.floor(secs / 3600);
@@ -279,8 +289,8 @@ function ChanceBar({ chance }: { chance: number }) {
         flex: 1,
         minWidth: 0,
         height: 14,
-                background: "#120d09",
-                border: "1px solid #55503f",
+        background: "#120d09",
+        border: "1px solid #55503f",
         borderRadius: 3,
         overflow: "hidden",
       }}
@@ -517,9 +527,10 @@ export default function AutoTheftSection({
                   <span style={{ fontSize: 10, color: "#c9bfa6", whiteSpace: "nowrap", flexShrink: 0 }}>
                     {levelEnergy} energy
                   </span>
-                  <span style={{ fontSize: 10, color: half ? "#ffe08a" : "#c9bfa6", whiteSpace: "nowrap", flexShrink: 0 }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 10, color: half ? "#f0c14b" : "#c9bfa6", whiteSpace: "nowrap", flexShrink: 0 }}>
+                    <ClockIcon color={half ? "#f0c14b" : "#c9bfa6"} />
                     {waitWords((THEFT_COOLDOWNS[l.level] ?? 180) / (half ? 2 : 1))}
-                    {half ? " ½" : ""} wait
+                    {"\u00a0"}wait
                   </span>
                   <ChanceBar chance={chance} />
                   <button
