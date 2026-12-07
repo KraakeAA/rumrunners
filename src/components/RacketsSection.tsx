@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
-import { GameImage } from "@/components/GameImage";
+import { Banner, GameImage } from "@/components/GameImage";
 
 type Racket = { key: string; name: string; note: string; rate: number; influence: number; locked: boolean; unlockRank: string };
 type Active = { id: string; key: string; name: string; rate: number; influence: number; city: string; profit: number; full: boolean };
@@ -110,22 +110,24 @@ export default function RacketsSection({ onCash }: { onCash?: (money: number) =>
   }
 
   const free = data ? data.capacity - data.used : 0;
-  const pct = data && data.capacity > 0 ? Math.min(100, (data.used / data.capacity) * 100) : 0;
+  const pct = data && data.capacity > 0 ? Math.min(100, (free / data.capacity) * 100) : 0;
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={bar}>Rackets</div>
+      <div style={{ marginTop: 6 }}><Banner slot="banners/rackets" /></div>
 
       <div style={{ ...card, display: "flex", alignItems: "center", gap: 8, padding: "6px 10px" }}>
         <span style={{ color: "#7fb2ff", fontSize: 18 }}>⚡</span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: "flex", justifyContent: "space-between", ...label }}>
             <span>Criminal influence</span>
-            <span style={{ color: "#9cc3ff", fontSize: 11, letterSpacing: 0 }}>{data ? `${data.used}/${data.capacity}` : "–"}</span>
+            <span style={{ color: "#9cc3ff", fontSize: 11, letterSpacing: 0 }}>{data ? `${free}/${data.capacity} free` : "–"}</span>
           </div>
           <div style={{ height: 6, marginTop: 3, borderRadius: 3, background: "#0b100d", border: "1px solid #3d4a41", overflow: "hidden" }}>
             <div style={{ width: `${pct}%`, height: "100%", background: "linear-gradient(90deg, #3d6fb8, #7fb2ff)" }} />
           </div>
+          <div style={{ marginTop: 3, fontSize: 9, color: "#7d7663" }}>You start with 2 and gain more with every rank, up to 20. Better rackets cost more, so choose.</div>
         </div>
       </div>
 
