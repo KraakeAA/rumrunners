@@ -76,7 +76,7 @@ function when(iso: string) {
 // the name in capitals, what he is wanted for and the reward. Tap it to pick it.
 const INK = "#1d1812";
 
-function PosterPlain({ b, on, onPick }: { b: Bounty; on: boolean; onPick: () => void }) {
+function Poster({ b, on, onPick }: { b: Bounty; on: boolean; onPick: () => void }) {
   return (
     <div
       role="button"
@@ -249,160 +249,6 @@ function PosterPlain({ b, on, onPick }: { b: Bounty; on: boolean; onPick: () => 
     </div>
   );
 }
-// The same notice drawn on the printed poster picture (public/images/hitlist/poster.webp).
-// Everything is placed as a share of the poster's width, so it scales on any phone.
-function PosterArt({ b, on, onPick }: { b: Bounty; on: boolean; onPick: () => void }) {
-  const n = b.targetName.length;
-  return (
-    <div
-      className="hl-poster"
-      role="button"
-      tabIndex={0}
-      aria-pressed={on}
-      aria-label={`Select the bounty on ${b.targetName}`}
-      onClick={onPick}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onPick();
-        }
-      }}
-      style={{
-        position: "relative",
-        aspectRatio: "800 / 1067",
-        minWidth: 0,
-        cursor: "pointer",
-        color: INK,
-        textAlign: "center",
-        boxShadow: on ? "0 0 0 2px #f0c14b, 0 0 14px rgba(240,193,75,0.55)" : "0 2px 6px rgba(0,0,0,0.6)",
-        outline: "none"
-      }}
-    >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/images/hitlist/poster.webp"
-        alt=""
-        draggable={false}
-        style={{ position: "absolute", inset: 0, width: "100%", height: "100%", display: "block", userSelect: "none" }}
-      />
-
-      {/* The photograph: a head and shoulders in the printed frame */}
-      <div style={{ position: "absolute", left: "24.2%", top: "22.6%", width: "51.6%", height: "35.5%", overflow: "hidden" }}>
-        <svg viewBox="0 0 100 90" width="100%" height="100%" preserveAspectRatio="xMidYMax slice" aria-hidden="true" style={{ display: "block" }}>
-          <ellipse cx="50" cy="34" rx="19" ry="23" fill="#25221b" />
-          <path d="M6 90 C8 66 28 58 50 58 C72 58 92 66 94 90 Z" fill="#25221b" />
-          <path d="M42 54 L50 64 L58 54 Z" fill="#6f6a5b" />
-        </svg>
-      </div>
-
-      <div
-        style={{
-          position: "absolute",
-          left: "8%",
-          right: "8%",
-          top: "60.5%",
-          height: "7%",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center"
-        }}
-      >
-        <a
-          href={`/profile/${encodeURIComponent(b.targetName)}`}
-          onClick={(e) => e.stopPropagation()}
-          style={{
-            maxWidth: "100%",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-            fontFamily: "Georgia, 'Times New Roman', serif",
-            fontSize: n > 14 ? "5.6cqw" : n > 10 ? "7cqw" : "8.4cqw",
-            fontWeight: 900,
-            lineHeight: 1.1,
-            letterSpacing: 0.5,
-            textTransform: "uppercase",
-            color: INK,
-            textDecoration: "underline",
-            textUnderlineOffset: 2
-          }}
-        >
-          {b.targetName}
-        </a>
-      </div>
-
-      <div
-        style={{
-          position: "absolute",
-          left: "10%",
-          right: "10%",
-          top: "69.4%",
-          height: "11.2%",
-          overflow: "hidden",
-          fontSize: "4.9cqw",
-          lineHeight: 1.2,
-          fontStyle: "italic",
-          display: "-webkit-box",
-          WebkitBoxOrient: "vertical",
-          WebkitLineClamp: 2,
-          overflowWrap: "anywhere"
-        }}
-      >
-        {b.reason ? `“${b.reason}”` : "Wanted for questioning."}
-      </div>
-
-      <div
-        style={{
-          position: "absolute",
-          left: 0,
-          right: 0,
-          top: "82.2%",
-          fontFamily: "Georgia, 'Times New Roman', serif",
-          fontSize: b.amount >= 100_000_000 ? "8cqw" : "11cqw",
-          fontWeight: 900,
-          lineHeight: 1.1
-        }}
-      >
-        {gbp(b.amount)}
-      </div>
-      <div
-        style={{
-          position: "absolute",
-          left: 0,
-          right: 0,
-          top: "92.4%",
-          fontFamily: "Georgia, 'Times New Roman', serif",
-          fontSize: "4cqw",
-          fontWeight: 700,
-          letterSpacing: "0.4em",
-          textIndent: "0.4em"
-        }}
-      >
-        REWARD
-      </div>
-
-      {on && (
-        <span
-          aria-hidden="true"
-          style={{
-            position: "absolute",
-            top: "3.5%",
-            right: "6%",
-            width: "9cqw",
-            height: "9cqw",
-            borderRadius: "50%",
-            background: "#8c2f27",
-            color: "#f7efdb",
-            fontSize: "6cqw",
-            lineHeight: "9cqw"
-          }}
-        >
-          ✓
-        </span>
-      )}
-    </div>
-  );
-}
-
 export default function HitlistSection({ onCash }: { onCash?: (money: number) => void }) {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
@@ -413,13 +259,6 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const [anonymous, setAnonymous] = useState(false);
-  // Use the printed poster picture once it has loaded; until then (or without it) the drawn poster shows.
-  const [art, setArt] = useState(false);
-  useEffect(() => {
-    const img = new Image();
-    img.onload = () => setArt(true);
-    img.src = "/images/hitlist/poster.webp";
-  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -468,7 +307,8 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
     }
     setBusy(false);
   }
-    const picked = data?.bounties.find((b) => b.id === pick);
+
+  const picked = data?.bounties.find((b) => b.id === pick);
   const canBuyOff = Boolean(picked);
   const reasonMax = data?.reasonMax ?? 150;
   const amountNum = Number(amount);
@@ -477,7 +317,6 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-      <style>{`.hl-poster { container-type: inline-size; }`}</style>
       <Banner slot="banners/hitlist" />
 
       {error && (
@@ -505,13 +344,9 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
           </div>
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 6, padding: 6 }}>
-            {data.bounties.map((b) =>
-              art ? (
-                <PosterArt key={b.id} b={b} on={pick === b.id} onPick={() => setPick(pick === b.id ? "" : b.id)} />
-              ) : (
-                <PosterPlain key={b.id} b={b} on={pick === b.id} onPick={() => setPick(pick === b.id ? "" : b.id)} />
-              )
-            )}
+            {data.bounties.map((b) => (
+              <Poster key={b.id} b={b} on={pick === b.id} onPick={() => setPick(pick === b.id ? "" : b.id)} />
+            ))}
           </div>
         )}
 
