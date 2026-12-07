@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
+import { maybeRunNpcs } from "@/lib/npc";
 
 export async function POST() {
   try {
@@ -29,6 +30,9 @@ export async function POST() {
       where: { id: player.id },
       data: { updatedAt: new Date() }
     });
+
+    // Keeps the computer-run players ticking over while someone is actually playing.
+    maybeRunNpcs();
 
     return NextResponse.json({ ok: true });
   } catch (error) {
