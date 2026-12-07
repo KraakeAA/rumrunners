@@ -408,7 +408,6 @@ model OcRecord {
   vault      Float
   amount     Float
   createdAt  DateTime @default(now())
-
   player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
 
   @@index([playerId, createdAt])
@@ -443,6 +442,7 @@ model MailBlock {
   @@unique([blockerId, blockedId])
   @@index([blockedId])
 }
+
 // A blackjack hand in progress. The bet is held here until the hand ends.
 model BlackjackHand {
   id        String   @id @default(cuid())
@@ -801,4 +801,14 @@ model PlayerRacket {
   player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
 
   @@index([playerId])
+}
+
+// When each Brothel hostess can next be booked by a player. key points into src/lib/brothel.ts.
+model BrothelVisit {
+  id       String   @id @default(cuid())
+  playerId String
+  key      String
+  readyAt  DateTime
+
+  @@unique([playerId, key])
 }
