@@ -298,7 +298,7 @@ export function CasinoSection({
       fontWeight: 500,
       color: "#f7efdb",
       background: "linear-gradient(180deg, #2a6b47, #123a25)",
-      borderBottom: "2px solid #b9a36a",
+            borderBottom: "2px solid #b9a36a",
       textShadow: "0 1px 2px #000",
     };
     const subBar: CSSProperties = {
@@ -598,7 +598,7 @@ export function CasinoSection({
           maxBet={casino.maxBet}
           onPlayed={onPlayed}
         />
-          )}
+                )}
         </div>
         {closed && (
           <div role="alert" style={{ position: "absolute", left: 0, right: 0, top: 90, zIndex: 5, padding: "0 8px" }}>
@@ -820,6 +820,7 @@ export function BulletFactorySection({
   const [priceInput, setPriceInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirmDrop, setConfirmDrop] = useState(false);
+  const [tab, setTab] = useState<"buy" | "melt">("buy");
   const [now, setNow] = useState(() => Date.now());
   const [garage, setGarage] = useState<
     { id: string; name: string; scrap: number }[]
@@ -922,90 +923,214 @@ export function BulletFactorySection({
 
   const title = `${factory.city} Bullet Factory`;
 
+  const card: CSSProperties = {
+    marginTop: 6,
+    padding: 8,
+    borderRadius: 10,
+    border: "1px solid #3d4a41",
+    background: "linear-gradient(180deg, #1d2823, #151d19)",
+    boxShadow: "0 2px 6px rgba(0,0,0,0.35)",
+    color: "#f1e8d3",
+    fontSize: 12,
+  };
+  const pill: CSSProperties = {
+    height: 26,
+    padding: "0 12px",
+    borderRadius: 999,
+    border: "1px solid #b0904a",
+    background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
+    color: "#f7efdb",
+    fontFamily: "Georgia, serif",
+    fontSize: 12,
+    cursor: "pointer",
+  };
+  const pillOff: CSSProperties = {
+    ...pill,
+    border: "1px solid #3d4a41",
+    background: "#1a221e",
+    color: "#7d7663",
+    cursor: "default",
+  };
+  const small: CSSProperties = { ...input, height: 26, padding: "0 8px", fontSize: 12, width: 110, borderRadius: 8 };
+  const line = (label: string, value: ReactNode) => (
+    <div style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "2px 0" }}>
+      <span style={{ color: "#c9bfa6" }}>{label}</span>
+      <span>{value}</span>
+    </div>
+  );
+  const tabStyle = (on: boolean): CSSProperties => ({
+    flex: 1,
+    height: 28,
+    borderRadius: 999,
+    border: on ? "1px solid #e4c04d" : "1px solid #3d4a41",
+    background: on ? "linear-gradient(180deg, #8a7038, #4d3d1c)" : "#1a221e",
+    color: on ? "#f7efdb" : "#a89f86",
+    fontFamily: "Georgia, serif",
+    fontSize: 12,
+    cursor: "pointer",
+  });
+
+  const hasOwner = !!factory.ownerId;
+  const canMelt = hasOwner && !mine;
+  const canBuy = hasOwner && !mine && factory.stock > 0;
+  const qtyNum = Number(qty) || 0;
+
   return (
-    <div>
-      <div style={panel}>
-        <Bar>{title}</Bar>
-        <GameImage slot="banners/bullet-factory" width="100%" ratio={1150 / 300} bare />
-        {factory.ownerId ? (
-          <Row label="Owner">
-            <strong>{factory.isMine ? `${factory.ownerName} (you)` : factory.ownerName}</strong>
-          </Row>
-        ) : (
-          <Row label="Owner">
-            <em style={{ color: "#c9bfa6" }}>No one owns it</em>
-          </Row>
-        )}
-        <Row label="Bullets in stock">{factory.stock.toLocaleString("en-GB")}</Row>
-        <Row label="Price per bullet">{gbp(factory.pricePerBullet)}</Row>
-        {factory.ownerId && (
-          <Row label="Next batch">
-            {factory.batchSize.toLocaleString("en-GB")} bullets in{" "}
-            <strong>{countdown(factory.nextRunAt, now)}</strong>
-          </Row>
-        )}
+    <div style={{ color: "#f1e8d3" }}>
+      <div
+        style={{
+          padding: "3px 8px",
+          textAlign: "center",
+          fontFamily: "Georgia, serif",
+          fontWeight: 400,
+          fontSize: 15,
+          color: "#f7efdb",
+          background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
+          borderRadius: "10px 10px 0 0",
+          border: "1px solid #b0904a",
+          borderBottom: "none",
+        }}
+      >
+        {title}
+      </div>
+      <div
+        style={{
+          borderRadius: "0 0 10px 10px",
+          overflow: "hidden",
+          border: "1px solid #3d4a41",
+          borderTop: "none",
+          boxShadow: "0 2px 6px rgba(0,0,0,0.45)",
+        }}
+      >
+        <div style={{ margin: "0 -1px -1px" }}>
+          <GameImage slot="banners/bullet-factory" width="calc(100% + 2px)" ratio={1150 / 300} bare />
+        </div>
       </div>
 
-      {!factory.ownerId && (
-        <div style={{ ...panel, padding: 8, textAlign: "center" }}>
-          <div style={{ marginBottom: 6, lineHeight: 1.5 }}>
-            Buy this factory for <strong>{gbp(factory.price)}</strong>. It makes{" "}
-            {factory.batchSize.toLocaleString("en-GB")} bullets every 30 minutes. Each batch costs{" "}
-            {gbp(factory.steelCost)} of steel from your cash on hand. If you can&apos;t
-            pay for the steel, you lose the factory.
+      <div style={card}>
+        {line("Owner", hasOwner ? <strong>{mine ? `${factory.ownerName} (you)` : factory.ownerName}</strong> : <em style={{ color: "#c9bfa6" }}>No one owns it</em>)}
+        {line("Bullets in stock", factory.stock.toLocaleString("en-GB"))}
+        {line("Price per bullet", gbp(factory.pricePerBullet))}
+        {hasOwner &&
+          line(
+            "Next batch",
+            <>
+              {factory.batchSize.toLocaleString("en-GB")} in <strong>{countdown(factory.nextRunAt, now)}</strong>
+            </>
+          )}
+      </div>
+
+      {!hasOwner && (
+        <div style={{ ...card, textAlign: "center" }}>
+          <div style={{ marginBottom: 8, lineHeight: 1.5 }}>
+            Buy this factory for <strong>{gbp(factory.price)}</strong>. It makes {factory.batchSize.toLocaleString("en-GB")} bullets
+            every 30 minutes. Each batch costs {gbp(factory.steelCost)} of steel from your cash on hand. If you can&apos;t pay for
+            the steel, you lose the factory.
           </div>
-          <button type="button" style={btn} disabled={busy} onClick={() => ownerAct({ action: "buy", city: factory.city })}>
+          <button type="button" style={busy ? pillOff : pill} disabled={busy} onClick={() => ownerAct({ action: "buy", city: factory.city })}>
             Buy this factory
           </button>
         </div>
       )}
 
-      {mine && (
-        <div style={panel}>
-          <Bar>Factory controls</Bar>
-          <Row label="Cash on hand (pays for steel)">
-            <strong>{gbp(factory.ownerCash ?? 0)}</strong>
-          </Row>
-          <Row label="Steel cost per batch">{gbp(factory.steelCost)}</Row>
-          <Row label="Total bullets made">{(factory.totalProduced ?? 0).toLocaleString("en-GB")}</Row>
-          <Row label="Sales revenue">
-            <strong style={{ color: GREEN }}>{gbp(factory.revenue ?? 0)}</strong>
-          </Row>
-          <div style={{ padding: 8 }}>
+      {hasOwner && (
+        <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+          <button type="button" style={tabStyle(tab === "buy")} onClick={() => setTab("buy")}>
+            {mine ? "Your factory" : "Buy bullets"}
+          </button>
+          <button type="button" style={tabStyle(tab === "melt")} onClick={() => setTab("melt")}>
+            Melt cars
+          </button>
+        </div>
+      )}
+
+      {hasOwner && tab === "buy" && mine && (
+        <>
+          <div style={card}>
+            {line("Cash on hand (pays for steel)", <strong>{gbp(factory.ownerCash ?? 0)}</strong>)}
+            {line("Steel cost per batch", gbp(factory.steelCost))}
+            {line("Total bullets made", (factory.totalProduced ?? 0).toLocaleString("en-GB"))}
+            {line("Sales revenue", <strong style={{ color: GREEN }}>{gbp(factory.revenue ?? 0)}</strong>)}
+          </div>
+          <div style={card}>
             <div style={{ marginBottom: 6, color: "#c9bfa6" }}>Price per bullet</div>
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              <input
-                style={input}
-                inputMode="numeric"
-                value={priceInput}
-                onChange={(e) => setPriceInput(e.target.value.replace(/[^0-9]/g, ""))}
-              />
+            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+              <input style={small} inputMode="numeric" value={priceInput} onChange={(e) => setPriceInput(e.target.value.replace(/[^0-9]/g, ""))} />
               <button
                 type="button"
-                style={btn}
+                style={busy ? pillOff : pill}
                 disabled={busy}
-                onClick={() =>
-                  ownerAct({ action: "setPrice", city: factory.city, pricePerBullet: Number(priceInput) })
-                }
+                onClick={() => ownerAct({ action: "setPrice", city: factory.city, pricePerBullet: Number(priceInput) })}
               >
                 Save
               </button>
             </div>
-            <p style={{ fontSize: 12, color: "#c9bfa6", margin: "8px 0 0", lineHeight: 1.5 }}>
-              Keep at least {gbp(factory.steelCost)} in cash on hand for every batch,
-              or the factory is lost.
-            </p>
+            <div style={{ marginTop: 6, color: "#7d7663", lineHeight: 1.4 }}>
+              Keep at least {gbp(factory.steelCost)} in cash on hand for every batch, or the factory is lost.
+            </div>
           </div>
-          <div style={{ padding: "8px 10px", textAlign: "center", borderTop: "1px solid rgba(185,163,106,.35)" }}>
+          <div style={{ ...card, textAlign: "center" }}>
             <button
               type="button"
-              style={{ ...btn, background: "#e8b4ac", borderColor: "#b3584c", color: "#3a0f0a" }}
+              style={{ ...pill, background: "#e8b4ac", borderColor: "#b3584c", color: "#3a0f0a" }}
               disabled={busy}
               onClick={() => setConfirmDrop(true)}
             >
               Drop factory
             </button>
           </div>
+        </>
+      )}
+
+      {hasOwner && tab === "buy" && !mine && (
+        <div style={card}>
+          {canBuy ? (
+            <>
+              <div style={{ marginBottom: 6, color: "#c9bfa6" }}>You carry {data.me.bullets.toLocaleString("en-GB")} bullets</div>
+              <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+                <input style={small} inputMode="numeric" value={qty} onChange={(e) => setQty(e.target.value.replace(/[^0-9]/g, ""))} />
+                <button type="button" style={busy ? pillOff : pill} disabled={busy} onClick={buyBullets}>
+                  Buy
+                </button>
+                <span style={{ color: "#c9bfa6" }}>Cost {gbp(qtyNum * factory.pricePerBullet)}</span>
+              </div>
+              <div style={{ marginTop: 6, fontSize: 11, color: "#7d7663" }}>Limit: 100 bullets every 30 seconds each, so everyone gets a chance.</div>
+            </>
+          ) : (
+            <div style={{ color: "#c9bfa6", textAlign: "center" }}>No bullets in stock. Wait for the next batch, or melt a car.</div>
+          )}
+        </div>
+      )}
+
+      {hasOwner && tab === "melt" && (
+        <div style={card}>
+          {!canMelt ? (
+            <div style={{ color: "#c9bfa6", textAlign: "center" }}>You can&apos;t melt cars at your own factory.</div>
+          ) : garage.length === 0 ? (
+            <div style={{ color: "#c9bfa6", textAlign: "center" }}>You have no cars to melt down. Steal one through Auto Theft.</div>
+          ) : (
+            garage.map((c, i) => (
+              <div
+                key={c.id}
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: 8,
+                  padding: "6px 0",
+                  borderTop: i === 0 ? "none" : "1px solid #2a352e",
+                }}
+              >
+                <span>
+                  {c.name}
+                  <div style={{ fontSize: 11, color: "#c9bfa6" }}>{c.scrap.toLocaleString("en-GB")} bullets</div>
+                </span>
+                <button type="button" style={busy ? pillOff : pill} disabled={busy} onClick={() => melt(c.id)}>
+                  Melt down
+                </button>
+              </div>
+            ))
+          )}
         </div>
       )}
 
@@ -1013,102 +1138,34 @@ export function BulletFactorySection({
         <div
           role="dialog"
           aria-modal="true"
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 100,
-            display: "grid",
-            placeItems: "center",
-            padding: 16,
-            background: "rgba(0, 0, 0, 0.7)",
-          }}
+          style={{ position: "fixed", inset: 0, zIndex: 100, display: "grid", placeItems: "center", padding: 16, background: "rgba(0, 0, 0, 0.7)" }}
         >
-          <div style={{ ...panel, width: "100%", maxWidth: 320, marginBottom: 0 }}>
-            <Bar>Are you sure?</Bar>
-            <div style={{ padding: 12, textAlign: "center", lineHeight: 1.5 }}>
-              <p style={{ margin: "0 0 10px" }}>
-                Drop the {factory.city} bullet factory? You will lose ownership, and any bullets in stock,
-                and anyone can buy it.
-              </p>
-              <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-                <button
-                  type="button"
-                  style={{ ...btn, background: "linear-gradient(180deg, #7a2a22, #4a1814)", borderColor: "#b3584c" }}
-                  disabled={busy}
-                  onClick={async () => {
-                    await ownerAct({ action: "drop", city: factory.city });
-                    setConfirmDrop(false);
-                  }}
-                >
-                  Yes
-                </button>
-                <button type="button" style={btn} disabled={busy} onClick={() => setConfirmDrop(false)}>
-                  No
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {!mine && factory.ownerId && factory.stock > 0 && (
-        <div style={{ ...panel, padding: 8 }}>
-          <div style={{ marginBottom: 6, color: "#c9bfa6" }}>
-            Buy bullets (you carry {data.me.bullets.toLocaleString("en-GB")})
-          </div>
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-            <input
-              style={input}
-              inputMode="numeric"
-              value={qty}
-              onChange={(e) => setQty(e.target.value.replace(/[^0-9]/g, ""))}
-            />
-            <button type="button" style={btn} disabled={busy} onClick={buyBullets}>
-              Buy
-            </button>
-            <span style={{ fontSize: 12, color: "#c9bfa6" }}>
-              Cost {gbp((Number(qty) || 0) * factory.pricePerBullet)}
-            </span>
-          </div>
-        </div>
-      )}
-
-      {factory.ownerId && !mine && (
-      <div style={panel}>
-        <Bar>Melt a car for bullets</Bar>
-        {garage.length === 0 ? (
-          <div style={{ padding: 8, color: "#c9bfa6" }}>
-            You have no cars to melt down. Steal one through Auto Theft.
-          </div>
-        ) : (
-          garage.map((c) => (
-            <div
-              key={c.id}
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                gap: 8,
-                padding: "6px 8px",
-                borderBottom: "1px solid #6b5d3a",
-              }}
-            >
-              <span>
-                {c.name}
-                <div style={{ fontSize: 12, color: "#c9bfa6" }}>
-                  {c.scrap.toLocaleString("en-GB")} bullets
-                </div>
-              </span>
-              <button type="button" style={btn} disabled={busy} onClick={() => melt(c.id)}>
-                Melt down
+          <div style={{ ...card, width: "100%", maxWidth: 320, marginTop: 0, textAlign: "center" }}>
+            <div style={{ fontFamily: "Georgia, serif", fontSize: 15, marginBottom: 6 }}>Are you sure?</div>
+            <p style={{ margin: "0 0 10px", lineHeight: 1.5 }}>
+              Drop the {factory.city} bullet factory? You will lose ownership, and any bullets in stock, and anyone can buy it.
+            </p>
+            <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
+              <button
+                type="button"
+                style={{ ...pill, background: "linear-gradient(180deg, #7a2a22, #4a1814)", borderColor: "#b3584c" }}
+                disabled={busy}
+                onClick={async () => {
+                  await ownerAct({ action: "drop", city: factory.city });
+                  setConfirmDrop(false);
+                }}
+              >
+                Yes
+              </button>
+              <button type="button" style={pill} disabled={busy} onClick={() => setConfirmDrop(false)}>
+                No
               </button>
             </div>
-          ))
-        )}
-      </div>
+          </div>
+        </div>
       )}
 
-      {msg && <p style={{ color: "#ddc18d", textAlign: "center" }}>{msg}</p>}
+      {msg && <p style={{ color: "#ddc18d", textAlign: "center", fontSize: 12 }}>{msg}</p>}
     </div>
   );
 }
