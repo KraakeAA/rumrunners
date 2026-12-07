@@ -243,7 +243,7 @@ export default function PokerGame({
       return;
     }
     if (stake > limit) {
-      setMessage(`The maximum bet here is ${limit >= 2_000_000_000 ? "unlimited" : gbp(limit)}.`);
+      setMessage(`The maximum bet here is ${limit >= 1_000_000_000_000_000 ? "unlimited" : gbp(limit)}.`);
       return;
     }
     if (stake > cash) {
