@@ -67,6 +67,14 @@ const SPOTS: Record<string, { x: number; y: number }> = {
   vera: { x: 63, y: 34 },
   violet: { x: 85, y: 35 }
 };
+// Hearts for the cut scene: fixed positions and timings so they look scattered but never change between renders.
+const HEARTS = Array.from({ length: 28 }, (_, i) => {
+  const r = (n: number) => {
+    const v = Math.sin(i * 12.9898 + n * 78.233) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  return { left: r(1) * 92, top: r(2) * 92, size: 16 + r(3) * 30, delay: r(4) * 2.6, dur: 1.8 + r(5) * 1.8, colour: r(6) > 0.5 ? "#ff4d6d" : "#ff8fab" };
+});
 const ROOM_RATIO = 2.4; // width / height of the room picture
 const ROOM_HEIGHT_VS_WIDTH = 1.15; // how tall the room is compared with the screen width
 
@@ -79,11 +87,19 @@ export default function BrothelSection() {
   const [, setTick] = useState(0);
   const fetchedAt = useRef(Date.now());
   const [sel, setSel] = useState<string | null>(null);
+  const [scene, setScene] = useState<{ name: string; text: string } | null>(null);
   const [x, setX] = useState(0);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const drag = useRef({ down: false, startX: 0, startOffset: 0, moved: 0 });
   const centred = useRef(false);
+
+  // The cut scene closes by itself after a few seconds.
+  useEffect(() => {
+    if (!scene) return;
+    const t = window.setTimeout(() => setScene(null), 7000);
+    return () => window.clearTimeout(t);
+  }, [scene]);
 
   const limit = useCallback(() => {
     const w = wrapRef.current?.clientWidth ?? 0;
@@ -156,7 +172,10 @@ export default function BrothelSection() {
       });
       const body = await res.json();
       if (res.ok) {
-        setMsg(body.message || "");
+        const who = data?.hostesses.find((h) => h.key === key)?.name ?? "";
+        setMsg("");
+        setScene({ name: who, text: body.message || "" });
+        setSel(null);
         fetchedAt.current = Date.now();
         setData({ gold: body.gold, hostesses: body.hostesses });
         if (typeof body.gold === "number") setGold(body.gold);
@@ -212,8 +231,9 @@ export default function BrothelSection() {
                         padding: 0,
                         border: "none",
                         borderRadius: 16,
-                        background: on ? "rgba(228,192,77,0.16)" : "transparent",
-                        boxShadow: on ? "0 0 14px rgba(228,192,77,0.55)" : "none",
+                        background: "transparent",
+                        outline: "none",
+                        WebkitTapHighlightColor: "transparent",
                         cursor: "pointer"
                       }}
                     />
@@ -256,6 +276,45 @@ export default function BrothelSection() {
                         <div style={{ position: "absolute", left: "50%", bottom: -6, width: 12, height: 12, background: "#fbf6ea", transform: "translateX(-50%) rotate(45deg)" }} />
                       </div>
                     )}
+                    {on && (
+                      <div
+                        style={{
+                          position: "absolute",
+                          left: `${spot.x}%`,
+                          top: `${spot.y + 36}%`,
+                          transform: "translateX(-50%)",
+                          width: "20%",
+                          padding: "6px 6px 7px",
+                          borderRadius: 12,
+                          background: "rgba(12,9,7,0.82)",
+                          border: "1px solid #b0904a",
+                          textAlign: "center",
+                          boxShadow: "0 2px 10px rgba(0,0,0,0.7)"
+                        }}
+                      >
+                        <div style={{ fontFamily: "Georgia, serif", fontSize: 14, color: "#ffe08a" }}>{g.name}</div>
+                        <div style={{ margin: "2px 0 5px", fontSize: 10, lineHeight: 1.3, color: "#d9cfae" }}>{g.perk}</div>
+                        {resting ? (
+                          <button type="button" style={{ ...pillOff, width: "100%", padding: "0 4px" }} disabled>
+                            Ready in {mmss(left(g))}
+                          </button>
+                        ) : data.gold < g.gold ? (
+                          <button type="button" style={{ ...pillOff, width: "100%", padding: "0 4px" }} disabled>
+                            Needs {g.gold} gold
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            style={{ ...pill, width: "100%", padding: "0 4px", opacity: busy ? 0.6 : 1 }}
+                            disabled={busy}
+                            onPointerDown={(e) => e.stopPropagation()}
+                            onClick={() => book(g.key)}
+                          >
+                            {g.gold} gold
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -280,48 +339,43 @@ export default function BrothelSection() {
             <div style={{ ...card, textAlign: "center", color: "#c9bfa6" }}>Tap one of the ladies to see what she offers.</div>
           )}
 
-          {data.hostesses
-            .filter((g) => g.key === sel)
-            .map((g) => {
-              const wait = left(g);
-              const ready = wait <= 0;
-              const afford = data.gold >= g.gold;
-              return (
-                <div key={g.key} style={{ ...card, display: "flex", gap: 8 }}>
-                  <div style={{ width: 72, flexShrink: 0, alignSelf: "flex-start", borderRadius: 8, overflow: "hidden", border: "1px solid #3d4a41" }}>
-                    <GameImage slot={`brothel/${g.key}`} width="100%" ratio={3 / 4} bare />
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontFamily: "Georgia, serif", fontSize: 14, color: "#f7efdb" }}>{g.name}</div>
-                    <div style={{ fontSize: 11, color: "#a89f86" }}>{g.title}</div>
-                    <div style={{ marginTop: 3, fontSize: 11, lineHeight: 1.4, color: "#c9bfa6" }}>{g.blurb}</div>
-                    <div style={{ marginTop: 4, fontSize: 12 }}>
-                      <span style={{ color: "#c9bfa6" }}>You get: </span>
-                      <strong style={{ color: "#9cd39c" }}>{g.perk}</strong>
-                    </div>
-                    <div style={{ marginTop: 6, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                      <span style={{ fontSize: 11, color: "#7d7663" }}>
-                        <span style={{ color: "#ffe08a" }}>{g.gold} gold</span>
-                        {" · rests "}
-                        {g.cooldownMin >= 60 ? `${g.cooldownMin / 60}h` : `${g.cooldownMin} min`}
-                      </span>
-                      {ready ? (
-                        <button type="button" style={busy || !afford ? pillOff : pill} disabled={busy || !afford} onClick={() => book(g.key)}>
-                          {afford ? g.button : "Not enough gold"}
-                        </button>
-                      ) : (
-                        <button type="button" style={pillOff} disabled>
-                          Ready in {mmss(wait)}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-
           {msg && <p style={{ color: "#ddc18d", textAlign: "center", fontSize: 12 }}>{msg}</p>}
         </>
+      )}
+      {scene && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setScene(null)}
+          style={{ position: "fixed", inset: 0, zIndex: 200, background: "#000", overflow: "hidden", animation: "bfade 0.6s ease-out both" }}
+        >
+          <style>{`
+            @keyframes bfade { from { opacity: 0 } to { opacity: 1 } }
+            @keyframes bheart { 0% { transform: scale(0) translateY(0); opacity: 0 } 25% { transform: scale(1.15) translateY(-6px); opacity: 1 } 100% { transform: scale(0.9) translateY(-46px); opacity: 0 } }
+          `}</style>
+          {HEARTS.map((h, i) => (
+            <span
+              key={i}
+              style={{
+                position: "absolute",
+                left: `${h.left}%`,
+                top: `${h.top}%`,
+                fontSize: h.size,
+                color: h.colour,
+                opacity: 0,
+                animation: `bheart ${h.dur}s ease-out ${h.delay}s infinite`,
+                pointerEvents: "none"
+              }}
+            >
+              ❤
+            </span>
+          ))}
+          <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 24, textAlign: "center" }}>
+            <div style={{ fontFamily: "Georgia, serif", fontSize: 26, color: "#ffe08a", textShadow: "0 0 12px rgba(255,77,109,0.7)" }}>{scene.name}</div>
+            <div style={{ marginTop: 10, maxWidth: 300, fontSize: 14, lineHeight: 1.5, color: "#f7efdb" }}>{scene.text}</div>
+            <div style={{ marginTop: 22, fontSize: 11, color: "#7d7663" }}>Tap anywhere to go back</div>
+          </div>
+        </div>
       )}
     </div>
   );
