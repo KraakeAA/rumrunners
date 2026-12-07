@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { GameImage } from "@/components/GameImage";
+import HalfTimerBadge, { useGymHalf } from "@/components/HalfTimerBadge";
 
 type Session = { key: string; name: string; energy: number; xp: number };
 type Stat = {
@@ -52,6 +53,7 @@ export default function GymnasiumSection({
   const [good, setGood] = useState(false);
   const [active, setActive] = useState<Stat["key"]>("strength");
   const [shown, setShown] = useState(false);
+  const halved = useGymHalf().active;
 
   // A result floats in the middle of the screen and fades, so the page never jumps.
   useEffect(() => {
@@ -87,6 +89,13 @@ export default function GymnasiumSection({
   useEffect(() => {
     load();
   }, [load]);
+
+  // When Maisie's favour runs out, fetch the normal energy costs again.
+  const wasHalved = useRef(false);
+  useEffect(() => {
+    if (wasHalved.current && !halved) load();
+    wasHalved.current = halved;
+  }, [halved, load]);
 
   async function train(stat: string, session: string) {
     if (busy) return;
@@ -131,6 +140,7 @@ export default function GymnasiumSection({
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={bar}>Gymnasium</div>
+      <HalfTimerBadge what="gym energy" favour="gym" />
 
       {/* The three stats, as tabs with their levels */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 4, marginTop: 6 }}>
@@ -157,8 +167,7 @@ export default function GymnasiumSection({
           );
         })}
       </div>
-
-      {message && (
+            {message && (
         <div
           role="status"
           style={{
@@ -249,7 +258,7 @@ export default function GymnasiumSection({
                 <div style={{ fontSize: 11, marginBottom: 4 }}>
                   <span style={{ color: "#e3d3a8" }}>+{x.xp} xp</span>
                   <span style={{ color: "#6b5d3a" }}> · </span>
-                  <span style={{ color: "#b7ad93" }}>{x.energy} energy</span>
+                  <span style={{ color: halved ? "#f0c14b" : "#b7ad93" }}>{x.energy} energy</span>
                 </div>
                 <button
                   type="button"
