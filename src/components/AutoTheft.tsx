@@ -5,6 +5,7 @@ import { CARS, MAX_THEFT_CHANCE, THEFT_COOLDOWNS, THEFT_LEVELS, theftChance } fr
 import { rankForLevel } from "@/lib/ranks";
 import { energyCostFor } from "@/lib/training";
 import { FREE_ENERGY } from "@/lib/testing";
+import HalfTimerBadge from "@/components/HalfTimerBadge";
 
 type TheftResult = {
   success: boolean;
@@ -277,7 +278,7 @@ function ChanceBar({ chance }: { chance: number }) {
         flex: 1,
         minWidth: 0,
         height: 14,
-        background: "#120d09",
+                background: "#120d09",
                 border: "1px solid #55503f",
         borderRadius: 3,
         overflow: "hidden",
@@ -495,6 +496,7 @@ export default function AutoTheftSection({
 
       <div style={{ ...panel, marginBottom: 6 }}>
         <div style={barStyle}>Auto Theft</div>
+        <HalfTimerBadge />
         {THEFT_LEVELS.map((l) => {
           const locked = !isAdmin && rankLevel < l.minRank;
           const wait = isAdmin ? 0 : theftLeft(l.level);
