@@ -31,7 +31,9 @@ async function view(playerId: string) {
         influence: def.influence,
         city: r.city,
         profit: racketProfit(def.rate, r.lastCollectAt, now),
-        full: now.getTime() - r.lastCollectAt.getTime() >= RACKET_CAP_HOURS * 3_600_000
+        full: now.getTime() - r.lastCollectAt.getTime() >= RACKET_CAP_HOURS * 3_600_000,
+        // Milliseconds until the next full hour of takings is added (the clock starts afresh when a racket is started).
+        nextInMs: 3_600_000 - ((now.getTime() - r.lastCollectAt.getTime()) % 3_600_000)
       }
     ];
   });
@@ -102,7 +104,6 @@ export async function POST(req: Request) {
         const def = RACKETS.find((d) => d.key === String(body.key ?? ""));
         if (!def) throw new Refuse("Choose a racket.");
         if (me.rankLevel < def.minRank && !admin) throw new Refuse(`You need to be a ${rankForLevel(def.minRank)} for that.`);
-        if (mine.some((r) => r.key === def.key)) throw new Refuse("You already run that racket.");
         const used = mine.reduce((n, r) => n + (RACKETS.find((d) => d.key === r.key)?.influence ?? 0), 0);
         if (used + def.influence > influenceCapacity(me.rankLevel)) {
           throw new Refuse("You don't have enough Criminal Influence free. Shut down another racket first, or rank up.");
