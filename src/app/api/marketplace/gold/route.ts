@@ -10,7 +10,7 @@ class Refuse extends Error {}
 const PER_PAGE = 15;
 const MAX_LISTINGS = 10;
 const MAX_PRICE = 1_000_000_000;
-const MAX_TOTAL = 2_000_000_000;
+const MAX_TOTAL = 1_000_000_000_000_000; // £1 quadrillion, still well inside what the numbers can hold exactly
 
 export async function GET(req: Request) {
   try {
