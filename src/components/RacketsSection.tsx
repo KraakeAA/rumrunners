@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { Banner, GameImage } from "@/components/GameImage";
+import { GameImage } from "@/components/GameImage";
 
 type Racket = { key: string; name: string; note: string; rate: number; influence: number; locked: boolean; unlockRank: string };
 type Active = { id: string; key: string; name: string; rate: number; influence: number; city: string; profit: number; full: boolean; nextInMs: number };
@@ -136,8 +136,12 @@ export default function RacketsSection({ onCash }: { onCash?: (money: number) =>
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-      <div style={bar}>Rackets</div>
-      <div style={{ marginBottom: -6 }}><Banner slot="banners/rackets" /></div>
+      <div style={{ ...bar, borderRadius: "10px 10px 0 0", border: "1px solid #b0904a", borderBottom: "none" }}>Rackets</div>
+      <div style={{ borderRadius: "0 0 10px 10px", overflow: "hidden", border: "1px solid #3d4a41", borderTop: "none", boxShadow: "0 2px 6px rgba(0,0,0,0.45)" }}>
+        <div style={{ margin: "0 -1px -1px" }}>
+          <GameImage slot="banners/rackets" width="calc(100% + 2px)" ratio={1150 / 300} bare />
+        </div>
+      </div>
 
       <div style={{ ...card, display: "flex", alignItems: "center", gap: 8, padding: "6px 10px" }}>
         <span style={{ color: "#7fb2ff", fontSize: 18 }}>⚡</span>
