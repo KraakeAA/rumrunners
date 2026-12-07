@@ -68,187 +68,17 @@ const goldBtn: CSSProperties = {
 };
 const label: CSSProperties = { fontSize: 10, color: "#c9bfa6", marginBottom: 2, display: "block" };
 
+const cellLabel: CSSProperties = { fontSize: 8, letterSpacing: 1, textTransform: "uppercase", color: "#8f8770", display: "block" };
+
 function when(iso: string) {
-  return new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short" });
+  return new Date(iso).toLocaleString("en-GB", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
 }
 
-// A 1930s police wanted notice: aged paper, black ink, WANTED across the top, a photograph,
-// the name in capitals, what he is wanted for and the reward. Tap it to pick it.
-const INK = "#1d1812";
-
-function Poster({ b, on, onPick }: { b: Bounty; on: boolean; onPick: () => void }) {
-  return (
-    <div
-      role="button"
-      tabIndex={0}
-      aria-pressed={on}
-      aria-label={`Select the bounty on ${b.targetName}`}
-      onClick={onPick}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onPick();
-        }
-      }}
-      style={{
-        position: "relative",
-        display: "flex",
-        flexDirection: "column",
-        minWidth: 0,
-        padding: 4,
-        textAlign: "center",
-        cursor: "pointer",
-        color: INK,
-        background: "radial-gradient(ellipse at 50% 40%, #e3d6b3 0%, #d2c196 70%, #bfae82 100%)",
-        boxShadow: on
-          ? "0 0 0 2px #f0c14b, 0 0 14px rgba(240,193,75,0.5)"
-          : "0 2px 6px rgba(0,0,0,0.6), inset 0 0 22px rgba(90,70,30,0.35)",
-        outline: "none"
-      }}
-    >
-      {/* Printed double border */}
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          flex: 1,
-          minWidth: 0,
-          border: `2px solid ${INK}`,
-          outline: `1px solid ${INK}`,
-          outlineOffset: -5,
-          padding: "5px 6px 6px"
-        }}
-      >
-        <div
-          style={{
-            fontFamily: "Georgia, 'Times New Roman', serif",
-            fontSize: 24,
-            fontWeight: 900,
-            letterSpacing: 3,
-            textIndent: 3,
-            lineHeight: 1,
-            color: INK
-          }}
-        >
-          WANTED
-        </div>
-        <div
-          style={{
-            margin: "2px 0 4px",
-            fontSize: 7,
-            letterSpacing: 2,
-            textIndent: 2,
-            textTransform: "uppercase",
-            borderTop: `1px solid ${INK}`,
-            borderBottom: `1px solid ${INK}`,
-            padding: "1px 0"
-          }}
-        >
-          Information Required
-        </div>
-
-        {/* The photograph: a grey print of a head and shoulders */}
-        <div
-          style={{
-            alignSelf: "center",
-            width: 64,
-            height: 74,
-            border: `2px solid ${INK}`,
-            background: "linear-gradient(180deg, #8d8777, #5e5a4d)",
-            overflow: "hidden"
-          }}
-        >
-          <svg viewBox="0 0 64 74" width="64" height="74" aria-hidden="true" style={{ display: "block" }}>
-            <ellipse cx="32" cy="29" rx="12" ry="15" fill="#25221b" />
-            <path d="M6 74 C8 52 20 46 32 46 C44 46 56 52 58 74 Z" fill="#25221b" />
-            <path d="M27 42 L32 50 L37 42 Z" fill="#6f6a5b" />
-          </svg>
-        </div>
-
-        <strong
-          style={{
-            marginTop: 5,
-            fontFamily: "Georgia, 'Times New Roman', serif",
-            fontSize: 13,
-            fontWeight: 900,
-            letterSpacing: 1,
-            textTransform: "uppercase",
-            lineHeight: 1.15,
-            overflowWrap: "anywhere"
-          }}
-        >
-          <a
-            href={`/profile/${encodeURIComponent(b.targetName)}`}
-            onClick={(e) => e.stopPropagation()}
-            style={{ color: INK, textDecoration: "underline", textUnderlineOffset: 2 }}
-          >
-            {b.targetName}
-          </a>
-        </strong>
-
-        <div
-          style={{
-            flex: 1,
-            marginTop: 3,
-            fontSize: 10,
-            lineHeight: 1.3,
-            fontStyle: "italic",
-            overflowWrap: "anywhere"
-          }}
-        >
-          {b.reason ? `Wanted for: “${b.reason}”` : "Wanted for questioning."}
-        </div>
-
-        <div style={{ marginTop: 5, borderTop: `1px solid ${INK}`, paddingTop: 3 }}>
-          <div style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontSize: 18, fontWeight: 900, lineHeight: 1 }}>
-            {gbp(b.amount)}
-          </div>
-          <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: 4, textIndent: 4 }}>REWARD</div>
-        </div>
-
-        <div style={{ marginTop: 3, fontSize: 8, lineHeight: 1.25, color: "#4a4030" }}>
-          Offered by {b.paidBy} · {when(b.createdAt)}
-        </div>
-      </div>
-
-      {/* The pin */}
-      <span
-        aria-hidden="true"
-        style={{
-          position: "absolute",
-          top: -3,
-          left: "50%",
-          width: 9,
-          height: 9,
-          marginLeft: -4,
-          borderRadius: "50%",
-          background: "radial-gradient(circle at 35% 30%, #e8b3a8, #8c2f27)",
-          boxShadow: "0 1px 3px #000"
-        }}
-      />
-      {on && (
-        <span
-          aria-hidden="true"
-          style={{
-            position: "absolute",
-            top: 6,
-            right: 6,
-            width: 16,
-            height: 16,
-            borderRadius: "50%",
-            background: "#8c2f27",
-            color: "#f7efdb",
-            fontSize: 10,
-            lineHeight: "16px",
-            textAlign: "center"
-          }}
-        >
-          ✓
-        </span>
-      )}
-    </div>
-  );
-}
 export default function HitlistSection({ onCash }: { onCash?: (money: number) => void }) {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
@@ -339,18 +169,80 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
         {!data ? (
           <div style={{ padding: "7px 8px", color: "#b7ad93", fontSize: 11 }}>Loading…</div>
         ) : data.bounties.length === 0 ? (
-          <div style={{ padding: "10px 8px", textAlign: "center", fontStyle: "italic", color: "#c9bfa6", fontSize: 11 }}>
-            The board is bare. Nobody has a price on their head.
-          </div>
+          <div style={{ padding: "7px 8px", color: "#c9bfa6", fontSize: 11 }}>Nobody has a price on their head.</div>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 6, padding: 6 }}>
-            {data.bounties.map((b) => (
-              <Poster key={b.id} b={b} on={pick === b.id} onPick={() => setPick(pick === b.id ? "" : b.id)} />
-            ))}
-          </div>
+          data.bounties.map((b) => {
+            const on = pick === b.id;
+            return (
+              <label
+                key={b.id}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  padding: "5px 8px",
+                  borderBottom: "1px solid #3d4a40",
+                  background: on ? "#26352d" : "transparent",
+                  cursor: "pointer"
+                }}
+              >
+                <input
+                  type="radio"
+                  name="bounty"
+                  aria-label={`Select the bounty on ${b.targetName}`}
+                  checked={on}
+                  onChange={() => setPick(b.id)}
+                  style={{ width: 16, height: 16, margin: 0, flexShrink: 0, accentColor: "#b0904a" }}
+                />
+                <div
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    display: "grid",
+                    gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.6fr)",
+                    border: "1px solid #3d4a40",
+                    background: "#17201c"
+                  }}
+                >
+                  <div style={{ padding: "3px 6px", borderRight: "1px solid #3d4a40", borderBottom: "1px solid #3d4a40", minWidth: 0 }}>
+                    <span style={cellLabel}>Target</span>
+                    <strong style={{ fontSize: 13, overflowWrap: "anywhere" }}>
+                      <a
+                        href={`/profile/${encodeURIComponent(b.targetName)}`}
+                        style={{ color: "#f7efdb", textDecoration: "underline", textDecorationColor: "#b0904a", textUnderlineOffset: 3 }}
+                      >
+                        {b.targetName}
+                      </a>
+                    </strong>
+                  </div>
+                  <div style={{ padding: "3px 6px", borderBottom: "1px solid #3d4a40", minWidth: 0 }}>
+                    <span style={cellLabel}>Bounty</span>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: "#e4c04d" }}>{gbp(b.amount)}</span>
+                  </div>
+                  <div style={{ padding: "3px 6px", borderRight: "1px solid #3d4a40", minWidth: 0 }}>
+                    <span style={cellLabel}>From</span>
+                    <div style={{ fontSize: 11, color: "#d9cfb4", overflowWrap: "anywhere" }}>{b.paidBy}</div>
+                    <div style={{ fontSize: 9, color: "#8f8770" }}>{when(b.createdAt)}</div>
+                  </div>
+                  <div style={{ padding: "3px 6px", minWidth: 0 }}>
+                    <span style={cellLabel}>Message</span>
+                    <div
+                      style={{
+                        fontSize: 11,
+                        lineHeight: 1.25,
+                        color: b.reason ? "#d9cfb4" : "#6f7a70",
+                        overflowWrap: "anywhere"
+                      }}
+                    >
+                      {b.reason || "No message"}
+                    </div>
+                  </div>
+                </div>
+              </label>
+            );
+          })
         )}
-
-        <div
+                <div
           style={{
             display: "flex",
             justifyContent: "flex-end",
@@ -361,13 +253,8 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
             borderTop: "1px solid #3d4a40"
           }}
         >
-          <span style={{ fontSize: 10, color: "#b7ad93", flex: 1, minWidth: 0 }}>
-            {picked ? `Pay to remove the bounty on ${picked.targetName}.` : "Tap a poster to pick it, then pay it off."}
-            {picked && (
-              <span style={{ display: "block", marginTop: 2, fontSize: 10, fontStyle: "italic", color: "#8f8770", overflowWrap: "anywhere" }}>
-                Offered by {picked.paidBy}, {when(picked.createdAt)}.{picked.reason ? ` “${picked.reason}”` : ""}
-              </span>
-            )}
+          <span style={{ fontSize: 10, color: "#b7ad93", flex: 1 }}>
+            {picked ? `Pay to remove the bounty on ${picked.targetName}.` : "Pick a bounty to pay it off."}
           </span>
           <button
             type="button"
