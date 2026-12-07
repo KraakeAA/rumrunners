@@ -218,7 +218,22 @@ export default function SearchSection({
       )}
 
       {error && <p className="notice" role="alert" style={{ color: "#f09a8c" }}>{error}</p>}
-      {message && <p className="notice" style={{ color: "#9be39f" }}>{message}</p>}
+      {message && (
+        <div
+          role="status"
+          style={{
+            ...card,
+            marginTop: 6,
+            padding: "6px 10px",
+            fontSize: 11,
+            lineHeight: 1.4,
+            color: "#e8dfc6",
+            borderLeft: "3px solid #b8944a"
+          }}
+        >
+          {message}
+        </div>
+      )}
 
       <div style={heading}>
         <span>Private investigators</span>
