@@ -16,7 +16,7 @@ type Girl = {
   button: string;
   readyInMs: number;
 };
-type Data = { gold: number; hostesses: Girl[] };
+type Data = { gold: number; halfMs?: number; gymMs?: number; hostesses: Girl[] };
 
 const bar: CSSProperties = {
   padding: "3px 8px",
@@ -177,7 +177,7 @@ export default function BrothelSection() {
         setScene({ name: who, text: body.message || "" });
         setSel(null);
         fetchedAt.current = Date.now();
-        setData({ gold: body.gold, hostesses: body.hostesses });
+        setData({ gold: body.gold, halfMs: body.halfMs, gymMs: body.gymMs, hostesses: body.hostesses });
         if (typeof body.gold === "number") setGold(body.gold);
       } else {
         setMsg(body.error || "That could not be completed.");
@@ -331,7 +331,19 @@ export default function BrothelSection() {
       {data && (
         <>
           <div style={{ ...card, display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 10px" }}>
-            <span style={{ color: "#c9bfa6" }}>Madame Rose&apos;s parlour. Everything here is paid for in gold.</span>
+            <span style={{ color: "#c9bfa6" }}>
+              Madame Rose&apos;s parlour. Everything here is paid for in gold.
+              {(data.halfMs ?? 0) - (Date.now() - fetchedAt.current) > 0 && (
+                <strong style={{ display: "block", marginTop: 2, color: "#9cd39c" }}>
+                  Half crime and auto theft waits: {mmss((data.halfMs ?? 0) - (Date.now() - fetchedAt.current))} left
+                </strong>
+              )}
+              {(data.gymMs ?? 0) - (Date.now() - fetchedAt.current) > 0 && (
+                <strong style={{ display: "block", marginTop: 2, color: "#9cd39c" }}>
+                  Half gym energy: {mmss((data.gymMs ?? 0) - (Date.now() - fetchedAt.current))} left
+                </strong>
+              )}
+            </span>
             <strong style={{ color: "#ffe08a", whiteSpace: "nowrap" }}>{data.gold.toLocaleString("en-GB")} gold</strong>
           </div>
 
