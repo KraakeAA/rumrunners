@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { clock } from "@/components/EnergyBar";
 import { GameImage } from "@/components/GameImage";
+import { GOLD_SHOP } from "@/lib/goldshop";
+import { GoldIcon } from "@/components/CurrencyIcons";
 
 type Inmate = {
   username: string;
@@ -120,7 +122,8 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
     }
   }
 
-  // Pay 1 gold to walk out. The first tap asks you to confirm so it is never spent by accident.
+  // Pay gold to walk out (the price comes from the Gold Shop list). A paid exit asks you to tap twice so it is never spent by accident.
+  const outCost = GOLD_SHOP.find((i) => i.key === "jail")?.cost ?? 1;
   const [confirmOut, setConfirmOut] = useState(false);
   useEffect(() => {
     if (!confirmOut) return;
@@ -129,7 +132,7 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
   }, [confirmOut]);
 
   async function payOut() {
-    if (!confirmOut) {
+    if (outCost > 0 && !confirmOut) {
       setConfirmOut(true);
       return;
     }
@@ -281,20 +284,24 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
           onClick={payOut}
           style={{
             display: "block",
-            width: "100%",
-            marginTop: 6,
-            padding: "6px 10px",
-            border: "1px solid #b0904a",
-            borderRadius: 3,
-            background: confirmOut ? "linear-gradient(180deg, #b0904a, #6b5526)" : "linear-gradient(180deg, #8a7038, #4d3d1c)",
-            color: "#f7efdb",
-            fontFamily: "Georgia, serif",
+            margin: "6px auto 0",
+            padding: "4px 16px",
+            border: "1px solid #b9b9b0",
+            borderRadius: 4,
+            background: "linear-gradient(180deg, #9a9a94, #5e5e58)",
+            boxShadow: "inset 0 1px 0 rgba(255,255,255,0.3), 0 1px 3px rgba(0,0,0,0.5)",
+            color: "#fff",
+            textShadow: "0 1px 1px rgba(0,0,0,0.6)",
             fontSize: 12,
             cursor: busy ? "default" : "pointer",
             opacity: busy ? 0.55 : 1
           }}
         >
-          {confirmOut ? "Tap again to spend 1 gold" : "Get out of jail · 1 gold"}
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+            {confirmOut ? "Tap again to spend" : "Get out of jail"}
+            <GoldIcon size={12} />
+            {outCost}
+          </span>
         </button>
       )}
 
