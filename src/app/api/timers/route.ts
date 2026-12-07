@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { ocShaveMs, timerFactor } from "@/lib/brothel-server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { CRIMES, crimeCooldownSeconds } from "@/lib/game";
@@ -21,6 +22,7 @@ export async function GET() {
   if (!player) return NextResponse.json({ error: "Player not found." }, { status: 404 });
 
   const now = Date.now();
+  const factor = await timerFactor(prisma, player.id, now);
   const left = (endMs: number) => Math.ceil((endMs - now) / 1000);
 
   const [last, lastOc] = await Promise.all([
@@ -41,7 +43,7 @@ export async function GET() {
   for (const c of CRIMES) {
     const at = byName.get(c.name);
     if (!at) continue;
-    const s = left(at.getTime() + crimeCooldownSeconds(c.energyCost) * 1000);
+    const s = left(at.getTime() + crimeCooldownSeconds(c.energyCost) * 1000 * factor);
     if (s > 0) crimes.push({ name: c.name, seconds: s });
   }
 
@@ -53,14 +55,14 @@ export async function GET() {
     if (!raw) continue;
     const t = new Date(raw);
     if (Number.isNaN(t.getTime())) continue;
-    const s = left(t.getTime() + secs * 1000);
+    const s = left(t.getTime() + secs * 1000 * factor);
     const def = THEFT_LEVELS.find((l) => String(l.level) === level);
     if (s > 0) thefts.push({ name: def?.name ?? `Level ${level}`, seconds: s });
   }
 
   const others: Row[] = [];
   if (lastOc) {
-    const s = left(lastOc.createdAt.getTime() + OC_COOLDOWN_MS);
+    const s = left(lastOc.createdAt.getTime() + OC_COOLDOWN_MS - (await ocShaveMs(prisma, player.id, lastOc.createdAt)));
     if (s > 0) others.push({ name: "Organised crime", seconds: s });
   }
   const jail = jailRemaining(player.jailUntil, new Date());
