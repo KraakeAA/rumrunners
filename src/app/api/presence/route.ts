@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { maybeRunNpcs } from "@/lib/npc";
+import { staffLevel } from "@/lib/staff";
 
 export async function POST() {
   try {
@@ -56,6 +57,10 @@ export async function GET() {
       );
     }
 
+    // Only admins are told which players are computer-run.
+    const viewer = await prisma.user.findUnique({ where: { id: userId }, select: { isAdmin: true, staffRole: true } });
+    const seeNpc = staffLevel(viewer) >= 3;
+
     const cutoff = new Date(Date.now() - 5 * 60 * 1000);
 
     const players = await prisma.player.findMany({
@@ -68,6 +73,7 @@ export async function GET() {
         rank: true,
         rankLevel: true,
         updatedAt: true,
+        isNpc: true,
         user: { select: { isAdmin: true, staffRole: true } }
       },
       orderBy: {
@@ -87,8 +93,10 @@ export async function GET() {
         rankLevel: p.rankLevel,
         updatedAt: p.updatedAt,
         isAdmin: p.user.isAdmin,
-        staffRole: p.user.staffRole ?? ""
+        staffRole: p.user.staffRole ?? "",
+        ...(seeNpc ? { isNpc: p.isNpc } : {})
       })),
+      showNpc: seeNpc,
       count: players.length
     });
   } catch (error) {
