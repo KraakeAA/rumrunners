@@ -273,7 +273,7 @@ export default function RouletteGame({
       return;
     }
     if (total + chip > limit) {
-      setMessage(`The maximum bet here is ${limit >= 2_000_000_000 ? "unlimited" : gbp(limit)}.`);
+      setMessage(`The maximum bet here is ${limit >= 1_000_000_000_000_000 ? "unlimited" : gbp(limit)}.`);
       return;
     }
     setStack((prev) => [...prev, { type, number, value: chip }]);
@@ -283,7 +283,7 @@ export default function RouletteGame({
     if (busy || lastStack.length === 0) return;
     const again = lastStack.reduce((sum, c) => sum + c.value, 0);
     if (again > limit) {
-      setMessage(`The maximum bet here is ${limit >= 2_000_000_000 ? "unlimited" : gbp(limit)}.`);
+      setMessage(`The maximum bet here is ${limit >= 1_000_000_000_000_000 ? "unlimited" : gbp(limit)}.`);
       return;
     }
     if (again > cash) {
@@ -413,7 +413,7 @@ export default function RouletteGame({
   } else if (total > 0) {
     status = `${gbp(total)} on the table. Spin when ready`;
   }
-      return (
+    return (
     <div style={{ width: "100%", paddingBottom: 12 }}>
       <style>{css}</style>
 
@@ -628,7 +628,7 @@ export default function RouletteGame({
           </div>
           <div className="rl-own-c">
             <small>Max bet</small>
-            <span>{limit >= 2_000_000_000 ? "No limit" : gbp(limit)}</span>
+            <span>{limit >= 1_000_000_000_000_000 ? "No limit" : gbp(limit)}</span>
           </div>
           {wealth ? (
             <div className="rl-own-c">
