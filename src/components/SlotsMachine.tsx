@@ -111,7 +111,7 @@ function Cell({ s, hit }: { s: string; hit?: boolean }) {
   );
 }
 export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, onPlayed }: Props) {
-  const limit = maxBet ?? 2_000_000_000;
+  const limit = maxBet ?? 1_000_000_000_000_000;
   const [bet, setBet] = useState(0); // starts blank; the player chooses
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -221,7 +221,7 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
 
   function step(dir: 1 | -1) {
     if (busy) return;
-    const cap = Math.min(limit, 2_000_000_000);
+    const cap = Math.min(limit, 1_000_000_000_000_000);
     if (dir === 1) {
       const next = STEPS.find((s) => s > bet && s <= cap);
       setBet(next ?? Math.min(cap, bet));
@@ -233,7 +233,7 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
 
   function commitDraft() {
     const n = parseInt(draft.replace(/\D/g, ""), 10);
-    if (Number.isSafeInteger(n) && n >= 1) setBet(Math.min(n, Math.min(limit, 2_000_000_000)));
+    if (Number.isSafeInteger(n) && n >= 1) setBet(Math.min(n, Math.min(limit, 1_000_000_000_000_000)));
     setEditing(false);
   }
 
