@@ -5,7 +5,7 @@ import { CARS, MAX_THEFT_CHANCE, THEFT_COOLDOWNS, THEFT_LEVELS, theftChance } fr
 import { rankForLevel } from "@/lib/ranks";
 import { energyCostFor } from "@/lib/training";
 import { FREE_ENERGY } from "@/lib/testing";
-import HalfTimerBadge from "@/components/HalfTimerBadge";
+import HalfTimerBadge, { useHalfTimers } from "@/components/HalfTimerBadge";
 
 type TheftResult = {
   success: boolean;
@@ -184,8 +184,9 @@ function TheftPopup({ result, onClose }: { result: TheftResult; onClose: () => v
 }
 // How long a level makes you wait, in plain words.
 function waitWords(secs: number) {
-  if (secs >= 3600) return `${Math.round(secs / 3600)} hr`;
-  return `${Math.round(secs / 60)} min`;
+  if (secs >= 3600) return `${Math.round((secs / 3600) * 10) / 10} hr`;
+  if (secs >= 60) return `${Math.round((secs / 60) * 10) / 10} min`;
+  return `${Math.round(secs)} sec`;
 }
 
 // Countdown on a button: m:ss, or h:mm:ss for the long waits.
@@ -320,6 +321,7 @@ export default function AutoTheftSection({
   currentCity,
   onResult,
 }: Props) {
+  const half = useHalfTimers().active;
   const [notices, setNotices] = useState<string[]>([]);
   const [practice, setPractice] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState(false);
@@ -496,7 +498,7 @@ export default function AutoTheftSection({
 
       <div style={{ ...panel, marginBottom: 6 }}>
         <div style={barStyle}>Auto Theft</div>
-        <HalfTimerBadge />
+        <HalfTimerBadge what="auto theft" />
         {THEFT_LEVELS.map((l) => {
           const locked = !isAdmin && rankLevel < l.minRank;
           const wait = isAdmin ? 0 : theftLeft(l.level);
@@ -515,8 +517,9 @@ export default function AutoTheftSection({
                   <span style={{ fontSize: 10, color: "#c9bfa6", whiteSpace: "nowrap", flexShrink: 0 }}>
                     {levelEnergy} energy
                   </span>
-                  <span style={{ fontSize: 10, color: "#c9bfa6", whiteSpace: "nowrap", flexShrink: 0 }}>
-                    {waitWords(THEFT_COOLDOWNS[l.level] ?? 180)} wait
+                  <span style={{ fontSize: 10, color: half ? "#ffe08a" : "#c9bfa6", whiteSpace: "nowrap", flexShrink: 0 }}>
+                    {waitWords((THEFT_COOLDOWNS[l.level] ?? 180) / (half ? 2 : 1))}
+                    {half ? " ½" : ""} wait
                   </span>
                   <ChanceBar chance={chance} />
                   <button
