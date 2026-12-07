@@ -50,20 +50,20 @@ const chip: CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   gap: 4,
-  padding: "2px 8px",
+  padding: "1px 6px",
   borderRadius: 999,
   background: "#101612",
   border: "1px solid #3d4a41",
-  fontSize: 11,
+  fontSize: 10,
   color: "#c9bfa6",
   whiteSpace: "nowrap"
 };
 function badge(color: string): CSSProperties {
   return {
     flexShrink: 0,
-    padding: "2px 9px",
+    padding: "1px 8px",
     borderRadius: 999,
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: 700,
     color,
     background: "rgba(0,0,0,0.35)",
@@ -84,10 +84,10 @@ const avatar: CSSProperties = {
   border: "1px solid #6b5d3a"
 };
 const input: CSSProperties = {
-  height: 36,
+  height: 30,
   width: "100%",
   boxSizing: "border-box",
-  padding: "0 12px",
+  padding: "0 10px",
   borderRadius: 999,
   border: "1px solid #a08340",
   background: "#0e1411",
@@ -95,15 +95,58 @@ const input: CSSProperties = {
   fontSize: 16
 };
 const heading: CSSProperties = {
-  margin: "12px 2px 0",
+  margin: "10px 2px 0",
   fontFamily: "Georgia, serif",
-  fontSize: 14,
+  fontSize: 13,
   color: "#f7efdb",
   display: "flex",
   alignItems: "center",
   gap: 8
 };
 const rule: CSSProperties = { flex: 1, height: 1, background: "rgba(247,239,219,0.35)" };
+
+const TAB_NAMES = ["Gumshoe", "Agent", "Yard Man"];
+
+// A 1939 detective in silhouette: 0 the gumshoe (fedora, cigarette), 1 the agent (bowler, briefcase), 2 the Yard man (trilby, collar up, badge).
+function Silhouette({ n }: { n: number }) {
+  const ink = "#080b09";
+  return (
+    <svg viewBox="0 0 100 130" width="100%" style={{ display: "block" }} aria-hidden="true">
+      {n === 1 && <rect x="64" y="98" width="22" height="17" rx="2" fill={ink} stroke="#3a3019" strokeWidth="1" />}
+      <path d="M26 130 L31 64 Q34 50 50 48 Q66 50 69 64 L74 130 Z" fill={ink} />
+      <path d="M43 50 L50 66 L57 50 Z" fill="#3a3019" />
+      <rect x="45" y="44" width="10" height="8" fill={ink} />
+      <ellipse cx="50" cy="38" rx="9" ry="11" fill={ink} />
+      {n === 0 && (
+        <g>
+          <ellipse cx="50" cy="29" rx="25" ry="5" fill={ink} />
+          <path d="M35 29 Q35 9 50 9 Q65 9 65 29 Z" fill={ink} />
+          <path d="M36 25 Q50 29 64 25" stroke="#3a3019" strokeWidth="2" fill="none" />
+          <line x1="58" y1="45" x2="73" y2="48" stroke="#d8d0bc" strokeWidth="1.6" />
+          <circle cx="74" cy="48" r="1.8" fill="#e4803a" />
+        </g>
+      )}
+      {n === 1 && (
+        <g>
+          <ellipse cx="50" cy="28" rx="18" ry="3.5" fill={ink} />
+          <path d="M38 28 Q38 12 50 12 Q62 12 62 28 Z" fill={ink} />
+          <path d="M38 25 Q50 28 62 25" stroke="#3a3019" strokeWidth="2" fill="none" />
+        </g>
+      )}
+      {n === 2 && (
+        <g>
+          <g transform="rotate(-6 50 28)">
+            <ellipse cx="50" cy="28" rx="23" ry="4" fill={ink} />
+            <path d="M37 28 L39 11 Q50 7 61 11 L63 28 Z" fill={ink} />
+            <path d="M38 24 Q50 27 62 24" stroke="#3a3019" strokeWidth="2" fill="none" />
+          </g>
+          <path d="M33 66 L40 46 L50 60 Z M67 66 L60 46 L50 60 Z" fill={ink} stroke="#3a3019" strokeWidth="1" />
+          <circle cx="60" cy="84" r="3" fill="#e4c04d" />
+        </g>
+      )}
+    </svg>
+  );
+}
 
 function span(ms: number) {
   const total = Math.max(0, Math.ceil(ms / 1000));
@@ -193,13 +236,13 @@ export default function SearchSection({
     if (h.status === "lost") return "The trail was lost.";
     return "The trail went cold.";
   }
-
-  return (
+    return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={bar}>Search</div>
-      <div style={{ ...card, marginTop: 0, borderTopLeftRadius: 0, borderTopRightRadius: 0, color: "#c9bfa6", fontSize: 12, lineHeight: 1.4 }}>
-        Hire a detective to find a man. He will report at a random moment inside his time range. When he does, you get a
-        short window to reach that city and take one shot from the Whack page. Miss, and the detective is gone.
+      <GameImage slot="banners/search" width="100%" ratio={1150 / 300} bare />
+      <div style={{ ...card, marginTop: 6, padding: "6px 10px", color: "#c9bfa6", fontSize: 11, lineHeight: 1.35 }}>
+        Hire a detective to find a man. He reports at a random moment in his time range, then you get a short window to
+        reach that city and take one shot from the Whack page. Miss, and he is gone.
       </div>
 
       {data && data.shielded && data.shieldUntil && (
@@ -217,14 +260,75 @@ export default function SearchSection({
         <span style={rule} />
       </div>
 
-      <div style={{ ...card, display: "flex", gap: 10, alignItems: "center" }}>
-        <div style={{ width: 54, flexShrink: 0, borderRadius: 8, overflow: "hidden", border: "1px solid #6b5d3a" }}>
-          <GameImage slot="search/investigator" width={54} ratio={1} />
-        </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 11, color: "#b7ad93", marginBottom: 4 }}>Who are you looking for?</div>
+      <div style={{ display: "flex", gap: 4, marginTop: 6 }}>
+        {(data?.detectives ?? []).map((d, i) => {
+          const on = chosen?.key === d.key;
+          return (
+            <button
+              key={d.key}
+              type="button"
+              onClick={() => setTier(d.key)}
+              aria-pressed={on}
+              style={{
+                flex: 1,
+                minWidth: 0,
+                padding: "5px 2px",
+                fontFamily: "Georgia, serif",
+                fontSize: 12,
+                cursor: "pointer",
+                borderRadius: "8px 8px 0 0",
+                border: `1px solid ${on ? "#e4c04d" : "#3d4a41"}`,
+                borderBottom: on ? "1px solid #221c0e" : "1px solid #e4c04d",
+                color: on ? "#f7efdb" : "#9a917b",
+                background: on ? "linear-gradient(180deg, #3a3019, #221c0e)" : "#151d19"
+              }}
+            >
+              {TAB_NAMES[i] ?? d.name}
+            </button>
+          );
+        })}
+      </div>
+
+      {chosen && (
+        <div
+          style={{
+            ...card,
+            marginTop: 0,
+            padding: 8,
+            borderRadius: "0 0 10px 10px",
+            border: "1px solid #e4c04d",
+            borderTop: "none",
+            background: "linear-gradient(180deg, #221c0e, #151d19)"
+          }}
+        >
+          <div style={{ display: "flex", gap: 10 }}>
+            <div
+              style={{
+                width: 84,
+                flexShrink: 0,
+                borderRadius: 8,
+                overflow: "hidden",
+                border: "1px solid #6b5d3a",
+                background: "radial-gradient(ellipse at 50% 30%, #8a7038 0%, #3a3019 70%, #1d1809 100%)"
+              }}
+            >
+              <Silhouette n={Math.max(0, data?.detectives.findIndex((d) => d.key === chosen.key) ?? 0)} />
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <strong style={{ flex: 1, minWidth: 0, color: "#f7efdb", fontSize: 13 }}>{chosen.name}</strong>
+                <span style={badge("#e4c04d")}>{gbp(chosen.price)}</span>
+              </div>
+              <div style={{ fontSize: 11, color: "#b7ad93", marginTop: 4, lineHeight: 1.35 }}>{chosen.note}</div>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, marginTop: 6 }}>
+                <span style={chip}>⏱ Reports in {rangeText(chosen.minMinutes, chosen.maxMinutes)}</span>
+                <span style={chip}>🎯 {minutesText(chosen.windowMinutes)} to shoot</span>
+              </div>
+            </div>
+          </div>
+
           <input
-            style={input}
+            style={{ ...input, marginTop: 8 }}
             placeholder="Name of the man to find"
             aria-label="Target name"
             autoCapitalize="none"
@@ -232,59 +336,23 @@ export default function SearchSection({
             value={target}
             onChange={(e) => setTarget(e.target.value)}
           />
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginTop: 8 }}>
+            <span style={{ fontSize: 12 }}>
+              Cost: <strong style={{ color: "#e4c04d" }}>{gbp(chosen.price)}</strong>
+            </span>
+            <button
+              type="button"
+              className="button"
+              style={{ padding: "3px 18px", fontSize: 13, opacity: busy || !target.trim() ? 0.55 : 1 }}
+              disabled={busy || !target.trim() || (data ? data.money < chosen.price : true)}
+              onClick={() => act({ action: "hire", tier: chosen.key, target: target.trim() })}
+            >
+              {data && data.money < chosen.price ? "Can't afford" : "Hire!"}
+            </button>
+          </div>
         </div>
-      </div>
-
-      {(data?.detectives ?? []).map((d) => {
-        const on = chosen?.key === d.key;
-        return (
-          <button
-            key={d.key}
-            type="button"
-            onClick={() => setTier(d.key)}
-            aria-pressed={on}
-            style={{
-              ...card,
-              display: "block",
-              width: "100%",
-              textAlign: "left",
-              color: "#f1e8d3",
-              cursor: "pointer",
-              border: `1px solid ${on ? "#e4c04d" : "#3d4a41"}`,
-              background: on ? "linear-gradient(180deg, #3a3019, #221c0e)" : card.background
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span aria-hidden="true" style={{ ...avatar, width: 22, height: 22, fontSize: 12, borderColor: on ? "#e4c04d" : "#6b5d3a", color: on ? "#e4c04d" : "#6b5d3a" }}>
-                {on ? "✓" : ""}
-              </span>
-              <strong style={{ flex: 1, minWidth: 0, color: "#f7efdb", fontSize: 14 }}>{d.name}</strong>
-              <span style={badge("#e4c04d")}>{gbp(d.price)}</span>
-            </div>
-            <div style={{ fontSize: 11, color: "#b7ad93", marginTop: 6 }}>{d.note}</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
-              <span style={chip}>⏱ Reports in {rangeText(d.minMinutes, d.maxMinutes)}</span>
-              <span style={chip}>🎯 {minutesText(d.windowMinutes)} to shoot</span>
-            </div>
-          </button>
-        );
-      })}
-
-      <div style={{ ...card, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-        <span>
-          Total cost: <strong style={{ color: "#e4c04d" }}>{chosen ? gbp(chosen.price) : "£0"}</strong>
-        </span>
-        <button
-          type="button"
-          className="button"
-          style={{ padding: "6px 22px", fontSize: 14, opacity: busy || !target.trim() || !chosen ? 0.55 : 1 }}
-          disabled={busy || !target.trim() || !chosen || (data && chosen ? data.money < chosen.price : true)}
-          onClick={() => chosen && act({ action: "hire", tier: chosen.key, target: target.trim() })}
-        >
-          {data && chosen && data.money < chosen.price ? "Can't afford" : "Hire!"}
-        </button>
-      </div>
-      <div style={{ fontSize: 11, color: "#b7ad93", margin: "6px 4px 0", lineHeight: 1.35 }}>
+      )}
+      <div style={{ fontSize: 10, color: "#b7ad93", margin: "4px 4px 0", lineHeight: 1.35 }}>
         You will get a letter the moment he is found. The dearest detectives report sooner but leave the shortest window.
       </div>
 
