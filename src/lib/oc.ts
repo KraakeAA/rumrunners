@@ -70,10 +70,10 @@ export const OC_RESET_GOLD = 60;
 export const OC_RESET_WITHIN_HOURS = 6;
 
 // Seconds left on the wait, given the end of their last job and when the wait was last cleared.
-export function ocWaitLeft(last: Date | null | undefined, resetAt: Date | null | undefined, now: Date): number {
+export function ocWaitLeft(last: Date | null | undefined, resetAt: Date | null | undefined, now: Date, shaveMs = 0): number {
   if (!last) return 0;
   if (resetAt && resetAt.getTime() >= last.getTime()) return 0;
-  return Math.max(0, Math.ceil((last.getTime() + OC_COOLDOWN_MS - now.getTime()) / 1000));
+  return Math.max(0, Math.ceil((last.getTime() + OC_COOLDOWN_MS - shaveMs - now.getTime()) / 1000));
 }
 
 // Rank comes from experience. Every member of a job that succeeds earns the same XP:
