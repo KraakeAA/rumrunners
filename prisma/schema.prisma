@@ -162,6 +162,7 @@ model Player {
   pokerHand     PokerHand?
   lotteryTickets LotteryTicket[]
   goldListings   GoldListing[]
+  rackets        PlayerRacket[]
 
   // Crews (gangs): at most one crew joined or led, and any number of applications.
   crewId           String?
@@ -785,4 +786,19 @@ model GoldSpend {
   createdAt DateTime @default(now())
 
   @@index([playerId, createdAt])
+}
+
+// A racket a player is running. It earns pounds an hour (up to 72 hours' worth uncollected) until the owner stops it.
+// key points into src/lib/rackets.ts; city is where it was started and where its takings must be collected.
+model PlayerRacket {
+  id          String   @id @default(cuid())
+  playerId    String
+  key         String
+  city        String
+  startedAt   DateTime @default(now())
+  lastCollectAt DateTime @default(now())
+
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@index([playerId])
 }
