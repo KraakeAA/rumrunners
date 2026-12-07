@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { BANNED_MESSAGE, hasBannedWord } from "@/lib/filter";
+import { npcMaybeReply } from "@/lib/npc";
 
 export async function GET() {
   const userId = await getSessionUserId();
@@ -17,8 +18,9 @@ export async function GET() {
     return NextResponse.json({ error: "Player not found." }, { status: 404 });
   }
 
+  // Letters dated in the future (replies still on their way) are not shown yet.
   const rows = await prisma.message.findMany({
-    where: { toId: me.id },
+    where: { toId: me.id, createdAt: { lte: new Date() } },
     orderBy: { createdAt: "desc" },
     take: 50
   });
@@ -94,7 +96,7 @@ export async function POST(req: Request) {
 
     const target = await prisma.player.findFirst({
       where: { username: { equals: name, mode: "insensitive" } },
-      select: { id: true, username: true }
+      select: { id: true, username: true, isNpc: true }
     });
 
     if (!target) {
@@ -130,6 +132,9 @@ export async function POST(req: Request) {
         body: text
       }
     });
+
+    // Runs in the background so the sender isn't kept waiting.
+    if (target.isNpc) void npcMaybeReply(target.username, me.id, text).catch(() => {});
 
     return NextResponse.json({ ok: true, message: `Message sent to ${target.username}.` });
   }
