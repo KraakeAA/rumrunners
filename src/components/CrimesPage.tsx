@@ -6,6 +6,7 @@ import { clock } from "@/components/EnergyBar";
 import { crimeForCity } from "@/lib/city-crimes";
 import { GameImage, slugify } from "@/components/GameImage";
 import { useGame } from "@/components/GameContext";
+import HalfTimerBadge from "@/components/HalfTimerBadge";
 import { energyCostFor } from "@/lib/training";
 import { FREE_ENERGY } from "@/lib/testing";
 import { CRIMES, crimeChance, crimeCooldownSeconds } from "@/lib/game";
@@ -267,7 +268,7 @@ function TallCrime({
           <GameImage slot={slot} width={78} height={78} dim={locked} />
           <button
             type="button"
-            className="button"
+                        className="button"
             disabled={disabled}
             onClick={onClick}
             style={{ width: 84, padding: "5px 0", fontSize: 13, opacity: disabled ? 0.55 : 1, cursor: disabled ? "default" : "pointer" }}
@@ -332,10 +333,12 @@ export default function CrimesPage() {
     const i = Math.floor(((t.clientX - box.left) / box.width) * crimeTiers.length);
     goTier(Math.max(0, Math.min(crimeTiers.length - 1, i)));
   }
-    return (
+
+  return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <style>{`@keyframes crimeInR { from { opacity: 0; transform: translateX(36px); } to { opacity: 1; transform: none; } } @keyframes crimeInL { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }`}</style>
       <div style={titleBarStyle}>Crimes</div>
+      <HalfTimerBadge />
 
       {g.jailLeft > 0 && (
         <p className="notice">
