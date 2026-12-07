@@ -149,11 +149,11 @@ function BoltIcon({ color }: { color: string }) {
   );
 }
 
-function ClockIcon() {
+function ClockIcon({ color = "#c9bfa6" }: { color?: string }) {
   return (
     <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style={{ flexShrink: 0 }}>
-      <circle cx="8" cy="8" r="6.6" fill="none" stroke="#c9bfa6" strokeWidth="1.4" />
-      <path d="M8 4.2 V8.2 L10.8 9.8" fill="none" stroke="#c9bfa6" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="8" cy="8" r="6.6" fill="none" stroke={color} strokeWidth="1.4" />
+      <path d="M8 4.2 V8.2 L10.8 9.8" fill="none" stroke={color} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -221,6 +221,7 @@ function TallCrime({
   chance,
   energy,
   wait,
+  halved,
   needsEnergy,
   label,
   disabled,
@@ -233,6 +234,7 @@ function TallCrime({
   chance: number;
   energy: number;
   wait: string;
+  halved: boolean;
   needsEnergy: boolean;
   label: string;
   disabled: boolean;
@@ -255,8 +257,8 @@ function TallCrime({
                   <BoltIcon color={needsEnergy ? "#e0735f" : "#f2cf5a"} />
                   {energy}
                 </span>
-                <span title="Wait before you can do it again" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 13, color: wait.endsWith("½") ? "#ffe08a" : "#d8cfb6", whiteSpace: "nowrap" }}>
-                  <ClockIcon />
+                <span title="Wait before you can do it again" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 13, color: halved ? "#f0c14b" : "#d8cfb6", whiteSpace: "nowrap" }}>
+                  <ClockIcon color={halved ? "#f0c14b" : undefined} />
                   {wait}
                 </span>
               </div>
@@ -268,7 +270,7 @@ function TallCrime({
           <GameImage slot={slot} width={78} height={78} dim={locked} />
           <button
             type="button"
-                        className="button"
+            className="button"
             disabled={disabled}
             onClick={onClick}
             style={{ width: 84, padding: "5px 0", fontSize: 13, opacity: disabled ? 0.55 : 1, cursor: disabled ? "default" : "pointer" }}
@@ -280,14 +282,13 @@ function TallCrime({
     </div>
   );
 }
-
 // The Crimes page, at /crimes.
 export default function CrimesPage() {
   const g = useGame();
   const desk = useDesktopView();
   const half = useHalfTimers().active;
   // The wait shown on each crime: halved (and marked) while Dolly's favour is running.
-  const waitShown = (secs: number) => `${waitWords(half ? secs / 2 : secs)}${half ? " ½" : ""}`;
+  const waitShown = (secs: number) => waitWords(half ? secs / 2 : secs);
   const [crimeTier, setCrimeTier] = useState(-1);
 
   // How many times you have tried each crime: your chance grows with every attempt.
@@ -436,6 +437,7 @@ export default function CrimesPage() {
                 chance={crimeChance(baseCrime, practice[crime.id] ?? 0)}
                 energy={crimeEnergy}
                 wait={waitShown(crimeCooldownSeconds(crime.energyCost))}
+                halved={half}
                 needsEnergy={needsEnergy}
                 label={label}
                 disabled={disabled}
@@ -466,9 +468,9 @@ export default function CrimesPage() {
                   </span>
                   <span
                     title="Wait before you can do it again"
-                    style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 13, color: half ? "#ffe08a" : "#d8cfb6", whiteSpace: "nowrap", flexShrink: 0 }}
+                    style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 13, color: half ? "#f0c14b" : "#d8cfb6", whiteSpace: "nowrap", flexShrink: 0 }}
                   >
-                    <ClockIcon />
+                    <ClockIcon color={half ? "#f0c14b" : undefined} />
                     {waitShown(crimeCooldownSeconds(crime.energyCost))}
                   </span>
                   <ChanceBar chance={crimeChance(baseCrime, practice[crime.id] ?? 0)} />
