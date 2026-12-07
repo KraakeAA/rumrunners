@@ -49,7 +49,7 @@ export default function CasinoInfoBox({
       </div>
       {showMax ? (
         <div>
-          <b>Max:</b> {limit >= 2_000_000_000 ? "No limit" : gbp(limit)}
+          <b>Max:</b> {limit >= 1_000_000_000_000_000 ? "No limit" : gbp(limit)}
         </div>
       ) : null}
       {wealth ? (
