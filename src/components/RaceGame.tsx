@@ -51,7 +51,7 @@ function Horse({ silk, coat, edge }: { silk: string; coat: string; edge: string 
 }
 
 export default function RaceGame({ cash, onCash, ownerName, ownerCrewColor, wealth, maxBet, onPlayed }: Props) {
-  const limit = maxBet ?? 2_000_000_000;
+  const limit = maxBet ?? 1_000_000_000_000_000;
   const [bet, setBet] = useState("");
   const [pick, setPick] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -248,7 +248,7 @@ export default function RaceGame({ cash, onCash, ownerName, ownerCrewColor, weal
             {ownerName}
           </a>
         ) : (
-                  <span>Rumrunners</span>
+          <span>Rumrunners</span>
         )}
       </div>
 
@@ -462,7 +462,7 @@ export default function RaceGame({ cash, onCash, ownerName, ownerCrewColor, weal
 
       <div style={{ textAlign: "center", fontSize: 11, lineHeight: 1.4, color: "#f1e8d3", padding: "1px 8px 8px" }}>
         <div>
-          <b>Maximum bet:</b> {limit >= 2_000_000_000 ? "No limit" : `£${limit.toLocaleString("en-GB")}`}
+          <b>Maximum bet:</b> {limit >= 1_000_000_000_000_000 ? "No limit" : `£${limit.toLocaleString("en-GB")}`}
         </div>
         {wealth ? (
           <div>
