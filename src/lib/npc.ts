@@ -3,7 +3,7 @@ import { randomBytes } from "crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { CITIES } from "@/lib/venues";
-import { CRIMES, levelFromXp } from "@/lib/game";
+import { CRIMES, ENERGY_UNIT, levelFromXp } from "@/lib/game";
 import { rankForLevel } from "@/lib/ranks";
 import { sentenceFor } from "@/lib/jail";
 import { userTag } from "@/lib/mailtext";
@@ -32,7 +32,9 @@ export const NPC_NAMES = [
 
 // The highest rank they climb to, so real players stay ahead of them.
 const MAX_NPC_LEVEL = 7;
-const TICK_MS = 3 * 60_000;
+const TICK_MS = 30_000;
+// All the chances below were set for one update every 3 minutes; this scales them to the real interval.
+const PER_TICK = TICK_MS / (3 * 60_000);
 const REVIVE_AFTER_MS = 2 * 60_000;
 // About this many are online at once. It drifts a few either way through the day, highest in the evening.
 const ONLINE_TARGET = 50;
@@ -77,7 +79,7 @@ function onlineNow(names: string[], at: Date) {
   return new Set(scored.slice(0, target).map((x) => x.name));
 }
 
-// Called from the presence ping. At most one tick every few minutes, and only while someone is playing.
+// Called from the presence ping. At most one tick every 30 seconds, and only while someone is playing.
 export function maybeRunNpcs() {
   if (process.env.NPCS_OFF === "true") return;
   const now = Date.now();
@@ -190,7 +192,7 @@ async function npcTick() {
     if (n.jailUntil && n.jailUntil.getTime() > now.getTime()) continue;
 
     // Now and then one tries to bust a prisoner out. Same odds as a player with no training; a failure puts them inside.
-    if (inside.length > 0 && Math.random() < 0.06) {
+    if (inside.length > 0 && Math.random() < 0.06 * PER_TICK) {
       const i = Math.floor(Math.random() * inside.length);
       const target = inside[i];
       // Real players are only picked now and then, so the NPCs mostly free each other.
@@ -223,7 +225,7 @@ async function npcTick() {
             where: { id: n.id },
             data: {
               bustFails: { increment: 1 },
-              jailUntil: new Date(now.getTime() + sentenceFor(target.jailSecurity, n.rankLevel).seconds * 1000 + rand(60, 240) * 1000),
+              jailUntil: new Date(now.getTime() + sentenceFor(target.jailSecurity, n.rankLevel).seconds * 1000),
               jailReason: `Caught trying to bust out ${target.username}`,
               jailSecurity: target.jailSecurity,
               selfBustUsed: false
@@ -234,14 +236,17 @@ async function npcTick() {
       }
     }
 
-    // Now and then one gets nicked, for two to ten minutes, so the jail always has a few inmates.
-    if (Math.random() < 0.04) {
+    // Now and then one gets caught on a job they could really do at their rank, and gets the same sentence a player would:
+    // the job's size and their rank set the time and the prison security (see sentenceFor in src/lib/jail.ts).
+    if (Math.random() < 0.25 * PER_TICK) {
+      const crime = pick(CRIMES.filter((c) => c.minRankLevel <= n.rankLevel));
+      const sentence = sentenceFor(crime.energyCost / ENERGY_UNIT, n.rankLevel);
       await prisma.player.update({
         where: { id: n.id },
         data: {
-          jailUntil: new Date(now.getTime() + rand(120, 600) * 1000),
-          jailReason: `Caught during ${pick(CRIMES).name}`,
-          jailSecurity: 1 + Math.floor(Math.random() * 3),
+          jailUntil: new Date(now.getTime() + sentence.seconds * 1000),
+          jailReason: `Caught during ${crime.name}`,
+          jailSecurity: sentence.security,
           selfBustUsed: false
         }
       });
@@ -249,7 +254,7 @@ async function npcTick() {
     }
 
     // Slow progress: most ticks nothing happens.
-    if (Math.random() > 0.3 * paceOf(n.username)) continue;
+    if (Math.random() > 0.3 * paceOf(n.username) * PER_TICK) continue;
     const gain = 1 + Math.floor(Math.random() * 6);
     const capped = n.rankLevel >= MAX_NPC_LEVEL;
     const experience = capped ? n.experience : n.experience + gain;
@@ -264,8 +269,8 @@ async function npcTick() {
         theftWins: { increment: Math.random() < 0.6 ? 1 : 0 },
         theftFails: { increment: Math.random() < 0.25 ? 1 : 0 },
         // They do organised crimes with each other, so the count creeps up now and then.
-        ocsDone: { increment: Math.random() < 0.04 ? 1 : 0 },
-        ...(Math.random() < 0.05 ? { currentCity: pick(CITIES) } : {})
+        ocsDone: { increment: Math.random() < 0.04 * PER_TICK ? 1 : 0 },
+        ...(Math.random() < 0.05 * PER_TICK ? { currentCity: pick(CITIES) } : {})
       }
     });
   }
