@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { CITY_STORIES, RAIL_MINUTES, SHIP_CITIES, heatZone } from "@/lib/era";
+import { CITY_LIST } from "@/lib/venues";
+import { GameImage, slugify } from "@/components/GameImage";
 
 type GarageCar = {
   id: string;
@@ -65,16 +67,6 @@ const barStyle: CSSProperties = {
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
   borderBottom: "1px solid #b0904a",
 };
-const btn: CSSProperties = {
-  padding: "6px 12px",
-  border: "1px solid #b0904a",
-  borderRadius: 3,
-  background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-  color: "#f7efdb",
-  fontSize: 13,
-  cursor: "pointer",
-};
-
 function Bar({ children }: { children: ReactNode }) {
   return <div style={barStyle}>{children}</div>;
 }
@@ -131,13 +123,38 @@ async function postJson(url: string, payload: Record<string, unknown>) {
   }
 }
 
-function clock(ms: number) {
+/* ------------------------------- Travel ------------------------------- */
+
+const labelStyle: CSSProperties = { fontSize: 9, letterSpacing: 1.2, textTransform: "uppercase", color: "#b8944a" };
+const cardStyle: CSSProperties = {
+  marginTop: 6,
+  padding: 8,
+  borderRadius: 10,
+  border: "1px solid #3d4a41",
+  background: "linear-gradient(180deg, #1d2823, #151d19)",
+  boxShadow: "0 2px 6px rgba(0,0,0,0.45)",
+  fontSize: 13,
+  color: "#f1e8d3",
+};
+const goBtn: CSSProperties = {
+  height: 26,
+  padding: "0 14px",
+  borderRadius: 999,
+  border: "1px solid #b0904a",
+  background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
+  color: "#f7efdb",
+  fontFamily: "Georgia, serif",
+  fontSize: 12,
+  cursor: "pointer",
+  whiteSpace: "nowrap",
+};
+const waitBtn: CSSProperties = { ...goBtn, border: "1px solid #3d4a41", background: "#1a221e", color: "#7d7663", cursor: "not-allowed" };
+
+function trainClock(ms: number) {
   const total = Math.max(0, Math.ceil(ms / 1000));
   const m = Math.floor(total / 60);
-  return `${m}m ${String(total % 60).padStart(2, "0")}s`;
+  return `${m}:${String(total % 60).padStart(2, "0")}`;
 }
-
-/* ------------------------------- Travel ------------------------------- */
 
 export function TravelSection({
   onArrive,
@@ -147,7 +164,7 @@ export function TravelSection({
   isAdmin?: boolean;
 }) {
   const [data, setData] = useState<TravelData | null>(null);
-  const [destination, setDestination] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [arrival, setArrival] = useState<Arrival | null>(null);
@@ -172,119 +189,125 @@ export function TravelSection({
     return () => clearInterval(t);
   }, [load]);
 
+  // A first tap on Travel asks to confirm; it clears itself after a few seconds.
+  useEffect(() => {
+    if (!confirm) return;
+    const t = setTimeout(() => setConfirm(""), 4000);
+    return () => clearTimeout(t);
+  }, [confirm]);
+
   if (!data) return <p className="flavour">{error || "Checking the timetables..."}</p>;
 
-  const remaining = data.cooldownUntil
-    ? Math.max(0, new Date(data.cooldownUntil).getTime() - now)
-    : 0;
+  const waitMs = RAIL_MINUTES * 60_000;
+  const remaining = data.cooldownUntil ? Math.max(0, new Date(data.cooldownUntil).getTime() - now) : 0;
   const canTravel = isAdmin || remaining === 0;
-  const minutes = RAIL_MINUTES;
   const story = CITY_STORIES[data.currentCity];
+  const region = CITY_LIST.find((c) => c.name === data.currentCity)?.region ?? "";
+  const pct = remaining > 0 ? Math.max(0, Math.min(100, 100 - (remaining / waitMs) * 100)) : 100;
 
-  async function go() {
-    if (!destination || busy || !data) return;
+  async function go(destination: string) {
+    if (busy || !data) return;
     setBusy(true);
     setError("");
-    const { ok, body } = await postJson("/api/travel", {
-      action: "travel",
-      destination,
-    });
+    setConfirm("");
+    const { ok, body } = await postJson("/api/travel", { action: "travel", destination });
     setBusy(false);
-
-    if (!ok) {
+        if (!ok) {
       setError(body.error || "Your journey could not be completed.");
-      if (body.cooldownUntil) {
-        setData({ ...data, cooldownUntil: body.cooldownUntil });
-      }
+      if (body.cooldownUntil) setData({ ...data, cooldownUntil: body.cooldownUntil });
       return;
     }
 
-    setArrival({
-      welcome: body.welcome,
-      history: body.history,
-      vehicle: body.vehicle,
-      minutes: body.minutes,
-    });
-    setData({
-      ...data,
-      currentCity: body.currentCity,
-            cooldownUntil: body.cooldownUntil,
-      canTravel: body.canTravel,
-    });
-    setDestination("");
+    setArrival({ welcome: body.welcome, history: body.history, vehicle: body.vehicle, minutes: body.minutes });
+    setData({ ...data, currentCity: body.currentCity, cooldownUntil: body.cooldownUntil, canTravel: body.canTravel });
     onArrive(body.currentCity);
     load();
   }
 
   return (
-    <div>
+    <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
+      <Bar>Railway</Bar>
+
       {arrival && (
-        <div style={{ ...panel, textAlign: "center" }}>
-          <Bar>{arrival.welcome}</Bar>
-          <div style={{ padding: 10, lineHeight: 1.5 }}>
-            <div style={{ marginBottom: 6 }}>{arrival.history}</div>
-            <div style={{ color: "#c9bfa6", fontSize: 12 }}>
-              You travelled by {arrival.vehicle}. You can travel again in {arrival.minutes} minutes.
-            </div>
+        <div style={{ ...cardStyle, borderLeft: "3px solid #b8944a" }}>
+          <strong style={{ color: "#f7efdb", fontFamily: "Georgia, serif", fontSize: 14 }}>{arrival.welcome}</strong>
+          <div style={{ marginTop: 4, fontSize: 12, lineHeight: 1.45, color: "#c9bfa6" }}>{arrival.history}</div>
+          <div style={{ marginTop: 4, fontSize: 11, color: "#7d7663" }}>
+            You travelled by {arrival.vehicle}. You can travel again in {arrival.minutes} minutes.
           </div>
         </div>
       )}
 
-      <div style={panel}>
-        <Bar>Travel</Bar>
-        <div style={{ padding: 8, lineHeight: 1.6 }}>
-          <div>
-            You are in <strong>{data.currentCity}</strong>.
-          </div>
-          {!arrival && story && (
-            <div style={{ color: "#c9bfa6", fontSize: 12 }}>{story.history}</div>
-          )}
-          {!canTravel && (
-            <div style={{ color: "#ddc18d", marginTop: 4 }}>
-              You can travel again in <strong>{clock(remaining)}</strong>.
+      <div style={cardStyle}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{ fontSize: 26, lineHeight: 1 }}>🚂</div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={labelStyle}>You are in</div>
+            <div style={{ fontFamily: "Georgia, serif", fontSize: 17, color: "#f7efdb" }}>
+              {data.currentCity}
+              {region && <span style={{ fontSize: 11, color: "#9a917b" }}> · {region}</span>}
             </div>
-          )}
+          </div>
+          <div style={{ textAlign: "right" }}>
+            <div style={labelStyle}>{canTravel ? "Next train" : "Next train in"}</div>
+            <div style={{ fontSize: 15, color: canTravel ? "#6fcf6f" : "#ddc18d" }}>
+              {canTravel ? "Ready" : trainClock(remaining)}
+            </div>
+          </div>
         </div>
+        <div style={{ height: 5, marginTop: 8, borderRadius: 3, background: "#0b100d", border: "1px solid #3d4a41", overflow: "hidden" }}>
+          <div
+            style={{
+              width: `${canTravel ? 100 : pct}%`,
+              height: "100%",
+              background: canTravel ? "linear-gradient(90deg, #3f8f3f, #6fcf6f)" : "linear-gradient(90deg, #8a7038, #e4c04d)",
+              transition: "width 1s linear",
+            }}
+          />
+        </div>
+        {story && !arrival && (
+          <div style={{ marginTop: 8, fontSize: 11, lineHeight: 1.45, color: "#b7ad93", fontStyle: "italic" }}>{story.history}</div>
+        )}
       </div>
 
-      <div style={panel}>
-        <Bar>The railway</Bar>
-        <div style={{ padding: 8, color: "#c9bfa6", fontSize: 12, lineHeight: 1.5 }}>
-          Every journey is by train: instant, then a {RAIL_MINUTES} minute wait before you can
-          travel again. Your booze travels with you, up to your rank&apos;s limit.
-        </div>
-      </div>
+      {error && <p style={{ color: "#f09a8c", margin: "8px 2px 0", fontSize: 12 }}>{error}</p>}
 
-      <div style={panel}>
-        <Bar>Choose your destination</Bar>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, padding: 8 }}>
-          {data.cities
-            .filter((c) => c !== data.currentCity)
-            .map((c) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => setDestination(c)}
-                style={{
-                  ...btn,
-                  outline: destination === c ? "2px solid #ddc18d" : "none",
-                }}
-              >
-                {c}
-              </button>
-            ))}
-        </div>
-        <div style={{ padding: "0 8px 8px", textAlign: "center" }}>
-          <button
-            type="button"
-            style={{ ...btn, opacity: !destination || !canTravel || busy ? 0.5 : 1 }}
-            disabled={!destination || !canTravel || busy}
-            onClick={go}
-          >
-            {destination ? `Travel to ${destination} (${minutes} min)` : "Pick a destination"}
-          </button>
-          {error && <p style={{ color: "#e0584f", margin: "8px 0 0" }}>{error}</p>}
-        </div>
+      <div style={{ ...labelStyle, margin: "10px 2px 0" }}>Destinations</div>
+      {data.cities
+        .filter((c) => c !== data.currentCity)
+        .map((c) => {
+          const s = CITY_STORIES[c];
+          const r = CITY_LIST.find((x) => x.name === c)?.region ?? "";
+          const asking = confirm === c;
+          return (
+            <div key={c} style={{ ...cardStyle, display: "flex", gap: 8 }}>
+              <div style={{ width: 54, flexShrink: 0, borderRadius: 8, overflow: "hidden", alignSelf: "flex-start" }}>
+                <GameImage slot={`cities/${slugify(c)}`} width="100%" ratio={1} bare />
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 6 }}>
+                  <strong style={{ color: "#f7efdb", fontFamily: "Georgia, serif", fontSize: 14 }}>{c}</strong>
+                  <span style={{ fontSize: 10, color: "#9a917b" }}>{r}</span>
+                </div>
+                {s && <div style={{ fontSize: 11, color: "#b7ad93", fontStyle: "italic", marginTop: 2, lineHeight: 1.35 }}>{s.history}</div>}
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 6 }}>
+                  <span style={{ fontSize: 10, color: "#7d7663" }}>Instant, then a {RAIL_MINUTES} minute wait</span>
+                  <button
+                    type="button"
+                    disabled={!canTravel || busy}
+                    onClick={() => (asking ? go(c) : setConfirm(c))}
+                    style={!canTravel || busy ? waitBtn : asking ? { ...goBtn, border: "1px solid #e4c04d", color: "#fff6d8" } : goBtn}
+                  >
+                    {!canTravel ? trainClock(remaining) : asking ? "Confirm" : "Travel"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+
+      <div style={{ marginTop: 8, fontSize: 10, color: "#7d7663", textAlign: "center", lineHeight: 1.4 }}>
+        Every journey is by train. Your booze travels with you, up to your rank&apos;s limit.
       </div>
     </div>
   );
