@@ -51,7 +51,7 @@ export async function GET() {
     now
   );
   const unreadMail = await prisma.message.count({
-    where: { toId: player.id, readAt: null }
+    where: { toId: player.id, readAt: null, createdAt: { lte: new Date() } }
   });
   const nextEnergyIn =
     regen.energy >= maxEnergy
