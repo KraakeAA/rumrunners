@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
-import { Banner } from "@/components/GameImage";
+import { GameImage } from "@/components/GameImage";
 import { bountyFee } from "@/lib/bounty";
 
 type Bounty = {
@@ -36,39 +36,40 @@ const bar: CSSProperties = {
   borderBottom: "1px solid #b0904a",
   textShadow: "0 1px 2px #000"
 };
-const box: CSSProperties = {
-  background: "#1f2a25",
-  border: "1px solid #6b5d3a",
-  marginBottom: 6,
-  color: "#f1e8d3",
-  fontSize: 12
+const card: CSSProperties = {
+  marginTop: 6,
+  padding: 8,
+  borderRadius: 10,
+  border: "1px solid #3d4a41",
+  background: "linear-gradient(180deg, #1d2823, #151d19)",
+  boxShadow: "0 2px 6px rgba(0,0,0,0.45)",
+  fontSize: 13
 };
+const goldBtn: CSSProperties = {
+  height: 26,
+  padding: "0 14px",
+  borderRadius: 999,
+  border: "1px solid #b0904a",
+  background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
+  color: "#f7efdb",
+  fontFamily: "Georgia, serif",
+  fontSize: 12,
+  cursor: "pointer",
+  whiteSpace: "nowrap"
+};
+const greyBtn: CSSProperties = { ...goldBtn, border: "1px solid #3d4a41", background: "#1a221e", color: "#7d7663", cursor: "not-allowed" };
+const label: CSSProperties = { fontSize: 9, letterSpacing: 1.2, textTransform: "uppercase", color: "#b8944a", display: "block", marginBottom: 3 };
 const input: CSSProperties = {
-  height: 30,
+  height: 32,
   width: "100%",
   boxSizing: "border-box",
-  padding: "0 8px",
-  border: "1px solid #a08340",
-  borderRadius: 0,
+  padding: "0 10px",
+  border: "1px solid #3d4a41",
+  borderRadius: 8,
   background: "#0e1411",
   color: "#f7efdb",
   fontSize: 16
 };
-const goldBtn: CSSProperties = {
-  border: "1px solid #b0904a",
-  borderRadius: 3,
-  background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-  color: "#f7efdb",
-  fontFamily: "Georgia, serif",
-  fontWeight: 400,
-  letterSpacing: 0.3,
-  textShadow: "0 1px 2px #000",
-  appearance: "none",
-  WebkitAppearance: "none"
-};
-const label: CSSProperties = { fontSize: 10, color: "#c9bfa6", marginBottom: 2, display: "block" };
-
-const cellLabel: CSSProperties = { fontSize: 8, letterSpacing: 1, textTransform: "uppercase", color: "#8f8770", display: "block" };
 
 function when(iso: string) {
   return new Date(iso).toLocaleString("en-GB", {
@@ -81,10 +82,12 @@ function when(iso: string) {
 
 export default function HitlistSection({ onCash }: { onCash?: (money: number) => void }) {
   const [data, setData] = useState<Data | null>(null);
+  const [tab, setTab] = useState<"board" | "add">("board");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [pick, setPick] = useState("");
+  // The bounty you have tapped Buy off on once. A second tap pays.
+  const [sure, setSure] = useState("");
   const [target, setTarget] = useState("");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
@@ -113,6 +116,13 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
     return () => window.clearInterval(t);
   }, [load]);
 
+  // The "are you sure" step goes away by itself.
+  useEffect(() => {
+    if (!sure) return;
+    const t = window.setTimeout(() => setSure(""), 4000);
+    return () => window.clearTimeout(t);
+  }, [sure]);
+
   async function act(body: Record<string, unknown>, done?: () => void) {
     setBusy(true);
     setError("");
@@ -138,219 +148,225 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
     setBusy(false);
   }
 
-  const picked = data?.bounties.find((b) => b.id === pick);
-  const canBuyOff = Boolean(picked);
   const reasonMax = data?.reasonMax ?? 150;
   const amountNum = Number(amount);
   const fee = amountNum > 0 ? bountyFee(amountNum) : 0;
   const canAdd = !busy && Boolean(target.trim()) && Boolean(amount);
+  const count = data ? data.bounties.length : 0;
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-      <Banner slot="banners/hitlist" />
+      <div style={{ ...bar, borderRadius: "10px 10px 0 0", border: "1px solid #b0904a", borderBottom: "none" }}>Hitlist</div>
+      <div style={{ borderRadius: "0 0 10px 10px", overflow: "hidden", border: "1px solid #3d4a41", borderTop: "none", boxShadow: "0 2px 6px rgba(0,0,0,0.45)" }}>
+        <div style={{ margin: "0 -1px -1px" }}>
+          <GameImage slot="banners/hitlist" width="calc(100% + 2px)" ratio={1150 / 300} bare />
+        </div>
+      </div>
 
       {error && (
-        <div
-          role="alert"
-          style={{ ...box, padding: "5px 8px", borderLeft: "3px solid #e0584f", color: "#e8c4bc", fontSize: 11 }}
-        >
+        <p className="notice" role="alert" style={{ color: "#f09a8c" }}>
           {error}
-        </div>
+        </p>
       )}
       {message && (
-        <div style={{ ...box, padding: "5px 8px", borderLeft: "3px solid #b0904a", color: "#e4d9bb", fontSize: 11 }}>
+        <div role="status" style={{ ...card, padding: "6px 10px", fontSize: 11, lineHeight: 1.4, color: "#e8dfc6", borderLeft: "3px solid #b8944a" }}>
           {message}
         </div>
       )}
 
-      <div style={box}>
-        <div style={bar}>Hitlist{data ? ` (${data.bounties.length})` : ""}</div>
+      <div style={{ display: "flex", gap: 4, marginTop: 8 }}>
+        {(["board", "add"] as const).map((t) => {
+          const on = tab === t;
+          return (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTab(t)}
+              aria-pressed={on}
+              style={{
+                flex: 1,
+                padding: "5px 2px",
+                fontFamily: "Georgia, serif",
+                fontSize: 12,
+                cursor: "pointer",
+                borderRadius: "8px 8px 0 0",
+                border: `1px solid ${on ? "#e4c04d" : "#3d4a41"}`,
+                borderBottom: on ? "1px solid #221c0e" : "1px solid #e4c04d",
+                color: on ? "#f7efdb" : "#9a917b",
+                background: on ? "linear-gradient(180deg, #3a3019, #221c0e)" : "#151d19"
+              }}
+            >
+              {t === "board" ? `On the board${data ? ` (${count})` : ""}` : "Add target"}
+            </button>
+          );
+        })}
+      </div>
 
-        {!data ? (
-          <div style={{ padding: "7px 8px", color: "#b7ad93", fontSize: 11 }}>Loading…</div>
-        ) : data.bounties.length === 0 ? (
-          <div style={{ padding: "7px 8px", color: "#c9bfa6", fontSize: 11 }}>Nobody has a price on their head.</div>
-        ) : (
-          data.bounties.map((b) => {
-            const on = pick === b.id;
-            return (
-              <label
-                key={b.id}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  padding: "5px 8px",
-                  borderBottom: "1px solid #3d4a40",
-                  background: on ? "#26352d" : "transparent",
-                  cursor: "pointer"
-                }}
-              >
-                <input
-                  type="radio"
-                  name="bounty"
-                  aria-label={`Select the bounty on ${b.targetName}`}
-                  checked={on}
-                  onChange={() => setPick(b.id)}
-                  style={{ width: 16, height: 16, margin: 0, flexShrink: 0, accentColor: "#b0904a" }}
-                />
-                <div
-                  style={{
-                    flex: 1,
-                    minWidth: 0,
-                    display: "grid",
-                    gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.6fr)",
-                    border: "1px solid #3d4a40",
-                    background: "#17201c"
-                  }}
-                >
-                  <div style={{ padding: "3px 6px", borderRight: "1px solid #3d4a40", borderBottom: "1px solid #3d4a40", minWidth: 0 }}>
-                    <span style={cellLabel}>Target</span>
-                    <strong style={{ fontSize: 13, overflowWrap: "anywhere" }}>
-                      <a
-                        href={`/profile/${encodeURIComponent(b.targetName)}`}
-                        style={{ color: "#f7efdb", textDecoration: "underline", textDecorationColor: "#b0904a", textUnderlineOffset: 3 }}
-                      >
-                        {b.targetName}
-                      </a>
-                    </strong>
+      <div style={{ borderTop: "1px solid #e4c04d", marginTop: -1 }}>
+        {tab === "board" && (
+          <>
+            {!data && <div style={{ ...card, color: "#9a917b", textAlign: "center", fontSize: 12 }}>Loading…</div>}
+            {data && count === 0 && (
+              <div style={{ ...card, color: "#9a917b", textAlign: "center", fontSize: 12 }}>
+                                Nobody has a price on their head. Add a target to put the first one up.
+              </div>
+            )}
+            {data?.bounties.map((b) => {
+              const asking = sure === b.id;
+              return (
+                <div key={b.id} style={{ ...card, display: "flex", gap: 8 }}>
+                  {/* A grey print of a head and shoulders */}
+                  <div
+                    style={{
+                      width: 46,
+                      height: 54,
+                      flexShrink: 0,
+                      borderRadius: 8,
+                      overflow: "hidden",
+                      border: "1px solid #3d4a41",
+                      background: "linear-gradient(180deg, #4a4a40, #2a2a24)"
+                    }}
+                  >
+                    <svg viewBox="0 0 46 54" width="46" height="54" aria-hidden="true" style={{ display: "block" }}>
+                      <ellipse cx="23" cy="21" rx="9" ry="11" fill="#17150f" />
+                      <path d="M3 54 C5 38 14 34 23 34 C32 34 41 38 43 54 Z" fill="#17150f" />
+                    </svg>
                   </div>
-                  <div style={{ padding: "3px 6px", borderBottom: "1px solid #3d4a40", minWidth: 0 }}>
-                    <span style={cellLabel}>Bounty</span>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: "#e4c04d" }}>{gbp(b.amount)}</span>
-                  </div>
-                  <div style={{ padding: "3px 6px", borderRight: "1px solid #3d4a40", minWidth: 0 }}>
-                    <span style={cellLabel}>From</span>
-                    <div style={{ fontSize: 11, color: "#d9cfb4", overflowWrap: "anywhere" }}>{b.paidBy}</div>
-                    <div style={{ fontSize: 9, color: "#8f8770" }}>{when(b.createdAt)}</div>
-                  </div>
-                  <div style={{ padding: "3px 6px", minWidth: 0 }}>
-                    <span style={cellLabel}>Message</span>
+
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+                      <strong style={{ fontFamily: "Georgia, serif", fontSize: 13, overflowWrap: "anywhere" }}>
+                        <a
+                          href={`/profile/${encodeURIComponent(b.targetName)}`}
+                          style={{ color: "#f7efdb", textDecoration: "underline", textDecorationColor: "#b0904a", textUnderlineOffset: 3 }}
+                        >
+                          {b.targetName}
+                        </a>
+                      </strong>
+                      <span style={{ fontFamily: "Georgia, serif", fontSize: 14, color: GOLD, whiteSpace: "nowrap" }}>{gbp(b.amount)}</span>
+                    </div>
                     <div
                       style={{
+                        marginTop: 2,
                         fontSize: 11,
-                        lineHeight: 1.25,
-                        color: b.reason ? "#d9cfb4" : "#6f7a70",
+                        lineHeight: 1.35,
+                        fontStyle: "italic",
+                        color: b.reason ? "#b7ad93" : "#6f7a70",
                         overflowWrap: "anywhere"
                       }}
                     >
-                      {b.reason || "No message"}
+                      {b.reason ? `“${b.reason}”` : "No message"}
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 5 }}>
+                      <span style={{ fontSize: 9, color: "#7d7663", minWidth: 0 }}>
+                        From {b.paidBy} · {when(b.createdAt)}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          if (!asking) {
+                            setSure(b.id);
+                            return;
+                          }
+                          setSure("");
+                          act({ action: "buyoff", id: b.id });
+                        }}
+                        style={{ ...(busy ? greyBtn : goldBtn), height: 22, fontSize: 11, color: asking ? "#ffe08a" : undefined }}
+                      >
+                        {asking ? `Pay ${gbp(b.amount)}` : "Buy off"}
+                      </button>
                     </div>
                   </div>
                 </div>
-              </label>
-            );
-          })
+              );
+            })}
+            <div style={{ marginTop: 6, fontSize: 10, color: "#7d7663", textAlign: "center" }}>
+              Anyone can pay a bounty off. Whoever kills the target collects every bounty on him.
+            </div>
+          </>
         )}
-                <div
-          style={{
-            display: "flex",
-            justifyContent: "flex-end",
-            alignItems: "center",
-            gap: 8,
-            padding: "5px 8px",
-            background: "#17201c",
-            borderTop: "1px solid #3d4a40"
-          }}
-        >
-          <span style={{ fontSize: 10, color: "#b7ad93", flex: 1 }}>
-            {picked ? `Pay to remove the bounty on ${picked.targetName}.` : "Pick a bounty to pay it off."}
-          </span>
-          <button
-            type="button"
-            style={{
-              ...goldBtn,
-              padding: "4px 14px",
-              fontSize: 12,
-              opacity: busy || !canBuyOff ? 0.5 : 1,
-              cursor: busy || !canBuyOff ? "default" : "pointer"
-            }}
-            disabled={busy || !canBuyOff}
-            onClick={() => act({ action: "buyoff", id: pick }, () => setPick(""))}
-          >
-            Buy off{picked && canBuyOff ? ` (${gbp(picked.amount)})` : ""}
-          </button>
-        </div>
-      </div>
 
-      <div style={box}>
-        <div style={bar}>Add Target</div>
-        <div style={{ padding: 8 }}>
-          <div style={{ fontSize: 10, color: "#b7ad93", marginBottom: 6 }}>
-            Fee 5% of the amount{data ? `, minimum bounty ${gbp(data.minimum)}` : ""}. Whoever kills the target collects
-            every bounty on him.
-          </div>
+        {tab === "add" && (
+          <div style={card}>
+            <div style={{ fontSize: 11, lineHeight: 1.4, color: "#b7ad93", marginBottom: 8 }}>
+              Fee 5% of the amount{data ? `, minimum bounty ${gbp(data.minimum)}` : ""}. Whoever kills the target collects
+              every bounty on him.
+            </div>
 
-          <div style={{ display: "flex", gap: 6 }}>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <span style={label}>Username</span>
-              <input
-                style={input}
-                aria-label="Target username"
-                autoCapitalize="none"
-                autoCorrect="off"
-                value={target}
-                onChange={(e) => setTarget(e.target.value)}
+            <div style={{ display: "flex", gap: 8 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <span style={label}>Username</span>
+                <input
+                  style={input}
+                  aria-label="Target username"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  value={target}
+                  onChange={(e) => setTarget(e.target.value)}
+                />
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <span style={label}>Amount (£)</span>
+                <input
+                  style={input}
+                  aria-label="Bounty amount"
+                  inputMode="numeric"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ""))}
+                />
+              </div>
+            </div>
+
+            <div style={{ marginTop: 8 }}>
+              <span style={label}>Reason ({reasonMax - reason.length} left)</span>
+              <textarea
+                aria-label="Reason"
+                maxLength={reasonMax}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                style={{ ...input, height: 56, padding: "6px 10px", resize: "none" }}
               />
             </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <span style={label}>Amount (£)</span>
-              <input
-                style={input}
-                aria-label="Bounty amount"
-                inputMode="numeric"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ""))}
-              />
+
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
+              <button
+                type="button"
+                aria-pressed={anonymous}
+                onClick={() => setAnonymous((v) => !v)}
+                style={{
+                  ...goldBtn,
+                  height: 24,
+                  padding: "0 12px",
+                  fontSize: 11,
+                  border: anonymous ? "1px solid #e4c04d" : "1px solid #3d4a41",
+                  background: anonymous ? "linear-gradient(180deg, #8a7038, #4d3d1c)" : "#1a221e",
+                  color: anonymous ? "#f7efdb" : "#9a917b"
+                }}
+              >
+                {anonymous ? "✓ Anonymous" : "Anonymous"}
+              </button>
+              <span style={{ flex: 1, textAlign: "right", fontSize: 11, color: fee > 0 ? GOLD : "#7d7663" }}>
+                {fee > 0 ? `You pay ${gbp(amountNum + fee)}` : ""}
+              </span>
+              <button
+                type="button"
+                disabled={!canAdd}
+                onClick={() =>
+                  act({ action: "add", target: target.trim(), amount: Number(amount), reason, anonymous }, () => {
+                    setTarget("");
+                    setAmount("");
+                    setReason("");
+                    setTab("board");
+                  })
+                }
+                style={canAdd ? goldBtn : greyBtn}
+              >
+                Add target
+              </button>
             </div>
           </div>
-
-          <div style={{ marginTop: 6 }}>
-            <span style={label}>Reason ({reasonMax - reason.length} left)</span>
-            <textarea
-              aria-label="Reason"
-              maxLength={reasonMax}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              style={{ ...input, height: 54, padding: 6, resize: "none" }}
-            />
-          </div>
-
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 6 }}>
-            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: "#c9bfa6" }}>
-              <input
-                type="checkbox"
-                checked={anonymous}
-                onChange={(e) => setAnonymous(e.target.checked)}
-                style={{ width: 16, height: 16, margin: 0, accentColor: "#b0904a" }}
-              />
-              Anonymous
-            </label>
-            <span style={{ flex: 1, textAlign: "right", fontSize: 10, color: fee > 0 ? GOLD : "#8f8770" }}>
-              {fee > 0 ? `You pay ${gbp(amountNum + fee)}` : ""}
-            </span>
-            <button
-              type="button"
-              style={{
-                ...goldBtn,
-                padding: "4px 16px",
-                fontSize: 12,
-                opacity: canAdd ? 1 : 0.5,
-                cursor: canAdd ? "pointer" : "default"
-              }}
-              disabled={!canAdd}
-              onClick={() =>
-                act({ action: "add", target: target.trim(), amount: Number(amount), reason, anonymous }, () => {
-                  setTarget("");
-                  setAmount("");
-                  setReason("");
-                })
-              }
-            >
-              Add target
-            </button>
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );
