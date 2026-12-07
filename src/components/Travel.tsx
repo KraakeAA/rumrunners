@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { CITY_STORIES, RAIL_MINUTES, SHIP_CITIES, heatZone } from "@/lib/era";
 import { CITY_LIST } from "@/lib/venues";
-import { Banner, GameImage, slugify } from "@/components/GameImage";
+import { GameImage, slugify } from "@/components/GameImage";
 
 type GarageCar = {
   id: string;
@@ -226,8 +226,12 @@ export function TravelSection({
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-      <Bar>Railway</Bar>
-      <div style={{ marginBottom: -6 }}><Banner slot="banners/railway" /></div>
+      <div style={{ ...barStyle, borderRadius: "10px 10px 0 0", border: "1px solid #b0904a", borderBottom: "none" }}>Railway</div>
+      <div style={{ borderRadius: "0 0 10px 10px", overflow: "hidden", border: "1px solid #3d4a41", borderTop: "none", boxShadow: "0 2px 6px rgba(0,0,0,0.45)" }}>
+        <div style={{ margin: "0 -1px -1px" }}>
+          <GameImage slot="banners/railway" width="calc(100% + 2px)" ratio={1150 / 300} bare />
+        </div>
+      </div>
 
       {arrival && (
         <div style={{ ...cardStyle, borderLeft: "3px solid #b8944a" }}>
