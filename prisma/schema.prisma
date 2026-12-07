@@ -108,6 +108,8 @@ model Player {
   ocResetAt     DateTime? // when the organised crime wait was last cleared (gold or admin)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+  // A computer-run filler account (see src/lib/npc.ts). Nobody can sign in to it.
+  isNpc        Boolean  @default(false)
 
   // Location and railway travel
   currentCity      String    @default("London")
@@ -440,7 +442,6 @@ model MailBlock {
   @@unique([blockerId, blockedId])
   @@index([blockedId])
 }
-
 // A blackjack hand in progress. The bet is held here until the hand ends.
 model BlackjackHand {
   id        String   @id @default(cuid())
