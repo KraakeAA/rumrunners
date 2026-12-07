@@ -10,17 +10,20 @@ type OnlinePlayer = {
   updatedAt: string;
   isAdmin?: boolean;
   staffRole?: string;
+  isNpc?: boolean;
 };
 
 // Name colours: admins red, moderators green, help desk operators yellow, everyone else white.
-function roleOf(p: OnlinePlayer): "admin" | "mod" | "helper" | "user" {
+function roleOf(p: OnlinePlayer): "admin" | "mod" | "helper" | "npc" | "user" {
   if (p.isAdmin) return "admin";
   if (p.staffRole === "MODERATOR") return "mod";
   if (p.staffRole === "HELPER") return "helper";
+  if (p.isNpc) return "npc";
   return "user";
 }
-const ROLE_COLOUR = { admin: "#e0584f", mod: "#6fcf6f", helper: "#e4c04d", user: "#f1e8d3" };
-const ROLE_TITLE = { admin: "Admin", mod: "Moderator", helper: "Help desk", user: "" };
+// NPCs are only flagged for admins; the server never sends the flag to anyone else.
+const ROLE_COLOUR = { admin: "#e0584f", mod: "#6fcf6f", helper: "#e4c04d", npc: "#7fb3d5", user: "#f1e8d3" };
+const ROLE_TITLE = { admin: "Admin", mod: "Moderator", helper: "Help desk", npc: "NPC", user: "" };
 
 const bar: CSSProperties = {
   padding: "6px 8px",
@@ -46,6 +49,7 @@ export default function UsersOnlinePage() {
   const [players, setPlayers] = useState<OnlinePlayer[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [showNpc, setShowNpc] = useState(false);
 
   const refreshPlayers = useCallback(async () => {
     try {
@@ -64,6 +68,7 @@ export default function UsersOnlinePage() {
 
       const data = await response.json();
       setPlayers(data.players ?? []);
+      setShowNpc(Boolean(data.showNpc));
       setError("");
     } catch {
       setError("Unable to load the online player list.");
@@ -103,7 +108,8 @@ export default function UsersOnlinePage() {
                     title={roleOf(player) !== "user" ? ROLE_TITLE[roleOf(player)] : `${player.rank} (${player.rankLevel})`}
                     style={{
                       color: ROLE_COLOUR[roleOf(player)],
-                      fontWeight: roleOf(player) !== "user" ? 700 : 400,
+                      fontWeight: roleOf(player) !== "user" && roleOf(player) !== "npc" ? 700 : 400,
+                      fontStyle: roleOf(player) === "npc" ? "italic" : "normal",
                       textDecoration: "none"
                     }}
                   >
@@ -135,6 +141,7 @@ export default function UsersOnlinePage() {
           <span style={{ color: ROLE_COLOUR.mod, fontWeight: 700 }}>Moderator</span>
           <span style={{ color: ROLE_COLOUR.helper, fontWeight: 700 }}>Help desk</span>
           <span style={{ color: ROLE_COLOUR.user }}>Player</span>
+          {showNpc && <span style={{ color: ROLE_COLOUR.npc, fontStyle: "italic" }}>NPC</span>}
         </div>
 
         <p style={{ color: "#8a8470", fontSize: 11, textAlign: "center", margin: "8px 0 0" }}>
