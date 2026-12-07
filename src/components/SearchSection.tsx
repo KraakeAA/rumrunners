@@ -107,46 +107,7 @@ const rule: CSSProperties = { flex: 1, height: 1, background: "rgba(247,239,219,
 
 const TAB_NAMES = ["Gumshoe", "Agent", "Yard Man"];
 
-// A 1939 detective in silhouette: 0 the gumshoe (fedora, cigarette), 1 the agent (bowler, briefcase), 2 the Yard man (trilby, collar up, badge).
-function Silhouette({ n }: { n: number }) {
-  const ink = "#080b09";
-  return (
-    <svg viewBox="0 0 100 130" width="100%" style={{ display: "block" }} aria-hidden="true">
-      {n === 1 && <rect x="64" y="98" width="22" height="17" rx="2" fill={ink} stroke="#3a3019" strokeWidth="1" />}
-      <path d="M26 130 L31 64 Q34 50 50 48 Q66 50 69 64 L74 130 Z" fill={ink} />
-      <path d="M43 50 L50 66 L57 50 Z" fill="#3a3019" />
-      <rect x="45" y="44" width="10" height="8" fill={ink} />
-      <ellipse cx="50" cy="38" rx="9" ry="11" fill={ink} />
-      {n === 0 && (
-        <g>
-          <ellipse cx="50" cy="29" rx="25" ry="5" fill={ink} />
-          <path d="M35 29 Q35 9 50 9 Q65 9 65 29 Z" fill={ink} />
-          <path d="M36 25 Q50 29 64 25" stroke="#3a3019" strokeWidth="2" fill="none" />
-          <line x1="58" y1="45" x2="73" y2="48" stroke="#d8d0bc" strokeWidth="1.6" />
-          <circle cx="74" cy="48" r="1.8" fill="#e4803a" />
-        </g>
-      )}
-      {n === 1 && (
-        <g>
-          <ellipse cx="50" cy="28" rx="18" ry="3.5" fill={ink} />
-          <path d="M38 28 Q38 12 50 12 Q62 12 62 28 Z" fill={ink} />
-          <path d="M38 25 Q50 28 62 25" stroke="#3a3019" strokeWidth="2" fill="none" />
-        </g>
-      )}
-      {n === 2 && (
-        <g>
-          <g transform="rotate(-6 50 28)">
-            <ellipse cx="50" cy="28" rx="23" ry="4" fill={ink} />
-            <path d="M37 28 L39 11 Q50 7 61 11 L63 28 Z" fill={ink} />
-            <path d="M38 24 Q50 27 62 24" stroke="#3a3019" strokeWidth="2" fill="none" />
-          </g>
-          <path d="M33 66 L40 46 L50 60 Z M67 66 L60 46 L50 60 Z" fill={ink} stroke="#3a3019" strokeWidth="1" />
-          <circle cx="60" cy="84" r="3" fill="#e4c04d" />
-        </g>
-      )}
-    </svg>
-  );
-}
+const SLOTS = ["search/gumshoe", "search/agent", "search/yardman"];
 
 function span(ms: number) {
   const total = Math.max(0, Math.ceil(ms / 1000));
@@ -244,7 +205,6 @@ export default function SearchSection({
     return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={bar}>Search</div>
-      <GameImage slot="banners/search" width="100%" ratio={1150 / 300} bare />
       <div style={{ ...card, marginTop: 6, padding: "6px 10px", color: "#c9bfa6", fontSize: 11, lineHeight: 1.35 }}>
         Hire a detective to find a man. He reports at a random moment in his time range, then you get a short window to
         reach that city and take one shot from the Whack page. Miss, and he is gone.
@@ -307,17 +267,8 @@ export default function SearchSection({
           }}
         >
           <div style={{ display: "flex", gap: 10 }}>
-            <div
-              style={{
-                width: 84,
-                flexShrink: 0,
-                borderRadius: 8,
-                overflow: "hidden",
-                border: "1px solid #6b5d3a",
-                background: "radial-gradient(ellipse at 50% 30%, #8a7038 0%, #3a3019 70%, #1d1809 100%)"
-              }}
-            >
-              <Silhouette n={Math.max(0, data?.detectives.findIndex((d) => d.key === chosen.key) ?? 0)} />
+            <div style={{ width: 96, flexShrink: 0, borderRadius: 8, overflow: "hidden" }}>
+              <GameImage slot={SLOTS[Math.max(0, data?.detectives.findIndex((d) => d.key === chosen.key) ?? 0)] ?? SLOTS[0]} width="100%" ratio={3 / 4} bare />
             </div>
             <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
               <strong style={{ color: "#f7efdb", fontFamily: "Georgia, serif", fontSize: 14, lineHeight: 1.2 }}>{chosen.name}</strong>
