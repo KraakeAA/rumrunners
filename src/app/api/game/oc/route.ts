@@ -1,4 +1,5 @@
 import { denyIfDead } from "@/lib/alive";
+import { ocShaveMs } from "@/lib/brothel-server";
 import { userTag } from "@/lib/mailtext";
 import { lockPlayer } from "@/lib/lock";
 import { NextResponse } from "next/server";
@@ -88,7 +89,7 @@ export async function GET() {
     orderBy: { createdAt: "desc" },
     take: 10
   });
-  const cooldownLeft = ocWaitLeft(recent[0]?.createdAt, me.ocResetAt, now);
+  const cooldownLeft = ocWaitLeft(recent[0]?.createdAt, me.ocResetAt, now, await ocShaveMs(prisma, me.id, recent[0]?.createdAt));
   // Everyone who was on each of those jobs: their records share the leader, city and time.
   const mates = recent.length
     ? await prisma.ocRecord.findMany({
@@ -168,7 +169,7 @@ type Db = Prisma.TransactionClient;
 async function cooldownLeft(tx: Db, playerId: string, now: Date) {
   const last = await tx.ocRecord.findFirst({ where: { playerId }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
   const who = await tx.player.findUnique({ where: { id: playerId }, select: { ocResetAt: true } });
-  return ocWaitLeft(last?.createdAt, who?.ocResetAt, now);
+  return ocWaitLeft(last?.createdAt, who?.ocResetAt, now, await ocShaveMs(tx, playerId, last?.createdAt));
 }
 
 async function mail(
@@ -396,9 +397,8 @@ export async function POST(req: Request) {
         const memberPercent = members.reduce((n, m) => n + m.percent, 0);
         const leaderPercent = Math.max(0, 100 - memberPercent);
         const leaderAmount = take.vault - memberTotal;
-
-        // Each member already paid for their kit when they chose it (it is lost if the job fails).
-              const costOf = (role: string) => ocCost(role, find(role)?.choice);
+                // Each member already paid for their kit when they chose it (it is lost if the job fails).
+        const costOf = (role: string) => ocCost(role, find(role)?.choice);
 
         // Everyone's part has to go right. Better kit means better odds.
         const slips = members.filter((m) => Math.random() * 100 >= ocOdds(find(m.role)?.choice));
