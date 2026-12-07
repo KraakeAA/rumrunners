@@ -92,7 +92,8 @@ export default async function PlayerProfile({
       user: { select: { isAdmin: true, staffRole: true } },
       forumTopics: { select: { id: true } },
       forumPosts: { select: { id: true } },
-      jailUntil: true
+      jailUntil: true,
+      isNpc: true
     }
   });
 
@@ -100,8 +101,10 @@ export default async function PlayerProfile({
 
   const viewer = await prisma.player.findUnique({
     where: { userId },
-    select: { id: true, allowProfileImages: true }
+    select: { id: true, allowProfileImages: true, user: { select: { isAdmin: true, staffRole: true } } }
   });
+  // Only admins can see that a player is computer-run.
+  const seeNpc = staffLevel(viewer?.user) >= 3 && player.isNpc;
   const isMe = viewer?.id === player.id;
 
   let views = player.profileViews;
@@ -204,8 +207,7 @@ export default async function PlayerProfile({
             </div>
           )}
         </div>
-
-        {level > 0 && (
+                {level > 0 && (
           <div
             style={{
               ...row,
@@ -270,7 +272,10 @@ export default async function PlayerProfile({
         <div>
           <div style={row}>
             <div style={label}>Name:</div>
-            <div style={value}>{player.username}</div>
+            <div style={value}>
+              {player.username}
+              {seeNpc && <span style={{ marginLeft: 6, fontSize: 11, fontStyle: "italic", color: "#7fb3d5" }}>(NPC)</span>}
+            </div>
           </div>
           <div style={row}>
             <div style={label}>Organization:</div>
