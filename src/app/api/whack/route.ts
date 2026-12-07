@@ -341,6 +341,14 @@ export async function POST(req: Request) {
               data: { money: { increment: reward } }
             });
             message += ` The bounties on him paid £${reward.toLocaleString("en-GB")}.`;
+            await tx.message.create({
+              data: {
+                toId: me.id,
+                fromName: "The Hitlist",
+                subject: "Bounty collected",
+                body: `You killed ${target.username} and collected the £${reward.toLocaleString("en-GB")} bounty on his head. It has been added to your cash.`
+              }
+            });
           }
         } else {
           const hit = healed.health - left;
