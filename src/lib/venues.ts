@@ -59,7 +59,7 @@ export const betText = (n: number) => (n >= UNLIMITED_BET ? "No limit" : `£${n.
 export const FACTORY = {
   price: 10_000_000, // cost to buy an unowned factory
   steelCost: 1_000, // charged to the owner's cash on hand for every batch
-  batchSize: 1_000, // bullets produced per batch
+  batchSize: 1_500, // bullets produced per batch
   intervalMs: 30 * 60 * 1000, // one batch every 30 minutes
   defaultPrice: 3, // starting price per bullet
   maxPrice: 1_000,
