@@ -191,11 +191,14 @@ export async function POST(req: Request) {
             foundAt: admin ? now : new Date(now.getTime() + Math.round(rollFindMinutes(detective) * 60_000))
           }
         });
-        message = `The ${detective.name} is on the case. He will report some time in the next ${Math.round(detective.minMinutes / 60 * 10) / 10}–${Math.round(detective.maxMinutes / 60 * 10) / 10} hours (it could be any moment), and you will get a letter when ${target.username} is found. You will then have ${detective.windowMinutes} minutes to take your one shot.`;
+        const mins = (m: number) => (m >= 60 ? `${Math.round((m / 60) * 10) / 10} hour${m === 60 ? "" : "s"}` : `${m} minutes`);
+        const range = detective.minMinutes >= 60
+          ? `${Math.round((detective.minMinutes / 60) * 10) / 10}-${Math.round((detective.maxMinutes / 60) * 10) / 10} hours`
+          : `${detective.minMinutes}-${detective.maxMinutes} minutes`;
+        message = `${detective.name} is on the case. He reports in ${range}, and you will get a letter when ${target.username} is found. You then have ${mins(detective.windowMinutes)} to take your one shot.`;
         return;
       }
-
-      if (action === "shoot") {
+            if (action === "shoot") {
         const hunt = await tx.hunt.findUnique({ where: { id: String(body.id ?? "") } });
         if (!hunt || hunt.hunterId !== me.id) throw new Refuse("No such job.");
         if (admin && hunt.status === "searching") {
