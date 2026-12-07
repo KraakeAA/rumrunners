@@ -7,6 +7,13 @@ import { CITIES } from "@/lib/venues";
 import { splitTransfer } from "@/lib/fees";
 import { ensureVenues, settleFactory } from "@/lib/venues-server";
 
+// Each player can buy at most 100 bullets in any 30 seconds, so everyone gets a chance at a factory's stock.
+// The count starts at a player's first purchase and resets after 30 seconds. Kept in memory, which is enough
+// to stop hoarding; it simply starts afresh if the server restarts.
+const BUY_LIMIT = 100;
+const BUY_WINDOW_MS = 30_000;
+const buys = new Map<string, { start: number; count: number }>();
+
 export async function POST(req: Request) {
   const __dead = await denyIfDead();
   if (__dead) return __dead;
@@ -42,6 +49,19 @@ export async function POST(req: Request) {
       if (factory.ownerId === player.id) throw new Error("OWN_FACTORY");
       if (factory.stock < quantity) throw new Error("NOT_ENOUGH_STOCK");
 
+      const nowMs = Date.now();
+      let recent = buys.get(player.id);
+      if (!recent || nowMs - recent.start >= BUY_WINDOW_MS) recent = { start: nowMs, count: 0 };
+      if (recent.count + quantity > BUY_LIMIT) {
+        const left = Math.max(0, BUY_LIMIT - recent.count);
+        const wait = Math.max(1, Math.ceil((recent.start + BUY_WINDOW_MS - nowMs) / 1000));
+        throw new Error(
+          left > 0
+            ? `LIMIT:You can only buy ${BUY_LIMIT} bullets every 30 seconds. You can buy ${left} more now, or wait ${wait} seconds for the full ${BUY_LIMIT}.`
+            : `LIMIT:You can only buy ${BUY_LIMIT} bullets every 30 seconds. Try again in ${wait} seconds.`
+        );
+      }
+
       const cost = quantity * factory.pricePerBullet;
 
       const taken = await tx.bulletFactory.updateMany({
@@ -74,12 +94,18 @@ export async function POST(req: Request) {
         data: { bullets: { increment: quantity } },
       });
 
+      // Only counted once the purchase has gone through.
+      buys.set(player.id, { start: recent.start, count: recent.count + quantity });
+
       return { money: updated.money, bullets: updated.bullets, cost, quantity };
     });
 
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {
     const m = error instanceof Error ? error.message : "";
+    if (m.startsWith("LIMIT:")) {
+      return NextResponse.json({ error: m.slice(6) }, { status: 429 });
+    }
     const map: Record<string, [string, number]> = {
       NOT_IN_CITY: ["You need to be in this city to buy its bullets.", 400],
       NOT_ENOUGH_STOCK: ["The factory does not have that many bullets in stock.", 400],
