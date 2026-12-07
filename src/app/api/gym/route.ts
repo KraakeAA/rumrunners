@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { gymFactor } from "@/lib/brothel-server";
 import { lockPlayer } from "@/lib/lock";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
@@ -21,7 +22,7 @@ class Refuse extends Error {}
 
 type PointsRow = { strengthPts: number; staminaPts: number; agilityPts: number };
 
-function statsView(p: PointsRow) {
+function statsView(p: PointsRow, factor = 1) {
   return STATS.map((s) => {
     const pr = progress(p[pointsKey(s.key)]);
     return {
@@ -32,7 +33,7 @@ function statsView(p: PointsRow) {
       into: pr.into,
       needed: pr.needed,
       maxed: pr.maxed,
-      sessions: SESSIONS.map((x) => ({ key: x.key, name: SESSION_NAMES[s.key][x.key], energy: x.energy, xp: x.xp }))
+      sessions: SESSIONS.map((x) => ({ key: x.key, name: SESSION_NAMES[s.key][x.key], energy: Math.max(1, Math.round(x.energy * factor)), xp: x.xp }))
     };
   });
 }
@@ -49,7 +50,7 @@ export async function GET() {
   return NextResponse.json({
     jailed: jailRemaining(me.jailUntil) > 0,
     maxLevel: MAX_LEVEL,
-    stats: statsView(me),
+    stats: statsView(me, await gymFactor(prisma, me.id)),
     perks: {
       energySaved: Math.round(staminaDiscount(stamina) * 100),
       jailBonus: Math.round(agilityBonus(agility) * 100)
@@ -82,7 +83,7 @@ export async function POST(req: Request) {
       const now = new Date();
       const maxEnergy = maxEnergyFor(me.rankLevel);
       const regen = energyAfterRegen(me.energy, maxEnergy, me.lastEnergyAt, now);
-      const energyCost = session.energy;
+      const energyCost = Math.max(1, Math.round(session.energy * (await gymFactor(tx, me.id, now.getTime()))));
 
       if (progress(me[key]).maxed) throw new Refuse("You've reached the top level in that. There's nothing more to learn.");
       if (regen.energy < energyCost) throw new Refuse("You don't have enough energy for that session.");
