@@ -1,7 +1,5 @@
+import CashRoute from "@/components/CashRoute";
+
 export default function Page() {
-  return (
-    <p className="flavour">
-      Own and protect criminal rackets for passive income.
-    </p>
-  );
+  return <CashRoute page="Rackets" />;
 }
