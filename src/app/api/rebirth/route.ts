@@ -203,6 +203,7 @@ export async function POST(req: Request) {
           ocsDone: 0,
           ocsLed: 0,
           ocEarned: 0,
+          // A new life starts with no organised crime wait left over from the old one.
           ocResetAt: new Date(),
           currentCity: "London",
           travelDestination: null,
