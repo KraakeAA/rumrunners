@@ -398,7 +398,7 @@ export async function POST(req: Request) {
         const leaderAmount = take.vault - memberTotal;
 
         // Each member already paid for their kit when they chose it (it is lost if the job fails).
-        const costOf = (role: string) => ocCost(role, find(role)?.choice);
+              const costOf = (role: string) => ocCost(role, find(role)?.choice);
 
         // Everyone's part has to go right. Better kit means better odds.
         const slips = members.filter((m) => Math.random() * 100 >= ocOdds(find(m.role)?.choice));
@@ -633,10 +633,12 @@ export async function POST(req: Request) {
 
         const target = await tx.player.findFirst({
           where: { username: { equals: name, mode: "insensitive" } },
-          select: { id: true, username: true }
+          select: { id: true, username: true, isNpc: true }
         });
         if (!target) throw new Error("NO_SUCH_PLAYER");
         if (target.id === me.id) throw new Error("SELF_INVITE");
+        // Computer-run players only do jobs with each other, so to anyone else they are always busy.
+        if (target.isNpc) throw new Error("TARGET_BUSY");
         if (me.currentCity !== led.city) throw new Error("LEADER_AWAY");
         const targetAlive = await tx.player.findUnique({ where: { id: target.id }, select: { health: true } });
         if (!targetAlive || targetAlive.health <= 0) throw new Error("NO_SUCH_PLAYER");
