@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { CITY_STORIES, RAIL_MINUTES, SHIP_CITIES, heatZone } from "@/lib/era";
 import { CITY_LIST } from "@/lib/venues";
-import { GameImage, slugify } from "@/components/GameImage";
+import { Banner, GameImage, slugify } from "@/components/GameImage";
 
 type GarageCar = {
   id: string;
@@ -227,6 +227,7 @@ export function TravelSection({
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <Bar>Railway</Bar>
+      <div style={{ marginBottom: -6 }}><Banner slot="banners/railway" /></div>
 
       {arrival && (
         <div style={{ ...cardStyle, borderLeft: "3px solid #b8944a" }}>
@@ -249,7 +250,7 @@ export function TravelSection({
             </div>
           </div>
           <div style={{ textAlign: "right" }}>
-            <div style={labelStyle}>{canTravel ? "Next train" : "Next train in"}</div>
+            <div style={labelStyle}>{canTravel ? "Travel" : "Travel again in"}</div>
             <div style={{ fontSize: 15, color: canTravel ? "#6fcf6f" : "#ddc18d" }}>
               {canTravel ? "Ready" : trainClock(remaining)}
             </div>
@@ -290,8 +291,7 @@ export function TravelSection({
                   <span style={{ fontSize: 10, color: "#9a917b" }}>{r}</span>
                 </div>
                 {s && <div style={{ fontSize: 11, color: "#b7ad93", fontStyle: "italic", marginTop: 2, lineHeight: 1.35 }}>{s.history}</div>}
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 6 }}>
-                  <span style={{ fontSize: 10, color: "#7d7663" }}>Instant, then a {RAIL_MINUTES} minute wait</span>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", marginTop: 6 }}>
                   <button
                     type="button"
                     disabled={!canTravel || busy}
