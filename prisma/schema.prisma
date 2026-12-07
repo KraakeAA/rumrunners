@@ -408,6 +408,7 @@ model OcRecord {
   vault      Float
   amount     Float
   createdAt  DateTime @default(now())
+
   player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
 
   @@index([playerId, createdAt])
@@ -809,6 +810,8 @@ model BrothelVisit {
   playerId String
   key      String
   readyAt  DateTime
+  // Used by the "ocshave" row: how many milliseconds have been taken off the organised crime wait.
+  amount   Int      @default(0)
 
   @@unique([playerId, key])
 }
