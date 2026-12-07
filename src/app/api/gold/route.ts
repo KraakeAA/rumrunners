@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { ocShaveMs } from "@/lib/brothel-server";
 import type { Prisma } from "@prisma/client";
 import { lockPlayer } from "@/lib/lock";
 import { prisma } from "@/lib/prisma";
@@ -81,7 +82,7 @@ export async function POST(req: Request) {
         text = "50 bullets added to your stock.";
       } else if (item.key === "oc") {
         const last = await tx.ocRecord.findFirst({ where: { playerId: me.id }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
-        const wait = ocWaitLeft(last?.createdAt, me.ocResetAt, new Date());
+        const wait = ocWaitLeft(last?.createdAt, me.ocResetAt, new Date(), await ocShaveMs(tx, me.id, last?.createdAt));
         if (wait <= 0) throw new Refuse("You have no organised crime wait to clear.");
         if (!FREE_OC_RESET && wait > OC_RESET_WITHIN_HOURS * 3600) {
           throw new Refuse(`You can only clear the wait once ${OC_RESET_WITHIN_HOURS} hours or fewer are left.`);
