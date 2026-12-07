@@ -1,4 +1,5 @@
 import { energyCostFor, levelOf } from "@/lib/training";
+import { timerFactor } from "@/lib/brothel-server";
 import { isAdminUser } from "@/lib/admin-bypass";
 import { FREE_ENERGY } from "@/lib/testing";
 import { lockPlayer } from "@/lib/lock";
@@ -70,12 +71,13 @@ export async function GET() {
   });
   const lastByName = new Map(last.map((l) => [l.crimeType, l._max.createdAt]));
 
+  const factor = await timerFactor(prisma, player.id, now.getTime());
   const crimes: Record<string, number> = {};
   for (const c of CRIMES) {
     const at = lastByName.get(c.name);
     if (!at) continue;
     const left = Math.ceil(
-      (crimeCooldownSeconds(c.energyCost) * 1000 - (now.getTime() - at.getTime())) / 1000
+      (crimeCooldownSeconds(c.energyCost) * 1000 * factor - (now.getTime() - at.getTime())) / 1000
     );
     if (left > 0) crimes[c.id] = left;
   }
@@ -91,7 +93,7 @@ export async function GET() {
     if (!raw) continue;
     const t = new Date(raw);
     if (Number.isNaN(t.getTime())) continue;
-    const left = Math.ceil((secs * 1000 - (now.getTime() - t.getTime())) / 1000);
+    const left = Math.ceil((secs * 1000 * factor - (now.getTime() - t.getTime())) / 1000);
     if (left > 0) thefts[level] = left;
   }
 
@@ -154,7 +156,8 @@ export async function POST(req: Request) {
         orderBy: { createdAt: "desc" },
         select: { createdAt: true }
       });
-      const cooldownMs = crimeCooldownSeconds(crime.energyCost) * 1000;
+      const factor = await timerFactor(tx, player.id, now.getTime());
+      const cooldownMs = crimeCooldownSeconds(crime.energyCost) * 1000 * factor;
 
       if (!admin && lastTry && now.getTime() - lastTry.createdAt.getTime() < cooldownMs) {
         const remaining = Math.ceil(
@@ -272,7 +275,7 @@ export async function POST(req: Request) {
         result: roll.result,
         streak: newStreak,
         streakBonus: roll.streakBonus,
-        cooldown: crimeCooldownSeconds(crime.energyCost),
+        cooldown: crimeCooldownSeconds(crime.energyCost) * factor,
         chance: Math.round(crimeChance(crime, attempts) * 100),
         attempts: attempts + 1,
         jailSeconds
