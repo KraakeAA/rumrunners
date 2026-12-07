@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type TouchEvent } from "react";
 import { rankForLevel } from "@/lib/ranks";
 import { clock } from "@/components/EnergyBar";
 import { crimeForCity } from "@/lib/city-crimes";
@@ -316,8 +316,25 @@ export default function CrimesPage() {
   );
   const activeTier = crimeTier === -1 ? topOpenTier : Math.min(crimeTier, crimeTiers.length - 1);
 
-  return (
+  // Put a finger on a tier button and slide it along the row: whichever tier is under the finger opens.
+  const [slide, setSlide] = useState(0);
+  const tabsRef = useRef<HTMLDivElement | null>(null);
+  function goTier(i: number) {
+    if (i < 0 || i >= crimeTiers.length || i === activeTier) return;
+    setSlide(i > activeTier ? 1 : -1);
+    setCrimeTier(i);
+  }
+  function scrub(e: TouchEvent) {
+    const t = e.touches[0];
+    const row = tabsRef.current;
+    if (!t || !row) return;
+    const box = row.getBoundingClientRect();
+    const i = Math.floor(((t.clientX - box.left) / box.width) * crimeTiers.length);
+    goTier(Math.max(0, Math.min(crimeTiers.length - 1, i)));
+  }
+    return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
+      <style>{`@keyframes crimeInR { from { opacity: 0; transform: translateX(36px); } to { opacity: 1; transform: none; } } @keyframes crimeInL { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }`}</style>
       <div style={titleBarStyle}>Crimes</div>
 
       {g.jailLeft > 0 && (
@@ -335,7 +352,12 @@ export default function CrimesPage() {
 
       {g.notice && <p className="notice">{g.notice}</p>}
 
-      <div style={{ display: "flex", gap: 4, marginTop: 6 }}>
+      <div
+        ref={tabsRef}
+        onTouchStart={scrub}
+        onTouchMove={scrub}
+        style={{ display: "flex", gap: 4, marginTop: 6, touchAction: "pan-y", userSelect: "none", WebkitUserSelect: "none" }}
+      >
         {crimeTiers.map((t, i) => {
           const open = t[0].minRankLevel <= g.rankLevel;
           const on = i === activeTier;
@@ -343,7 +365,7 @@ export default function CrimesPage() {
             <button
               key={i}
               type="button"
-              onClick={() => setCrimeTier(i)}
+              onClick={() => goTier(i)}
               style={{
                 flex: 1,
                 minWidth: 0,
@@ -374,7 +396,18 @@ export default function CrimesPage() {
 
       <div style={{ height: 4 }} />
 
-      <div style={{ position: "relative", background: "#1f2a25", border: "1px solid #6b5d3a", color: "#f1e8d3", fontSize: 12, marginBottom: 6 }}>
+      <div
+        key={activeTier}
+        style={{
+          position: "relative",
+          background: "#1f2a25",
+          border: "1px solid #6b5d3a",
+          color: "#f1e8d3",
+          fontSize: 12,
+          marginBottom: 6,
+          animation: slide === 0 ? undefined : `${slide > 0 ? "crimeInR" : "crimeInL"} 0.2s ease-out`
+        }}
+      >
         {crimeTiers[activeTier].map((baseCrime) => {
           const crime = crimeForCity(baseCrime, g.currentCity);
           const slot = `crimes/${slugify(g.currentCity)}/${crime.id}`;
