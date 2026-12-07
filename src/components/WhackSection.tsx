@@ -59,24 +59,12 @@ const card: CSSProperties = {
   boxShadow: "0 2px 6px rgba(0,0,0,0.45)",
   fontSize: 13
 };
-const chip: CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  gap: 4,
-  padding: "2px 8px",
-  borderRadius: 999,
-  background: "#101612",
-  border: "1px solid #3d4a41",
-  fontSize: 11,
-  color: "#c9bfa6",
-  whiteSpace: "nowrap"
-};
 function badge(color: string): CSSProperties {
   return {
     flexShrink: 0,
-    padding: "2px 9px",
+    padding: "1px 8px",
     borderRadius: 999,
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: 700,
     color,
     background: "rgba(0,0,0,0.35)",
@@ -96,6 +84,9 @@ const avatar: CSSProperties = {
   background: "#0e1411",
   border: "1px solid #6b5d3a"
 };
+const label: CSSProperties = { fontSize: 9, letterSpacing: 1.2, textTransform: "uppercase", color: "#b8944a" };
+const value: CSSProperties = { fontFamily: "Georgia, serif", fontSize: 13, color: "#f7efdb", marginTop: 1 };
+
 function span(ms: number) {
   const total = Math.max(0, Math.ceil(ms / 1000));
   const h = Math.floor(total / 3600);
@@ -177,19 +168,7 @@ export default function WhackSection({
     }
     setBusy(false);
   }
-  function huntLine(h: Hunt) {
-    if (h.status === "searching") return `Searching. Report in ${span(new Date(h.foundAt).getTime() - now)}.`;
-    if (h.status === "found") {
-      const left = h.windowEndsAt ? new Date(h.windowEndsAt).getTime() - now : 0;
-      return left > 0 ? `Found in ${h.targetCity ?? h.foundCity}. ${span(left)} left to take the shot.` : "The trail went cold.";
-    }
-    if (h.status === "done") return "Finished.";
-    if (h.status === "failed") return "You took your shot and missed.";
-    if (h.status === "lost") return "The trail was lost.";
-    return "The trail went cold.";
-  }
-
-  const targets = (data?.hunts ?? []).filter(
+    const targets = (data?.hunts ?? []).filter(
     (h) => isAdmin
       ? h.status === "found" || h.status === "searching"
       : h.status === "found" && h.windowEndsAt && new Date(h.windowEndsAt).getTime() > now
@@ -199,16 +178,25 @@ export default function WhackSection({
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={bar}>Whack</div>
       <GameImage slot="banners/whack" width="100%" ratio={1150 / 300} bare />
-      <div style={{ ...card, marginTop: 0, borderTopLeftRadius: 0, borderTopRightRadius: 0, color: "#c9bfa6", fontSize: 12, lineHeight: 1.4 }}>
+      <div style={{ ...card, marginTop: 0, padding: "6px 10px", borderTopLeftRadius: 0, borderTopRightRadius: 0, color: "#c9bfa6", fontSize: 11, lineHeight: 1.35 }}>
         Once a detective has found your man, get to his city with a gun in your hand and take your one shot before the trail goes cold.
         Pick your chance of killing him: 50%, 75%, 90% or 100%. A bigger chance costs more bullets, and none is ever certain. If he survives, the detective is gone and you must hire again. Hire detectives on the Search page.
       </div>
 
       {data && (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
-          <span style={chip}>📍 <strong style={{ color: "#f7efdb" }}>{data.city}</strong></span>
-          <span style={chip}>🔫 Firepower <strong style={{ color: data.firepower === 0 ? "#e08f7f" : "#f7efdb" }}>{data.firepower}</strong></span>
-          <span style={chip}>Bullets <strong style={{ color: "#f7efdb" }}>{data.bullets.toLocaleString("en-GB")}</strong></span>
+        <div style={{ ...card, marginTop: 6, padding: 0, display: "grid", gridTemplateColumns: "1fr 1fr 1fr" }}>
+          <div style={{ textAlign: "center", padding: "5px 4px", borderRight: "1px solid #3d4a41" }}>
+            <div style={label}>Location</div>
+            <div style={value}>{data.city}</div>
+          </div>
+          <div style={{ textAlign: "center", padding: "5px 4px", borderRight: "1px solid #3d4a41" }}>
+            <div style={label}>Firepower</div>
+            <div style={{ ...value, color: data.firepower === 0 ? "#e08f7f" : "#f7efdb" }}>{data.firepower}</div>
+          </div>
+          <div style={{ textAlign: "center", padding: "5px 4px" }}>
+            <div style={label}>Bullets</div>
+            <div style={value}>{data.bullets.toLocaleString("en-GB")}</div>
+          </div>
         </div>
       )}
       {data && data.firepower === 0 && (
@@ -222,9 +210,16 @@ export default function WhackSection({
       )}
 
       {error && <p className="notice" role="alert" style={{ color: "#f09a8c" }}>{error}</p>}
-      {message && <p className="notice" style={{ color: "#9be39f" }}>{message}</p>}
+      {message && (
+        <div
+          role="status"
+          style={{ ...card, marginTop: 6, padding: "6px 10px", fontSize: 11, lineHeight: 1.4, color: "#e8dfc6", borderLeft: "3px solid #b8944a" }}
+        >
+          {message}
+        </div>
+      )}
 
-      <div style={{ display: "flex", gap: 0, marginTop: 10, borderRadius: 999, overflow: "hidden", border: "1px solid #6b5d3a" }}>
+      <div style={{ display: "flex", marginTop: 10, borderBottom: "1px solid #3d4a41" }}>
         {(["targets", "statements"] as const).map((t) => {
           const on = tab === t;
           return (
@@ -235,10 +230,13 @@ export default function WhackSection({
               style={{
                 flex: 1,
                 padding: "6px 4px",
+                fontFamily: "Georgia, serif",
                 fontSize: 13,
                 border: 0,
-                background: on ? "linear-gradient(180deg, #8a7038, #4d3d1c)" : "#141b17",
-                color: on ? "#f7efdb" : "#b7ad93",
+                borderBottom: `2px solid ${on ? "#e4c04d" : "transparent"}`,
+                marginBottom: -1,
+                background: on ? "linear-gradient(180deg, rgba(138,112,56,0), rgba(138,112,56,0.25))" : "transparent",
+                color: on ? "#f7efdb" : "#9a917b",
                 cursor: "pointer"
               }}
             >
@@ -250,7 +248,7 @@ export default function WhackSection({
 
       {tab === "statements" && (
         <div>
-          <div style={{ ...card, color: "#c9bfa6", fontSize: 12, lineHeight: 1.4 }}>
+          <div style={{ ...card, marginTop: 6, padding: "6px 10px", color: "#c9bfa6", fontSize: 11, lineHeight: 1.35 }}>
             When someone is gunned down in front of you, you may be asked to give a statement. Open it to see who did it,
             or leave it closed. Opening can&apos;t be undone. A closed statement can be traded through Escrow and may be worth more.
           </div>
@@ -296,7 +294,7 @@ export default function WhackSection({
       {tab === "targets" && (
         <div>
           {!data || targets.length === 0 ? (
-            <div style={{ ...card, color: "#c9bfa6", textAlign: "center" }}>
+            <div style={{ ...card, marginTop: 6, color: "#c9bfa6", textAlign: "center" }}>
               No one has been found. Hire a detective on the Search page.
             </div>
           ) : (
@@ -316,18 +314,30 @@ export default function WhackSection({
                     </div>
                     <span style={badge(stateColor)}>{state}</span>
                   </div>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
-                    {where && <span style={chip}>📍 {where}</span>}
-                    <span style={{ ...chip, color: live ? "#e4c04d" : "#b7ad93" }}>⏱ {huntLine(h)}</span>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", marginTop: 8, borderTop: "1px solid #3d4a41", borderBottom: "1px solid #3d4a41" }}>
+                    <div style={{ textAlign: "center", padding: "5px 4px", borderRight: "1px solid #3d4a41" }}>
+                      <div style={label}>Last seen</div>
+                      <div style={value}>{where ?? "Unknown"}</div>
+                    </div>
+                    <div style={{ textAlign: "center", padding: "5px 4px" }}>
+                      <div style={label}>{h.status === "searching" ? "Report in" : "Time left"}</div>
+                      <div style={{ ...value, color: live ? "#e4c04d" : "#b7ad93" }}>
+                        {h.status === "searching"
+                          ? span(new Date(h.foundAt).getTime() - now)
+                          : h.windowEndsAt && new Date(h.windowEndsAt).getTime() > now
+                            ? span(new Date(h.windowEndsAt).getTime() - now)
+                            : "Gone cold"}
+                      </div>
+                    </div>
                   </div>
                   {live && !here && (
-                    <div style={{ fontSize: 12, color: "#e08f7f", marginTop: 8 }}>
+                    <div style={{ fontSize: 11, color: "#e08f7f", marginTop: 8, textAlign: "center" }}>
                       Take the railway to {where} first.
                     </div>
                   )}
                   {live && here && (
                     <div style={{ marginTop: 10 }}>
-                      <div style={{ fontSize: 11, color: "#b7ad93", marginBottom: 4 }}>Chance to kill / bullets used</div>
+                      <div style={{ ...label, textAlign: "center", marginBottom: 4 }}>Chance to kill / bullets used</div>
                       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6 }}>
                         {[50, 75, 90, 100].map((p) => {
                           const on = bulletInput[h.id] === String(p);
@@ -360,13 +370,13 @@ export default function WhackSection({
                       <button
                         type="button"
                         className="button"
-                        style={{ width: "100%", marginTop: 8, padding: "7px 18px", fontSize: 14, opacity: busy || !bulletInput[h.id] ? 0.55 : 1 }}
+                        style={{ width: "100%", marginTop: 8, padding: "5px 18px", fontSize: 13, opacity: busy || !bulletInput[h.id] ? 0.55 : 1 }}
                         disabled={busy || !bulletInput[h.id]}
                         onClick={() => act({ action: "shoot", id: h.id, percent: Number(bulletInput[h.id]) })}
                       >
                         Shoot
                       </button>
-                      <div style={{ fontSize: 11, color: "#b7ad93", marginTop: 4, textAlign: "center" }}>
+                      <div style={{ fontSize: 10, color: "#b7ad93", marginTop: 4, textAlign: "center" }}>
                         One shot only. The bullets are used up either way.
                       </div>
                     </div>
