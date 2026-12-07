@@ -49,6 +49,15 @@ const pill: CSSProperties = {
   fontSize: 12,
   cursor: "pointer"
 };
+const chip: CSSProperties = {
+  padding: "2px 9px",
+  borderRadius: 999,
+  border: "1px solid #6b5a30",
+  background: "rgba(176,144,74,0.12)",
+  color: "#d9cfae",
+  fontFamily: "Georgia, serif",
+  fontSize: 11
+};
 const pillOff: CSSProperties = { ...pill, border: "1px solid #3d4a41", background: "#1a221e", color: "#7d7663", cursor: "default" };
 
 function mmss(ms: number) {
@@ -189,6 +198,8 @@ export default function BrothelSection() {
   }
 
   const left = (g: Girl) => g.readyInMs - (Date.now() - fetchedAt.current);
+  const halfLeft = (data?.halfMs ?? 0) - (Date.now() - fetchedAt.current);
+  const gymLeft = (data?.gymMs ?? 0) - (Date.now() - fetchedAt.current);
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
@@ -314,21 +325,25 @@ export default function BrothelSection() {
 
       {data && (
         <>
-          <div style={{ ...card, display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 10px" }}>
-            <span style={{ color: "#c9bfa6" }}>
-              Madame Rose&apos;s parlour. Everything here is paid for in gold.
-              {(data.halfMs ?? 0) - (Date.now() - fetchedAt.current) > 0 && (
-                <strong style={{ display: "block", marginTop: 2, color: "#9cd39c" }}>
-                  Half crime and auto theft waits: {mmss((data.halfMs ?? 0) - (Date.now() - fetchedAt.current))} left
-                </strong>
-              )}
-              {(data.gymMs ?? 0) - (Date.now() - fetchedAt.current) > 0 && (
-                <strong style={{ display: "block", marginTop: 2, color: "#9cd39c" }}>
-                  Half gym energy: {mmss((data.gymMs ?? 0) - (Date.now() - fetchedAt.current))} left
-                </strong>
-              )}
-            </span>
-            <strong style={{ color: "#ffe08a", whiteSpace: "nowrap" }}>{data.gold.toLocaleString("en-GB")} gold</strong>
+          <div style={{ ...card, padding: "6px 10px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+              <span style={{ color: "#c9bfa6", fontSize: 11 }}>Madame Rose&apos;s parlour. All paid in gold.</span>
+              <strong style={{ color: "#ffe08a", whiteSpace: "nowrap", fontSize: 12 }}>{data.gold.toLocaleString("en-GB")} gold</strong>
+            </div>
+            {(halfLeft > 0 || gymLeft > 0) && (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
+                {halfLeft > 0 && (
+                  <span style={chip}>
+                    Crime &amp; theft waits halved <b style={{ color: "#ffe08a", fontWeight: 400 }}>{mmss(halfLeft)}</b>
+                  </span>
+                )}
+                {gymLeft > 0 && (
+                  <span style={chip}>
+                    Gym energy halved <b style={{ color: "#ffe08a", fontWeight: 400 }}>{mmss(gymLeft)}</b>
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
           {!sel && (
