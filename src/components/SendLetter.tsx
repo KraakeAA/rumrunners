@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 
 const bar: CSSProperties = {
   padding: "6px 8px",
@@ -32,6 +32,13 @@ export default function SendLetterSection({ initialTo = "", quote = null }: { in
   const [message, setMessage] = useState("");
   const [good, setGood] = useState(false);
 
+  // The sent notice fades away by itself after a few seconds. Problems stay until the next try.
+  useEffect(() => {
+    if (!message || !good) return;
+    const t = window.setTimeout(() => setMessage(""), 6000);
+    return () => window.clearTimeout(t);
+  }, [message, good]);
+
   async function send() {
     setBusy(true);
     setMessage("");
@@ -43,7 +50,9 @@ export default function SendLetterSection({ initialTo = "", quote = null }: { in
       });
       const j = await r.json().catch(() => ({}));
       setGood(r.ok);
-      setMessage(r.ok ? String(j.message ?? "Sent.") : String(j.error ?? "That did not send."));
+      // A reply says "Reply sent to Name." and a new letter says "Message sent to Name."
+      const sent = String(j.message ?? "Message sent.");
+      setMessage(r.ok ? (quote ? sent.replace(/^Message sent/, "Reply sent") : sent) : String(j.error ?? "That did not send."));
       if (r.ok) setText("");
     } catch {
       setGood(false);
@@ -55,6 +64,44 @@ export default function SendLetterSection({ initialTo = "", quote = null }: { in
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
+      {message && (
+        <div
+          role={good ? "status" : "alert"}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            marginBottom: 6,
+            padding: "7px 10px",
+            borderRadius: 4,
+            fontSize: 13,
+            lineHeight: 1.3,
+            color: good ? "#d6ecd9" : "#f4d3cc",
+            background: good ? "linear-gradient(180deg, #25402e, #1c3023)" : "linear-gradient(180deg, #4a2622, #351a17)",
+            border: `1px solid ${good ? "#4f8a62" : "#8a4a42"}`
+          }}
+        >
+          <span
+            aria-hidden="true"
+            style={{
+              flexShrink: 0,
+              width: 18,
+              height: 18,
+              borderRadius: 9,
+              display: "grid",
+              placeItems: "center",
+              fontSize: 11,
+              fontWeight: 700,
+              color: "#fff",
+              background: good ? "#3f8f58" : "#b0463c"
+            }}
+          >
+            {good ? "✓" : "!"}
+          </span>
+          <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{message}</span>
+        </div>
+      )}
+
       <div style={bar}>Send Letter</div>
 
       <div style={{ border: "1px solid #6b5d3a", borderTop: 0, background: "#1e1610", padding: 8, display: "grid", gap: 6 }}>
@@ -100,11 +147,6 @@ export default function SendLetterSection({ initialTo = "", quote = null }: { in
         </div>
       )}
 
-      {message && (
-        <p className="notice" style={{ margin: "6px 0", color: good ? "#7fe08f" : "#f09a8c" }}>
-          {message}
-        </p>
-      )}
     </div>
   );
 }
