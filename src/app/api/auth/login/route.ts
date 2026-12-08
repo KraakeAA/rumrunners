@@ -56,16 +56,7 @@ export async function POST(req: Request) {
     );
   }
 
-  if (user.banned) {
-    return NextResponse.json(
-      {
-        error: user.banReason
-          ? `This account has been banned: ${user.banReason}`
-          : "This account has been banned."
-      },
-      { status: 403 }
-    );
-  }
+  // A banned player still signs in. The game then shows them their ban (and an appeal box for a permanent one).
 
   await createSession(user.id);
 
