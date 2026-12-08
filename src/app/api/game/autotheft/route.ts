@@ -17,6 +17,7 @@ import {
   EXPOSURE_MINUTES,
   MAX_DAMAGE,
   makePlate,
+  POLICE_CAR_CHANCE,
   STOLEN_HEAT,
   THEFT_COOLDOWNS,
   THEFT_LEVELS,
@@ -123,7 +124,8 @@ export async function POST(req: Request) {
       if (owned >= player.garageSlots) throw new Error(`GARAGE_FULL:${player.garageSlots}`);
 
       // Which car turns up: every model is possible, weighted by level.
-      const weighted = CARS.map((c) => ({ c, w: level.weights[c.tier - 1] }));
+      // The police car is never in the normal pool; it is a tiny chance on any job.
+      const weighted = CARS.filter((c) => !c.police).map((c) => ({ c, w: level.weights[c.tier - 1] }));
       const total = weighted.reduce((n, x) => n + x.w, 0);
       let roll = Math.random() * total;
       let model = weighted[0].c;
@@ -134,6 +136,8 @@ export async function POST(req: Request) {
           break;
         }
       }
+      const policeCar = CARS.find((c) => c.police);
+      if (policeCar && Math.random() < POLICE_CAR_CHANCE) model = policeCar;
 
       const practice = practiceOf(player.theftPractice);
       const tries = practice[String(level.level)] ?? 0;
