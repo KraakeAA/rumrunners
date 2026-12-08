@@ -7,6 +7,7 @@ import { GameImage, slugify } from "@/components/GameImage";
 import { GoldIcon } from "@/components/CurrencyIcons";
 import { GOLD_SHOP, goldCost } from "@/lib/goldshop";
 import { FREE_OC_RESET, FREE_TRAVEL_RESET } from "@/lib/testing";
+import { borderHeatNow } from "@/lib/borderheat";
 
 type GarageCar = {
   id: string;
@@ -63,6 +64,10 @@ type TravelData = {
   cooldownTotalMs?: number;
   crates?: number;
   car?: DriveCar | null;
+  // The car has its own wait; cooldownUntil above is the train's.
+  driveCooldown?: { canTravel: boolean; cooldownUntil: string | null; cooldownTotalMs?: number };
+  borderHeatRaw?: number;
+  borderHeatAt?: string | null;
 };
 
 type Arrival = {
@@ -177,6 +182,48 @@ function trainClock(ms: number) {
   return `${m}:${String(total % 60).padStart(2, "0")}`;
 }
 
+function ResetButton({
+  label,
+  confirmLabel,
+  confirm,
+  cost,
+  busy,
+  onClick,
+}: {
+  label: string;
+  confirmLabel: string;
+  confirm: boolean;
+  cost: number;
+  busy: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={onClick}
+      style={{
+        padding: "4px 14px",
+        border: "1px solid #b9b9b0",
+        borderRadius: 4,
+        background: "linear-gradient(180deg, #9a9a94, #5e5e58)",
+        boxShadow: "inset 0 1px 0 rgba(255,255,255,0.3), 0 1px 3px rgba(0,0,0,0.5)",
+        color: "#fff",
+        textShadow: "0 1px 1px rgba(0,0,0,0.6)",
+        fontSize: 12,
+        cursor: busy ? "default" : "pointer",
+        opacity: busy ? 0.55 : 1,
+      }}
+    >
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+        {confirm ? confirmLabel : label}
+        <GoldIcon size={12} />
+        {cost}
+      </span>
+    </button>
+  );
+}
+
 export function TravelSection({
   onArrive,
   isAdmin = false,
@@ -194,7 +241,7 @@ export function TravelSection({
   const [now, setNow] = useState(() => Date.now());
   const [note, setNote] = useState("");
   // The first tap on Reset asks to confirm, so gold is never spent by accident. It clears itself after a few seconds.
-  const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmReset, setConfirmReset] = useState<"travel" | "travelheat" | null>(null);
   const [tab, setTab] = useState<"rail" | "drive">("rail");
 
   const load = useCallback(async () => {
@@ -225,16 +272,20 @@ export function TravelSection({
 
   useEffect(() => {
     if (!confirmReset) return;
-    const t = setTimeout(() => setConfirmReset(false), 4000);
+    const t = setTimeout(() => setConfirmReset(null), 4000);
     return () => clearTimeout(t);
   }, [confirmReset]);
 
   if (!data) return <p className="flavour">{error || "Checking the timetables..."}</p>;
 
-  const waitMs = data.cooldownTotalMs && data.cooldownTotalMs > 0 ? data.cooldownTotalMs : RAIL_MINUTES * 60_000;
   const car = data.car ?? null;
   const driving = tab === "drive";
-  const remaining = data.cooldownUntil ? Math.max(0, new Date(data.cooldownUntil).getTime() - now) : 0;
+  // The car and the train each have their own wait.
+  const modeWait = driving ? data.driveCooldown : data;
+  const waitMs = modeWait?.cooldownTotalMs && modeWait.cooldownTotalMs > 0 ? modeWait.cooldownTotalMs : RAIL_MINUTES * 60_000;
+  const remaining = modeWait?.cooldownUntil ? Math.max(0, new Date(modeWait.cooldownUntil).getTime() - now) : 0;
+  const heat = borderHeatNow(data.borderHeatRaw ?? 0, data.borderHeatAt, now);
+  const heatLeftMin = Math.ceil((heat / 15) * 10);
   const canTravel = isAdmin || remaining === 0;
   const story = CITY_STORIES[data.currentCity];
   const region = CITY_LIST.find((c) => c.name === data.currentCity)?.region ?? "";
@@ -243,19 +294,22 @@ export function TravelSection({
   // Pay gold to clear the railway wait (the price comes from the Gold Shop list).
   const resetItem = GOLD_SHOP.find((i) => i.key === "travel");
   const resetCost = resetItem ? goldCost(resetItem, FREE_OC_RESET, FREE_TRAVEL_RESET) : 10;
+  const heatItem = GOLD_SHOP.find((i) => i.key === "travelheat");
+  const heatCost = heatItem ? goldCost(heatItem, FREE_OC_RESET, FREE_TRAVEL_RESET) : 20;
 
-  async function resetTimer() {
+  async function resetTimer(item: "travel" | "travelheat") {
     if (busy) return;
-    if (resetCost > 0 && !confirmReset) {
-      setConfirmReset(true);
+    const cost = item === "travel" ? resetCost : heatCost;
+    if (cost > 0 && confirmReset !== item) {
+      setConfirmReset(item);
       return;
     }
-    setConfirmReset(false);
+    setConfirmReset(null);
     setBusy(true);
     setError("");
     setNote("");
     try {
-      const { ok, body } = await postJson("/api/gold", { item: "travel" });
+      const { ok, body } = await postJson("/api/gold", { item });
       if (ok) {
         setNote(body.message || "Your travel wait is cleared.");
         await load();
@@ -269,8 +323,7 @@ export function TravelSection({
       setBusy(false);
     }
   }
-
-  async function go(destination: string) {
+    async function go(destination: string) {
     if (busy || !data) return;
     setBusy(true);
     setError("");
@@ -280,14 +333,17 @@ export function TravelSection({
 
     if (!ok) {
       setError(body.error || "Your journey could not be completed.");
-      if (body.cooldownUntil) setData({ ...data, cooldownUntil: body.cooldownUntil });
+      if (body.cooldownUntil) {
+        if (body.mode === "drive") setData({ ...data, driveCooldown: { canTravel: false, cooldownUntil: body.cooldownUntil } });
+        else setData({ ...data, cooldownUntil: body.cooldownUntil });
+      }
       return;
     }
 
     setArrival({ welcome: body.welcome, history: body.history, vehicle: body.vehicle, minutes: body.minutes });
-    if (body.message && body.crashed) setNote(body.message);
+    if (body.message && (body.crashed || body.seized || body.borderHeat > 0)) setNote(body.message);
     else setNote("");
-    setData({ ...data, currentCity: body.currentCity, cooldownUntil: body.cooldownUntil, canTravel: body.canTravel });
+    setData({ ...data, currentCity: body.currentCity });
     onArrive(body.currentCity);
     load();
   }
@@ -298,7 +354,7 @@ export function TravelSection({
       <div style={{ borderRadius: "0 0 10px 10px", overflow: "hidden", border: "1px solid #3d4a41", borderTop: "none", boxShadow: "0 2px 6px rgba(0,0,0,0.45)" }}>
         <div style={{ margin: "0 -1px -1px" }}>
           <GameImage slot="banners/railway" width="calc(100% + 2px)" ratio={1150 / 300} bare />
-                  </div>
+        </div>
       </div>
 
       <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
@@ -402,32 +458,30 @@ export function TravelSection({
         </div>
       )}
 
-      {remaining > 0 && (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={resetTimer}
-          style={{
-            display: "block",
-            margin: "6px auto 0",
-            padding: "4px 16px",
-            border: "1px solid #b9b9b0",
-            borderRadius: 4,
-            background: "linear-gradient(180deg, #9a9a94, #5e5e58)",
-            boxShadow: "inset 0 1px 0 rgba(255,255,255,0.3), 0 1px 3px rgba(0,0,0,0.5)",
-            color: "#fff",
-            textShadow: "0 1px 1px rgba(0,0,0,0.6)",
-            fontSize: 12,
-            cursor: busy ? "default" : "pointer",
-            opacity: busy ? 0.55 : 1,
-          }}
-        >
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-            {confirmReset ? "Tap again to spend" : "Reset travel timer"}
-            <GoldIcon size={12} />
-            {resetCost}
-          </span>
-        </button>
+      {heat > 0 && (
+        <div style={{ ...cardStyle, borderLeft: "3px solid #e0584f" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <span style={{ fontSize: 11, color: "#c9bfa6", whiteSpace: "nowrap" }}>Border heat</span>
+            <div style={{ flex: 1, height: 7, background: "#0e1411", border: "1px solid #5b4d3a" }}>
+              <div style={{ width: `${Math.min(100, heat)}%`, height: "100%", background: heat >= 60 ? "#e0584f" : heat >= 30 ? "#e0a24f" : "#6fcf6f" }} />
+            </div>
+            <span style={{ fontSize: 11, color: heat >= 60 ? "#e0584f" : "#e0a24f", width: 34, textAlign: "right" }}>{heat}%</span>
+          </div>
+          <div style={{ marginTop: 4, fontSize: 11, color: "#b7ad93", lineHeight: 1.4 }}>
+            The police are watching the stations. Take the train with cigarettes or cigars while this is hot and you could lose them all. It cools in about {heatLeftMin} minutes.
+          </div>
+        </div>
+      )}
+
+      {(remaining > 0 || heat > 0) && (
+        <div style={{ display: "flex", gap: 6, justifyContent: "center", flexWrap: "wrap", marginTop: 6 }}>
+          {remaining > 0 && (
+            <ResetButton label="Reset travel timer" confirmLabel="Tap again to spend" confirm={confirmReset === "travel"} cost={resetCost} busy={busy} onClick={() => resetTimer("travel")} />
+          )}
+          {heat > 0 && (
+            <ResetButton label="Reset timer and heat" confirmLabel="Tap again to spend" confirm={confirmReset === "travelheat"} cost={heatCost} busy={busy} onClick={() => resetTimer("travelheat")} />
+          )}
+        </div>
       )}
 
       {note && <p style={{ color: "#ddc18d", margin: "8px 2px 0", fontSize: 12 }}>{note}</p>}
@@ -468,8 +522,8 @@ export function TravelSection({
 
       <div style={{ marginTop: 8, fontSize: 10, color: "#7d7663", textAlign: "center", lineHeight: 1.4 }}>
         {driving
-          ? "Your equipped car takes you there, and your booze goes in its boot. You can't take cigarettes or cigars in a car. Fuel costs money and the road can damage the car."
-          : "The train is the same for everyone. Unequip your car first (Character, Cars). Booze can't go on the train, so drive to take booze. Cigarettes and cigars only go by train."}
+          ? "Your equipped car takes you there, and your booze goes in its boot. You can't take cigarettes or cigars in a car. Fuel costs money and the road can damage the car. Crossing a border with booze puts the police on your tail for an hour."
+          : "The train is the same for everyone and has its own wait, separate from the car. Unequip your car first (Character, Cars). Booze can't go on the train, so drive to take booze. Cigarettes and cigars only go by train, and if you are hot from a recent border crossing the police may seize them."}
       </div>
     </div>
   );
