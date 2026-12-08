@@ -18,7 +18,6 @@ type GarageCar = {
   boot: number;
   price: number;
   scrap: number;
-  minutes: number;
   tier: number;
   note: string;
   originCity: string;
@@ -30,7 +29,6 @@ type GarageCar = {
   damage: number;
   repairCost: number;
   shipCost: number;
-  baseMinutes: number;
 };
 
 type GarageData = {
@@ -50,7 +48,8 @@ type DriveCar = {
   boot: number;
   damage: number;
   heat: number;
-  minutes: number;
+  // Miles and journey time to each other city, for this car as it is now.
+  trips: Record<string, { miles: number; minutes: number }>;
   fuel: number;
   here: boolean;
   inTransit: boolean;
@@ -451,7 +450,6 @@ export function TravelSection({
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "2px 10px", marginTop: 6, fontSize: 12 }}>
                 <span style={{ color: "#9a917b" }}>Speed</span><span>{car.speed} mph</span>
                 <span style={{ color: "#9a917b" }}>Boot</span><span>{car.boot} crates</span>
-                <span style={{ color: "#9a917b" }}>Wait after a drive</span><span>{car.minutes} min</span>
                 <span style={{ color: "#9a917b" }}>Fuel per journey</span><span>£{car.fuel.toLocaleString("en-GB")}</span>
                 <span style={{ color: "#9a917b" }}>Damage</span><span style={{ color: car.damage >= 35 ? "#e0584f" : car.damage > 0 ? "#e0a24f" : "#6fcf6f" }}>{car.damage}%</span>
                 <span style={{ color: "#9a917b" }}>In</span><span>{car.inTransit ? "On a freight train" : car.city}</span>
@@ -500,6 +498,11 @@ export function TravelSection({
                   <span style={{ fontSize: 10, color: "#9a917b" }}>{r}</span>
                 </div>
                 {s && <div style={{ fontSize: 11, color: "#b7ad93", fontStyle: "italic", marginTop: 2, lineHeight: 1.35 }}>{s.history}</div>}
+                {driving && car?.trips?.[c] && (
+                  <div style={{ fontSize: 11, color: "#ddc18d", marginTop: 3 }}>
+                    {car.trips[c].miles} miles · {car.trips[c].minutes} min in the {car.name}
+                  </div>
+                )}
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", marginTop: 6 }}>
                   <button
                     type="button"
@@ -517,7 +520,7 @@ export function TravelSection({
 
       <div style={{ marginTop: 8, fontSize: 10, color: "#7d7663", textAlign: "center", lineHeight: 1.4 }}>
         {driving
-          ? "Your equipped car takes you there, and your booze goes in its boot. You can't take cigarettes or cigars in a car. Fuel costs money and the road can damage the car. Crossing a border with booze puts the police on your tail for an hour."
+          ? "Your equipped car takes you there, and your booze goes in its boot. You can't take cigarettes or cigars in a car. The longer the road and the slower the car, the longer the wait. Fuel costs money and the road can damage the car. Crossing a border with booze puts the police on your tail for an hour."
           : "The train is the same for everyone and has its own wait, separate from the car. Unequip your car first (Character, Cars). Booze can't go on the train, so drive to take booze. Cigarettes and cigars only go by train, and if you are hot from a recent border crossing the police may seize them."}
       </div>
     </div>
