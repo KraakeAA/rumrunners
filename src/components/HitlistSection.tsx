@@ -41,6 +41,17 @@ const FRAMES = [
 // What the little strip under each photo says. Short, and split over two lines where it has to be, so it always fits.
 const STRIP_TEXT = ["WANTED", "DANGEROUS", "NOTORIOUS", "MOST\nWANTED", "PUBLIC\nENEMY", "ENEMY\nNo. 1"];
 
+// The short rules shown at the bottom of the board.
+const INFO = [
+  "The Hitlist is where you put a price on a player's head. Pick a name, set an amount and add a reason if you like.",
+  "Putting someone up costs a 5% fee on top of the bounty, and that fee is gone for good. The target gets a letter to say he has been added.",
+  "Whoever kills the target collects every bounty on him. If several people put him up, the bounties chain together and are all paid at once.",
+  "The board is ordered by the total on each head, biggest first.",
+  "You can stay anonymous, but it costs £15,000 for every rank of the target on top of the bounty.",
+  "Anyone can buy a bounty off by paying its full amount. Tap Buy off, then tap again to confirm.",
+  "The more that is on a man, the worse his picture gets: Wanted, Dangerous (£1m), Notorious (£10m), Most Wanted (£30m) and Public Enemy (£100m). Whoever has the most above £100m is Public Enemy No. 1, and there can only be one."
+];
+
 const bar: CSSProperties = {
   padding: "3px 8px",
   textAlign: "center",
@@ -131,13 +142,13 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
   const [tab, setTab] = useState<"board" | "add">("board");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-    const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false);
   // The bounty you have tapped Buy off on once. A second tap pays.
   const [sure, setSure] = useState("");
   const [target, setTarget] = useState("");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
-  const [anonymous, setAnonymous] = useState(false);
+    const [anonymous, setAnonymous] = useState(false);
   // The rank of the man you are putting up, found by name, so an anonymous bounty can be priced.
   const [targetRank, setTargetRank] = useState<number | null>(null);
 
@@ -317,7 +328,7 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
                           />
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
                             <span
-                              style={{
+                                                            style={{
                                 fontSize: 11,
                                 lineHeight: 1.35,
                                 fontStyle: "italic",
@@ -332,7 +343,7 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
                               <span style={{ fontFamily: "Georgia, serif", fontSize: 12, color: GOLD, whiteSpace: "nowrap" }}>{gbp(b.amount)}</span>
                             )}
                           </div>
-                                                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 3 }}>
+                          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 3 }}>
                             <span style={{ fontSize: 9, color: "#7d7663", minWidth: 0 }}>
                               From {b.paidBy} · {when(b.createdAt)}
                             </span>
@@ -347,7 +358,7 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
                                 setSure("");
                                 act({ action: "buyoff", id: b.id });
                               }}
-                              style={{ ...(busy ? greyBtn : goldBtn), height: 22, fontSize: 11, color: asking ? "#ffe08a" : undefined }}
+                              style={{ ...(busy ? greyBtn : goldBtn), height: 22, fontSize: 11, ...(asking && !busy ? { color: "#ffe08a" } : {}) }}
                             >
                               {asking ? `Pay ${gbp(b.amount)}` : "Buy off"}
                             </button>
@@ -436,13 +447,27 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
               </div>
             )}
             {data?.targets.map((g, gi) => (gi === 0 && enemyOne ? null : renderTarget(g, gi)))}
-            <div style={{ marginTop: 6, fontSize: 10, color: "#7d7663", textAlign: "center" }}>
-              Anyone can pay a bounty off. Whoever kills the target collects every bounty on him.
+            <div style={{ ...bar, marginTop: 8, borderRadius: "10px 10px 0 0", border: "1px solid #b0904a", borderBottom: "none" }}>Information</div>
+            <div
+              style={{
+                padding: "8px 10px",
+                borderRadius: "0 0 10px 10px",
+                border: "1px solid #3d4a41",
+                background: "linear-gradient(180deg, #1d2823, #151d19)",
+                fontSize: 12,
+                lineHeight: 1.5,
+                color: "#d4cab2"
+              }}
+            >
+              {INFO.map((t, i) => (
+                <p key={i} style={{ margin: i === 0 ? 0 : "6px 0 0" }}>
+                  {t}
+                </p>
+              ))}
             </div>
           </>
         )}
-
-        {tab === "add" && (
+                {tab === "add" && (
           <div style={card}>
             <div style={{ fontSize: 11, lineHeight: 1.4, color: "#b7ad93", marginBottom: 8 }}>
               Fee 5% of the amount{data ? `, minimum bounty ${gbp(data.minimum)}` : ""}. Whoever kills the target collects
@@ -472,7 +497,8 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
                 />
               </div>
             </div>
-                        <div style={{ marginTop: 8 }}>
+
+            <div style={{ marginTop: 8 }}>
               <span style={label}>Reason ({reasonMax - reason.length} left)</span>
               <textarea
                 aria-label="Reason"
