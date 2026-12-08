@@ -7,6 +7,8 @@ import { denyIfDead } from "@/lib/alive";
 import { denyIfUnverified } from "@/lib/verified";
 import { splitTransfer, TRANSFER_FEE } from "@/lib/fees";
 import { carModel } from "@/lib/era";
+import { cargoOf, cargoTotal } from "@/lib/booze";
+
 import { casinoDef, MIN_OWNER_MAX_BET, OPENING_WINDOW_MS } from "@/lib/venues";
 import {
   MAX_AMOUNT,
@@ -18,6 +20,13 @@ import {
   expireEscrowsFor
 } from "@/lib/escrow";
 import type { Prisma } from "@prisma/client";
+
+// Crates of booze in a car's boot. The equipped car's load is on the player; a car put away keeps its own.
+function crateCount(car: { id: string; cargo: unknown }, player: { equippedCarId: string | null; cargo: unknown }): number {
+  if (player.equippedCarId === car.id) return cargoTotal(cargoOf(player.cargo));
+  const stash = car.cargo && typeof car.cargo === "object" ? (car.cargo as Record<string, unknown>).cargo : null;
+  return cargoTotal(cargoOf(stash));
+}
 
 class Refuse extends Error {}
 type Tx = Prisma.TransactionClient;
@@ -96,7 +105,7 @@ export async function GET() {
       feePercent: Math.round(TRANSFER_FEE * 100),
       maxItems: MAX_ITEMS_PER_SIDE,
       cars: carRows
-        .filter((c) => !busyCars.has(c.id) && !(c.shipArrivesAt && c.shipArrivesAt.getTime() > Date.now()))
+        .filter((c) => !busyCars.has(c.id) && !(c.shipArrivesAt && c.shipArrivesAt.getTime() > Date.now()) && crateCount(c, me) === 0)
         .flatMap((c) => {
           const m = carModel(c.model);
           return m ? [{ id: c.id, name: m.name, plate: c.plate, city: c.city }] : [];
@@ -348,6 +357,7 @@ export async function POST(req: Request) {
           }
           const inOc = await tx.ocSlot.count({ where: { carId: car.id } });
           if (inOc > 0) throw new Refuse("That car is committed to an organised crime.");
+          if (crateCount(car, me) > 0) throw new Refuse("That car has booze in its boot. Sell the crates first.");
 
           const held = await tx.car.updateMany({ where: { id: car.id, escrowId: null }, data: { escrowId: id } });
           if (held.count !== 1) throw new Refuse("That car is already in a trade.");
