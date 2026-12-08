@@ -24,8 +24,14 @@ model User {
   // A hash of the link token, and when the last e-mail was sent (links last 24 hours).
   emailVerifyToken  String?   @unique
   emailVerifySentAt DateTime?
+  // The address with tricks removed (gmail dots, +tags), so one inbox can't make many accounts.
+  emailKey          String?   @unique
+  // The address they signed up from, to limit sign-ups per address and to spot duplicate accounts.
+  signupIp          String?
 
   player Player?
+
+  @@index([signupIp, createdAt])
 }
 
 // A development update shown on the Updates page. Only admins can write them.
