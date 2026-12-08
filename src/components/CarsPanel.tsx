@@ -171,6 +171,12 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
     }
     setBusy(true);
     setMsg("");
+    // Selling or dropping takes the cars off the list straight away. If one fails, the reload at the end puts it back.
+    if (action === "sell" || action === "drop") {
+      const gone = new Set(targets.map((t) => t.id));
+      setCars((prev) => prev.filter((x) => !gone.has(x.id)));
+      setPicked([]);
+    }
     let done = 0;
     let spent = 0;
     let failure = "";
@@ -223,7 +229,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
     if (lastMoney !== null) onCash?.(lastMoney);
     setPicked([]);
     await loadCars();
-        setBusy(false);
+    setBusy(false);
   }
 
   // Equips the one ticked car (or puts it away if it is already equipped).
@@ -266,7 +272,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
   const armed = dropArm !== "" && dropArm === dropKey;
   const sellArmed = sellArm !== "" && sellArm === dropKey;
   const onlyPicked = picked.length === 1 ? cars.find((x) => x.id === picked[0]) : undefined;
-    return (
+  return (
     <div style={{ padding: 8 }}>
       <div style={{ textAlign: "center", fontWeight: 700, fontSize: 14, paddingBottom: 6, borderBottom: "1px solid #4a4a44" }}>
         Cars
