@@ -46,7 +46,7 @@ export function GoldItemIcon({ k, size = 38 }: { k: string; size?: number }) {
       </Tile>
     );
   }
-  if (k === "travel") {
+  if (k === "travel" || k === "travelheat") {
     return (
       <Tile size={size}>
         <rect x="8" y="6" width="16" height="16" rx="3" fill="#cfc7b0" stroke="#3b2c06" strokeWidth="1.4" />
