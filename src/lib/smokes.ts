@@ -4,8 +4,19 @@
 // has a smoke that spikes on a fixed rotation. The ports (Liverpool, Glasgow, London) are where the cheap
 // leaf comes in. One unit is a case. Pure data, safe for server and browser.
 import { PRICE_SCALE, boozeCapacity, type Shelf, type StockMap } from "@/lib/booze";
+import { MAX_LEVEL } from "@/lib/training";
 
 export { boozeCapacity as smokesCapacity };
+
+// How many cases you can carry on you. It comes from Gymnasium Strength, not rank: 5 cases at Strength 0,
+// rising evenly to 450 at Strength 30. It goes by train, so a heavy load never slows the journey (the train is
+// the same for everyone); booze goes by car, where a big boot means a slow car. The shelf size stays rank-based.
+export const SMOKES_CARRY_MIN = 5;
+export const SMOKES_CARRY_MAX = 450;
+export function smokesCarry(strengthLevel: number): number {
+  const l = Math.max(0, Math.min(MAX_LEVEL, strengthLevel));
+  return Math.round(SMOKES_CARRY_MIN + ((SMOKES_CARRY_MAX - SMOKES_CARRY_MIN) * l) / MAX_LEVEL);
+}
 
 export const SMOKE_CITIES = ["London", "Birmingham", "Manchester", "Liverpool", "Glasgow"] as const;
 
