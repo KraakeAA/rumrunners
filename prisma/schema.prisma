@@ -107,9 +107,15 @@ model Player {
   bustWorst    Int      @default(0)
   // How many cars the garage holds (the Store sells more), and the booze being carried.
   garageSlots  Int      @default(5)
+  // The car this player has equipped: the one they drive, smuggle booze in and take on organised crime jobs.
+  equippedCarId String?
   cargo        Json?
   // Where each crate being carried was bought: booze key -> city -> crates. Crates can't be sold where they were bought.
   cargoFrom    Json?
+  // Cigarettes and cigars carried on the person (they go on the train): case counts, where they were bought, and your shelves.
+  smokes       Json?
+  smokesFrom   Json?
+  smokesStock  Json?
   // Your own shelf of each booze in each city: city -> booze -> { n, at }. It refills 1 crate every 3 minutes.
   boozeStock   Json?
   // Lifetime counters shown on the statistics page.
@@ -297,6 +303,7 @@ model Casino {
   escrowId   String?
 
   owner Player? @relation("CasinoOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+
   @@unique([city, game])
   @@index([ownerId])
 }
