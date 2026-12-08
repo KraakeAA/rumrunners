@@ -198,7 +198,7 @@ export async function POST(req: Request) {
   let failed = false;
 
   try {
-    const message = await prisma.$transaction(async (tx) => {
+        const message = await prisma.$transaction(async (tx) => {
       await lockPlayer(tx, userId);
       const me = await tx.player.findUnique({ where: { userId } });
       if (!me) throw new Error("PLAYER_NOT_FOUND");
@@ -397,7 +397,8 @@ export async function POST(req: Request) {
         const memberPercent = members.reduce((n, m) => n + m.percent, 0);
         const leaderPercent = Math.max(0, 100 - memberPercent);
         const leaderAmount = take.vault - memberTotal;
-                // Each member already paid for their kit when they chose it (it is lost if the job fails).
+
+        // Each member already paid for their kit when they chose it (it is lost if the job fails).
         const costOf = (role: string) => ocCost(role, find(role)?.choice);
 
         // Everyone's part has to go right. Better kit means better odds.
@@ -417,7 +418,7 @@ export async function POST(req: Request) {
             }))
           ];
           for (const p of everyone) {
-            const j = sentence(p.rankLevel);
+                        const j = sentence(p.rankLevel);
             await sendToJail(tx, p.playerId, j.seconds, j.security, `Caught robbing the ${led.city} City Bank`, now);
 
             // The shoot-out wrecks some of whatever protection they are wearing: 10 to 60 points off its condition.
@@ -633,12 +634,10 @@ export async function POST(req: Request) {
 
         const target = await tx.player.findFirst({
           where: { username: { equals: name, mode: "insensitive" } },
-          select: { id: true, username: true, isNpc: true }
+          select: { id: true, username: true, isNpc: true, jailUntil: true }
         });
         if (!target) throw new Error("NO_SUCH_PLAYER");
         if (target.id === me.id) throw new Error("SELF_INVITE");
-        // Computer-run players only do jobs with each other, so to anyone else they are always busy.
-        if (target.isNpc) throw new Error("TARGET_BUSY");
         if (me.currentCity !== led.city) throw new Error("LEADER_AWAY");
         const targetAlive = await tx.player.findUnique({ where: { id: target.id }, select: { health: true } });
         if (!targetAlive || targetAlive.health <= 0) throw new Error("NO_SUCH_PLAYER");
@@ -658,6 +657,29 @@ export async function POST(req: Request) {
 
         // A position keeps its share once the leader has set it, whoever fills it.
         const percent: number | null = slot.percent;
+
+        // A computer-run player says yes straight away: they travel to the team's city, buy their kit
+        // and are ready. Locked up, they can't, and that looks like any player who is tied up.
+        if (target.isNpc) {
+          if (jailRemaining(target.jailUntil, now) > 0) throw new Error("TARGET_BUSY");
+          await tx.player.update({
+            where: { id: target.id },
+            data: { currentCity: led.city, travelDestination: null, travelStartedAt: null, travelArrivesAt: null }
+          });
+          await tx.ocSlot.update({
+            where: { id: slot.id },
+            data: { state: "ready", playerId: target.id, percent, choice: "high", carId: null }
+          });
+          await mail(
+            tx,
+            me.id,
+            target.username,
+            "Invitation accepted",
+            `${userTag(target.username)} is in. They will be your ${roleName(role)}.`,
+            led.id
+          );
+          return `${target.username} is in as ${roleName(role)}.`;
+        }
 
         await tx.ocSlot.update({
           where: { id: slot.id },
