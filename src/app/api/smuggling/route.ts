@@ -1,0 +1,210 @@
+import { denyIfDead } from "@/lib/alive";
+import { lockPlayer } from "@/lib/lock";
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { getSessionUserId } from "@/lib/session";
+import { jailRemaining } from "@/lib/jail";
+import { levelFromXp } from "@/lib/game";
+import { rankForLevel } from "@/lib/ranks";
+import { notifyPromotion } from "@/lib/promotion";
+import { shelfAfterBuy, shelfNow } from "@/lib/booze";
+import {
+  SMOKES,
+  smokeByKey,
+  smokeCargoOf,
+  smokeFromOf,
+  smokePrice,
+  smokeSoldIn,
+  smokeStockOf,
+  smokeTotal,
+  smokesCapacity,
+  activeSmokeSpike,
+  type SmokeCargo
+} from "@/lib/smokes";
+
+// Cigarettes and cigars are carried on the person, so they go with you on the train or in the car.
+// The limit (and the size of each shelf) grows with rank.
+export async function GET() {
+  const userId = await getSessionUserId();
+
+  if (!userId) {
+    return NextResponse.json({ error: "Sign in first." }, { status: 401 });
+  }
+
+  const me = await prisma.player.findUnique({ where: { userId } });
+
+  if (!me) {
+    return NextResponse.json({ error: "Player not found." }, { status: 404 });
+  }
+
+  const now = Date.now();
+  const cargo = smokeCargoOf(me.smokes);
+  const from = smokeFromOf(me.smokesFrom);
+  const capacity = smokesCapacity(me.rankLevel);
+  const stock = smokeStockOf(me.smokesStock);
+  const spike = activeSmokeSpike(now);
+
+  const market = SMOKES.map((b) => {
+    const shelf = shelfNow(stock, me.currentCity, b.key, capacity, now);
+    const held = cargo[b.key] ?? 0;
+
+    return {
+      key: b.key,
+      name: b.name,
+      kind: b.kind,
+      price: smokePrice(b, me.currentCity, now),
+      sold: smokeSoldIn(b.key, me.currentCity),
+      held,
+      sellable: Math.max(0, held - (from[b.key]?.[me.currentCity] ?? 0)),
+      stock: shelf.have,
+      nextInSec: Math.ceil(shelf.nextInMs / 1000)
+    };
+  });
+
+  return NextResponse.json({
+    city: me.currentCity,
+    money: me.money,
+    jailed: jailRemaining(me.jailUntil, new Date()) > 0,
+    capacity,
+    used: smokeTotal(cargo),
+    market,
+    spike:
+      spike && spike.city === me.currentCity
+        ? { city: spike.city, key: spike.key, name: smokeByKey(spike.key)?.name ?? spike.key, endsAt: spike.endsAt }
+        : null
+  });
+}
+
+export async function POST(req: Request) {
+  const __dead = await denyIfDead();
+  if (__dead) return __dead;
+
+  const userId = await getSessionUserId();
+
+  if (!userId) {
+    return NextResponse.json({ error: "Sign in first." }, { status: 401 });
+  }
+
+  const body = await req.json().catch(() => ({}));
+  const action = String(body.action ?? "");
+  const smokeKey = String(body.smoke ?? "");
+  const qty = Math.floor(Number(body.qty));
+
+  if (action !== "buy" && action !== "sell") {
+    return NextResponse.json({ error: "Choose buy or sell." }, { status: 400 });
+  }
+  const smoke = smokeByKey(smokeKey);
+  if (!smoke) {
+    return NextResponse.json({ error: "Unknown smoke." }, { status: 400 });
+  }
+  if (!Number.isFinite(qty) || qty < 1 || qty > 1000) {
+    return NextResponse.json({ error: "Enter a number of cases." }, { status: 400 });
+  }
+
+  try {
+    const message = await prisma.$transaction(async (tx) => {
+      await lockPlayer(tx, userId);
+      const me = await tx.player.findUnique({ where: { userId } });
+      if (!me) throw new Error("PLAYER_NOT_FOUND");
+      if (jailRemaining(me.jailUntil, new Date()) > 0) throw new Error("JAILED");
+
+      const cargo: SmokeCargo = smokeCargoOf(me.smokes);
+      const from = smokeFromOf(me.smokesFrom);
+      const price = smokePrice(smoke, me.currentCity);
+      const capacity = smokesCapacity(me.rankLevel);
+
+      if (!smokeSoldIn(smoke.key, me.currentCity)) throw new Error("NOT_SOLD");
+
+      if (action === "buy") {
+        if (smokeTotal(cargo) + qty > capacity) throw new Error("TOO_MUCH");
+
+        // Your own shelf: you can only buy what is on it.
+        const stock = smokeStockOf(me.smokesStock);
+        const onShelf = shelfNow(stock, me.currentCity, smoke.key, capacity).have;
+        if (qty > onShelf) throw new Error(`SOLD_OUT:${onShelf}`);
+
+        const cost = price * qty;
+        const paid = await tx.player.updateMany({
+          where: { id: me.id, money: { gte: cost } },
+          data: { money: { decrement: cost } }
+        });
+        if (paid.count !== 1) throw new Error("INSUFFICIENT_FUNDS");
+
+        cargo[smoke.key] = (cargo[smoke.key] ?? 0) + qty;
+        const origin = (from[smoke.key] ??= {});
+        origin[me.currentCity] = (origin[me.currentCity] ?? 0) + qty;
+        (stock[me.currentCity] ??= {})[smoke.key] = shelfAfterBuy(stock, me.currentCity, smoke.key, capacity, qty);
+        await tx.player.update({ where: { id: me.id }, data: { smokes: cargo, smokesFrom: from, smokesStock: stock } });
+
+        return `Bought ${qty} case${qty === 1 ? "" : "s"} of ${smoke.name} for £${cost.toLocaleString("en-GB")}.`;
+      }
+
+      const held = cargo[smoke.key] ?? 0;
+      if (held < qty) throw new Error("NOT_ENOUGH");
+      const sellable = Math.max(0, held - (from[smoke.key]?.[me.currentCity] ?? 0));
+      if (sellable < qty) throw new Error("BOUGHT_HERE");
+
+      const earned = price * qty;
+      if (held === qty) delete cargo[smoke.key];
+      else cargo[smoke.key] = held - qty;
+
+      // Cases leave from the ones bought elsewhere; the ones bought here are untouched.
+      const origin = from[smoke.key] ?? {};
+      let left = qty;
+      for (const city of Object.keys(origin)) {
+        if (city === me.currentCity) continue;
+        const take = Math.min(origin[city], left);
+        origin[city] -= take;
+        left -= take;
+        if (origin[city] <= 0) delete origin[city];
+        if (left === 0) break;
+      }
+      if (Object.keys(origin).length === 0) delete from[smoke.key];
+
+      // A little experience for every sale: about 1 XP per 10 cases, at most 25.
+      const xp = Math.min(25, Math.max(1, Math.ceil(qty / 10)));
+      const newXp = me.experience + xp;
+      const newLevel = Math.max(me.rankLevel, levelFromXp(newXp));
+
+      await tx.player.update({
+        where: { id: me.id },
+        data: {
+          smokes: cargo,
+          smokesFrom: from,
+          money: { increment: earned },
+          experience: newXp,
+          rankLevel: newLevel,
+          rank: rankForLevel(newLevel)
+        }
+      });
+      await notifyPromotion(tx, me.id, me.rankLevel, newLevel);
+
+      return `Sold ${qty} case${qty === 1 ? "" : "s"} of ${smoke.name} for £${earned.toLocaleString("en-GB")}.`;
+    });
+
+    return NextResponse.json({ ok: true, message });
+  } catch (error) {
+    const m = error instanceof Error ? error.message : "";
+    const map: Record<string, [string, number]> = {
+      PLAYER_NOT_FOUND: ["Player not found.", 404],
+      JAILED: ["There is no smuggling from a prison cell.", 403],
+      TOO_MUCH: ["You can't carry that many cases. Rank up to carry more.", 400],
+      INSUFFICIENT_FUNDS: ["You do not have enough cash.", 400],
+      NOT_SOLD: ["That is not sold in this city.", 400],
+      NOT_ENOUGH: ["You don't have that many cases of that.", 400],
+      BOUGHT_HERE: ["You can't sell cases in the city where you bought them. Take them to another city.", 400]
+    };
+    if (m.startsWith("SOLD_OUT:")) {
+      const left = Number(m.split(":")[1]) || 0;
+      return NextResponse.json(
+        { error: left > 0 ? `There are only ${left} cases on your shelf here. It refills slowly.` : "Your shelf is empty here. It refills slowly." },
+        { status: 400 }
+      );
+    }
+    if (map[m]) {
+      return NextResponse.json({ error: map[m][0] }, { status: map[m][1] });
+    }
+    console.error("Smuggling trade failed:", error);
+    return NextResponse.json({ error: "That could not be completed." }, { status: 500 });
+  }
+}
