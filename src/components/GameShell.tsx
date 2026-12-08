@@ -300,6 +300,7 @@ function StatTable({
     </div>
   );
 }
+
 // Anything that acts on the game world is shut while you are in jail.
 // Pages that get a wide picture across the top. The picture file is
 // public/images/banners/<page-name>.jpg, for example banners/local-bank.jpg
@@ -347,7 +348,7 @@ const menuGroups = [
       "Bullet Factory", "Store", "Escrow", "Gold",
       "Marketplace", "Hospital", "Jail", "Local Bank",
       "Pawn Shop", "Stock Market", "Railway", "Garage", "Brothel"
-    ]
+          ]
   },
   {
     title: "Casino",
@@ -524,6 +525,7 @@ function setViewport(v: "mobile" | "desktop") {
     v === "desktop" ? "width=1200" : "width=device-width, initial-scale=1"
   );
 }
+
 export default function GameShell({
   player,
   isAdmin = false,
@@ -696,7 +698,7 @@ export default function GameShell({
     load();
     const t = window.setInterval(load, 120000);
     return () => {
-      alive = false;
+            alive = false;
       window.clearInterval(t);
     };
   }, [section]);
@@ -722,7 +724,7 @@ export default function GameShell({
     (l: { strength: number; stamina: number; agility: number }) => setStaminaLevel(l.stamina),
     []
   );
-    // Other people's actions change your cash (a gambler at your casino, a gold
+  // Other people's actions change your cash (a gambler at your casino, a gold
   // sale), so check the balance every few seconds while the page is showing.
   const [liveUnread, setLiveUnread] = useState<number | null>(null);
   const [latestMailId, setLatestMailId] = useState("");
@@ -739,12 +741,18 @@ export default function GameShell({
   // Who is in jail, checked every second or so so the glow follows arrests and bust-outs almost at once.
   useEffect(() => {
     let alive = true;
+    let asked = 0;
+    let shown = 0;
     async function look() {
       if (document.hidden) return;
+      // Answers can arrive out of order. An older answer must never replace a newer one, or the glow flickers.
+      const mine = ++asked;
       try {
         const r = await fetch("/api/game/jail-state", { cache: "no-store" });
-        if (!r.ok || !alive) return;
+        if (!r.ok || !alive || mine < shown) return;
         const d = await r.json();
+        if (mine < shown) return;
+        shown = mine;
         if (Array.isArray(d.inmatesLeft)) {
           const at = Date.now();
           jailEndsRef.current = d.inmatesLeft.map((ms: number) => at + Number(ms));
@@ -797,11 +805,7 @@ export default function GameShell({
         if (typeof d.experience === "number") setExperience(d.experience);
         if (typeof d.unreadMail === "number") setLiveUnread(d.unreadMail);
         if (typeof d.latestMailId === "string") setLatestMailId(d.latestMailId);
-        if (Array.isArray(d.jailLeft)) {
-          const at = Date.now();
-          jailEndsRef.current = d.jailLeft.map((ms: number) => at + Number(ms));
-          setJailCount(jailEndsRef.current.length);
-        } else if (typeof d.jailCount === "number") setJailCount(d.jailCount);
+        // The jail glow is driven only by the faster jail check above, so the two can't fight and make it flicker.
       } catch {
         /* try again next time */
       } finally {
@@ -1044,7 +1048,7 @@ export default function GameShell({
       setNotice(
         action === "deposit"
           ? `Deposited £${amount.toLocaleString("en-GB")}.`
-          : `Withdrew £${amount.toLocaleString("en-GB")}.`
+                  : `Withdrew £${amount.toLocaleString("en-GB")}.`
       );
     } catch {
       setNotice("Unable to reach the bank.");
@@ -1096,7 +1100,8 @@ export default function GameShell({
     setMenuGroup("");
     setMenuOpen((open) => !open);
   }
-    function renderStatistics() {
+
+  function renderStatistics() {
     const attempts = crimeByType.reduce((n, c) => n + c.attempts, 0);
     const succeeded = crimeByType.reduce((n, c) => n + c.successes, 0);
     const failed = attempts - succeeded;
@@ -1332,7 +1337,8 @@ export default function GameShell({
   // Shown under the energy bar only while it is not full: the next 10 points and when they arrive.
   const energyGain = Math.min(10, status.maxEnergy - energy);
   const energyWait = status.nextEnergyIn + Math.max(0, energyGain - 1) * 4;
-    return (
+
+  return (
     <GameContext.Provider
       value={{
         money,
@@ -1392,7 +1398,7 @@ export default function GameShell({
           background: sky.background,
           borderBottom: 0
         }}
-      >
+              >
         {/* City skyline behind the bar, the same colour as the page below it */}
         <svg
           aria-hidden="true"
@@ -1734,14 +1740,15 @@ export default function GameShell({
       {manage && <CasinoManage casino={manage} cash={money} onClose={() => setManage(null)} onChanged={() => setSideTick((n) => n + 1)} />}
       {!outcome && promotion && <PromotionPopup rank={promotion} onClose={() => setPromotion(null)} />}
       {!outcome && !promotion && brokeOut && <BreakoutPopup onClose={() => setBrokeOut(false)} />}
-            {/* LOCATION AND TIME — ONLY WHILE THE MENU IS OPEN */}
+
+      {/* LOCATION AND TIME — ONLY WHILE THE MENU IS OPEN */}
       {menuOpen && (
         <>
         <div
           className="city-strip"
           style={{
             minHeight: 40,
-            display: "flex",
+                        display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
             flexWrap: "nowrap",
