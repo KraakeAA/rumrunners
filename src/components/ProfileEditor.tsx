@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import { FriendsTab, TimersTab } from "@/components/ProfileTabs";
+import ReferralTab from "@/components/ReferralTab";
 
 type Data = {
   username: string;
@@ -24,7 +25,7 @@ const OPTIONS: { key: keyof Data; label: string }[] = [
   { key: "showOrganization", label: "Display crew on profile?" }
 ];
 
-const TABS = ["Profile", "Friends", "Account", "Notifications", "Timers"] as const;
+const TABS = ["Profile", "Friends", "Account", "Notifications", "Referrals", "Timers"] as const;
 type Tab = (typeof TABS)[number];
 
 const bar: CSSProperties = {
@@ -72,7 +73,9 @@ export default function ProfileEditor() {
   const [good, setGood] = useState(false);
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<Tab>("Profile");
-  const [info, setInfo] = useState<{ email: string; mailbox: number; verified?: boolean } | null>(null);
+  const [info, setInfo] = useState<{ email: string; mailbox: number; verified?: boolean; wait?: number } | null>(null);
+  const [newEmail, setNewEmail] = useState("");
+  const [left, setLeft] = useState(0);
   const [pw, setPw] = useState({ current: "", next: "", confirm: "" });
   const [confirmClear, setConfirmClear] = useState(false);
 
@@ -89,13 +92,28 @@ export default function ProfileEditor() {
       .catch(() => {});
   }, []);
 
-  useEffect(() => {
-    if (tab !== "Account") return;
+  function loadInfo() {
     fetch("/api/account/info", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j) => j && setInfo(j))
+      .then((j) => {
+        if (!j) return;
+        setInfo(j);
+        setLeft(Number(j.wait) || 0);
+      })
       .catch(() => {});
+  }
+
+  useEffect(() => {
+    if (tab !== "Account") return;
+    loadInfo();
   }, [tab]);
+
+  // Counts the wait before another verification e-mail can be sent.
+  useEffect(() => {
+    if (left <= 0) return;
+    const t = setTimeout(() => setLeft((n) => Math.max(0, n - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [left]);
 
   async function post(url: string, payload: Record<string, unknown>) {
     setBusy(true);
@@ -181,6 +199,7 @@ export default function ProfileEditor() {
 
         {tab === "Friends" && <FriendsTab />}
         {tab === "Timers" && <TimersTab />}
+        {tab === "Referrals" && <ReferralTab />}
 
         {tab === "Notifications" && (
           <section>
@@ -302,14 +321,46 @@ export default function ProfileEditor() {
                 {info && !info.verified && (
                   <button
                     className="button"
-                    style={blue}
-                    disabled={busy}
-                    onClick={() => post("/api/auth/verify/send", {})}
+                    style={{ ...blue, opacity: busy || left > 0 ? 0.6 : 1 }}
+                    disabled={busy || left > 0}
+                    onClick={async () => {
+                      await post("/api/auth/verify/send", {});
+                      loadInfo();
+                    }}
                   >
-                    Send e-mail
+                    {left > 0 ? `Resend ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "Resend"}
                   </button>
                 )}
               </div>
+              {info && !info.verified && (
+                <div style={{ ...cell, borderTop: 0, display: "grid", gap: 6 }}>
+                  <div style={{ fontSize: 12, color: "#c9bfa6" }}>
+                    Wrong address, or no e-mail? Check your junk folder, or change it here. You can ask for one e-mail every 5 minutes.
+                  </div>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <input
+                      type="email"
+                      inputMode="email"
+                      autoComplete="email"
+                      placeholder="New e-mail address"
+                      style={{ ...field, flex: 1, height: 32, padding: "0 8px" }}
+                      value={newEmail}
+                      onChange={(e) => setNewEmail(e.target.value)}
+                    />
+                    <button
+                      className="button"
+                      style={{ ...blue, opacity: busy || !newEmail.trim() ? 0.6 : 1 }}
+                      disabled={busy || !newEmail.trim()}
+                      onClick={async () => {
+                        if (await post("/api/account/email", { email: newEmail })) setNewEmail("");
+                        loadInfo();
+                      }}
+                    >
+                      Change
+                    </button>
+                  </div>
+                </div>
+              )}
               <div style={{ ...cell, borderTop: 0, display: "flex", gap: 8, alignItems: "center" }}>
                 <span style={{ width: "34%", flexShrink: 0 }}>Mailbox:</span>
                 <span style={{ flex: 1 }}>{info ? `${info.mailbox} message${info.mailbox === 1 ? "" : "s"}` : "…"}</span>
