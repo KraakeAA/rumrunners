@@ -9,6 +9,7 @@ import { CRASH_DAMAGE_MAX, CRASH_DAMAGE_MIN, crashChance, fuelCost } from "@/lib
 import { equippedCar } from "@/lib/cars-server";
 import { lockPlayer } from "@/lib/lock";
 import { cargoOf, cargoTotal } from "@/lib/booze";
+import { smokeCargoOf, smokeTotal } from "@/lib/smokes";
 
 const CITIES = [
   "London",
@@ -29,6 +30,7 @@ async function getPlayer() {
     select: {
       id: true,
       cargo: true,
+      smokes: true,
       equippedCarId: true,
       jailUntil: true,
       currentCity: true,
@@ -250,11 +252,14 @@ export async function POST(request: Request) {
         await lockPlayer(tx, userId);
         const me = await tx.player.findUnique({
           where: { id: player!.id },
-          select: { id: true, currentCity: true, equippedCarId: true, travelArrivesAt: true },
+          select: { id: true, currentCity: true, equippedCarId: true, travelArrivesAt: true, smokes: true, cargo: true },
         });
         if (!me) throw new Error("NO_PLAYER");
         if (me.currentCity !== player!.currentCity) throw new Error("CHANGED");
         if (!admin && me.travelArrivesAt && me.travelArrivesAt.getTime() > now.getTime()) throw new Error("WAIT");
+
+        // Cigarettes and cigars are carried on you and only go by train.
+        if (!admin && smokeTotal(smokeCargoOf(me.smokes)) > 0) throw new Error(cargoTotal(cargoOf(me.cargo)) > 0 ? "BOTH" : "SMOKES");
 
         const car = await equippedCar(tx, me.id, me.equippedCarId, me.currentCity);
         const model = car ? carModel(car.model) : undefined;
@@ -304,6 +309,8 @@ export async function POST(request: Request) {
         return { model, car, fuel, crashed, hurt, wait, until };
       }).catch((e: unknown) => {
         const m = e instanceof Error ? e.message : "";
+        if (m === "SMOKES") return { error: "You can't travel in a car with cigarettes or cigars on you. Get rid of them first, or take the train.", status: 400 };
+        if (m === "BOTH") return { error: "You can't drive with cigarettes or cigars on you, and booze can't go on the train. Sell one of them first.", status: 400 };
         if (m === "NO_CAR") return { error: "You have no car equipped in this city. Equip one in Character, Cars (it has to be here with you).", status: 400 };
         if (m === "WAIT") return { error: "You must wait before travelling again.", status: 400 };
         if (m === "CHANGED") return { error: "Your travel status has changed. Please try again.", status: 409 };
@@ -331,10 +338,21 @@ export async function POST(request: Request) {
       });
     }
 
+    // Your car can't come on the train, so it has to be unequipped first.
+    if (!admin && player.equippedCarId) {
+      return NextResponse.json(
+        { error: "You need to unequip your car first (Character, Cars) before you can take the train." },
+        { status: 400 }
+      );
+    }
+
     // Booze goes in the boot of a car, so it can't go on a train.
     if (!admin && cargoTotal(cargoOf(player.cargo)) > 0) {
+      const alsoSmokes = smokeTotal(smokeCargoOf(player.smokes)) > 0;
       return NextResponse.json(
-        { error: "You can't take booze on the train. Sell it first, or drive." },
+        { error: alsoSmokes
+            ? "You can't take booze on the train, and you can't drive with cigarettes or cigars on you. Sell one of them first."
+            : "You can't take booze on the train. Get rid of it first, or drive." },
         { status: 400 }
       );
     }
