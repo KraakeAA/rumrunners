@@ -52,9 +52,9 @@ export function carModel(key: string): CarModel | undefined {
   return CARS.find((c) => c.key === key);
 }
 
-// Travel is by railway only and is instant; after a journey you must wait
-// RAIL_MINUTES before travelling again. Cars are never driven: they are kept
-// in the garage and melted down for bullets (or used by a driver in a crew job).
+// Travel is by railway (instant, then a RAIL_MINUTES wait) or by driving the equipped car
+// (instant, then the car's own wait). Cars are also sold, melted down for bullets, or used
+// by a driver in a crew job.
 export const RAIL_MINUTES = 60;
 export const BASE_GARAGE_SLOTS = 5;
 
