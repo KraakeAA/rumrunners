@@ -9,6 +9,17 @@ export default function TesterMoney({ onMoney }: { onMoney: (n: number) => void 
   const [msg, setMsg] = useState("");
   const [left, setLeft] = useState(0);
 
+  // On load, ask the server how long is left, so the button stays greyed out after a refresh.
+  useEffect(() => {
+    if (!TESTER_MONEY) return;
+    fetch("/api/testmoney", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && Number(d.wait) > 0) setLeft(Number(d.wait));
+      })
+      .catch(() => {});
+  }, []);
+
   useEffect(() => {
     if (left <= 0) return;
     const t = window.setTimeout(() => setLeft((n) => n - 1), 1000);
@@ -70,7 +81,7 @@ export default function TesterMoney({ onMoney }: { onMoney: (n: number) => void 
           opacity: busy || left > 0 ? 0.55 : 1
         }}
       >
-        {left > 0 ? `Wait ${left}s` : `Get £${TESTER_MONEY_AMOUNT.toLocaleString("en-GB")}`}
+        {left > 0 ? `Wait ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : `Get £${TESTER_MONEY_AMOUNT.toLocaleString("en-GB")}`}
       </button>
     </div>
   );
