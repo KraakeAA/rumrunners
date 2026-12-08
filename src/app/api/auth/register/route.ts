@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { createSession } from "@/lib/session";
 import { clientIp, tooMany } from "@/lib/ratelimit";
 import { sendVerification } from "@/lib/verify";
+import { emailKeyOf, isDisposable } from "@/lib/disposable";
+import { ensureEmailKeys } from "@/lib/emailkey";
 
 const schema = z.object({
   email: z.string().email().max(254),
@@ -14,9 +16,19 @@ const schema = z.object({
 });
 
 export async function POST(req: Request) {
-  const parsed = schema.safeParse(
-    await req.json().catch(() => null)
-  );
+  const raw = await req.json().catch(() => null);
+
+  // Bot traps. A hidden box that only a bot fills in, and a form that was filled in impossibly fast.
+  // The bot is told it worked, so it doesn't learn anything.
+  if (raw && typeof raw === "object") {
+    const r = raw as Record<string, unknown>;
+    if (typeof r.hp === "string" && r.hp.length > 0) return NextResponse.json({ ok: true });
+    if (typeof r.took === "number" && r.took < 2500) {
+      return NextResponse.json({ error: "Please take a moment to check your details and try again." }, { status: 400 });
+    }
+  }
+
+  const parsed = schema.safeParse(raw);
 
   if (!parsed.success) {
     return NextResponse.json(
@@ -28,13 +40,32 @@ export async function POST(req: Request) {
   const { username, password } = parsed.data;
   const email = parsed.data.email.trim().toLowerCase();
 
-  if (tooMany(`register:${clientIp(req)}`, 5, 60 * 60_000)) {
+  const ip = clientIp(req);
+
+  if (tooMany(`register:${ip}`, 5, 60 * 60_000)) {
     return NextResponse.json({ error: "Too many sign-ups from here. Try again later." }, { status: 429 });
   }
 
+  if (isDisposable(email)) {
+    return NextResponse.json({ error: "Please use a real e-mail address, not a throw-away one." }, { status: 400 });
+  }
+
+  // A few accounts per address per day. This is stored in the database, so a restart doesn't reset it.
+  if (ip !== "unknown") {
+    const today = await prisma.user.count({
+      where: { signupIp: ip, createdAt: { gt: new Date(Date.now() - 24 * 60 * 60_000) } }
+    });
+    if (today >= 3) {
+      return NextResponse.json({ error: "Too many accounts have been made from your connection today. Try again tomorrow." }, { status: 429 });
+    }
+  }
+
+  await ensureEmailKeys();
+  const emailKey = emailKeyOf(email);
+
   // Emails and names are compared ignoring capitals, so "Ben" and "ben" can't both exist.
   const existing = await prisma.user.findFirst({
-    where: { email: { equals: email, mode: "insensitive" } }
+    where: { OR: [{ email: { equals: email, mode: "insensitive" } }, { emailKey }] }
   });
 
   const nameTaken = await prisma.player.findFirst({
@@ -57,6 +88,8 @@ export async function POST(req: Request) {
   const user = await prisma.user.create({
     data: {
       email,
+      emailKey,
+      signupIp: ip === "unknown" ? null : ip,
       passwordHash,
       player: {
         create: {
