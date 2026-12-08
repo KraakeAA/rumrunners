@@ -1,13 +1,14 @@
 // The Gymnasium. Three stats, each trained with energy only. Every stat tops out at level 30.
 //
-//  Strength: the heavier guns can't be held until your Strength is high enough.
+//  Strength: the heavier guns can't be held until your Strength is high enough. It also sets how many cases
+//            of cigarettes and cigars you can carry (5 at level 0, up to 450 at level 30).
 //  Stamina:  less energy spent on crimes and auto theft.
 //  Agility:  better odds when breaking someone out of jail (or yourself).
 
 export type StatKey = "strength" | "stamina" | "agility";
 
 export const STATS: { key: StatKey; label: string; blurb: string }[] = [
-  { key: "strength", label: "Strength", blurb: "Needed to buy the heavier guns at the Store." },
+  { key: "strength", label: "Strength", blurb: "Needed for the heavier guns at the Store. Also sets how many cases of cigarettes and cigars you can carry." },
   { key: "stamina", label: "Stamina", blurb: "Crimes and auto theft cost you less energy." },
   { key: "agility", label: "Agility", blurb: "Better odds of busting someone out of jail." }
 ];
