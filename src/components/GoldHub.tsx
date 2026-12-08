@@ -8,6 +8,7 @@ import { GoldItemIcon } from "@/components/GoldItemIcons";
 import { GOLD_PACKS, GOLD_SHOP, goldCost, type GoldShopItem } from "@/lib/goldshop";
 import { FREE_OC_RESET, FREE_TRAVEL_RESET } from "@/lib/testing";
 import { PURCHASE_TERMS, PURCHASE_TERMS_INTRO, PURCHASE_TERMS_UPDATED } from "@/lib/purchaseTerms";
+import { ReferralClaim } from "@/components/ReferralTab";
 import { bar, cell, GOLD_MUTED, panel, radio, rowBg, table, tabStyle, th } from "@/components/goldStyles";
 
 type Tx = { at: string; who: string; amount: number };
@@ -437,6 +438,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
               No eligible purchases found.
             </div>
           </div>
+          <ReferralClaim onGold={refresh} />
         </>
       )}
 
