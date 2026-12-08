@@ -27,7 +27,8 @@ export async function policeSweep(tx: Db, userId: string, now = new Date()): Pro
   });
   if (!player) return [];
 
-  const cars = await tx.car.findMany({ where: { ownerId: player.id, escrowId: null } });
+  // Cars in the garage are never found.
+  const cars = await tx.car.findMany({ where: { ownerId: player.id, escrowId: null, garaged: false } });
   if (cars.length === 0) return [];
 
   const admin = await isAdminUser(userId, tx);
