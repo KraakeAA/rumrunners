@@ -6,6 +6,7 @@ import HospitalSection from "@/components/HospitalSection";
 import RacketsSection from "@/components/RacketsSection";
 import SearchSection from "@/components/SearchSection";
 import StoreSection from "@/components/Store";
+import SmuggleSection from "@/components/Smuggling";
 import { GarageSection } from "@/components/Travel";
 import { useGame } from "@/components/GameContext";
 
@@ -16,7 +17,8 @@ export type CashPage =
   | "Hospital"
   | "Rackets"
   | "Search"
-  | "Store";
+  | "Store"
+  | "Smuggling";
 
 // A page that only needs to update your cash, for example /hospital.
 export default function CashRoute({ page }: { page: CashPage }) {
@@ -27,5 +29,6 @@ export default function CashRoute({ page }: { page: CashPage }) {
   if (page === "Hospital") return <HospitalSection onCash={setMoney} />;
   if (page === "Rackets") return <RacketsSection onCash={setMoney} />;
   if (page === "Search") return <SearchSection onCash={setMoney} />;
+  if (page === "Smuggling") return <SmuggleSection onCash={setMoney} />;
   return <StoreSection onCash={setMoney} />;
 }
