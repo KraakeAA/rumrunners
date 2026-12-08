@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { BANNED_MESSAGE, hasBannedWord } from "@/lib/filter";
+import { forumLimit } from "@/lib/forumlimit";
+import { staffLevel } from "@/lib/staff";
 
 const categories = ["OFFICIAL", "CLASSIFIEDS", "OFF_TOPIC", "SUGGESTIONS", "CREW"];
 
@@ -145,12 +147,10 @@ export async function POST(request: NextRequest) {
     }
 
 
-    // Stop floods: at most 5 new topics in 10 minutes.
-    const recentTopics = await prisma.forumTopic.count({
-      where: { authorId: user.player.id, createdAt: { gt: new Date(Date.now() - 10 * 60_000) } }
-    });
-    if (recentTopics >= 5) {
-      return NextResponse.json({ error: "Slow down. You can start 5 topics every 10 minutes." }, { status: 429 });
+    // Stop floods: a few seconds between posts, and a cap on topics and posts every 10 minutes.
+    if (staffLevel(user) < 2) {
+      const wait = await forumLimit(user.player.id, "topic");
+      if (wait) return NextResponse.json({ error: wait }, { status: 429 });
     }
 
     let stored: string = category;
