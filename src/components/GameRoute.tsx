@@ -34,11 +34,11 @@ export type GamePage =
   | "Mailbox"
   | "Marketplace"
   | "Organised Crime"
-  | "Railway"
+  | "Travel"
   | "Send Letter"
   | "Whack";
 
-// A page that needs more from the game frame than cash, for example /railway.
+// A page that needs more from the game frame than cash, for example /travel.
 export default function GameRoute({ page, tab }: { page: GamePage; tab?: GoldTab }) {
   const g = useGame();
 
@@ -112,6 +112,6 @@ export default function GameRoute({ page, tab }: { page: GamePage; tab?: GoldTab
     );
   }
   if (page === "Organised Crime") return <OrganisedCrimeSection />;
-  if (page === "Railway") return <TravelSection onArrive={g.setCurrentCity} isAdmin={g.isAdmin} onChanged={g.refresh} />;
+  if (page === "Travel") return <TravelSection onArrive={g.setCurrentCity} isAdmin={g.isAdmin} onChanged={g.refresh} />;
   return <WhackSection onCash={g.setMoney} isAdmin={g.isAdmin} />;
 }
