@@ -38,6 +38,9 @@ const FRAMES = [
   { border: "#d12a22", paper: "#d9b985", strip: "#8a0f14", text: "#fff0c8" }
 ];
 
+// What the little strip under each photo says. Short, and split over two lines where it has to be, so it always fits.
+const STRIP_TEXT = ["WANTED", "DANGEROUS", "NOTORIOUS", "MOST\nWANTED", "PUBLIC\nENEMY", "ENEMY\nNo. 1"];
+
 const bar: CSSProperties = {
   padding: "3px 8px",
   textAlign: "center",
@@ -269,14 +272,15 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
                       background: FRAMES[wantedLevel(g.total, gi === 0).level - 1].strip,
                       color: FRAMES[wantedLevel(g.total, gi === 0).level - 1].text,
                       fontFamily: "Georgia, serif",
-                      fontSize: 7.5,
-                      lineHeight: 1.05,
+                      fontSize: 6.4,
+                      lineHeight: 1.1,
                       fontWeight: 700,
-                      letterSpacing: 0.8,
-                      textTransform: "uppercase"
+                      letterSpacing: 0.2,
+                      whiteSpace: "pre-line",
+                      overflow: "hidden"
                     }}
                   >
-                    {wantedLevel(g.total, gi === 0).name}
+                    {STRIP_TEXT[wantedLevel(g.total, gi === 0).level - 1]}
                   </div>
                   <span
                     aria-hidden="true"
