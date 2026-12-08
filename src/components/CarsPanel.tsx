@@ -19,9 +19,13 @@ type WorkshopCar = {
   damage: number;
   repairCost: number;
   shipCost: number;
+  speed: number;
+  boot: number;
+  equipped: boolean;
+  sell: number;
 };
 
-type Pane = "plate" | "repair" | "ship" | "drop";
+type Pane = "plate" | "repair" | "ship" | "drop" | "sell";
 
 const CITY_CODES: Record<string, string> = {
   London: "LON",
@@ -112,6 +116,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
   const [notices, setNotices] = useState<string[]>([]);
   const [shipDest, setShipDest] = useState("");
   const [dropArm, setDropArm] = useState("");
+  const [sellArm, setSellArm] = useState("");
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
@@ -144,11 +149,12 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
   }, [loadCars]);
 
   const costOf = (action: Pane, c: WorkshopCar) =>
-    action === "plate" ? PLATE_COST : action === "repair" ? c.repairCost : action === "ship" ? c.shipCost : 0;
+    action === "plate" ? PLATE_COST : action === "repair" ? c.repairCost : action === "ship" ? c.shipCost : action === "sell" ? c.sell : 0;
 
   function canDo(action: Pane, c: WorkshopCar) {
     const moving = !!c.shipArrivesAt && new Date(c.shipArrivesAt).getTime() > now;
     if (action === "drop") return true;
+    if (action === "sell") return !moving;
     if (action === "repair") return c.damage > 0 && c.canWork && !moving;
     if (action === "ship") return !moving && c.city !== shipDest;
     return c.canWork && !moving && (!c.plateChanged || heatZone(c.heat) !== "green");
@@ -199,13 +205,17 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
           ? "repaired"
           : action === "drop"
             ? "dropped"
-            : `sent to ${shipDest} (arrives in ${SHIP_MINUTES} minutes)`;
+            : action === "sell"
+              ? "sold"
+              : `sent to ${shipDest} (arrives in ${SHIP_MINUTES} minutes)`;
     const parts: string[] = [];
     if (done > 0) {
       parts.push(
         action === "drop"
           ? `${done} ${done === 1 ? "car" : "cars"} dropped.`
-          : `${done} ${done === 1 ? "car" : "cars"} ${verb} for £${spent.toLocaleString("en-GB")}.`
+          : action === "sell"
+            ? `${done} ${done === 1 ? "car" : "cars"} sold for £${spent.toLocaleString("en-GB")}.`
+            : `${done} ${done === 1 ? "car" : "cars"} ${verb} for £${spent.toLocaleString("en-GB")}.`
       );
     }
     if (failure) parts.push(failure);
@@ -214,6 +224,33 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
     setPicked([]);
     await loadCars();
         setBusy(false);
+  }
+
+  // Equips the one ticked car (or puts it away if it is already equipped).
+  async function equipPicked() {
+    if (busy) return;
+    if (picked.length !== 1) {
+      setMsg("Tick one car to equip.");
+      return;
+    }
+    const c = cars.find((x) => x.id === picked[0]);
+    if (!c) return;
+    setBusy(true);
+    setMsg("");
+    try {
+      const response = await fetch("/api/garage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(c.equipped ? { action: "unequip", carId: c.id } : { action: "equip", carId: c.id })
+      });
+      const data = await response.json().catch(() => ({}));
+      setMsg(data.error || data.message || "");
+      if (response.ok) setPicked([]);
+    } catch {
+      setMsg("Unable to connect. Please try again.");
+    }
+    await loadCars();
+    setBusy(false);
   }
 
   const chosen = cars.filter((c) => picked.includes(c.id));
@@ -227,6 +264,8 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
   });
   const dropKey = picked.join(",");
   const armed = dropArm !== "" && dropArm === dropKey;
+  const sellArmed = sellArm !== "" && sellArm === dropKey;
+  const onlyPicked = picked.length === 1 ? cars.find((x) => x.id === picked[0]) : undefined;
     return (
     <div style={{ padding: 8 }}>
       <div style={{ textAlign: "center", fontWeight: 700, fontSize: 14, paddingBottom: 6, borderBottom: "1px solid #4a4a44" }}>
@@ -276,6 +315,36 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
           }}
         >
           {armed ? "Sure?" : `Drop${picked.length > 0 ? ` (${picked.length})` : ""}`}
+        </button>
+      </div>
+
+      <div style={{ display: "flex", gap: 4, marginTop: 4 }}>
+        <button
+          type="button"
+          disabled={busy || picked.length !== 1}
+          onClick={equipPicked}
+          style={faded(busy || picked.length !== 1)}
+        >
+          {onlyPicked?.equipped ? "Unequip" : "Equip"}
+        </button>
+        <button
+          type="button"
+          disabled={busy || n("sell") === 0}
+          onClick={() => {
+            if (sellArmed) {
+              setSellArm("");
+              runBatch("sell");
+            } else {
+              setSellArm(dropKey);
+            }
+          }}
+          style={{
+            ...faded(busy || n("sell") === 0),
+            border: "1px solid #5f8f4a",
+            background: sellArmed ? "linear-gradient(180deg, #4f8a3c, #2a4f1f)" : "linear-gradient(180deg, #34502c, #1d2e19)"
+          }}
+        >
+          {sellArmed ? "Sure?" : `Sell${n("sell") > 0 ? ` £${total("sell").toLocaleString("en-GB")}` : ""}`}
         </button>
       </div>
 
@@ -398,6 +467,10 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
                       </span>
                       <HeatBars heat={c.heat} />
                     </label>
+                    <div style={{ padding: "0 6px 3px 27px", fontSize: 10, color: "#8f8873" }}>
+                      {c.equipped && <span style={{ color: "#e4c04d", fontWeight: 700 }}>EQUIPPED · </span>}
+                      {c.speed} mph · Boot {c.boot} · Sells £{c.sell.toLocaleString("en-GB")}
+                    </div>
                     {c.exposedUntil && (
                       <div style={{ padding: "0 6px 3px 27px", fontSize: 10, color: left > 0 ? "#e0a24f" : "#e0584f" }}>
                         {left > 0
