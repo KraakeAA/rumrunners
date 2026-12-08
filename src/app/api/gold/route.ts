@@ -8,6 +8,7 @@ import { denyIfDead } from "@/lib/alive";
 import { GOLD_SHOP, goldCost } from "@/lib/goldshop";
 import { FREE_OC_RESET, FREE_TRAVEL_RESET } from "@/lib/testing";
 import { OC_RESET_WITHIN_HOURS, ocWaitLeft } from "@/lib/oc";
+import { STATION_JAIL_REASON, borderHeatNow } from "@/lib/borderheat";
 
 class Refuse extends Error {}
 
@@ -89,14 +90,26 @@ export async function POST(req: Request) {
         }
         data.ocResetAt = new Date();
         text = "Your organised crime wait is cleared.";
-      } else if (item.key === "travel") {
-        if (!me.travelArrivesAt || me.travelArrivesAt.getTime() <= Date.now()) {
-          throw new Refuse("You have no travel wait to clear.");
+      } else if (item.key === "travel" || item.key === "travelheat") {
+        const nowMs = Date.now();
+        const waiting =
+          (!!me.travelArrivesAt && me.travelArrivesAt.getTime() > nowMs) ||
+          (!!me.driveArrivesAt && me.driveArrivesAt.getTime() > nowMs);
+        const hot = borderHeatNow(me.borderHeat, me.borderHeatAt, nowMs) > 0;
+        if (item.key === "travel") {
+          if (!waiting) throw new Refuse("You have no travel wait to clear.");
+          text = "Your travel wait is cleared. You can travel straight away.";
+        } else {
+          if (!waiting && !hot) throw new Refuse("You have no travel wait or border heat to clear.");
+          data.borderHeat = 0;
+          data.borderHeatAt = null;
+          text = "Your travel wait and border heat are cleared.";
         }
         data.travelArrivesAt = null;
-        text = "Your travel wait is cleared. You can catch a train now.";
+        data.driveArrivesAt = null;
       } else if (item.key === "jail") {
         if (!me.jailUntil || me.jailUntil.getTime() <= Date.now()) throw new Refuse("You are not in jail.");
+        if (me.jailReason === STATION_JAIL_REASON) throw new Refuse("The police caught you at the station. Gold can't buy you out of this one. Wait it out.");
         data.jailUntil = null;
         text = "A word in the right ear and the cell door opens.";
       }
