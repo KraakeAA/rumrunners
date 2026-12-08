@@ -143,6 +143,12 @@ model Player {
   travelDestination String?
   travelStartedAt   DateTime?
   travelArrivesAt   DateTime?
+  // Driving has its own wait, separate from the train (travelArrivesAt is the train's).
+  driveStartedAt    DateTime?
+  driveArrivesAt    DateTime?
+  // Border heat: set when you cross a border with goods, cools in steps (see lib/borderheat.ts).
+  borderHeat        Int       @default(0)
+  borderHeatAt      DateTime?
 
   // Profile information
   profilePictureUrl String? @db.Text
@@ -283,7 +289,6 @@ model Car {
 
   @@index([ownerId])
 }
-
 // One casino per game per city. ownerId = null means the house runs it.
 model Casino {
   id         String    @id @default(cuid())
