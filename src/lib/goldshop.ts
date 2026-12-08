@@ -6,13 +6,14 @@ export const GOLD_SHOP: GoldShopItem[] = [
   { key: "bullets", name: "50 Bullets", note: "Add 50 bullets to your current stock.", cost: 1 },
   { key: "jail", name: "Get Out of Jail", note: "Get yourself out of jail, no questions asked.", cost: 0 },
   { key: "oc", name: "Reset Organised Crime Timer", note: "Clear your organised crime wait. Only works once 6 hours or less are left.", cost: 60 },
-  { key: "travel", name: "Reset Travel Timer", note: "Clear your railway wait so you can travel again straight away.", cost: 10 }
+  { key: "travel", name: "Reset Travel Timer", note: "Clear your railway wait so you can travel again straight away.", cost: 10 },
+  { key: "travelheat", name: "Reset Travel and Border Heat", note: "Clear your car and railway waits and wipe your border heat, so the police stop watching you.", cost: 20 }
 ];
 
 // What an item costs right now. While a test switch is on, its reset is free.
 export function goldCost(item: GoldShopItem, freeOcReset: boolean, freeTravelReset: boolean): number {
   if (item.key === "oc" && freeOcReset) return 0;
-  if (item.key === "travel" && freeTravelReset) return 0;
+  if ((item.key === "travel" || item.key === "travelheat") && freeTravelReset) return 0;
   return item.cost;
 }
 
