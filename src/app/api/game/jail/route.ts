@@ -14,6 +14,7 @@ import {
 } from "@/lib/jail";
 import { notifyPromotion } from "@/lib/promotion";
 import { userTag } from "@/lib/mailtext";
+import { STATION_JAIL_REASON } from "@/lib/borderheat";
 
 const BUST_MILESTONES = [1, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000];
 
@@ -110,6 +111,7 @@ export async function POST(req: Request) {
       // ----- Breaking yourself out: once per sentence. -----
       if (action === "self") {
         if (myLeft <= 0) throw new Error("NOT_JAILED");
+        if (me.jailReason === STATION_JAIL_REASON) throw new Error("STATION_CELL");
         if (me.selfBustUsed) throw new Error("SELF_USED");
 
         const chance = clamp(0.35 - (me.jailSecurity - 1) * 0.06, 0.1, 0.35) + agilityBonus(levelOf(me.agilityPts));
@@ -171,6 +173,7 @@ export async function POST(req: Request) {
         if (!target) throw new Error("NO_TARGET");
         if (target.id === me.id) throw new Error("NO_TARGET");
         if (jailRemaining(target.jailUntil, now) <= 0) throw new Error("ALREADY_FREE");
+        if (target.jailReason === STATION_JAIL_REASON) throw new Error("STATION_CELL_OTHER");
 
         const security = target.jailSecurity;
         const chance = clamp(0.7 - (security - 1) * 0.12, 0.2, 0.7) + agilityBonus(levelOf(me.agilityPts));
@@ -262,6 +265,8 @@ export async function POST(req: Request) {
       YOU_JAILED: ["You can't bust anyone out while you're locked up yourself.", 403],
       NO_TARGET: ["Nobody by that name to bust out.", 404],
       ALREADY_FREE: ["That prisoner has already gone free.", 400],
+      STATION_CELL: ["You were caught at the station. Nobody can get you out of this one. Sit it out.", 400],
+      STATION_CELL_OTHER: ["That prisoner was caught smuggling at the station. Nobody can bust them out.", 400],
       BAD_ACTION: ["Unknown action.", 400],
       PLAYER_NOT_FOUND: ["Player not found.", 404]
     };
