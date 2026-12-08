@@ -6,7 +6,7 @@ import { getSessionUserId } from "@/lib/session";
 import { denyIfDead } from "@/lib/alive";
 import { denyIfUnverified } from "@/lib/verified";
 import { splitTransfer, TRANSFER_FEE } from "@/lib/fees";
-import { carModel } from "@/lib/era";
+import { carModel, MAX_HELD_CARS } from "@/lib/era";
 import { cargoOf, cargoTotal } from "@/lib/booze";
 
 import { casinoDef, MIN_OWNER_MAX_BET, OPENING_WINDOW_MS } from "@/lib/venues";
@@ -91,7 +91,7 @@ export async function GET() {
         include: { items: { orderBy: { createdAt: "asc" } } },
         orderBy: { updatedAt: "desc" }
       }),
-      prisma.car.findMany({ where: { ownerId: me.id, escrowId: null }, orderBy: { createdAt: "asc" } }),
+      prisma.car.findMany({ where: { ownerId: me.id, escrowId: null, garaged: false }, orderBy: { createdAt: "asc" } }),
       prisma.ocSlot.findMany({ where: { playerId: me.id, carId: { not: null } }, select: { carId: true } }),
       prisma.casino.findMany({ where: { ownerId: me.id, escrowId: null, game: { not: "War" } }, orderBy: { city: "asc" } }),
       prisma.statement.findMany({ where: { ownerId: me.id, escrowId: null }, orderBy: { createdAt: "asc" } })
@@ -151,15 +151,15 @@ async function complete(tx: Tx, escrowId: string) {
   if (!a || !b) throw new Refuse("One of you can no longer be found.");
   if (a.health <= 0 || b.health <= 0) throw new Refuse("Both of you need to be alive to finish the trade.");
 
-  // Each garage must have room for the cars coming in.
+  // Each player must have room for the cars coming in (cars in a garage don't count).
   const carsFromA = e.items.filter((i) => i.kind === "car" && i.ownerId === a.id).length;
   const carsFromB = e.items.filter((i) => i.kind === "car" && i.ownerId === b.id).length;
   const [ownedA, ownedB] = await Promise.all([
-    tx.car.count({ where: { ownerId: a.id } }),
-    tx.car.count({ where: { ownerId: b.id } })
+    tx.car.count({ where: { ownerId: a.id, garaged: false } }),
+    tx.car.count({ where: { ownerId: b.id, garaged: false } })
   ]);
-    if (ownedA - carsFromA + carsFromB > a.garageSlots) throw new Refuse(`${a.username}'s garage is too full for those cars.`);
-  if (ownedB - carsFromB + carsFromA > b.garageSlots) throw new Refuse(`${b.username}'s garage is too full for those cars.`);
+  if (ownedA - carsFromA + carsFromB > MAX_HELD_CARS) throw new Refuse(`${a.username} has too many cars to take those.`);
+  if (ownedB - carsFromB + carsFromA > MAX_HELD_CARS) throw new Refuse(`${b.username} has too many cars to take those.`);
 
   for (const item of e.items) {
     const to = item.ownerId === a.id ? b : a;
@@ -314,7 +314,7 @@ export async function POST(req: Request) {
         await cancelEscrow(tx, id);
         return "Escrow cancelled. Everything has gone back to its owner.";
       }
-            // The rest only make sense once both are in.
+      // The rest only make sense once both are in.
       if (e.status !== "active") throw new Refuse("Wait for the invitation to be accepted.");
 
       if (action === "add") {
@@ -357,6 +357,7 @@ export async function POST(req: Request) {
           }
           const inOc = await tx.ocSlot.count({ where: { carId: car.id } });
           if (inOc > 0) throw new Refuse("That car is committed to an organised crime.");
+          if (car.garaged) throw new Refuse("That car is in your garage. Take it out first.");
           if (crateCount(car, me) > 0) throw new Refuse("That car has booze in its boot. Sell the crates first.");
 
           const held = await tx.car.updateMany({ where: { id: car.id, escrowId: null }, data: { escrowId: id } });
