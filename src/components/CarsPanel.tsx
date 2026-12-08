@@ -22,6 +22,7 @@ type WorkshopCar = {
   speed: number;
   boot: number;
   equipped: boolean;
+  loaded: number;
   sell: number;
 };
 
@@ -452,11 +453,10 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
                         </span>
                       ) : (
                         <span
-                          title={`Stolen in ${c.originCity}, now in ${c.city}`}
+                          title={`In ${c.city}`}
                           style={{ width: 46, flexShrink: 0, textAlign: "center", fontSize: 9, whiteSpace: "nowrap", color: "#c9bfa6" }}
                         >
-                          {short(c.originCity)}
-                          {c.originCity !== c.city ? <span style={{ color: "#9fc4e4" }}>{`>${short(c.city)}`}</span> : ""}
+                          {short(c.city)}
                         </span>
                       )}
                       <span
@@ -475,7 +475,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
                     </label>
                     <div style={{ padding: "0 6px 3px 27px", fontSize: 10, color: "#8f8873" }}>
                       {c.equipped && <span style={{ color: "#e4c04d", fontWeight: 700 }}>EQUIPPED · </span>}
-                      {c.speed} mph · Boot {c.boot} · Sells £{c.sell.toLocaleString("en-GB")}
+                      {c.speed} mph · Boot {c.equipped || c.loaded > 0 ? `${c.loaded}/${c.boot}` : c.boot} · Sells £{c.sell.toLocaleString("en-GB")}
                     </div>
                     {c.exposedUntil && (
                       <div style={{ padding: "0 6px 3px 27px", fontSize: 10, color: left > 0 ? "#e0a24f" : "#e0584f" }}>
