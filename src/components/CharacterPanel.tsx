@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import ItemIcon from "@/components/ItemIcon";
 import CarsPanel from "@/components/CarsPanel";
+import GaragePanel from "@/components/GaragePanel";
 
 type SlotItem = { type: string; name: string; kind: string; value: number };
 type Slot = { key: string; label: string; side: "left" | "right"; item: SlotItem | null };
@@ -259,7 +260,7 @@ function SlotCard({
         background: item ? "linear-gradient(180deg, #3a372f, #1d1c19)" : "linear-gradient(180deg, #232320, #120d09)",
         boxShadow: "inset 0 1px 3px rgba(0,0,0,0.7), 0 2px 6px rgba(0,0,0,0.5)",
         color: "#f1e8d3",
-                cursor: "pointer",
+        cursor: "pointer",
         fontFamily: "inherit"
       }}
     >
@@ -518,8 +519,8 @@ export default function CharacterPanel({
     }
     setBusy(false);
   }
-  const [tab, setTab] = useState<"character" | "kit" | "cars" | "stats" | "settings">("character");
-    const load = useCallback(async () => {
+  const [tab, setTab] = useState<"character" | "kit" | "cars" | "garage" | "stats" | "settings">("character");
+  const load = useCallback(async () => {
     try {
       const res = await fetch("/api/character", { cache: "no-store" });
       const d = await res.json().catch(() => ({}));
@@ -659,6 +660,7 @@ export default function CharacterPanel({
                 { key: "character", label: "Character" },
                 { key: "kit", label: `Items (${data.kit.length})` },
                 { key: "cars", label: "Cars" },
+                { key: "garage", label: "Garage" },
                 { key: "stats", label: "Stats" },
                 { key: "settings", label: "Settings" }
               ] as const).map((t) => (
@@ -673,7 +675,7 @@ export default function CharacterPanel({
                     flex: 1,
                     padding: "5px 0",
                     fontFamily: "Georgia, serif",
-                    fontSize: 11,
+                    fontSize: 10,
                     cursor: "pointer",
                     color: tab === t.key ? "#f7efdb" : "#8f8873",
                     background: tab === t.key ? "linear-gradient(180deg, #8a7038, #4a3820)" : "#120d09",
@@ -808,7 +810,8 @@ export default function CharacterPanel({
             )}
 
             {tab === "cars" && <CarsPanel />}
-                        {tab === "stats" && (
+            {tab === "garage" && <GaragePanel />}
+            {tab === "stats" && (
               <div style={{ padding: 8, display: "grid", gap: 4 }}>
                 {([
                   ["Days in this life", data.life.days],
