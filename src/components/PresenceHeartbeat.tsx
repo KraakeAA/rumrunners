@@ -33,7 +33,7 @@ export default function PresenceHeartbeat() {
 
     sendHeartbeat();
 
-    const interval = window.setInterval(sendHeartbeat, 30000);
+    const interval = window.setInterval(sendHeartbeat, 60000);
 
     return () => {
       window.clearInterval(interval);
