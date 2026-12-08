@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { GameImage } from "@/components/GameImage";
-import { bountyFee } from "@/lib/bounty";
+import { bountyFee, anonymousFee, ANON_FEE_PER_RANK } from "@/lib/bounty";
 
 type Bounty = {
   id: string;
@@ -93,6 +93,8 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const [anonymous, setAnonymous] = useState(false);
+  // The rank of the man you are putting up, found by name, so an anonymous bounty can be priced.
+  const [targetRank, setTargetRank] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -124,6 +126,28 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
     return () => window.clearTimeout(t);
   }, [sure]);
 
+  useEffect(() => {
+    const name = target.trim();
+    if (!anonymous || !name) {
+      setTargetRank(null);
+      return;
+    }
+    let live = true;
+    const t = window.setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/hitlist?target=${encodeURIComponent(name)}`, { cache: "no-store" });
+        const d = await res.json().catch(() => ({}));
+        if (live) setTargetRank(typeof d.rankLevel === "number" ? d.rankLevel : null);
+      } catch {
+        if (live) setTargetRank(null);
+      }
+    }, 400);
+    return () => {
+      live = false;
+      window.clearTimeout(t);
+    };
+  }, [target, anonymous]);
+
   async function act(body: Record<string, unknown>, done?: () => void) {
     setBusy(true);
     setError("");
@@ -152,6 +176,7 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
   const reasonMax = data?.reasonMax ?? 150;
   const amountNum = Number(amount);
   const fee = amountNum > 0 ? bountyFee(amountNum) : 0;
+  const anonFee = anonymous && targetRank ? anonymousFee(targetRank) : 0;
   const canAdd = !busy && Boolean(target.trim()) && Boolean(amount);
   const count = data ? data.targets.length : 0;
 
@@ -348,6 +373,12 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
               />
             </div>
 
+            {anonymous && (
+              <div style={{ marginTop: 8, fontSize: 10, lineHeight: 1.4, color: "#b8944a" }}>
+                Staying anonymous costs {gbp(ANON_FEE_PER_RANK)} for every rank of the target
+                {targetRank ? `. He is rank ${targetRank}, so ${gbp(anonFee)} extra.` : "."}
+              </div>
+            )}
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
               <button
                 type="button"
@@ -366,7 +397,7 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
                 {anonymous ? "✓ Anonymous" : "Anonymous"}
               </button>
               <span style={{ flex: 1, textAlign: "right", fontSize: 11, color: fee > 0 ? GOLD : "#7d7663" }}>
-                {fee > 0 ? `You pay ${gbp(amountNum + fee)}` : ""}
+                {fee > 0 ? `You pay ${gbp(amountNum + fee + anonFee)}` : ""}
               </span>
               <button
                 type="button"
