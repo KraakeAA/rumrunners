@@ -41,7 +41,7 @@ const FRAMES = [
 // What the little strip under each photo says. Short, and split over two lines where it has to be, so it always fits.
 const STRIP_TEXT = ["WANTED", "DANGEROUS", "NOTORIOUS", "MOST\nWANTED", "PUBLIC\nENEMY", "ENEMY\nNo. 1"];
 
-// The short rules shown at the bottom of the board.
+// The rules shown when you tap the i in the header.
 const INFO = [
   "The Hitlist is where you put a price on a player's head. Pick a name, set an amount and add a reason if you like.",
   "Putting someone up costs a 5% fee on top of the bounty, and that fee is gone for good. The target gets a letter to say he has been added.",
@@ -143,6 +143,8 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  // The little i in the header opens the rules.
+  const [info, setInfo] = useState(false);
   // The bounty you have tapped Buy off on once. A second tap pays.
   const [sure, setSure] = useState("");
   const [target, setTarget] = useState("");
@@ -328,7 +330,7 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
                           />
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
                             <span
-                                                            style={{
+                              style={{
                                 fontSize: 11,
                                 lineHeight: 1.35,
                                 fontStyle: "italic",
@@ -343,7 +345,7 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
                               <span style={{ fontFamily: "Georgia, serif", fontSize: 12, color: GOLD, whiteSpace: "nowrap" }}>{gbp(b.amount)}</span>
                             )}
                           </div>
-                          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 3 }}>
+                                                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 3 }}>
                             <span style={{ fontSize: 9, color: "#7d7663", minWidth: 0 }}>
                               From {b.paidBy} · {when(b.createdAt)}
                             </span>
@@ -373,7 +375,92 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-      <div style={{ ...bar, borderRadius: "10px 10px 0 0", border: "1px solid #b0904a", borderBottom: "none" }}>Hitlist</div>
+      <div style={{ ...bar, position: "relative", borderRadius: "10px 10px 0 0", border: "1px solid #b0904a", borderBottom: "none" }}>
+        Hitlist
+        <button
+          type="button"
+          aria-label="How the Hitlist works"
+          onClick={() => setInfo(true)}
+          style={{
+            position: "absolute",
+            right: 4,
+            top: "50%",
+            transform: "translateY(-50%)",
+            width: 24,
+            height: 24,
+            padding: 0,
+            border: 0,
+            background: "transparent",
+            color: "#f7efdb",
+            fontSize: 16,
+            lineHeight: "24px",
+            cursor: "pointer",
+            textShadow: "0 1px 2px #000"
+          }}
+        >
+          ⓘ
+        </button>
+      </div>
+      {info && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Hitlist rules"
+          onClick={() => setInfo(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1000,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 14,
+            background: "rgba(0,0,0,0.78)",
+            textAlign: "left"
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: "100%",
+              maxWidth: 420,
+              maxHeight: "86vh",
+              overflowY: "auto",
+              boxSizing: "border-box",
+              padding: "16px 16px 14px",
+              background: "#1c1816",
+              border: "2px solid #c69a48",
+              borderRadius: 8,
+              color: "#f1e8d3"
+            }}
+          >
+            <h3 style={{ margin: "0 0 10px", fontFamily: "Georgia, serif", fontSize: 20, color: "#ffffff" }}>Hitlist</h3>
+            {INFO.map((t, i) => (
+              <p key={i} style={{ margin: "0 0 9px", fontSize: 13, lineHeight: 1.5, color: "#d4cab2" }}>
+                {t}
+              </p>
+            ))}
+            <div style={{ textAlign: "right", marginTop: 12 }}>
+              <button
+                type="button"
+                onClick={() => setInfo(false)}
+                style={{
+                  minWidth: 88,
+                  padding: "6px 16px",
+                  border: "1px solid #c69a48",
+                  borderRadius: 999,
+                  background: "#f1e8d3",
+                  color: "#1c1816",
+                  fontSize: 14,
+                  cursor: "pointer"
+                }}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <div style={{ borderRadius: "0 0 10px 10px", overflow: "hidden", border: "1px solid #3d4a41", borderTop: "none", boxShadow: "0 2px 6px rgba(0,0,0,0.45)" }}>
         <div style={{ margin: "0 -1px -1px" }}>
           <GameImage slot="banners/hitlist" width="calc(100% + 2px)" ratio={1150 / 300} bare />
@@ -447,24 +534,6 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
               </div>
             )}
             {data?.targets.map((g, gi) => (gi === 0 && enemyOne ? null : renderTarget(g, gi)))}
-            <div style={{ ...bar, marginTop: 8, borderRadius: "10px 10px 0 0", border: "1px solid #b0904a", borderBottom: "none" }}>Information</div>
-            <div
-              style={{
-                padding: "8px 10px",
-                borderRadius: "0 0 10px 10px",
-                border: "1px solid #3d4a41",
-                background: "linear-gradient(180deg, #1d2823, #151d19)",
-                fontSize: 12,
-                lineHeight: 1.5,
-                color: "#d4cab2"
-              }}
-            >
-              {INFO.map((t, i) => (
-                <p key={i} style={{ margin: i === 0 ? 0 : "6px 0 0" }}>
-                  {t}
-                </p>
-              ))}
-            </div>
           </>
         )}
                 {tab === "add" && (
