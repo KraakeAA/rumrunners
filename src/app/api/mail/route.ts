@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { BANNED_MESSAGE, hasBannedWord } from "@/lib/filter";
 import { npcMaybeReply } from "@/lib/npc";
+import { denyIfUnverified } from "@/lib/verified";
 
 export async function GET() {
   const userId = await getSessionUserId();
@@ -76,6 +77,8 @@ export async function POST(req: Request) {
   const id = String(body.id ?? "");
 
   if (body.action === "send") {
+    const unverified = await denyIfUnverified(userId);
+    if (unverified) return unverified;
     const name = String(body.to ?? "").trim();
     // Name tags are for letters the game writes. A player's own "[[" is broken up so it can never act as one.
     const text = String(body.body ?? "").trim().replace(/\[\[/g, "[ [");
