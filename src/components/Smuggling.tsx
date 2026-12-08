@@ -267,7 +267,7 @@ export default function SmuggleSection({ onCash }: { onCash: (money: number) => 
 
         <div style={subBar}>Market</div>
         <div style={grid}>
-          {[...data.market].sort((a, b) => a.price - b.price).map((m) => (
+          {data.market.map((m) => (
             <div key={m.key} style={tile}>
               <div style={{ width: "100%", opacity: m.sold ? 1 : 0.3, filter: m.sold ? "none" : "grayscale(1)" }}>
                 <SmokePic k={m.key} />
