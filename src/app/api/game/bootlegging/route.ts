@@ -49,6 +49,8 @@ export async function GET() {
   const rideModel = ride ? carModel(ride.model) : undefined;
   const stock = stockOf(me.boozeStock);
   const spike = activeSpike(now);
+  // The booze is in the car's boot. With no usable car here you are carrying nothing.
+  const carried = ride ? cargo : {};
 
   const market = BOOZES.map((b) => {
     const price = boozePrice(b, me.currentCity, me.rankLevel, now);
@@ -59,8 +61,8 @@ export async function GET() {
       name: b.name,
       price,
       sold: soldIn(b.key, me.currentCity),
-      held: cargo[b.key] ?? 0,
-      sellable: sellableHere(cargo[b.key] ?? 0, from, b.key, me.currentCity),
+      held: carried[b.key] ?? 0,
+      sellable: sellableHere(carried[b.key] ?? 0, from, b.key, me.currentCity),
       stock: shelf.have,
       nextInSec: Math.ceil(shelf.nextInMs / 1000)
     };
@@ -72,7 +74,7 @@ export async function GET() {
     jailed: jailRemaining(me.jailUntil, new Date()) > 0,
     capacity: rideModel ? rideModel.boot : 0,
     carName: rideModel ? rideModel.name : null,
-    used: cargoTotal(cargo),
+    used: cargoTotal(carried),
     market,
     // Only a spike in the city you are standing in is shown. The rotation itself stays secret.
     spike:
@@ -149,6 +151,9 @@ export async function POST(req: Request) {
         return `Bought ${qty} crate${qty === 1 ? "" : "s"} of ${booze.name} for £${cost.toLocaleString("en-GB")}.`;
       }
 
+      // The booze is in the boot, so you need your car here to sell it.
+      const sellRide = await equippedCar(tx, me.id, me.equippedCarId, me.currentCity);
+      if (!sellRide) throw new Error("NO_CAR");
       const held = cargo[booze.key] ?? 0;
       if (held < qty) throw new Error("NOT_ENOUGH");
       if (sellableHere(held, from, booze.key, me.currentCity) < qty) throw new Error("BOUGHT_HERE");
