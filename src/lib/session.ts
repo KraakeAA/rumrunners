@@ -55,6 +55,18 @@ export async function getSessionUserId(): Promise<string | null> {
   }
 }
 
+// When the current sign-in was made (the moment of the last login), or null if there is none.
+export async function getSessionStart(): Promise<Date | null> {
+  const token = (await cookies()).get("rr_session")?.value;
+  if (!token) return null;
+  try {
+    const { payload } = await jwtVerify(token, key);
+    return typeof payload.iat === "number" ? new Date(payload.iat * 1000) : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function destroySession() {
   (await cookies()).delete("rr_session");
 }
