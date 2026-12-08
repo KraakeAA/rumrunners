@@ -19,6 +19,7 @@ import {
   SHIP_MINUTES,
   currentHeat,
   makePlate,
+  MAX_HELD_CARS,
   repairCost,
   scrapFor,
   SHIP_CITIES,
@@ -80,10 +81,10 @@ export async function GET() {
     const cars = rows.flatMap((c) => {
       const m = carModel(c.model);
       if (!m) return [];
-      const heat = currentHeat(c.heat, c.heatAt, now);
+      const heat = c.garaged ? 0 : currentHeat(c.heat, c.heatAt, now); // a car in the garage is always green
       const shipped = c.city !== c.originCity;
       const exposed =
-        !c.plateChanged && !shipped && c.createdAt.getTime() >= HEAT_RULES_FROM;
+        !c.garaged && !c.plateChanged && !shipped && c.createdAt.getTime() >= HEAT_RULES_FROM;
       return [
         {
           id: c.id,
@@ -106,6 +107,8 @@ export async function GET() {
           heat,
           zone: heatZone(heat),
           equipped: c.id === player.equippedCarId,
+          garaged: c.garaged,
+          hasShipped: c.hasShipped,
           loaded: c.id === player.equippedCarId ? loadedCrates : cargoTotal(stashOf(c.cargo).cargo),
           sell: sellValue(m, c.damage, heat),
           fuel: fuelCost(m),
@@ -120,7 +123,8 @@ export async function GET() {
       currentCity: player.currentCity,
       cars,
       equippedCarId: player.equippedCarId,
-      maxCars: player.garageSlots,
+      maxCars: MAX_HELD_CARS,
+      garageSlots: player.garageSlots,
       plateCost: PLATE_COST,
       notices,
     });
@@ -148,7 +152,7 @@ export async function POST(req: Request) {
 
   const destination = String(body?.destination ?? "");
 
-  const known = ["plate", "repair", "ship", "drop", "equip", "unequip", "sell"];
+  const known = ["plate", "repair", "ship", "drop", "equip", "unequip", "sell", "store", "retrieve"];
   if (!known.includes(action) || (action !== "unequip" && !carId)) {
     return NextResponse.json({ error: "Choose a car and a job." }, { status: 400 });
   }
@@ -188,6 +192,37 @@ export async function POST(req: Request) {
 
       const inTransit = !!car.shipArrivesAt && car.shipArrivesAt.getTime() > now.getTime();
       const block = workBlock(car, player.currentCity, now.getTime());
+
+      // A car in the garage can only be taken out, sold or dropped.
+      if (car.garaged && ["equip", "plate", "repair", "ship", "store"].includes(action)) {
+        throw new Error(action === "store" ? "ALREADY_GARAGED" : "GARAGED");
+      }
+      if (!car.garaged && action === "retrieve") throw new Error("NOT_GARAGED");
+
+      if (action === "store") {
+        if (inTransit) throw new Error("IN_TRANSIT");
+        // A stolen car has to be shipped out of the city it was stolen in before it can be garaged.
+        if (!car.hasShipped || car.city === car.originCity) throw new Error("NOT_SHIPPED");
+        if (player.equippedCarId === car.id) throw new Error("EQUIPPED");
+        if (cargoTotal(stashOf(car.cargo).cargo) > 0) throw new Error("LOADED");
+        if (await carInJob(tx, car.id)) throw new Error("IN_JOB");
+        const stored = await tx.car.count({ where: { ownerId: player.id, garaged: true } });
+        if (stored >= player.garageSlots) throw new Error("GARAGE_FULL");
+        // In the garage a car is green for good, and it gets a free plate change.
+        const plate = makeFalsePlate(car.originCity, car.plate);
+        await tx.car.update({
+          where: { id: car.id },
+          data: { garaged: true, plate, heat: 0, heatAt: now, plateChanged: true, sweptAt: now },
+        });
+        return { message: `Your ${model.name} is in the garage with a fresh plate, ${plate}. Nobody can find it there.` };
+      }
+
+      if (action === "retrieve") {
+        const held = await tx.car.count({ where: { ownerId: player.id, garaged: false } });
+        if (held >= MAX_HELD_CARS) throw new Error("HOLD_FULL");
+        await tx.car.update({ where: { id: car.id }, data: { garaged: false, heat: 0, heatAt: now, sweptAt: now } });
+        return { message: `Your ${model.name} [${car.plate}] is out of the garage. Keep it out of sight.` };
+      }
 
       // A car with booze in its boot can't be sold or dropped: sell the crates first.
       if (action === "sell" || action === "drop") {
@@ -321,6 +356,13 @@ export async function POST(req: Request) {
       NOT_DAMAGED: ["That car is not damaged.", 400],
       BAD_CITY: ["Choose a city to ship it to.", 400],
       IN_TRANSIT: ["That car is still on its way. Wait for it to arrive.", 400],
+      NOT_SHIPPED: ["Ship the car out of the city it was stolen in first. Only then can it go in the garage.", 400],
+      ALREADY_GARAGED: ["That car is already in the garage.", 400],
+      NOT_GARAGED: ["That car is not in the garage.", 400],
+      GARAGED: ["That car is in the garage. Take it out first.", 400],
+      EQUIPPED: ["Put that car away first. You can't garage the car you are driving.", 400],
+      GARAGE_FULL: ["Your garage is full. Buy more places in the Store.", 400],
+      HOLD_FULL: [`You can only hold ${MAX_HELD_CARS} cars outside the garage. Sell, melt or garage one first.`, 400],
       LOADED: ["That car has booze in its boot. Sell the crates first.", 400],
       IN_JOB: ["That car is lined up for an organised crime job. Leave the job first.", 400],
       AT_ORIGIN: ["You can't do that in the city the car was stolen in. Ship it to another city first.", 400],
