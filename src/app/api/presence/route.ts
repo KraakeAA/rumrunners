@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSessionUserId } from "@/lib/session";
+import { getSessionUserId, getSessionStart } from "@/lib/session";
 import { maybeRunNpcs } from "@/lib/npc";
 import { staffLevel } from "@/lib/staff";
 
-export async function POST() {
+export async function POST(req: Request) {
   try {
     const userId = await getSessionUserId();
 
@@ -15,9 +15,13 @@ export async function POST() {
       );
     }
 
+    // The game says whether the person has touched it recently. Anything else only proves the game is open.
+    const sent = await req.json().catch(() => ({}));
+    const active = sent?.active === true;
+
     const player = await prisma.player.findUnique({
       where: { userId },
-      select: { id: true }
+      select: { id: true, onlineSince: true }
     });
 
     if (!player) {
@@ -27,9 +31,16 @@ export async function POST() {
       );
     }
 
+    // Their time online is counted from the moment they signed in, so someone who never signs out stays at the top.
+    const signedIn = await getSessionStart();
+    const changed = signedIn && (!player.onlineSince || player.onlineSince.getTime() !== signedIn.getTime());
     await prisma.player.update({
       where: { id: player.id },
-      data: { updatedAt: new Date() }
+      data: {
+        updatedAt: new Date(),
+        ...(active ? { lastActive: new Date() } : {}),
+        ...(changed ? { onlineSince: signedIn } : {})
+      }
     });
 
     // Keeps the computer-run players ticking over while someone is actually playing.
@@ -73,6 +84,7 @@ export async function GET() {
         rank: true,
         rankLevel: true,
         updatedAt: true,
+        onlineSince: true,
         isNpc: true,
         user: { select: { isAdmin: true, staffRole: true } }
       },
@@ -81,10 +93,14 @@ export async function GET() {
       }
     });
 
-    // Admins first, then mods. Everyone else (help desk included) stays most recently active first.
+    // Admins first, then mods. Everyone else (help desk included) follows. Within each group, whoever has been
+    // online (since they last signed in) comes first, so the order stays put instead of shuffling as people play.
     const pin = (p: (typeof players)[number]) =>
       p.user.isAdmin ? 0 : p.user.staffRole === "MODERATOR" ? 1 : 2;
-    players.sort((a, b) => pin(a) - pin(b));
+    const since = (p: (typeof players)[number]) => (p.onlineSince ?? p.updatedAt).getTime();
+    players.sort(
+      (a, b) => pin(a) - pin(b) || since(a) - since(b) || a.username.localeCompare(b.username)
+    );
 
     return NextResponse.json({
       players: players.map((p) => ({
