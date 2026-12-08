@@ -8,9 +8,9 @@ export async function GET() {
   if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { email: true, player: { select: { id: true } } }
+    select: { email: true, emailVerifiedAt: true, player: { select: { id: true } } }
   });
   if (!user?.player) return NextResponse.json({ error: "Player not found." }, { status: 404 });
   const mailbox = await prisma.message.count({ where: { toId: user.player.id } });
-  return NextResponse.json({ email: user.email, mailbox });
+  return NextResponse.json({ email: user.email, mailbox, verified: !!user.emailVerifiedAt });
 }
