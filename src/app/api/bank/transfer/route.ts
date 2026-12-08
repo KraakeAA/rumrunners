@@ -4,6 +4,7 @@ import { lockPlayer } from "@/lib/lock";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { denyIfDead } from "@/lib/alive";
+import { denyIfUnverified } from "@/lib/verified";
 import { splitTransfer, TRANSFER_FEE } from "@/lib/fees";
 import { INTEREST_MS, INTEREST_RATE, interestOn, settleInterest } from "@/lib/interest";
 
@@ -73,6 +74,8 @@ export async function POST(req: Request) {
   try {
     const userId = await getSessionUserId();
     if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
+    const unverified = await denyIfUnverified(userId);
+    if (unverified) return unverified;
 
     const body = await req.json().catch(() => ({}));
     const name = String(body.to ?? "").trim();
