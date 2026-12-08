@@ -10,6 +10,8 @@ import { equippedCar } from "@/lib/cars-server";
 import { lockPlayer } from "@/lib/lock";
 import { cargoOf, cargoTotal } from "@/lib/booze";
 import { smokeCargoOf, smokeTotal } from "@/lib/smokes";
+import { BORDER_HEAT_START, STATION_JAIL_REASON, STATION_JAIL_SECONDS, STATION_JAIL_SECURITY, borderHeatMinutesLeft, borderHeatNow, seizedAtStation } from "@/lib/borderheat";
+import { sendToJail } from "@/lib/jail";
 
 const CITIES = [
   "London",
@@ -37,6 +39,10 @@ async function getPlayer() {
       travelDestination: true,
       travelStartedAt: true,
       travelArrivesAt: true,
+      driveStartedAt: true,
+      driveArrivesAt: true,
+      borderHeat: true,
+      borderHeatAt: true,
     },
   });
 }
@@ -140,6 +146,11 @@ export async function GET() {
       crates: cargoTotal(cargoOf(player.cargo)),
       ...drive,
       ...getCooldown(player.travelArrivesAt, player.travelStartedAt),
+      driveCooldown: getCooldown(player.driveArrivesAt, player.driveStartedAt),
+      borderHeat: borderHeatNow(player.borderHeat, player.borderHeatAt),
+      borderHeatMinutes: borderHeatMinutesLeft(player.borderHeat, player.borderHeatAt),
+      borderHeatRaw: player.borderHeat,
+      borderHeatAt: player.borderHeatAt,
     });
   } catch (error) {
     console.error("Railway GET error:", error);
@@ -215,18 +226,17 @@ export async function POST(request: Request) {
       );
     }
 
-    if (
-      !admin &&
-      player.travelArrivesAt &&
-      player.travelArrivesAt.getTime() > now.getTime()
-    ) {
-      const remaining = player.travelArrivesAt.getTime() - now.getTime();
+    // The car and the train each have their own wait.
+    const modeArrives = driving ? player.driveArrivesAt : player.travelArrivesAt;
+    if (!admin && modeArrives && modeArrives.getTime() > now.getTime()) {
+      const remaining = modeArrives.getTime() - now.getTime();
 
       return NextResponse.json(
         {
-          error: "You must wait before travelling again.",
+          error: driving ? "Your car needs a rest. You must wait before driving again." : "You must wait before taking the train again.",
+          mode: driving ? "drive" : "rail",
           cooldownRemainingMs: remaining,
-          cooldownUntil: player.travelArrivesAt,
+          cooldownUntil: modeArrives,
         },
         { status: 400 }
       );
@@ -252,11 +262,11 @@ export async function POST(request: Request) {
         await lockPlayer(tx, userId);
         const me = await tx.player.findUnique({
           where: { id: player!.id },
-          select: { id: true, currentCity: true, equippedCarId: true, travelArrivesAt: true, smokes: true, cargo: true },
+          select: { id: true, currentCity: true, equippedCarId: true, driveArrivesAt: true, smokes: true, cargo: true },
         });
         if (!me) throw new Error("NO_PLAYER");
         if (me.currentCity !== player!.currentCity) throw new Error("CHANGED");
-        if (!admin && me.travelArrivesAt && me.travelArrivesAt.getTime() > now.getTime()) throw new Error("WAIT");
+        if (!admin && me.driveArrivesAt && me.driveArrivesAt.getTime() > now.getTime()) throw new Error("WAIT");
 
         // Cigarettes and cigars are carried on you and only go by train.
         if (!admin && smokeTotal(smokeCargoOf(me.smokes)) > 0) throw new Error(cargoTotal(cargoOf(me.cargo)) > 0 ? "BOTH" : "SMOKES");
@@ -294,6 +304,7 @@ export async function POST(request: Request) {
           },
         });
 
+        const heated = !admin && cargoTotal(cargoOf(me.cargo)) > 0;
         const wait = effectiveMinutes(model, damage);
         const until = new Date(now.getTime() + wait * 60 * 1000);
         const moved = await tx.player.updateMany({
@@ -301,12 +312,14 @@ export async function POST(request: Request) {
           data: {
             currentCity: destination,
             travelDestination: null,
-            travelStartedAt: now,
-            travelArrivesAt: admin ? null : until,
+            driveStartedAt: now,
+            driveArrivesAt: admin ? null : until,
+            // Crossing a border with booze in the boot puts you on the police's books.
+            ...(heated ? { borderHeat: BORDER_HEAT_START, borderHeatAt: now } : {}),
           },
         });
         if (moved.count !== 1) throw new Error("CHANGED");
-        return { model, car, fuel, crashed, hurt, wait, until };
+        return { model, car, fuel, crashed, hurt, wait, until, heated };
       }).catch((e: unknown) => {
         const m = e instanceof Error ? e.message : "";
         if (m === "SMOKES") return { error: "You can't travel in a car with cigarettes or cigars on you. Get rid of them first, or take the train.", status: 400 };
@@ -326,15 +339,17 @@ export async function POST(request: Request) {
         : "";
       return NextResponse.json({
         success: true,
-        message: (admin ? "Admin: no travel cooldown." : `You can travel again in ${outcome.wait} minutes.`) + note,
+        message: (admin ? "Admin: no travel cooldown." : `You can drive again in ${outcome.wait} minutes.`) + note + (outcome.heated ? " Word has got out about your load: the police are watching the stations." : ""),
         welcome: story?.welcome ?? `Welcome to ${destination}`,
         history: story?.history ?? "",
+        mode: "drive",
         vehicle: `your ${outcome.model.name}`,
         minutes: outcome.wait,
         fuel: outcome.fuel,
         crashed: outcome.crashed,
         currentCity: destination,
         ...getCooldown(admin ? null : outcome.until, now),
+        borderHeat: admin ? 0 : (outcome.heated ? BORDER_HEAT_START : borderHeatNow(player.borderHeat, player.borderHeatAt)),
       });
     }
 
@@ -360,39 +375,64 @@ export async function POST(request: Request) {
     // Every railway journey takes the same time.
     const minutes = RAIL_MINUTES;
     const cooldownUntil = new Date(now.getTime() + minutes * 60 * 1000);
+    const userId = sessionUser;
+    if (!userId) return NextResponse.json({ error: "You must be logged in to travel." }, { status: 401 });
 
-    const result = await prisma.player.updateMany({
-      where: {
-        id: player.id,
-        currentCity: player.currentCity,
-        ...(admin
-          ? {}
-          : { OR: [{ travelArrivesAt: null }, { travelArrivesAt: { lte: now } }] }),
-      },
-      data: {
-        currentCity: destination,
-        travelDestination: null,
-        travelStartedAt: now,
-        travelArrivesAt: admin ? null : cooldownUntil,
-      },
-    });
+    // Done in one locked step so a purchase can't slip in between the police search and the journey.
+    const train = await prisma
+      .$transaction(async (tx) => {
+        await lockPlayer(tx, userId);
+        const me = await tx.player.findUnique({
+          where: { id: player!.id },
+          select: { currentCity: true, travelArrivesAt: true, smokes: true, borderHeat: true, borderHeatAt: true },
+        });
+        if (!me || me.currentCity !== player!.currentCity) throw new Error("CHANGED");
+        if (!admin && me.travelArrivesAt && me.travelArrivesAt.getTime() > now.getTime()) throw new Error("CHANGED");
 
-    if (result.count !== 1) {
-      return NextResponse.json(
-        {
-          error: "Your travel status has changed. Please try again.",
-        },
-        { status: 409 }
-      );
+        // Cigarettes and cigars are what the police look for, and the hotter you are the likelier they find them.
+        const held = admin ? 0 : smokeTotal(smokeCargoOf(me.smokes));
+        const heat = borderHeatNow(me.borderHeat, me.borderHeatAt, now.getTime());
+        const seized = held > 0 && seizedAtStation(heat);
+        const crossingHot = held > 0 && !seized;
+
+        await tx.player.update({
+          where: { id: player!.id },
+          data: {
+            currentCity: destination,
+            travelDestination: null,
+            travelStartedAt: now,
+            travelArrivesAt: admin ? null : cooldownUntil,
+            ...(seized ? { smokes: {}, smokesFrom: {} } : {}),
+            ...(crossingHot ? { borderHeat: BORDER_HEAT_START, borderHeatAt: now } : {}),
+          },
+        });
+        if (seized) await sendToJail(tx, player!.id, STATION_JAIL_SECONDS, STATION_JAIL_SECURITY, STATION_JAIL_REASON, now);
+        return { seized, held, heat, crossingHot };
+      })
+      .catch((e: unknown) => {
+        if (e instanceof Error && e.message === "CHANGED") return null;
+        throw e;
+      });
+
+    if (!train) {
+      return NextResponse.json({ error: "Your travel status has changed. Please try again." }, { status: 409 });
     }
 
     const story = CITY_STORIES[destination];
 
     return NextResponse.json({
       success: true,
-      message: admin ? "Admin: no travel cooldown." : `You can travel again in ${minutes} minutes.`,
+      message: admin
+        ? "Admin: no travel cooldown."
+        : train.seized
+          ? `The police were waiting at the station and searched you. They seized your ${train.held} case${train.held === 1 ? "" : "s"} of cigarettes and cigars and locked you up for ${STATION_JAIL_SECONDS / 60} minutes. Nobody can get you out of this one.`
+          : `You can take the train again in ${minutes} minutes.` +
+            (train.crossingHot ? " You got through, but you're on the police's books now." : ""),
       welcome: story?.welcome ?? `Welcome to ${destination}`,
       history: story?.history ?? "",
+      mode: "rail",
+      seized: train.seized,
+      borderHeat: train.crossingHot ? BORDER_HEAT_START : borderHeatNow(player.borderHeat, player.borderHeatAt),
       vehicle: "the railway",
       minutes,
       currentCity: destination,
