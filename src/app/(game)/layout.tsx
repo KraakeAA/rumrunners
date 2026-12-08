@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import GameShell from "@/components/GameShell";
 import { loadGame } from "@/lib/load-game";
+import VerifyBanner from "@/components/VerifyBanner";
 
 // The frame around every game page: the header, the menu, your cash and energy.
 // It loads once and stays in place while you move from page to page.
@@ -10,7 +11,10 @@ export default async function GameLayout({ children }: { children: ReactNode }) 
 
   return (
     <Suspense fallback={null}>
-      <GameShell {...game.props}>{children}</GameShell>
+      <GameShell {...game.props}>
+        <VerifyBanner />
+        {children}
+      </GameShell>
     </Suspense>
   );
 }
