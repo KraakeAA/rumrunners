@@ -13,6 +13,22 @@ class Refuse extends Error {
   }
 }
 
+// How many seconds are left on this player's cooldown, so the button stays greyed out after a refresh.
+export async function GET() {
+  if (!TESTER_MONEY) return NextResponse.json({ wait: 0 });
+  try {
+    const userId = await getSessionUserId();
+    if (!userId) return NextResponse.json({ wait: 0 }, { status: 401 });
+    const me = await prisma.player.findUnique({ where: { userId }, select: { id: true } });
+    if (!me) return NextResponse.json({ wait: 0 });
+    const row = await prisma.brothelVisit.findUnique({ where: { playerId_key: { playerId: me.id, key: "tester-money" } } });
+    const wait = row ? Math.max(0, Math.ceil((row.readyAt.getTime() - Date.now()) / 1000)) : 0;
+    return NextResponse.json({ wait }, { headers: { "Cache-Control": "no-store" } });
+  } catch {
+    return NextResponse.json({ wait: 0 });
+  }
+}
+
 // Testing only. Does nothing unless NEXT_PUBLIC_TESTER_MONEY=true.
 // The cooldown is saved in the database (so a restart or a second server can't reset it) and checked inside a lock
 // (so two presses at the same moment can't both pay out).
