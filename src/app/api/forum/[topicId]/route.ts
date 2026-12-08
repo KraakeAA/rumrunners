@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { staffLevel } from "@/lib/staff";
 import { BANNED_MESSAGE, hasBannedWord } from "@/lib/filter";
+import { forumLimit } from "@/lib/forumlimit";
 
 type Context = {
   params: Promise<{ topicId: string }>;
@@ -76,12 +77,10 @@ export async function POST(
       );
     }
 
-    // Stop floods: at most 10 replies a minute.
-    const recentPosts = await prisma.forumPost.count({
-      where: { authorId: user.player.id, createdAt: { gt: new Date(Date.now() - 60_000) } }
-    });
-    if (recentPosts >= 10) {
-      return NextResponse.json({ error: "Slow down. Try again in a minute." }, { status: 429 });
+    // Stop floods: a few seconds between posts, and a cap on topics and posts every 10 minutes.
+    if (staffLevel(user) < 2) {
+      const wait = await forumLimit(user.player.id, "reply");
+      if (wait) return NextResponse.json({ error: wait }, { status: 429 });
     }
 
     const post = await prisma.forumPost.create({
