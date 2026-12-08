@@ -4,7 +4,7 @@ import { denyIfDead } from "@/lib/alive";
 import { NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
-import { CITY_STORIES, MAX_DAMAGE, AMBER_HEAT, MAX_HEAT, RAIL_MINUTES, carModel, currentHeat, effectiveMinutes } from "@/lib/era";
+import { CITY_STORIES, MAX_DAMAGE, AMBER_HEAT, MAX_HEAT, RAIL_MINUTES, carModel, currentHeat, driveMinutes, milesBetween } from "@/lib/era";
 import { CRASH_DAMAGE_MAX, CRASH_DAMAGE_MIN, crashChance, fuelCost } from "@/lib/cars";
 import { equippedCar } from "@/lib/cars-server";
 import { lockPlayer } from "@/lib/lock";
@@ -131,7 +131,13 @@ export async function GET() {
           boot: model.boot,
           damage: car.damage,
           heat: currentHeat(car.heat, car.heatAt, now),
-          minutes: effectiveMinutes(model, car.damage),
+          // Miles and journey time to every other city, for this car as it is now.
+          trips: Object.fromEntries(
+            CITIES.filter((c) => c !== player!.currentCity).map((c) => {
+              const miles = milesBetween(player!.currentCity, c);
+              return [c, { miles, minutes: driveMinutes(model, miles, car.damage) }];
+            })
+          ),
           fuel: fuelCost(model),
           here: !inTransit && car.city === player.currentCity,
           inTransit,
@@ -306,7 +312,7 @@ export async function POST(request: Request) {
 
         // Admins get border heat too, so it can be tested on an admin account.
         const heated = cargoTotal(cargoOf(me.cargo)) > 0;
-        const wait = effectiveMinutes(model, damage);
+        const wait = driveMinutes(model, milesBetween(me.currentCity, destination), damage);
         const until = new Date(now.getTime() + wait * 60 * 1000);
         const moved = await tx.player.updateMany({
           where: { id: me.id, currentCity: me.currentCity },
