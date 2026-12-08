@@ -83,6 +83,8 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
       setStats(d.bustStats ?? null);
       setInmates(d.inmates ?? []);
       setTick(0);
+      // Tell the top-bar jail icon who is inside right now (seconds left on each sentence).
+      window.dispatchEvent(new CustomEvent("rr-jail", { detail: (d.inmates ?? []).map((i: { remaining: number }) => i.remaining) }));
     } catch {
       /* keep what we have */
     }
@@ -164,7 +166,8 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
   const visible = inmates
     .filter((i) => Math.max(0, i.remaining - tick) > 0)
     .sort((a, b) => Number(b.username === me?.username) - Number(a.username === me?.username));
-    return (
+
+  return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={bar}>
         <span style={{ flex: 1, textAlign: "center" }}>Pentonville Prison</span>
