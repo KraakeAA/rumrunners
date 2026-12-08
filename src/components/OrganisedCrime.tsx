@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Banner } from "@/components/GameImage";
-import { OC_CHOICES, OC_ITEMS, jobChance, ocCost, ocOdds, type OcChoice, type OcRole } from "@/lib/oc";
+import { OC_CHOICES, OC_ITEMS, ocCost, ocOdds, type OcRole } from "@/lib/oc";
 
 type Slot = {
   role: string;
@@ -10,14 +10,17 @@ type Slot = {
   state: "empty" | "invited" | "selecting" | "ready";
   username: string | null;
   percent: number | null;
-  choice: OcChoice | null;
+  choice: string | null;
   choiceLabel: string | null;
+  carKey?: string | null;
+  odds?: number;
   mine: boolean;
 };
 
 type Oc = {
   id: string;
   everyoneReady: boolean;
+  chance?: number;
   sharesSet: boolean;
   city: string;
   leader: string;
@@ -50,6 +53,7 @@ type HistoryRow = {
 type Data = {
   history?: HistoryRow[];
   me: { city: string; money: number; jailed: boolean };
+  myCar?: { key: string; name: string; odds: number; cost: number } | null;
   startCost: number;
   minRank?: number;
   rankLevel?: number;
@@ -253,11 +257,20 @@ export default function OrganisedCrimeSection() {
     await load();
     setBusy(false);
   }
-
-  // The car in the picture: grey until the driver picks one, then it fills in with that car.
+    // The car in the picture: grey until the driver picks one, then it fills in with that car.
   const driverSlot = oc ? oc.slots.find((x) => x.role === "driver") : undefined;
-  const carPick = driverSlot?.choice ?? (driverSlot?.mine ? pick : "");
-  const carSrc = carPick === "high" ? "/images/cars/ford_v8.webp" : carPick === "cheap" ? "/images/cars/austin_seven.webp" : "/images/oc-car.webp";
+  const carPick = driverSlot?.carKey ?? driverSlot?.choice ?? (driverSlot?.mine && pick === "car" && data?.myCar ? data.myCar.key : "");
+  const carSrc = driverSlot?.carKey
+    ? `/images/cars/${driverSlot.carKey}.webp`
+    : carPick === "car" || carPick === ""
+      ? "/images/oc-car.webp"
+      : data?.myCar && carPick === data.myCar.key
+        ? `/images/cars/${data.myCar.key}.webp`
+        : carPick === "high"
+          ? "/images/cars/ford_v8.webp"
+          : carPick === "cheap"
+            ? "/images/cars/austin_seven.webp"
+            : "/images/oc-car.webp";
 
   // "Set percent:" with a box and a % sign, the same in every member's box.
   const percentRow = (value: string, editable: boolean, onChange?: (v: string) => void, bad = false, locked = false) => (
@@ -378,7 +391,7 @@ export default function OrganisedCrimeSection() {
                       alignItems: "center",
                       gap: 8,
                       padding: "5px 0",
-                                            borderTop: "1px solid #2f3b34"
+                      borderTop: "1px solid #2f3b34"
                     }}
                   >
                     <div style={{ flex: 1, minWidth: 0, fontSize: 12, lineHeight: 1.35 }}>
@@ -435,7 +448,7 @@ export default function OrganisedCrimeSection() {
             <div style={{ padding: "8px", textAlign: "center", fontSize: 12, color: "#d4cab2", lineHeight: 1.5 }}>
               A leader, a weapons expert, an explosive expert and a driver.
               <br />
-              4 members. No one uses their own cars.
+              4 members. The driver brings the car they have equipped.
               <br />
               The leader sets each member's percentage, and each member pays for their own equipment.
             </div>
@@ -530,12 +543,21 @@ export default function OrganisedCrimeSection() {
                           style={{ ...input, width: "100%", boxSizing: "border-box", height: 30, fontSize: 14 }}
                         >
                           <option value="">Choose…</option>
-                          {OC_CHOICES.map((c) => (
-                            <option key={c} value={c}>
-                              {`${OC_ITEMS[s.role as OcRole][c]} · ${ocOdds(c)}% · £${ocCost(s.role, c).toLocaleString("en-GB")}`}
-                            </option>
-                          ))}
+                          {s.role === "driver"
+                            ? data?.myCar && (
+                                <option value="car">
+                                  {`${data.myCar.name} · ${data.myCar.odds}% · £${data.myCar.cost.toLocaleString("en-GB")}`}
+                                </option>
+                              )
+                            : OC_CHOICES.map((c) => (
+                                <option key={c} value={c}>
+                                  {`${OC_ITEMS[s.role as OcRole][c]} · ${ocOdds(c)}% · £${ocCost(s.role, c).toLocaleString("en-GB")}`}
+                                </option>
+                              ))}
                         </select>
+                      )}
+                      {s.mine && !s.choice && s.role === "driver" && !data?.myCar && (
+                        <div style={{ ...cellSmall, color: "#e0a24f" }}>No car equipped here</div>
                       )}
                       {s.mine && !s.choice && pick !== "" && (
                         <button
@@ -584,7 +606,7 @@ export default function OrganisedCrimeSection() {
               <>
                 {oc.everyoneReady && (
                   <div style={{ fontSize: 12, color: "#d9c9a0", textAlign: "center" }}>
-                    Chance of success: {jobChance(oc.slots.map((x) => x.choice))}%
+                    Chance of success: {oc.chance ?? 0}%
                   </div>
                 )}
                 {readyToCommit ? (
