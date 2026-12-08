@@ -12,7 +12,7 @@ import { levelFromXp, maxEnergyFor } from "@/lib/game";
 import { rankForLevel } from "@/lib/ranks";
 import { notifyPromotion } from "@/lib/promotion";
 import { carModel, currentHeat } from "@/lib/era";
-import { driverCost, driverOdds, driverVaultMultiplier } from "@/lib/cars";
+import { driverCost, driverOdds, driverVaultBonus, driverVaultMultiplier, policeBackedOdds } from "@/lib/cars";
 import { equippedCar } from "@/lib/cars-server";
 import {
   OC_CHOICES,
@@ -47,6 +47,7 @@ async function driverCarOf(
     model,
     odds: driverOdds(model, car.damage, currentHeat(car.heat, car.heatAt)),
     vault: driverVaultMultiplier(model),
+    bonus: driverVaultBonus(model),
     cost: driverCost(model)
   };
 }
@@ -163,11 +164,18 @@ export async function GET() {
                 ? OC_ITEMS[r.key as OcRole][choice as OcChoice]
                 : null,
           carKey: ride ? ride.model.key : null,
+          police: !!ride?.model.police,
           odds,
           mine: s?.playerId === me.id
         };
       })
     );
+
+    // With the police car driving, the rest of the crew slip half as often.
+    const policeDriving = slotViews.some((x) => x.police);
+    if (policeDriving) {
+      for (const x of slotViews) if (!x.police) x.odds = policeBackedOdds(x.odds);
+    }
 
     view = {
       id: oc.id,
@@ -319,7 +327,6 @@ export async function POST(req: Request) {
         if (me.currentCity !== slot.oc.city) throw new Error("WRONG_CITY:" + slot.oc.city);
         const waitJoin = await cooldownLeft(tx, me.id, now);
         if (waitJoin > 0) throw new Error("COOLDOWN:" + waitJoin);
-
         await tx.ocSlot.update({
           where: { id: slot.id },
           data: { state: "selecting" }
@@ -328,7 +335,7 @@ export async function POST(req: Request) {
         // Any other offers they were holding are now off the table.
         await tx.ocSlot.updateMany({
           where: { playerId: me.id, state: "invited", NOT: { id: slot.id } },
-                    data: { state: "empty", playerId: null }
+          data: { state: "empty", playerId: null }
         });
 
         await mail(
@@ -458,7 +465,7 @@ export async function POST(req: Request) {
         const take = rollVault({
           weapons: weapons.choice as OcChoice,
           explosives: explosives.choice as OcChoice,
-          driver: driverRide ? { multiplier: driverRide.vault } : (driver.choice as OcChoice)
+          driver: driverRide ? { multiplier: driverRide.vault, bonus: driverRide.bonus } : (driver.choice as OcChoice)
         });
 
         const members = [weapons, explosives, driver].map((s) => ({
@@ -474,7 +481,13 @@ export async function POST(req: Request) {
 
         // Each member already paid for their kit when they chose it (it is lost if the job fails).
         const costOf = (role: string) => (role === "driver" && driverRide ? driverRide.cost : ocCost(role, find(role)?.choice));
-        const oddsOf = (role: string) => (role === "driver" && driverRide ? driverRide.odds : ocOdds(find(role)?.choice));
+        // With the police car driving, the rest of the crew slip half as often.
+        const oddsOf = (role: string) =>
+          role === "driver" && driverRide
+            ? driverRide.odds
+            : driverRide?.model.police
+              ? policeBackedOdds(ocOdds(find(role)?.choice))
+              : ocOdds(find(role)?.choice);
 
         // Everyone's part has to go right. Better kit means better odds.
         const slips = members.filter((m) => Math.random() * 100 >= oddsOf(m.role));
@@ -603,7 +616,6 @@ export async function POST(req: Request) {
               .join("\n")
           );
         }
-
         await tx.organisedCrime.delete({ where: { id: led.id } });
 
         return `Clean job. The vault held £${take.vault.toLocaleString("en-GB")}. You were on ${leaderPercent}% and walked away with £${leaderAmount.toLocaleString("en-GB")}.${take.boostNote ? " " + take.boostNote : ""}`;
