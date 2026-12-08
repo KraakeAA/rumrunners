@@ -18,14 +18,13 @@ import {
   workBlock,
   SHIP_MINUTES,
   currentHeat,
-  effectiveMinutes,
   makePlate,
   repairCost,
   scrapFor,
   SHIP_CITIES,
   shipCost,
 } from "@/lib/era";
-import { driverOdds, driverVaultMultiplier, fuelCost, sellValue } from "@/lib/cars";
+import { driverOdds, driverVaultBonus, driverVaultMultiplier, fuelCost, sellValue } from "@/lib/cars";
 import { carInJob } from "@/lib/cars-server";
 
 export async function GET() {
@@ -93,8 +92,6 @@ export async function GET() {
             ? new Date(c.createdAt.getTime() + EXPOSURE_MINUTES * 60_000).toISOString()
             : null,
           damage: c.damage,
-          baseMinutes: m.minutes,
-          minutes: effectiveMinutes(m, c.damage),
           repairCost: repairCost(c.damage, m.tier),
           shipCost: shipCost(m.price),
           heat,
@@ -103,7 +100,7 @@ export async function GET() {
           sell: sellValue(m, c.damage, heat),
           fuel: fuelCost(m),
           odds: driverOdds(m, c.damage, heat),
-          vaultMultiplier: Math.round(driverVaultMultiplier(m) * 100) / 100,
+          vaultMultiplier: Math.round(driverVaultMultiplier(m) * driverVaultBonus(m) * 100) / 100,
         },
       ];
     });
