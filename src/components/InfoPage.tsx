@@ -85,14 +85,15 @@ const WIKI: Section[] = [
     lines: [
       "Crimes: jobs in four tiers that unlock as you rise in rank. Each job has its own wait before you can repeat it.",
       "Auto Theft: steal cars at four levels. Finer cars are harder to take. A car keeps the number plate of the city where it was stolen.",
-      "Bootlegging: buy booze in one city and sell it in another. You cannot sell crates in the city where you bought them.",
+      "Bootlegging: buy booze in one city and sell it in another. You need a car equipped, and the booze goes straight into its boot. You cannot sell crates in the city where you bought them.",
+      "Smuggling: buy cigarettes and cigars in one city and sell them in another. You carry them on you, so they go by train or car. You cannot sell cases in the city where you bought them.",
       "Organised Crime: a leader and three crew members, each with a role, pull off bigger jobs together."
     ]
   },
   {
     title: "Cars and the Garage",
     lines: [
-      "Cars are not driven. Melt them down for bullets at the Bullet Factory, use them on Organised Crime jobs, or trade them in Escrow.",
+      "Equip a car in Character, Cars. It is the car you drive from the Travel page, smuggle booze in (the boot size is your limit) and bring to Organised Crime jobs as the driver. You can also sell cars, melt them down for bullets at the Bullet Factory, or trade them in Escrow.",
       "From the Garage you can ship a car to another city by rail freight for a fee. The plate does not change.",
       "A new plate costs a little and cools the car's heat. Damaged cars can be repaired in the workshop on the Auto Theft page."
     ]
