@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId, getSessionStart } from "@/lib/session";
 import { maybeRunNpcs } from "@/lib/npc";
 import { staffLevel } from "@/lib/staff";
+import { noteDay } from "@/lib/referral";
 
 export async function POST(req: Request) {
   try {
@@ -42,6 +43,9 @@ export async function POST(req: Request) {
         ...(changed ? { onlineSince: signedIn } : {})
       }
     });
+
+    // A referred friend earns a "day played" for each different day they are active.
+    if (active) noteDay(player.id).catch(() => {});
 
     // Keeps the computer-run players ticking over while someone is actually playing.
     maybeRunNpcs();
