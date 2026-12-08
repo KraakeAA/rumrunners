@@ -149,9 +149,20 @@ async function npcTick() {
 
   // Only those who are "logged in" right now get their last-seen time refreshed; the rest slip offline after five minutes.
   const online = onlineNow(NPC_NAMES, now);
+  // One that was not here a moment ago has just "signed in": that is the time Users Online counts from.
+  await prisma.player.updateMany({
+    where: {
+      isNpc: true,
+      health: { gt: 0 },
+      username: { in: [...online] },
+      OR: [{ onlineSince: null }, { updatedAt: { lt: new Date(now.getTime() - 5 * 60 * 1000) } }]
+    },
+    data: { onlineSince: now }
+  });
+  // Those who are "logged in" count as active, so they show as Online, not Idle.
   await prisma.player.updateMany({
     where: { isNpc: true, health: { gt: 0 }, username: { in: [...online] } },
-    data: { updatedAt: now }
+    data: { updatedAt: now, lastActive: now }
   });
 
   // Everyone locked up right now: someone out on the street may try to break them out.
@@ -254,8 +265,7 @@ async function npcTick() {
         continue;
       }
     }
-
-    // Now and then one gets caught on a job they could really do at their rank, and gets the same sentence a player would:
+        // Now and then one gets caught on a job they could really do at their rank, and gets the same sentence a player would:
     // the job's size and their rank set the time and the prison security (see sentenceFor in src/lib/jail.ts).
     if (Math.random() < 0.25 * per) {
       const crime = pick(CRIMES.filter((c) => c.minRankLevel <= n.rankLevel));
