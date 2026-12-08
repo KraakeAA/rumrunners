@@ -22,7 +22,7 @@ export type OcChoice = "cheap" | "middle" | "high";
 // Only two options are offered: the 70% kit ("cheap") or the 99% kit ("high").
 export const OC_CHOICES: OcChoice[] = ["cheap", "high"];
 
-// What each member can bring. Nobody uses their own cars: the driver hires one for the night.
+// What each member can bring. Nobody uses their own cars: the driver borrows or hires one for the night.
 export const OC_ITEMS: Record<OcRole, Record<OcChoice, string>> = {
   weapons: {
     cheap: "2 Thompson submachine guns",
@@ -35,9 +35,9 @@ export const OC_ITEMS: Record<OcRole, Record<OcChoice, string>> = {
     high: "Gelignite charges"
   },
   driver: {
-    cheap: "A hired saloon on borrowed plates",
-    middle: "A hired tourer with a tuned engine",
-    high: "A fast getaway car and a driver who knows every back lane"
+    cheap: "A Ford V8 Saloon",
+    middle: "A Ford V8 Saloon with a tuned engine",
+    high: "An armoured Ford V8 Saloon"
   }
 };
 
