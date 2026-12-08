@@ -14,6 +14,7 @@ export const TICKET_CATEGORIES: { key: string; label: string; minLevel: number }
   { key: "auto_theft", label: "Auto Theft", minLevel: 1 },
   { key: "bank", label: "Bank", minLevel: 1 },
   { key: "bootlegging", label: "Bootlegging / Booze Runs", minLevel: 1 },
+  { key: "smuggling", label: "Smuggling", minLevel: 1 },
   { key: "casino", label: "Casino", minLevel: 1 },
   { key: "crimes", label: "Crimes", minLevel: 1 },
   { key: "escrow", label: "Escrow", minLevel: 1 },
