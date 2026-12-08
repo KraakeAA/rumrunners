@@ -108,6 +108,10 @@ model Player {
   ocResetAt     DateTime? // when the organised crime wait was last cleared (gold or admin)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+  // When their current sign-in began. Used to list Users Online longest first.
+  onlineSince  DateTime?
+  // The last time they actually did something with the game open. Five quiet minutes after this they show as Idle.
+  lastActive   DateTime?
   // A computer-run filler account (see src/lib/npc.ts). Nobody can sign in to it.
   isNpc        Boolean  @default(false)
 
@@ -180,7 +184,6 @@ model Player {
 
   @@index([crewId])
 }
-
 // A crew (gang). Only ten can exist at once. Members pay into the crew bank; only the leader can take money out.
 model Crew {
   id        String   @id @default(cuid())
@@ -365,7 +368,6 @@ model ForumPost {
 
   @@index([topicId, createdAt])
 }
-
 // A four-player organised crime: one leader and three role slots.
 model OrganisedCrime {
   id        String   @id @default(cuid())
@@ -413,7 +415,6 @@ model OcRecord {
 
   @@index([playerId, createdAt])
 }
-
 // A letter in a player's mailbox.
 model Message {
   id        String    @id @default(cuid())
@@ -496,7 +497,6 @@ model LotteryDraw {
   winnerName String?
   drawnAt    DateTime @default(now())
 }
-
 // A death. Every death has its own grave, so one name can have several. Names are kept so they stay reserved and can be revived.
 model PastLife {
   id        String    @id @default(cuid())
@@ -630,7 +630,6 @@ model GoldSale {
 
   @@index([createdAt])
 }
-
 // A trade between two players, held by the Escrow agent. status: invited, active, completed, cancelled.
 // a is the player who sent the invitation, b the one invited. Items are held until both sides agree.
 model Escrow {
