@@ -48,7 +48,7 @@ export function driverOdds(model: CarModel, damage: number, heat: number): numbe
 // Boot size: a roomy boot carries more of the vault. Between 0.95 and 1.2, the same range as the old kit.
 export const DRIVER_VAULT_MIN = 0.95;
 export const DRIVER_VAULT_MAX = 1.2;
-export const DRIVER_BOOT_FULL = 40; // crates for the biggest boost
+export const DRIVER_BOOT_FULL = 900; // crates for the biggest boost
 export function driverVaultMultiplier(model: CarModel): number {
   const b = Math.max(0, Math.min(1, model.boot / DRIVER_BOOT_FULL));
   return DRIVER_VAULT_MIN + b * (DRIVER_VAULT_MAX - DRIVER_VAULT_MIN);
