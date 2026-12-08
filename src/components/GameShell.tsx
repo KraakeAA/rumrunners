@@ -348,7 +348,7 @@ const menuGroups = [
       "Bullet Factory", "Store", "Escrow", "Gold",
       "Marketplace", "Hospital", "Jail", "Local Bank",
       "Pawn Shop", "Stock Market", "Railway", "Garage", "Brothel"
-          ]
+    ]
   },
   {
     title: "Casino",
@@ -698,7 +698,7 @@ export default function GameShell({
     load();
     const t = window.setInterval(load, 120000);
     return () => {
-            alive = false;
+      alive = false;
       window.clearInterval(t);
     };
   }, [section]);
@@ -718,7 +718,7 @@ export default function GameShell({
       <span style={{ color: "#f2cf5a", fontWeight: 700 }}>Updates</span>
     ) : (
       item
-    );
+          );
   const [staminaLevel, setStaminaLevel] = useState(training?.stamina ?? 0);
   const onTrainingLevels = useCallback(
     (l: { strength: number; stamina: number; agility: number }) => setStaminaLevel(l.stamina),
@@ -762,11 +762,25 @@ export default function GameShell({
         /* try again next time */
       }
     }
+    // The Jail page already has the full list, so it hands it over the moment it loads. Then the icon can never disagree with the page.
+    function fromPage(e: Event) {
+      const left = (e as CustomEvent<number[]>).detail;
+      if (!Array.isArray(left)) return;
+      const at = Date.now();
+      jailEndsRef.current = left.map((secs) => at + Number(secs) * 1000);
+      setJailCount(jailEndsRef.current.filter((x) => x > Date.now()).length);
+    }
+    window.addEventListener("rr-jail", fromPage);
+    window.addEventListener("focus", look);
+    document.addEventListener("visibilitychange", look);
     look();
-    const t = window.setInterval(look, 1500);
+    const t = window.setInterval(look, 1000);
     return () => {
       alive = false;
       window.clearInterval(t);
+      window.removeEventListener("rr-jail", fromPage);
+      window.removeEventListener("focus", look);
+      document.removeEventListener("visibilitychange", look);
     };
   }, []);
   const [rank, setRank] = useState(player.rank);
@@ -1048,7 +1062,7 @@ export default function GameShell({
       setNotice(
         action === "deposit"
           ? `Deposited £${amount.toLocaleString("en-GB")}.`
-                  : `Withdrew £${amount.toLocaleString("en-GB")}.`
+          : `Withdrew £${amount.toLocaleString("en-GB")}.`
       );
     } catch {
       setNotice("Unable to reach the bank.");
@@ -1064,7 +1078,7 @@ export default function GameShell({
   }
 
   function navigate(item: string) {
-    setLetterTo("");
+        setLetterTo("");
     setNotice("");
     setOutcome(null);
     setMenuOpen(false);
@@ -1398,7 +1412,7 @@ export default function GameShell({
           background: sky.background,
           borderBottom: 0
         }}
-              >
+      >
         {/* City skyline behind the bar, the same colour as the page below it */}
         <svg
           aria-hidden="true"
@@ -1424,7 +1438,7 @@ export default function GameShell({
               width: 38,
               height: 44,
               flexShrink: 0,
-              padding: 0,
+                            padding: 0,
               overflow: "hidden",
               border: "1px solid #7d7a70",
               borderRadius: 2,
@@ -1748,7 +1762,7 @@ export default function GameShell({
           className="city-strip"
           style={{
             minHeight: 40,
-                        display: "flex",
+            display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
             flexWrap: "nowrap",
@@ -1784,7 +1798,7 @@ export default function GameShell({
                 display: "flex",
                 alignItems: "center",
                 gap: 4,
-                whiteSpace: "nowrap",
+                                whiteSpace: "nowrap",
                 fontSize: 12
               }}
             >
