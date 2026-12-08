@@ -748,14 +748,17 @@ export default function GameShell({
       // Answers can arrive out of order. An older answer must never replace a newer one, or the glow flickers.
       const mine = ++asked;
       try {
-        const r = await fetch("/api/game/jail-state", { cache: "no-store" });
+        let r = await fetch("/api/game/jail-state", { cache: "no-store" });
+        // If that check is not available, the balance check carries the same list of release times.
+        if (!r.ok) r = await fetch("/api/balance", { cache: "no-store" });
         if (!r.ok || !alive || mine < shown) return;
         const d = await r.json();
         if (mine < shown) return;
         shown = mine;
-        if (Array.isArray(d.inmatesLeft)) {
+        const left: unknown = Array.isArray(d.inmatesLeft) ? d.inmatesLeft : d.jailLeft;
+        if (Array.isArray(left)) {
           const at = Date.now();
-          jailEndsRef.current = d.inmatesLeft.map((ms: number) => at + Number(ms));
+          jailEndsRef.current = left.map((ms: number) => at + Number(ms));
           setJailCount(jailEndsRef.current.filter((e) => e > Date.now()).length);
         }
       } catch {
@@ -1075,10 +1078,10 @@ export default function GameShell({
     navigate("Send Letter");
     setLetterTo(name);
     setLetterQuote(quote ?? null);
-  }
+      }
 
   function navigate(item: string) {
-        setLetterTo("");
+    setLetterTo("");
     setNotice("");
     setOutcome(null);
     setMenuOpen(false);
@@ -1435,10 +1438,10 @@ export default function GameShell({
             onClick={() => setCharacterOpen(true)}
             style={{
               position: "relative",
-              width: 38,
+                            width: 38,
               height: 44,
               flexShrink: 0,
-                            padding: 0,
+              padding: 0,
               overflow: "hidden",
               border: "1px solid #7d7a70",
               borderRadius: 2,
@@ -1795,10 +1798,10 @@ export default function GameShell({
             <div
               className="city-weather"
               style={{
-                display: "flex",
+                                display: "flex",
                 alignItems: "center",
                 gap: 4,
-                                whiteSpace: "nowrap",
+                whiteSpace: "nowrap",
                 fontSize: 12
               }}
             >
