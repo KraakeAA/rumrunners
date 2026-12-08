@@ -10,6 +10,8 @@ export default function AuthForm({
 }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // When the form opened, so very fast (bot) submissions can be spotted.
+  const [opened] = useState(() => Date.now());
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -17,7 +19,8 @@ export default function AuthForm({
     setBusy(true);
 
     const form = new FormData(e.currentTarget);
-    const payload = Object.fromEntries(form.entries());
+    const payload: Record<string, unknown> = Object.fromEntries(form.entries());
+    payload.took = Date.now() - opened;
 
     try {
       const res = await fetch(`/api/auth/${mode}`, {
@@ -69,6 +72,16 @@ export default function AuthForm({
               autoComplete="username"
             />
           </label>
+        )}
+
+        {mode === "register" && (
+          <input
+            name="hp"
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden="true"
+            style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }}
+          />
         )}
 
         <label>
