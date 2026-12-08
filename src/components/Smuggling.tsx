@@ -261,7 +261,7 @@ export default function SmuggleSection({ onCash }: { onCash: (money: number) => 
             Carrying <strong style={{ color: "#f7efdb" }}>{data.used} / {data.capacity}</strong> cases
           </div>
           <div style={{ fontSize: 10, color: "#9a917b", marginTop: 2 }}>
-            Carried on you, so it travels by train or car.
+            Carried on you, so it only travels by train. It can&apos;t go in a car.
           </div>
         </div>
 
