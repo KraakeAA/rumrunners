@@ -312,8 +312,8 @@ const BANNER_PAGES = new Set([
 ]);
 
 const JAIL_BLOCKED = new Set([
-  "Crimes", "Auto Theft", "Bootlegging", "Whack", "Hitlist", "Organised Crime",
-  "Rackets", "Search", "Gymnasium", "Railway", "Bullet Factory", "Store",
+  "Crimes", "Auto Theft", "Bootlegging", "Smuggling", "Whack", "Hitlist", "Organised Crime",
+  "Rackets", "Search", "Gymnasium", "Travel", "Bullet Factory", "Store",
   "Blackjack", "Keno", "Racetrack", "Roulette", "Slot Machines", "Video Poker"
 ]);
 
@@ -337,7 +337,7 @@ const menuGroups = [
   {
     title: "Campaign",
     items: [
-      "Auto Theft", "Bootlegging", "Crew", "Crimes",
+      "Auto Theft", "Bootlegging", "Smuggling", "Crew", "Crimes",
       "Graveyard", "Gymnasium", "Whack", "Hitlist",
       "Organised Crime", "Rackets", "Search"
     ]
@@ -347,7 +347,7 @@ const menuGroups = [
     items: [
       "Bullet Factory", "Store", "Escrow", "Gold",
       "Marketplace", "Hospital", "Jail", "Local Bank",
-      "Pawn Shop", "Stock Market", "Railway", "Garage", "Brothel"
+      "Pawn Shop", "Stock Market", "Travel", "Garage", "Brothel"
     ]
   },
   {
@@ -718,7 +718,7 @@ export default function GameShell({
       <span style={{ color: "#f2cf5a", fontWeight: 700 }}>Updates</span>
     ) : (
       item
-          );
+    );
   const [staminaLevel, setStaminaLevel] = useState(training?.stamina ?? 0);
   const onTrainingLevels = useCallback(
     (l: { strength: number; stamina: number; agility: number }) => setStaminaLevel(l.stamina),
@@ -758,7 +758,7 @@ export default function GameShell({
         const left: unknown = Array.isArray(d.inmatesLeft) ? d.inmatesLeft : d.jailLeft;
         if (Array.isArray(left)) {
           const at = Date.now();
-          jailEndsRef.current = left.map((ms: number) => at + Number(ms));
+                    jailEndsRef.current = left.map((ms: number) => at + Number(ms));
           setJailCount(jailEndsRef.current.filter((e) => e > Date.now()).length);
         }
       } catch {
@@ -1078,7 +1078,7 @@ export default function GameShell({
     navigate("Send Letter");
     setLetterTo(name);
     setLetterQuote(quote ?? null);
-      }
+  }
 
   function navigate(item: string) {
     setLetterTo("");
@@ -1798,7 +1798,7 @@ export default function GameShell({
             <div
               className="city-weather"
               style={{
-                                display: "flex",
+                display: "flex",
                 alignItems: "center",
                 gap: 4,
                 whiteSpace: "nowrap",
