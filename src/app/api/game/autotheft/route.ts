@@ -17,6 +17,7 @@ import {
   EXPOSURE_MINUTES,
   MAX_DAMAGE,
   makePlate,
+  MAX_HELD_CARS,
   POLICE_CAR_CHANCE,
   STOLEN_HEAT,
   THEFT_COOLDOWNS,
@@ -120,8 +121,9 @@ export async function POST(req: Request) {
       const energyCost = FREE_ENERGY ? 0 : energyCostFor(level.energy, levelOf(player.staminaPts));
       if (!admin && regen.energy < energyCost) throw new Error("NO_ENERGY");
 
-      const owned = await tx.car.count({ where: { ownerId: player.id } });
-      if (owned >= player.garageSlots) throw new Error(`GARAGE_FULL:${player.garageSlots}`);
+      // Cars in the garage don't count: this is the room you have for cars out on the street.
+      const owned = await tx.car.count({ where: { ownerId: player.id, garaged: false } });
+      if (owned >= MAX_HELD_CARS) throw new Error(`GARAGE_FULL:${MAX_HELD_CARS}`);
 
       // Which car turns up: every model is possible, weighted by level.
       // The police car and the event cars are never in the normal pool; the police car is a tiny chance on any job.
@@ -245,7 +247,7 @@ export async function POST(req: Request) {
     }
     if (m.startsWith("GARAGE_FULL:")) {
       return NextResponse.json(
-        { error: `Your garage only holds ${m.split(":")[1]} cars. Melt one down, or buy a bigger garage in the Store.` },
+        { error: `You can only hold ${m.split(":")[1]} cars outside the garage. Sell or melt one, or send one to the garage.` },
         { status: 400 }
       );
     }
