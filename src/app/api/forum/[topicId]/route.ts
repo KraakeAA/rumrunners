@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { staffLevel } from "@/lib/staff";
+import { VERIFY_MESSAGE } from "@/lib/verify";
 import { BANNED_MESSAGE, hasBannedWord } from "@/lib/filter";
 import { forumLimit } from "@/lib/forumlimit";
 
@@ -75,6 +76,11 @@ export async function POST(
         { error: "This discussion is locked." },
         { status: 403 }
       );
+    }
+
+    // Posting needs a verified e-mail address (staff are exempt).
+    if (staffLevel(user) < 2 && !user.emailVerifiedAt) {
+      return NextResponse.json({ error: VERIFY_MESSAGE }, { status: 403 });
     }
 
     // Stop floods: a few seconds between posts, and a cap on topics and posts every 10 minutes.
