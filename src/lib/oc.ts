@@ -22,7 +22,8 @@ export type OcChoice = "cheap" | "middle" | "high";
 // Only two options are offered: the 70% kit ("cheap") or the 99% kit ("high").
 export const OC_CHOICES: OcChoice[] = ["cheap", "high"];
 
-// What each member can bring. Nobody uses their own cars: the driver borrows or hires one for the night.
+// What each member can bring. The driver brings the car they have equipped (see lib/cars.ts);
+// the Ford V8 lines below only describe jobs lined up before cars were used.
 export const OC_ITEMS: Record<OcRole, Record<OcChoice, string>> = {
   weapons: {
     cheap: "2 Thompson submachine guns",
@@ -93,6 +94,11 @@ export function ocOdds(choice: string | null | undefined): number {
   return OC_ODDS[choice as OcChoice] ?? 0;
 }
 
+// Chance of the whole job going right, as a whole percent, from each person's own chance (out of 100).
+export function jobChanceFromOdds(odds: number[]): number {
+  return Math.round(odds.reduce((p, o) => p * (o / 100), 1) * 100);
+}
+
 // Chance of the whole job going right, as a whole percent, from the three people's choices.
 export function jobChance(choices: (string | null | undefined)[]): number {
   return Math.round(choices.reduce((p, c) => p * (ocOdds(c) / 100), 1) * 100);
@@ -107,8 +113,12 @@ export const GEAR_MULTIPLIER: Record<"weapons" | "explosives" | "driver", Record
   driver: { cheap: 0.95, middle: 1, high: 1.2 }
 };
 
+// The driver's side of the gear is either an old-style kit or the vault multiplier of their car.
+export type DriverGear = OcChoice | { multiplier: number };
+const driverMult = (d: DriverGear) => (typeof d === "string" ? GEAR_MULTIPLIER.driver[d] : d.multiplier);
+
 export function rollVault(
-  gear: { weapons: OcChoice; explosives: OcChoice; driver: OcChoice },
+  gear: { weapons: OcChoice; explosives: OcChoice; driver: DriverGear },
   rng: () => number = Math.random
 ): { vault: number; boost: number; boostNote: string } {
   // Better gear pushes the take towards the top of the range; luck decides the rest.
@@ -117,8 +127,8 @@ export function rollVault(
   const equipment =
     GEAR_MULTIPLIER.weapons[gear.weapons] *
     GEAR_MULTIPLIER.explosives[gear.explosives] *
-    GEAR_MULTIPLIER.driver[gear.driver];
-  const gearScore = (equipment - lo) / (hi - lo);
+    driverMult(gear.driver);
+  const gearScore = Math.max(0, Math.min(1, (equipment - lo) / (hi - lo)));
   const position = 0.5 * rng() + 0.5 * gearScore;
   const base = VAULT_MIN + position * (VAULT_MAX - VAULT_MIN);
 
