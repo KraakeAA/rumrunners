@@ -4,6 +4,7 @@ import { lockPlayer } from "@/lib/lock";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { denyIfDead } from "@/lib/alive";
+import { denyIfUnverified } from "@/lib/verified";
 import { splitTransfer, TRANSFER_FEE } from "@/lib/fees";
 import { carModel } from "@/lib/era";
 import { casinoDef, MIN_OWNER_MAX_BET, OPENING_WINDOW_MS } from "@/lib/venues";
@@ -220,6 +221,12 @@ export async function POST(req: Request) {
     const body = await req.json().catch(() => ({}));
     const action = String(body.action ?? "");
     const id = String(body.id ?? "");
+
+    // Starting or joining a trade and putting things in it needs a verified e-mail. Declining or cancelling is always allowed.
+    if (["invite", "accept", "add", "lock", "agree"].includes(action)) {
+      const unverified = await denyIfUnverified(userId);
+      if (unverified) return unverified;
+    }
 
     const message = await prisma.$transaction(async (tx) => {
       await lockPlayer(tx, userId);
