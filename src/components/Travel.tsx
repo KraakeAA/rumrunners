@@ -298,7 +298,7 @@ export function TravelSection({
       <div style={{ borderRadius: "0 0 10px 10px", overflow: "hidden", border: "1px solid #3d4a41", borderTop: "none", boxShadow: "0 2px 6px rgba(0,0,0,0.45)" }}>
         <div style={{ margin: "0 -1px -1px" }}>
           <GameImage slot="banners/railway" width="calc(100% + 2px)" ratio={1150 / 300} bare />
-        </div>
+                  </div>
       </div>
 
       <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
@@ -468,8 +468,8 @@ export function TravelSection({
 
       <div style={{ marginTop: 8, fontSize: 10, color: "#7d7663", textAlign: "center", lineHeight: 1.4 }}>
         {driving
-          ? "Your equipped car takes you there, and your booze goes in its boot. Fuel costs money and the road can damage the car."
-          : "The train is the same for everyone. Your car stays behind, and booze can't go on the train. Drive to take booze. Cigarettes and cigars go with you."}
+          ? "Your equipped car takes you there, and your booze goes in its boot. You can't take cigarettes or cigars in a car. Fuel costs money and the road can damage the car."
+          : "The train is the same for everyone. Unequip your car first (Character, Cars). Booze can't go on the train, so drive to take booze. Cigarettes and cigars only go by train."}
       </div>
     </div>
   );
