@@ -1,3 +1,4 @@
+import { BAN_CATEGORIES, BAN_DAYS } from "@/lib/ban";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
@@ -46,7 +47,7 @@ async function profile(username: string) {
       jailUntil: true,
       currentCity: true,
       crew: { select: { name: true } },
-      user: { select: { email: true, isAdmin: true, staffRole: true, banned: true, banReason: true } },
+      user: { select: { email: true, isAdmin: true, staffRole: true, banned: true, banReason: true, banUntil: true, banCategory: true } },
       cars: { select: { id: true, model: true, plate: true, city: true, escrowId: true }, orderBy: { createdAt: "asc" } },
       ownedCasinos: { select: { id: true, city: true, game: true } },
       ownedBulletFactories: { select: { id: true, city: true } }
@@ -70,6 +71,8 @@ async function profile(username: string) {
     staffRole: p.user.staffRole ?? "",
     banned: p.user.banned,
     banReason: p.user.banReason ?? "",
+    banCategory: p.user.banCategory ?? "",
+    banUntil: p.user.banUntil ? p.user.banUntil.toISOString() : "",
     rank: p.rank,
     rankLevel: p.rankLevel,
     money: p.money,
@@ -168,7 +171,7 @@ export async function POST(req: Request) {
       });
       return NextResponse.json({
         ok: true,
-                message: `All money is gone: ${counts.players} players' cash and bank, ${counts.crews} crew banks and ${counts.casinos} casinos (chips and profit).`
+        message: `All money is gone: ${counts.players} players' cash and bank, ${counts.crews} crew banks and ${counts.casinos} casinos (chips and profit).`
       });
     }
 
@@ -187,15 +190,26 @@ export async function POST(req: Request) {
       if (target.user.isAdmin) throw new Refuse("You can't ban another admin.");
       if (target.user.staffRole === "MODERATOR" && !(await requireStaff(3))) throw new Refuse("Only an admin can ban a moderator.");
       const reason = String(body.reason ?? "").trim().slice(0, 200);
+      const category = BAN_CATEGORIES.includes(String(body.category ?? "")) ? String(body.category) : "Other";
+      const days = Number(body.days ?? 0);
+      if (!BAN_DAYS.includes(days)) throw new Refuse("Pick how long the ban lasts.");
+      const now = new Date();
       await prisma.user.update({
         where: { id: target.userId },
-        data: { banned: true, banReason: reason || null, bannedAt: new Date() }
+        data: {
+          banned: true,
+          banReason: reason || null,
+          bannedAt: now,
+          banUntil: days > 0 ? new Date(now.getTime() + days * 86400000) : null,
+          banCategory: category,
+          bannedBy: admin.username
+        }
       });
-      message = `${target.username} is banned.`;
+      message = days > 0 ? `${target.username} is banned for ${days} day${days === 1 ? "" : "s"}.` : `${target.username} is banned permanently.`;
     } else if (action === "unban") {
       await prisma.user.update({
         where: { id: target.userId },
-        data: { banned: false, banReason: null, bannedAt: null }
+        data: { banned: false, banReason: null, bannedAt: null, banUntil: null, banCategory: null, bannedBy: null }
       });
       message = `${target.username} is unbanned.`;
     } else if (action === "setstaff") {
