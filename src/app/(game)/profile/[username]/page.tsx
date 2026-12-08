@@ -6,8 +6,7 @@ import { getSessionUserId } from "@/lib/session";
 import { renderBB } from "@/lib/bbcode";
 import { staffLevel } from "@/lib/staff";
 import { OC_COOLDOWN_MS } from "@/lib/oc";
-
-const ONLINE_MS = 5 * 60 * 1000;
+import { presenceState } from "@/lib/presence";
 
 const bar: CSSProperties = {
   padding: "6px 8px",
@@ -80,6 +79,7 @@ export default async function PlayerProfile({
       health: true,
       protection: true,
       updatedAt: true,
+      lastActive: true,
       profileQuote: true,
       profilePictureUrl: true,
       profileStatus: true,
@@ -89,7 +89,7 @@ export default async function PlayerProfile({
       showOcStatus: true,
       showOrganization: true,
       crew: { select: { id: true, name: true, color: true } },
-      user: { select: { isAdmin: true, staffRole: true } },
+      user: { select: { isAdmin: true, staffRole: true, banned: true, banUntil: true } },
       forumTopics: { select: { id: true } },
       forumPosts: { select: { id: true } },
       jailUntil: true,
@@ -139,7 +139,8 @@ export default async function PlayerProfile({
   const level = staffLevel(player.user);
   const staffTitle = level === 3 ? "Admin" : level === 2 ? "Mod" : level === 1 ? "Help Desk" : "";
   const shownRank = level >= 2 ? staffTitle : player.rank;
-  const online = Date.now() - player.updatedAt.getTime() < ONLINE_MS;
+  const status = presenceState(player.updatedAt, player.lastActive);
+  const online = status === "online";
   const jailed = player.jailUntil ? player.jailUntil.getTime() > Date.now() : false;
   const alive = player.health > 0;
   const grave = alive
@@ -207,7 +208,8 @@ export default async function PlayerProfile({
             </div>
           )}
         </div>
-                {level > 0 && (
+
+        {level > 0 && (
           <div
             style={{
               ...row,
@@ -292,11 +294,15 @@ export default async function PlayerProfile({
           <div style={row}>
             <div style={label}>Status:</div>
             <div style={value}>
-              {alive ? (
+              {player.user.banned && !(player.user.banUntil && player.user.banUntil.getTime() <= Date.now()) ? (
+                <span style={{ color: "#2f5fc4", fontWeight: 700 }}>Banned</span>
+              ) : alive ? (
                 <>
                   Alive
                   {jailed ? " - In jail" : ""} -{" "}
-                  <span style={{ color: online ? "#00ff00" : "#b7ad93" }}>{online ? "Online" : "Offline"}</span>
+                  <span style={{ color: status === "online" ? "#00ff00" : status === "idle" ? "#e4c04d" : "#b7ad93" }}>
+                    {status === "online" ? "Online" : status === "idle" ? "Idle" : "Offline"}
+                  </span>
                 </>
               ) : (
                 <>
@@ -314,7 +320,7 @@ export default async function PlayerProfile({
           </div>
           <div style={row}>
             <div style={label}>Last Seen:</div>
-            <div style={value}>{lastSeen(player.updatedAt, online)}</div>
+            <div style={value}>{lastSeen(status === "idle" ? (player.lastActive ?? player.updatedAt) : player.updatedAt, online)}</div>
           </div>
           <div style={row}>
             <div style={label}>Messages:</div>
