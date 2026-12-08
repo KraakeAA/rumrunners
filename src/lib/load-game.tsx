@@ -2,6 +2,8 @@ import { fileGrave } from "@/lib/grave";
 import type { ComponentProps, ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { getSessionUserId } from "@/lib/session";
+import { getBanState } from "@/lib/ban";
+import BanScreen from "@/components/BanScreen";
 import { prisma } from "@/lib/prisma";
 import GameShell from "@/components/GameShell";
 import { maxEnergyFor } from "@/lib/game";
@@ -26,6 +28,12 @@ export type GameLoad =
 // pages does not load it all again.
 export async function loadGame(): Promise<GameLoad> {
   const userId = await getSessionUserId();
+
+  // Banned: they stay signed in, but all they see is their ban.
+  if (!userId) {
+    const ban = await getBanState();
+    if (ban) return { kind: "screen", element: <BanScreen ban={ban} /> };
+  }
 
   // Not signed in: go straight to the login screen.
   if (!userId) redirect("/login");
