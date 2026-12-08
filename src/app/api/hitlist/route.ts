@@ -3,7 +3,7 @@ import { lockPlayerId } from "@/lib/lock";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
-import { BOUNTY_MIN, REASON_MAX, bountyFee } from "@/lib/bounty";
+import { BOUNTY_MIN, REASON_MAX, bountyFee, anonymousFee } from "@/lib/bounty";
 
 class Refuse extends Error {}
 
@@ -63,12 +63,23 @@ function shape(b: {
   };
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
     const userId = await getSessionUserId();
     if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
     const me = await prisma.player.findUnique({ where: { userId }, select: { id: true } });
     if (!me) return NextResponse.json({ error: "Player not found." }, { status: 404 });
+
+    // Used by the Add target form to price an anonymous bounty. Rank is already public on profiles.
+    const lookup = new URL(req.url).searchParams.get("target");
+    if (lookup !== null) {
+      const found = await prisma.player.findFirst({
+        where: { username: { equals: lookup.trim(), mode: "insensitive" }, health: { gt: 0 } },
+        select: { rankLevel: true, user: { select: { isAdmin: true, staffRole: true } } }
+      });
+      if (!found || isHiddenStaff(found.user)) return NextResponse.json({ rankLevel: null });
+      return NextResponse.json({ rankLevel: found.rankLevel });
+    }
     return NextResponse.json(await view(me.id));
   } catch (error) {
     console.error("Hitlist load failed:", error);
@@ -114,14 +125,23 @@ export async function POST(req: Request) {
         if (isHiddenStaff(targetUser)) throw new Refuse("There is nobody by that name.");
         if (target.id === me.id) throw new Refuse("You can't put a price on your own head.");
         if (target.health <= 0) throw new Refuse("That man is already dead.");
-
-        const fee = bountyFee(amount);
+                const fee = bountyFee(amount);
+        // Staying anonymous costs £15,000 for every rank level the target has.
+        const anonFee = anonymous ? anonymousFee(target.rankLevel) : 0;
+        const total = amount + fee + anonFee;
         const paid = await tx.player.updateMany({
-          where: { id: me.id, money: { gte: amount + fee } },
-          data: { money: { decrement: amount + fee } }
+          where: { id: me.id, money: { gte: total } },
+          data: { money: { decrement: total } }
         });
-        if (paid.count !== 1) throw new Refuse(`You need £${(amount + fee).toLocaleString("en-GB")} including the £${fee.toLocaleString("en-GB")} fee.`);
-                await tx.bounty.create({
+        if (paid.count !== 1) {
+          throw new Refuse(
+            anonFee > 0
+              ? `You need £${total.toLocaleString("en-GB")}: the bounty, the £${fee.toLocaleString("en-GB")} fee and £${anonFee.toLocaleString("en-GB")} to stay anonymous.`
+              : `You need £${total.toLocaleString("en-GB")} including the £${fee.toLocaleString("en-GB")} fee.`
+          );
+        }
+
+        await tx.bounty.create({
           data: {
             targetId: target.id,
             targetName: target.username,
@@ -141,7 +161,7 @@ export async function POST(req: Request) {
             body: "You have been added to the Hitlist."
           }
         });
-        message = `A £${amount.toLocaleString("en-GB")} bounty is now on ${target.username}. The fee was £${fee.toLocaleString("en-GB")}.`;
+        message = `A £${amount.toLocaleString("en-GB")} bounty is now on ${target.username}. The fee was £${fee.toLocaleString("en-GB")}${anonFee > 0 ? ` and £${anonFee.toLocaleString("en-GB")} to stay anonymous` : ""}.`;
         return;
       }
 
