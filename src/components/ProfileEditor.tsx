@@ -72,7 +72,7 @@ export default function ProfileEditor() {
   const [good, setGood] = useState(false);
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<Tab>("Profile");
-  const [info, setInfo] = useState<{ email: string; mailbox: number } | null>(null);
+  const [info, setInfo] = useState<{ email: string; mailbox: number; verified?: boolean } | null>(null);
   const [pw, setPw] = useState({ current: "", next: "", confirm: "" });
   const [confirmClear, setConfirmClear] = useState(false);
 
@@ -293,6 +293,22 @@ export default function ProfileEditor() {
               <div style={{ ...cell, borderTop: 0 }}>
                 {info ? info.email : "…"}
                 <div style={{ fontWeight: 700 }}>Primary</div>
+              </div>
+              <div style={{ ...cell, borderTop: 0, display: "flex", gap: 8, alignItems: "center" }}>
+                <span style={{ width: "34%", flexShrink: 0 }}>Verified:</span>
+                <span style={{ flex: 1, fontWeight: 700, color: info?.verified ? "#7fe08f" : "#f09a8c" }}>
+                  {info ? (info.verified ? "Yes ✓" : "Not yet") : "…"}
+                </span>
+                {info && !info.verified && (
+                  <button
+                    className="button"
+                    style={blue}
+                    disabled={busy}
+                    onClick={() => post("/api/auth/verify/send", {})}
+                  >
+                    Send e-mail
+                  </button>
+                )}
               </div>
               <div style={{ ...cell, borderTop: 0, display: "flex", gap: 8, alignItems: "center" }}>
                 <span style={{ width: "34%", flexShrink: 0 }}>Mailbox:</span>
