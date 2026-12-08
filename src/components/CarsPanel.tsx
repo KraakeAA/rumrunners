@@ -23,10 +23,12 @@ type WorkshopCar = {
   boot: number;
   equipped: boolean;
   loaded: number;
+  garaged: boolean;
+  hasShipped: boolean;
   sell: number;
 };
 
-type Pane = "plate" | "repair" | "ship" | "drop" | "sell";
+type Pane = "plate" | "repair" | "ship" | "drop" | "sell" | "store";
 
 const CITY_CODES: Record<string, string> = {
   London: "LON",
@@ -107,10 +109,12 @@ function HeatBars({ heat }: { heat: number }) {
   );
 }
 
-// The garage, shown as the Cars tab of the Character panel.
+// The cars you are holding, shown as the Cars tab of the Character panel. Cars in the garage are on their own tab.
 export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void }) {
   const [cars, setCars] = useState<WorkshopCar[]>([]);
   const [maxCars, setMaxCars] = useState(0);
+  const [garageSlots, setGarageSlots] = useState(0);
+  const [garagedCount, setGaragedCount] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const [msg, setMsg] = useState("");
@@ -131,8 +135,12 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
       const r = await fetch("/api/garage", { cache: "no-store" });
       if (!r.ok) return;
       const d = await r.json();
-      const list: WorkshopCar[] = Array.isArray(d.cars) ? d.cars : [];
+      const all: WorkshopCar[] = Array.isArray(d.cars) ? d.cars : [];
+      // Cars in the garage have their own tab.
+      const list = all.filter((c) => !c.garaged);
       setCars(list);
+      setGaragedCount(all.length - list.length);
+      setGarageSlots(Number(d.garageSlots) || 0);
       setMaxCars(Number(d.maxCars) || 0);
       setPicked((p) => p.filter((id) => list.some((c) => c.id === id)));
       if (Array.isArray(d.notices) && d.notices.length > 0) setNotices(d.notices);
@@ -156,6 +164,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
     const moving = !!c.shipArrivesAt && new Date(c.shipArrivesAt).getTime() > now;
     if (action === "drop") return true;
     if (action === "sell") return !moving;
+    if (action === "store") return !moving && !c.equipped && c.loaded === 0 && c.hasShipped && c.city !== c.originCity;
     if (action === "repair") return c.damage > 0 && c.canWork && !moving;
     if (action === "ship") return !moving && c.city !== shipDest;
     return c.canWork && !moving && (!c.plateChanged || heatZone(c.heat) !== "green");
@@ -172,8 +181,8 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
     }
     setBusy(true);
     setMsg("");
-    // Selling or dropping takes the cars off the list straight away. If one fails, the reload at the end puts it back.
-    if (action === "sell" || action === "drop") {
+    // Selling, dropping or garaging takes the cars off the list straight away. If one fails, the reload at the end puts it back.
+    if (action === "sell" || action === "drop" || action === "store") {
       const gone = new Set(targets.map((t) => t.id));
       setCars((prev) => prev.filter((x) => !gone.has(x.id)));
       setPicked([]);
@@ -214,7 +223,9 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
             ? "dropped"
             : action === "sell"
               ? "sold"
-              : `sent to ${shipDest} (arrives in ${SHIP_MINUTES} minutes)`;
+              : action === "store"
+                ? "sent to the garage"
+                : `sent to ${shipDest} (arrives in ${SHIP_MINUTES} minutes)`;
     const parts: string[] = [];
     if (done > 0) {
       parts.push(
@@ -222,7 +233,9 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
           ? `${done} ${done === 1 ? "car" : "cars"} dropped.`
           : action === "sell"
             ? `${done} ${done === 1 ? "car" : "cars"} sold for £${spent.toLocaleString("en-GB")}.`
-            : `${done} ${done === 1 ? "car" : "cars"} ${verb} for £${spent.toLocaleString("en-GB")}.`
+            : action === "store"
+              ? `${done} ${done === 1 ? "car" : "cars"} sent to the garage.`
+              : `${done} ${done === 1 ? "car" : "cars"} ${verb} for £${spent.toLocaleString("en-GB")}.`
       );
     }
     if (failure) parts.push(failure);
@@ -353,6 +366,9 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
         >
           {sellArmed ? "Sure?" : `Sell${n("sell") > 0 ? ` £${total("sell").toLocaleString("en-GB")}` : ""}`}
         </button>
+        <button type="button" disabled={off("store")} onClick={() => runBatch("store")} style={faded(off("store"))}>
+          Garage{n("store") > 0 ? ` (${n("store")})` : ""}
+        </button>
       </div>
 
       <div style={{ display: "flex", gap: 6, marginTop: 6, alignItems: "center" }}>
@@ -385,7 +401,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
         {!loaded ? (
           <div style={{ padding: 10, color: "#8f8873", fontSize: 11 }}>Loading…</div>
         ) : cars.length === 0 ? (
-          <div style={{ padding: 10, color: "#8f8873", fontSize: 11, textAlign: "center" }}>You have no cars yet.</div>
+          <div style={{ padding: 10, color: "#8f8873", fontSize: 11, textAlign: "center" }}>No cars out on the street.</div>
         ) : (
           <>
             <div
@@ -494,7 +510,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
 
       <div style={{ marginTop: 6, textAlign: "right", fontSize: 11, color: "#b7ad93" }}>
         {cars.length}
-        {maxCars > 0 ? `/${maxCars}` : ""} cars
+        {maxCars > 0 ? `/${maxCars}` : ""} cars held · Garage {garagedCount}/{garageSlots}
       </div>
     </div>
   );
