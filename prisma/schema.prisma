@@ -281,6 +281,8 @@ model Car {
   sweptAt    DateTime?
   // Crates of booze in the boot, keyed by booze key.
   cargo      Json?
+  // True while the car is stored in the player's garage: always green, never found, can't be used.
+  garaged    Boolean  @default(false)
   // Set while the car is held by the Escrow agent; it can't be used or sold until the trade ends.
   escrowId   String?
   createdAt DateTime @default(now())
@@ -289,6 +291,7 @@ model Car {
 
   @@index([ownerId])
 }
+
 // One casino per game per city. ownerId = null means the house runs it.
 model Casino {
   id         String    @id @default(cuid())
@@ -624,7 +627,7 @@ model Transfer {
   received   Float
   reference  String   @default("")
   kind       String   @default("player")
-  createdAt  DateTime @default(now())
+  createdAt DateTime @default(now())
 
   @@index([fromId, createdAt])
   @@index([toId, createdAt])
