@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { carModel, scrapFor } from "@/lib/era";
+import { carInJob } from "@/lib/cars-server";
 
 // Melt a car down at the bullet factory for bullets.
 export async function POST(req: Request) {
@@ -36,6 +37,7 @@ export async function POST(req: Request) {
       const model = car ? carModel(car.model) : undefined;
       if (!car || !model) throw new Error("NO_CAR");
       if (car.shipArrivesAt && car.shipArrivesAt.getTime() > Date.now()) throw new Error("IN_TRANSIT");
+      if (await carInJob(tx, car.id)) throw new Error("IN_JOB");
 
       // Deleting first means two quick taps cannot melt the same car twice.
       const gone = await tx.car.deleteMany({ where: { id: car.id, ownerId: player.id } });
@@ -65,6 +67,9 @@ export async function POST(req: Request) {
     }
     if (m === "IN_TRANSIT") {
       return NextResponse.json({ error: "That car is still on a train. Wait for it to arrive." }, { status: 400 });
+    }
+    if (m === "IN_JOB") {
+      return NextResponse.json({ error: "That car is lined up for an organised crime job. Leave the job first." }, { status: 400 });
     }
     if (m === "NO_CAR") {
       return NextResponse.json({ error: "You do not own that car." }, { status: 400 });
