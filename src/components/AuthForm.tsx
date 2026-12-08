@@ -4,9 +4,11 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 
 export default function AuthForm({
-  mode
+  mode,
+  refCode = ""
 }: {
   mode: "login" | "register";
+  refCode?: string;
 }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -21,6 +23,7 @@ export default function AuthForm({
     const form = new FormData(e.currentTarget);
     const payload: Record<string, unknown> = Object.fromEntries(form.entries());
     payload.took = Date.now() - opened;
+    if (mode === "register" && refCode) payload.ref = refCode;
 
     try {
       const res = await fetch(`/api/auth/${mode}`, {
@@ -60,6 +63,10 @@ export default function AuthForm({
             ? "Return to the streets"
             : "Make your name"}
         </h1>
+
+        {mode === "register" && refCode && (
+          <p style={{ textAlign: "center", fontSize: 13 }}>You were invited by {refCode}</p>
+        )}
 
         {mode === "register" && (
           <label>
