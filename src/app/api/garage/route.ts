@@ -25,6 +25,8 @@ import {
   SHIP_CITIES,
   shipCost,
 } from "@/lib/era";
+import { driverOdds, driverVaultMultiplier, fuelCost, sellValue } from "@/lib/cars";
+import { carInJob } from "@/lib/cars-server";
 
 export async function GET() {
   const userId = await getSessionUserId();
@@ -35,7 +37,7 @@ export async function GET() {
   try {
     const player = await prisma.player.findUnique({
       where: { userId },
-      select: { id: true, money: true, currentCity: true, garageSlots: true },
+      select: { id: true, money: true, currentCity: true, garageSlots: true, equippedCarId: true },
     });
     if (!player) {
       return NextResponse.json({ error: "Player not found." }, { status: 404 });
@@ -97,6 +99,11 @@ export async function GET() {
           shipCost: shipCost(m.price),
           heat,
           zone: heatZone(heat),
+          equipped: c.id === player.equippedCarId,
+          sell: sellValue(m, c.damage, heat),
+          fuel: fuelCost(m),
+          odds: driverOdds(m, c.damage, heat),
+          vaultMultiplier: Math.round(driverVaultMultiplier(m) * 100) / 100,
         },
       ];
     });
@@ -105,6 +112,7 @@ export async function GET() {
       money: player.money,
       currentCity: player.currentCity,
       cars,
+      equippedCarId: player.equippedCarId,
       maxCars: player.garageSlots,
       plateCost: PLATE_COST,
       notices,
@@ -133,7 +141,8 @@ export async function POST(req: Request) {
 
   const destination = String(body?.destination ?? "");
 
-  if ((action !== "plate" && action !== "repair" && action !== "ship" && action !== "drop") || !carId) {
+  const known = ["plate", "repair", "ship", "drop", "equip", "unequip", "sell"];
+  if (!known.includes(action) || (action !== "unequip" && !carId)) {
     return NextResponse.json({ error: "Choose a car and a job." }, { status: 400 });
   }
 
@@ -149,6 +158,11 @@ export async function POST(req: Request) {
       const player = await tx.player.findUnique({ where: { userId } });
       if (!player) throw new Error("PLAYER_NOT_FOUND");
 
+      if (action === "unequip") {
+        await tx.player.update({ where: { id: player.id }, data: { equippedCarId: null } });
+        return { message: "You have put your car away. Nothing is equipped." };
+      }
+
       const car = await tx.car.findFirst({ where: { id: carId, ownerId: player.id, escrowId: null } });
       const model = car ? carModel(car.model) : undefined;
       if (!car || !model) {
@@ -161,9 +175,36 @@ export async function POST(req: Request) {
       const inTransit = !!car.shipArrivesAt && car.shipArrivesAt.getTime() > now.getTime();
       const block = workBlock(car, player.currentCity, now.getTime());
 
+      // A car lined up for an organised crime job can't be sold, dropped or shipped away from it.
+      if ((action === "sell" || action === "drop" || action === "ship") && (await carInJob(tx, car.id))) {
+        throw new Error("IN_JOB");
+      }
+
+      if (action === "equip") {
+        if (inTransit) throw new Error("IN_TRANSIT");
+        await tx.player.update({ where: { id: player.id }, data: { equippedCarId: car.id } });
+        return { message: `Your ${model.name} [${car.plate}] is equipped. It is the car you drive, smuggle in and take on jobs.` };
+      }
+
+      if (action === "sell") {
+        if (inTransit) throw new Error("IN_TRANSIT");
+        const price = sellValue(model, car.damage, currentHeat(car.heat, car.heatAt, now.getTime()));
+        const gone = await tx.car.deleteMany({ where: { id: car.id, ownerId: player.id, escrowId: null } });
+        if (gone.count !== 1) throw new Error("NO_CAR");
+        await tx.player.update({
+          where: { id: player.id },
+          data: {
+            money: { increment: price },
+            ...(player.equippedCarId === car.id ? { equippedCarId: null } : {}),
+          },
+        });
+        return { sold: price, message: `You sold the ${model.name} [${car.plate}] for £${price.toLocaleString("en-GB")}.` };
+      }
+
       if (action === "drop") {
         // Abandon the car for good. It can't be dropped while it is being used in a trade.
         await tx.car.delete({ where: { id: car.id } });
+        if (player.equippedCarId === car.id) await tx.player.update({ where: { id: player.id }, data: { equippedCarId: null } });
         return { message: `You dumped the ${model.name} [${car.plate}] and walked away.` };
       }
 
@@ -241,6 +282,7 @@ export async function POST(req: Request) {
       NOT_DAMAGED: ["That car is not damaged.", 400],
       BAD_CITY: ["Choose a city to ship it to.", 400],
       IN_TRANSIT: ["That car is still on its way. Wait for it to arrive.", 400],
+      IN_JOB: ["That car is lined up for an organised crime job. Leave the job first.", 400],
       AT_ORIGIN: ["You can't do that in the city the car was stolen in. Ship it to another city first.", 400],
       NOT_HERE: ["You need to be in the same city as the car. Travel there first.", 400],
       ALREADY_THERE: ["That car is already in that city.", 400],
