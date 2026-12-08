@@ -26,6 +26,14 @@ import {
 } from "@/lib/era";
 import { driverOdds, driverVaultBonus, driverVaultMultiplier, fuelCost, sellValue } from "@/lib/cars";
 import { carInJob } from "@/lib/cars-server";
+import { cargoFromOf, cargoOf, cargoTotal } from "@/lib/booze";
+
+// Each car carries its own booze. The equipped car's load is on the player (so the rest of the game
+// reads it as before); a car that is put away keeps its load in its own cargo field.
+function stashOf(raw: unknown): { cargo: Record<string, number>; from: Record<string, Record<string, number>> } {
+  const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  return { cargo: cargoOf(o.cargo), from: cargoFromOf(o.from) };
+}
 
 export async function GET() {
   const userId = await getSessionUserId();
@@ -36,7 +44,7 @@ export async function GET() {
   try {
     const player = await prisma.player.findUnique({
       where: { userId },
-      select: { id: true, money: true, currentCity: true, garageSlots: true, equippedCarId: true },
+      select: { id: true, money: true, currentCity: true, garageSlots: true, equippedCarId: true, cargo: true },
     });
     if (!player) {
       return NextResponse.json({ error: "Player not found." }, { status: 404 });
@@ -68,6 +76,7 @@ export async function GET() {
     player.money = fresh?.money ?? player.money;
 
     const now = Date.now();
+    const loadedCrates = cargoTotal(cargoOf(player.cargo)); // the booze rides in the equipped car
     const cars = rows.flatMap((c) => {
       const m = carModel(c.model);
       if (!m) return [];
@@ -97,6 +106,7 @@ export async function GET() {
           heat,
           zone: heatZone(heat),
           equipped: c.id === player.equippedCarId,
+          loaded: c.id === player.equippedCarId ? loadedCrates : cargoTotal(stashOf(c.cargo).cargo),
           sell: sellValue(m, c.damage, heat),
           fuel: fuelCost(m),
           odds: driverOdds(m, c.damage, heat),
@@ -156,7 +166,14 @@ export async function POST(req: Request) {
       if (!player) throw new Error("PLAYER_NOT_FOUND");
 
       if (action === "unequip") {
-        await tx.player.update({ where: { id: player.id }, data: { equippedCarId: null } });
+        // The booze stays in that car's boot; you are carrying nothing once it is put away.
+        if (player.equippedCarId) {
+          await tx.car.updateMany({
+            where: { id: player.equippedCarId, ownerId: player.id },
+            data: { cargo: { cargo: cargoOf(player.cargo), from: cargoFromOf(player.cargoFrom) } },
+          });
+        }
+        await tx.player.update({ where: { id: player.id }, data: { equippedCarId: null, cargo: {}, cargoFrom: {} } });
         return { message: "You have put your car away. Nothing is equipped." };
       }
 
@@ -172,6 +189,12 @@ export async function POST(req: Request) {
       const inTransit = !!car.shipArrivesAt && car.shipArrivesAt.getTime() > now.getTime();
       const block = workBlock(car, player.currentCity, now.getTime());
 
+      // A car with booze in its boot can't be sold or dropped: sell the crates first.
+      if (action === "sell" || action === "drop") {
+        const held = player.equippedCarId === car.id ? cargoOf(player.cargo) : stashOf(car.cargo).cargo;
+        if (cargoTotal(held) > 0) throw new Error("LOADED");
+      }
+
       // A car lined up for an organised crime job can't be sold, dropped or shipped away from it.
       if ((action === "sell" || action === "drop" || action === "ship") && (await carInJob(tx, car.id))) {
         throw new Error("IN_JOB");
@@ -179,7 +202,26 @@ export async function POST(req: Request) {
 
       if (action === "equip") {
         if (inTransit) throw new Error("IN_TRANSIT");
-        await tx.player.update({ where: { id: player.id }, data: { equippedCarId: car.id } });
+        if (player.equippedCarId !== car.id) {
+          // Put the old car's booze back in its own boot, then take this car's load.
+          let nextCargo = stashOf(car.cargo).cargo;
+          let nextFrom = stashOf(car.cargo).from;
+          if (player.equippedCarId) {
+            await tx.car.updateMany({
+              where: { id: player.equippedCarId, ownerId: player.id },
+              data: { cargo: { cargo: cargoOf(player.cargo), from: cargoFromOf(player.cargoFrom) } },
+            });
+          } else if (cargoTotal(cargoOf(player.cargo)) > 0 && cargoTotal(nextCargo) === 0) {
+            // Booze left over from before each car had its own boot goes into this car.
+            nextCargo = cargoOf(player.cargo);
+            nextFrom = cargoFromOf(player.cargoFrom);
+          }
+          await tx.car.update({ where: { id: car.id }, data: { cargo: {} } });
+          await tx.player.update({
+            where: { id: player.id },
+            data: { equippedCarId: car.id, cargo: nextCargo, cargoFrom: nextFrom },
+          });
+        }
         return { message: `Your ${model.name} [${car.plate}] is equipped. It is the car you drive, smuggle in and take on jobs.` };
       }
 
@@ -279,6 +321,7 @@ export async function POST(req: Request) {
       NOT_DAMAGED: ["That car is not damaged.", 400],
       BAD_CITY: ["Choose a city to ship it to.", 400],
       IN_TRANSIT: ["That car is still on its way. Wait for it to arrive.", 400],
+      LOADED: ["That car has booze in its boot. Sell the crates first.", 400],
       IN_JOB: ["That car is lined up for an organised crime job. Leave the job first.", 400],
       AT_ORIGIN: ["You can't do that in the city the car was stolen in. Ship it to another city first.", 400],
       NOT_HERE: ["You need to be in the same city as the car. Travel there first.", 400],
