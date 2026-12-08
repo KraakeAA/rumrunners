@@ -28,6 +28,7 @@ type Data = {
   bullets: number;
   wealth: string;
   retireInHours: number;
+  ride?: { name: string; plate: string; city: string; boot: number; loaded: number } | null;
   life: {
     crimes: number;
     thefts: number;
@@ -664,7 +665,10 @@ export default function CharacterPanel({
                 <button
                   key={t.key}
                   type="button"
-                  onClick={() => setTab(t.key)}
+                  onClick={() => {
+                    setTab(t.key);
+                    if (t.key === "character") load(); // pick up a car you just equipped or put away
+                  }}
                   style={{
                     flex: 1,
                     padding: "5px 0",
@@ -721,6 +725,33 @@ export default function CharacterPanel({
                   }}
                 />
               </div>
+            </div>
+
+            {/* THE EQUIPPED CAR AND WHAT IS IN ITS BOOT */}
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                gap: 8,
+                padding: "5px 8px",
+                background: "#1b1b19",
+                borderBottom: "1px solid #3a372f",
+                fontSize: 11,
+                color: data.ride ? "#f1e8d3" : "#8f8873"
+              }}
+            >
+              {data.ride ? (
+                <>
+                  <span>
+                    {data.ride.name} · {data.ride.city}
+                  </span>
+                  <span style={{ color: data.ride.loaded > 0 ? "#e4c04d" : "#8f8873" }}>
+                    Boot {data.ride.loaded}/{data.ride.boot}
+                  </span>
+                </>
+              ) : (
+                <span>No car equipped</span>
+              )}
             </div>
 
             {/* ATTRIBUTES, FIREPOWER AND DEFENCE */}
