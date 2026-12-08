@@ -4,6 +4,9 @@ import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } 
 import { CITY_STORIES, RAIL_MINUTES, SHIP_CITIES, heatZone } from "@/lib/era";
 import { CITY_LIST } from "@/lib/venues";
 import { GameImage, slugify } from "@/components/GameImage";
+import { GoldIcon } from "@/components/CurrencyIcons";
+import { GOLD_SHOP, goldCost } from "@/lib/goldshop";
+import { FREE_OC_RESET, FREE_TRAVEL_RESET } from "@/lib/testing";
 
 type GarageCar = {
   id: string;
@@ -159,9 +162,11 @@ function trainClock(ms: number) {
 export function TravelSection({
   onArrive,
   isAdmin = false,
+  onChanged,
 }: {
   onArrive: (city: string) => void;
   isAdmin?: boolean;
+  onChanged?: () => void;
 }) {
   const [data, setData] = useState<TravelData | null>(null);
   const [confirm, setConfirm] = useState("");
@@ -169,6 +174,9 @@ export function TravelSection({
   const [error, setError] = useState("");
   const [arrival, setArrival] = useState<Arrival | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const [note, setNote] = useState("");
+  // The first tap on Reset asks to confirm, so gold is never spent by accident. It clears itself after a few seconds.
+  const [confirmReset, setConfirmReset] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -196,6 +204,12 @@ export function TravelSection({
     return () => clearTimeout(t);
   }, [confirm]);
 
+  useEffect(() => {
+    if (!confirmReset) return;
+    const t = setTimeout(() => setConfirmReset(false), 4000);
+    return () => clearTimeout(t);
+  }, [confirmReset]);
+
   if (!data) return <p className="flavour">{error || "Checking the timetables..."}</p>;
 
   const waitMs = RAIL_MINUTES * 60_000;
@@ -205,6 +219,36 @@ export function TravelSection({
   const region = CITY_LIST.find((c) => c.name === data.currentCity)?.region ?? "";
   const pct = remaining > 0 ? Math.max(0, Math.min(100, 100 - (remaining / waitMs) * 100)) : 100;
 
+  // Pay gold to clear the railway wait (the price comes from the Gold Shop list).
+  const resetItem = GOLD_SHOP.find((i) => i.key === "travel");
+  const resetCost = resetItem ? goldCost(resetItem, FREE_OC_RESET, FREE_TRAVEL_RESET) : 10;
+
+  async function resetTimer() {
+    if (busy) return;
+    if (resetCost > 0 && !confirmReset) {
+      setConfirmReset(true);
+      return;
+    }
+    setConfirmReset(false);
+    setBusy(true);
+    setError("");
+    setNote("");
+    try {
+      const { ok, body } = await postJson("/api/gold", { item: "travel" });
+      if (ok) {
+        setNote(body.message || "Your travel wait is cleared.");
+        await load();
+        onChanged?.();
+      } else {
+        setError(body.error || "That could not be completed.");
+      }
+    } catch {
+      setError("Unable to connect. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function go(destination: string) {
     if (busy || !data) return;
     setBusy(true);
@@ -212,7 +256,8 @@ export function TravelSection({
     setConfirm("");
     const { ok, body } = await postJson("/api/travel", { action: "travel", destination });
     setBusy(false);
-        if (!ok) {
+
+    if (!ok) {
       setError(body.error || "Your journey could not be completed.");
       if (body.cooldownUntil) setData({ ...data, cooldownUntil: body.cooldownUntil });
       return;
@@ -275,6 +320,35 @@ export function TravelSection({
         )}
       </div>
 
+      {!canTravel && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={resetTimer}
+          style={{
+            display: "block",
+            margin: "6px auto 0",
+            padding: "4px 16px",
+            border: "1px solid #b9b9b0",
+            borderRadius: 4,
+            background: "linear-gradient(180deg, #9a9a94, #5e5e58)",
+            boxShadow: "inset 0 1px 0 rgba(255,255,255,0.3), 0 1px 3px rgba(0,0,0,0.5)",
+            color: "#fff",
+            textShadow: "0 1px 1px rgba(0,0,0,0.6)",
+            fontSize: 12,
+            cursor: busy ? "default" : "pointer",
+            opacity: busy ? 0.55 : 1,
+          }}
+        >
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+            {confirmReset ? "Tap again to spend" : "Reset travel timer"}
+            <GoldIcon size={12} />
+            {resetCost}
+          </span>
+        </button>
+      )}
+
+      {note && <p style={{ color: "#ddc18d", margin: "8px 2px 0", fontSize: 12 }}>{note}</p>}
       {error && <p style={{ color: "#f09a8c", margin: "8px 2px 0", fontSize: 12 }}>{error}</p>}
 
       <div style={{ ...labelStyle, margin: "10px 2px 0" }}>Destinations</div>
