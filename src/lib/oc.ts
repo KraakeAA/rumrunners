@@ -110,11 +110,11 @@ export const OC_DEFAULT_SHARE = 25;
 export const GEAR_MULTIPLIER: Record<"weapons" | "explosives" | "driver", Record<OcChoice, number>> = {
   weapons: { cheap: 0.9, middle: 1, high: 1.15 },
   explosives: { cheap: 0.85, middle: 1, high: 1.3 },
-  driver: { cheap: 0.95, middle: 1, high: 1.2 }
+  driver: { cheap: 0.9, middle: 1.2, high: 1.5 }
 };
 
 // The driver's side of the gear is either an old-style kit or the vault multiplier of their car.
-export type DriverGear = OcChoice | { multiplier: number };
+export type DriverGear = OcChoice | { multiplier: number; bonus?: number };
 const driverMult = (d: DriverGear) => (typeof d === "string" ? GEAR_MULTIPLIER.driver[d] : d.multiplier);
 
 export function rollVault(
@@ -142,7 +142,7 @@ export function rollVault(
         : "";
 
   return {
-    vault: Math.max(100, Math.round((base * boost) / 100) * 100),
+    vault: Math.max(100, Math.round((base * boost * (typeof gear.driver === "string" ? 1 : (gear.driver.bonus ?? 1))) / 100) * 100),
     boost,
     boostNote
   };
