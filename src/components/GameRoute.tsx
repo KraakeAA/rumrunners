@@ -101,6 +101,6 @@ export default function GameRoute({ page, tab }: { page: GamePage; tab?: GoldTab
     );
   }
   if (page === "Organised Crime") return <OrganisedCrimeSection />;
-  if (page === "Railway") return <TravelSection onArrive={g.setCurrentCity} isAdmin={g.isAdmin} />;
+    if (page === "Railway") return <TravelSection onArrive={g.setCurrentCity} isAdmin={g.isAdmin} onChanged={g.refresh} />;
   return <WhackSection onCash={g.setMoney} isAdmin={g.isAdmin} />;
 }
