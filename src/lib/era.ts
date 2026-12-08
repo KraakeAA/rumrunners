@@ -10,9 +10,10 @@ export type CarModel = {
   speed: number; // top speed in mph
   boot: number; // crates of spirits it can carry
   price: number; // what it is worth, £
-  tier: 1 | 2 | 3 | 4; // how hard it is to steal (4 = hardest)
+  tier: 1 | 2 | 3 | 4 | 5; // how hard it is to steal (5 = the supercars, hardest)
   scrap: number; // bullets from melting it down (worked out from scrapPct)
   scrapPct?: number; // percent of the car's price given as bullets when melted
+  event?: boolean; // event car: never stolen, only handed out by an admin
   police?: boolean; // the police car: never in the normal theft pool, turns up very rarely
   note: string;
 };
@@ -31,16 +32,20 @@ const CAR_DATA: (Omit<CarModel, "scrap"> & { scrapPct: number })[] = [
   { key: "ss1", name: "SS1 Coupé", maker: "SS Cars (Swallow)", year: "1932-36", speed: 75, boot: 45, price: 1_200, tier: 3, scrapPct: 6, note: "Long, low and flashy. Hardly any room for cargo." },
   { key: "humber_snipe", name: "Humber Snipe", maker: "Humber", year: "1930-39", speed: 75, boot: 270, price: 1_400, tier: 3, scrapPct: 6, note: "Big, solid saloon favoured by the well-to-do." },
   { key: "ford_v8", name: "Ford V8 Saloon", maker: "Ford", year: "1932-39", speed: 80, boot: 225, price: 1_800, tier: 3, scrapPct: 6, note: "The fast, roomy car the gangs on both sides of the Atlantic love." },
-  // Tier 4: the grandest motors in the country. Only the Special Cars job turns these up.
+  // Tier 4: the fine cars. A rare find on the top two jobs.
   { key: "bentley_35", name: "Bentley 3½ Litre", maker: "Bentley (Rolls-Royce)", year: "1933-39", speed: 90, boot: 180, price: 6_000, tier: 4, scrapPct: 6.5, note: "The Silent Sports Car. Quick and quiet." },
   { key: "bentley_blower", name: "Bentley 4½ Litre Supercharged", maker: "Bentley", year: "1929-31", speed: 100, boot: 60, price: 8_000, tier: 4, scrapPct: 6.5, note: "The Blower. Fastest thing on the road, with room for little else." },
   { key: "aston_ulster", name: "Aston Martin Ulster", maker: "Aston Martin", year: "1934-36", speed: 100, boot: 50, price: 9_000, tier: 4, scrapPct: 6.5, note: "A racing two-seater with the number plate screwed on. Hardly any room to carry anything." },
   { key: "alfa_8c", name: "Alfa Romeo 8C 2300", maker: "Alfa Romeo", year: "1931-34", speed: 110, boot: 40, price: 10_500, tier: 4, scrapPct: 6.5, note: "Italian Grand Prix winner for the road. Barely a crate fits." },
-  { key: "bugatti_57", name: "Bugatti Type 57", maker: "Bugatti", year: "1934-40", speed: 110, boot: 100, price: 13_000, tier: 4, scrapPct: 6.5, note: "Fast, beautiful and French. Room for a little more than the others." },
-  { key: "bentley_8l", name: "Bentley 8 Litre", maker: "Bentley", year: "1930-31", speed: 100, boot: 300, price: 12_500, tier: 4, scrapPct: 6.5, note: "The biggest and last of the real Bentleys. Fast and enormous." },
-  { key: "rolls_phantom_ii", name: "Rolls-Royce Phantom II", maker: "Rolls-Royce", year: "1929-35", speed: 90, boot: 450, price: 12_000, tier: 4, scrapPct: 6.5, note: "Fast, enormous and nobody dares stop it." },
-  { key: "mercedes_ssk", name: "Mercedes-Benz SSK", maker: "Mercedes-Benz", year: "1928-32", speed: 120, boot: 40, price: 14_000, tier: 4, scrapPct: 6.5, note: "A German racing machine. Brutally quick and there is nowhere to put anything." },
-  { key: "duesenberg_sj", name: "Duesenberg SJ", maker: "Duesenberg", year: "1932-37", speed: 130, boot: 90, price: 18_000, tier: 4, scrapPct: 6.5, note: "The fastest road car in the world, from America. Only a few ever came to Britain." },
+  // Tier 5: the supercars. Only the Special Cars job can turn one up, and very rarely.
+  { key: "bugatti_57", name: "Bugatti Type 57", maker: "Bugatti", year: "1934-40", speed: 110, boot: 100, price: 13_000, tier: 5, scrapPct: 6.5, note: "Fast, beautiful and French. Room for a little more than the others." },
+  { key: "bentley_8l", name: "Bentley 8 Litre", maker: "Bentley", year: "1930-31", speed: 100, boot: 300, price: 12_500, tier: 5, scrapPct: 6.5, note: "The biggest and last of the real Bentleys. Fast and enormous." },
+  { key: "rolls_phantom_ii", name: "Rolls-Royce Phantom II", maker: "Rolls-Royce", year: "1929-35", speed: 90, boot: 450, price: 12_000, tier: 5, scrapPct: 6.5, note: "Fast, enormous and nobody dares stop it." },
+  { key: "mercedes_ssk", name: "Mercedes-Benz SSK", maker: "Mercedes-Benz", year: "1928-32", speed: 120, boot: 40, price: 14_000, tier: 5, scrapPct: 6.5, note: "A German racing machine. Brutally quick and there is nowhere to put anything." },
+  { key: "duesenberg_sj", name: "Duesenberg SJ", maker: "Duesenberg", year: "1932-37", speed: 130, boot: 90, price: 18_000, tier: 5, scrapPct: 6.5, note: "The fastest road car in the world, from America. Only a few ever came to Britain." },
+  // Event cars. Never stolen: an admin hands them out as prizes.
+  { key: "penny_duesy", name: "Penny Duesy", maker: "Duesenberg", year: "1932-37", speed: 125, boot: 150, price: 30_000, tier: 5, scrapPct: 6.5, event: true, note: "An American tourer in dark red with a cream roof. A prize car: you can't steal one." },
+  { key: "beuford", name: "Beuford", maker: "American coachbuilt", year: "1930-37", speed: 115, boot: 350, price: 28_000, tier: 5, scrapPct: 6.5, event: true, note: "A huge American tourer in dark cream. A prize car: you can't steal one." },
   // The police car. Never in the normal pool: a very rare find on any Auto Theft job.
   { key: "police_wolseley", name: "Wolseley Police Car", maker: "Wolseley (Metropolitan Police)", year: "1930-39", speed: 90, boot: 600, price: 25_000, tier: 4, scrapPct: 6.5, police: true, note: "A police car. Nobody searches it and nobody stops it. As the driver it never fails, the rest of the crew slip half as often, and the job pays 1.6 times the vault. Incredibly rare." }
 ];
@@ -131,19 +136,21 @@ export type TheftLevel = {
   minRank: number;
   blurb: string;
   energy: number;
-  weights: [number, number, number, number]; // how often tier 1..4 cars turn up
+  weights: [number, number, number, number, number]; // chance (out of 100) that a car of tier 1..5 turns up
   xp: number; // XP for a successful theft (plus a little more for harder cars)
   fine: number; // paid if you are caught
-  heat: [number, number, number, number]; // heat on a stolen car by tier
+  heat: [number, number, number, number, number]; // heat on a stolen car by tier
 };
 
 export const GODFATHER_RANK = 13; // top rank: Legendary Crime Baron
 
+// Each job reaches a little higher than the one before. The supercars (tier 5) are only on the
+// last job and are very rare. Within a tier, every car is equally likely.
 export const THEFT_LEVELS: TheftLevel[] = [
-  { level: 1, name: "Back-Street Opportunist", minRank: 3, blurb: "Try the doors of motors left on the street.", energy: 20, weights: [75, 22, 3, 0], xp: 14, fine: 3, heat: [25, 35, 50, 65] },
-  { level: 2, name: "Hot-Wire Job", minRank: 5, blurb: "Work the ignition on cars parked outside pubs and shops.", energy: 30, weights: [40, 42, 18, 0], xp: 30, fine: 8, heat: [30, 40, 55, 70] },
-  { level: 3, name: "Garage Break-In", minRank: 7, blurb: "Break into lock-ups and private garages after dark.", energy: 40, weights: [15, 40, 45, 0], xp: 52, fine: 20, heat: [35, 45, 60, 75] },
-  { level: 4, name: "Special Cars", minRank: GODFATHER_RANK, blurb: "The grandest motors in Britain, from outside the finest houses and hotels.", energy: 50, weights: [0, 0, 30, 90], xp: 80, fine: 50, heat: [40, 50, 65, 80] }
+  { level: 1, name: "Back-Street Opportunist", minRank: 3, blurb: "Try the doors of motors left on the street.", energy: 20, weights: [85, 15, 0, 0, 0], xp: 14, fine: 3, heat: [25, 35, 50, 65, 75] },
+  { level: 2, name: "Hot-Wire Job", minRank: 5, blurb: "Work the ignition on cars parked outside pubs and shops.", energy: 30, weights: [40, 45, 15, 0, 0], xp: 30, fine: 8, heat: [30, 40, 55, 70, 80] },
+  { level: 3, name: "Garage Break-In", minRank: 7, blurb: "Break into lock-ups and private garages after dark.", energy: 40, weights: [15, 40, 42, 3, 0], xp: 52, fine: 20, heat: [35, 45, 60, 75, 85] },
+  { level: 4, name: "Special Cars", minRank: GODFATHER_RANK, blurb: "The grandest motors in Britain, from outside the finest houses and hotels.", energy: 50, weights: [0, 35, 50, 14, 1], xp: 80, fine: 50, heat: [40, 50, 65, 80, 90] }
 ];
 
 // Number plates: two letters and up to four digits, in the style of the 1930s.
