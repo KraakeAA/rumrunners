@@ -17,7 +17,7 @@ export async function GET() {
 
   const player = await prisma.player.findUnique({
     where: { userId },
-    select: { id: true, jailUntil: true, theftTimes: true, travelArrivesAt: true, travelDestination: true }
+    select: { id: true, jailUntil: true, theftTimes: true, travelArrivesAt: true, travelDestination: true, driveArrivesAt: true }
   });
   if (!player) return NextResponse.json({ error: "Player not found." }, { status: 404 });
 
@@ -69,7 +69,11 @@ export async function GET() {
   if (jail > 0) others.push({ name: "Jail", seconds: jail });
   if (player.travelArrivesAt) {
     const s = left(player.travelArrivesAt.getTime());
-    if (s > 0) others.push({ name: player.travelDestination ? `Travel to ${player.travelDestination}` : "Travel", seconds: s });
+    if (s > 0) others.push({ name: player.travelDestination ? `Travel to ${player.travelDestination}` : "Railway", seconds: s });
+  }
+  if (player.driveArrivesAt) {
+    const s = left(player.driveArrivesAt.getTime());
+    if (s > 0) others.push({ name: "Drive", seconds: s });
   }
 
   return NextResponse.json({ crimes, thefts, others });
