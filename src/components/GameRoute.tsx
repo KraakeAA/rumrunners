@@ -3,6 +3,7 @@
 import { useGame } from "@/components/GameContext";
 
 import AdminSection from "@/components/AdminSection";
+import ReferralAdmin from "@/components/ReferralAdmin";
 import AutoTheftSection from "@/components/AutoTheft";
 import BankSection from "@/components/BankSection";
 import TesterMoney from "@/components/TesterMoney";
@@ -63,7 +64,15 @@ export default function GameRoute({ page, tab }: { page: GamePage; tab?: GoldTab
   if (page === "Bullet Factory") {
     return <BulletFactorySection onCash={g.setMoney} onBullets={g.setBullets} />;
   }
-  if (page === "Admin") return g.staffLevel >= 2 ? <AdminSection staff={g.staffLevel} /> : null;
+  if (page === "Admin") {
+    if (g.staffLevel < 2) return null;
+    return (
+      <>
+        <AdminSection staff={g.staffLevel} />
+        {g.staffLevel >= 3 && <ReferralAdmin />}
+      </>
+    );
+  }
   if (page === "Crew") return <CrewSection onCash={g.setMoney} isAdmin={g.isAdmin} playerId={g.playerId} />;
   if (page === "Mailbox") {
     return (
@@ -101,6 +110,6 @@ export default function GameRoute({ page, tab }: { page: GamePage; tab?: GoldTab
     );
   }
   if (page === "Organised Crime") return <OrganisedCrimeSection />;
-    if (page === "Railway") return <TravelSection onArrive={g.setCurrentCity} isAdmin={g.isAdmin} onChanged={g.refresh} />;
+  if (page === "Railway") return <TravelSection onArrive={g.setCurrentCity} isAdmin={g.isAdmin} onChanged={g.refresh} />;
   return <WhackSection onCash={g.setMoney} isAdmin={g.isAdmin} />;
 }
