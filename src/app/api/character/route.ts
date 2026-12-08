@@ -6,6 +6,9 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { wealthStatus } from "@/lib/wealth";
+import { carModel } from "@/lib/era";
+import { equippedCar } from "@/lib/cars-server";
+import { cargoOf, cargoTotal } from "@/lib/booze";
 import {
   SLOTS,
   cleanEquipped,
@@ -21,6 +24,8 @@ async function view(playerId: string) {
   const owned = await prisma.inventoryItem.findMany({ where: { playerId } });
   if (!player) return null;
 
+  const rideCar = await equippedCar(prisma, player.id, player.equippedCarId);
+  const rideModel = rideCar ? carModel(rideCar.model) : undefined;
   const ownedKeys = new Set(owned.filter((o) => o.quantity > 0).map((o) => o.itemType));
   const adminView = await isAdminUser(player.userId);
   const strength = strengthFor(adminView, player.strengthPts);
@@ -78,6 +83,7 @@ async function view(playerId: string) {
     bullets: player.bullets,
     retireInHours: retireLeft > 0 ? Math.ceil(retireLeft / 3_600_000) : 0,
     wealth: wealthStatus(player.money, player.bank),
+    ride: rideCar && rideModel ? { name: rideModel.name, plate: rideCar.plate, city: rideCar.city, boot: rideModel.boot, loaded: cargoTotal(cargoOf(player.cargo)) } : null,
     life: {
       crimes,
       thefts: player.theftWins,
