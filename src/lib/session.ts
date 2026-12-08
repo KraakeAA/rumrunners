@@ -42,14 +42,36 @@ export async function getSessionUserId(): Promise<string | null> {
 
     if (typeof payload.userId !== "string") return null;
 
-    // A banned account counts as signed out.
+    // A banned account counts as signed out. A temporary ban that has run out is lifted here.
     const account = await prisma.user.findUnique({
       where: { id: payload.userId },
-      select: { banned: true }
+      select: { banned: true, banUntil: true }
     });
-    if (!account || account.banned) return null;
+    if (!account) return null;
+    if (account.banned) {
+      if (account.banUntil && account.banUntil.getTime() <= Date.now()) {
+        await prisma.user.update({
+          where: { id: payload.userId },
+          data: { banned: false, banReason: null, bannedAt: null, banUntil: null, banCategory: null, bannedBy: null }
+        });
+      } else {
+        return null;
+      }
+    }
 
     return payload.userId;
+  } catch {
+    return null;
+  }
+}
+
+// The signed-in account even if it is banned, so a banned player can be shown their ban screen.
+export async function getRawSessionUserId(): Promise<string | null> {
+  const token = (await cookies()).get("rr_session")?.value;
+  if (!token) return null;
+  try {
+    const { payload } = await jwtVerify(token, key);
+    return typeof payload.userId === "string" ? payload.userId : null;
   } catch {
     return null;
   }
