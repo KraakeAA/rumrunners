@@ -10,27 +10,39 @@ export type CarModel = {
   speed: number; // top speed in mph
   boot: number; // crates of spirits it can carry
   price: number; // what it is worth, £
-  minutes: number; // wait before you can travel again after driving it
   tier: 1 | 2 | 3 | 4; // how hard it is to steal (4 = hardest)
   scrap: number; // bullets from melting it down (worked out from scrapPct)
   scrapPct?: number; // percent of the car's price given as bullets when melted
+  police?: boolean; // the police car: never in the normal theft pool, turns up very rarely
   note: string;
 };
 
 const CAR_DATA: (Omit<CarModel, "scrap"> & { scrapPct: number })[] = [
-  { key: "austin_seven", name: "Austin Seven", maker: "Austin", year: "1922-39", speed: 50, boot: 60, price: 150, minutes: 60, tier: 1, scrapPct: 5, note: "Britain's people's car. Slow, tiny and everywhere." },
-  { key: "ford_model_y", name: "Ford Model Y", maker: "Ford (Dagenham)", year: "1932-37", speed: 58, boot: 110, price: 250, minutes: 55, tier: 1, scrapPct: 5, note: "Cheap, tidy and built in England." },
-  { key: "morris_eight", name: "Morris Eight", maker: "Morris", year: "1935-39", speed: 60, boot: 135, price: 350, minutes: 50, tier: 1, scrapPct: 5, note: "The family saloon nobody looks at twice." },
-  { key: "morris_commercial_van", name: "Morris-Commercial Van", maker: "Morris-Commercial", year: "1924-39", speed: 45, boot: 400, price: 550, minutes: 75, tier: 1, scrapPct: 5, note: "A baker's van with a false floor." },
-  { key: "wolseley_hornet", name: "Wolseley Hornet", maker: "Wolseley", year: "1930-36", speed: 68, boot: 90, price: 600, minutes: 45, tier: 2, scrapPct: 5.5, note: "A small six that punches above its weight." },
-  { key: "riley_nine", name: "Riley Nine", maker: "Riley", year: "1926-38", speed: 70, boot: 110, price: 700, minutes: 42, tier: 2, scrapPct: 5.5, note: "Light, quick and handles beautifully." },
-  { key: "bedford_wlg", name: "Bedford WLG Lorry", maker: "Bedford (Vauxhall)", year: "1931-39", speed: 38, boot: 900, price: 900, minutes: 90, tier: 2, scrapPct: 5.5, note: "Two tons of crates. Not built for getting away." },
-  { key: "ss1", name: "SS1 Coupé", maker: "SS Cars (Swallow)", year: "1932-36", speed: 75, boot: 45, price: 1_200, minutes: 35, tier: 3, scrapPct: 6, note: "Long, low and flashy. Hardly any room for cargo." },
-  { key: "humber_snipe", name: "Humber Snipe", maker: "Humber", year: "1930-39", speed: 75, boot: 270, price: 1_400, minutes: 38, tier: 3, scrapPct: 6, note: "Big, solid saloon favoured by the well-to-do." },
-  { key: "ford_v8", name: "Ford V8 Saloon", maker: "Ford", year: "1932-39", speed: 80, boot: 225, price: 1_800, minutes: 32, tier: 3, scrapPct: 6, note: "The fast, roomy car the gangs on both sides of the Atlantic love." },
-  { key: "bentley_35", name: "Bentley 3½ Litre", maker: "Bentley (Rolls-Royce)", year: "1933-39", speed: 90, boot: 135, price: 6_000, minutes: 25, tier: 4, scrapPct: 6.5, note: "The Silent Sports Car. Quick and quiet." },
-  { key: "bentley_blower", name: "Bentley 4½ Litre Supercharged", maker: "Bentley", year: "1929-31", speed: 100, boot: 60, price: 8_000, minutes: 20, tier: 4, scrapPct: 6.5, note: "The Blower. Fastest thing on the road, with room for little else." },
-  { key: "rolls_phantom_ii", name: "Rolls-Royce Phantom II", maker: "Rolls-Royce", year: "1929-35", speed: 90, boot: 360, price: 12_000, minutes: 28, tier: 4, scrapPct: 6.5, note: "Fast, enormous and nobody dares stop it." }
+  // Tier 1: the cheap cars everyone starts with. Small boots, slow, but easy to steal.
+  { key: "austin_seven", name: "Austin Seven", maker: "Austin", year: "1922-39", speed: 50, boot: 60, price: 150, tier: 1, scrapPct: 5, note: "Britain's people's car. Slow, tiny and everywhere." },
+  { key: "ford_model_y", name: "Ford Model Y", maker: "Ford (Dagenham)", year: "1932-37", speed: 58, boot: 110, price: 250, tier: 1, scrapPct: 5, note: "Cheap, tidy and built in England." },
+  { key: "morris_eight", name: "Morris Eight", maker: "Morris", year: "1935-39", speed: 60, boot: 135, price: 350, tier: 1, scrapPct: 5, note: "The family saloon nobody looks at twice." },
+  { key: "morris_commercial_van", name: "Morris-Commercial Van", maker: "Morris-Commercial", year: "1924-39", speed: 45, boot: 400, price: 550, tier: 1, scrapPct: 5, note: "A baker's van with a false floor." },
+  // Tier 2: quicker cars with a decent boot, and the big lorry.
+  { key: "wolseley_hornet", name: "Wolseley Hornet", maker: "Wolseley", year: "1930-36", speed: 68, boot: 120, price: 600, tier: 2, scrapPct: 5.5, note: "A small six that punches above its weight." },
+  { key: "riley_nine", name: "Riley Nine", maker: "Riley", year: "1926-38", speed: 70, boot: 135, price: 700, tier: 2, scrapPct: 5.5, note: "Light, quick and handles beautifully." },
+  { key: "bedford_wlg", name: "Bedford WLG Lorry", maker: "Bedford (Vauxhall)", year: "1931-39", speed: 38, boot: 900, price: 900, tier: 2, scrapPct: 5.5, note: "Two tons of crates. Not built for getting away." },
+  // Tier 3: the fast saloons and the flashy coupe.
+  { key: "ss1", name: "SS1 Coupé", maker: "SS Cars (Swallow)", year: "1932-36", speed: 75, boot: 45, price: 1_200, tier: 3, scrapPct: 6, note: "Long, low and flashy. Hardly any room for cargo." },
+  { key: "humber_snipe", name: "Humber Snipe", maker: "Humber", year: "1930-39", speed: 75, boot: 270, price: 1_400, tier: 3, scrapPct: 6, note: "Big, solid saloon favoured by the well-to-do." },
+  { key: "ford_v8", name: "Ford V8 Saloon", maker: "Ford", year: "1932-39", speed: 80, boot: 225, price: 1_800, tier: 3, scrapPct: 6, note: "The fast, roomy car the gangs on both sides of the Atlantic love." },
+  // Tier 4: the grandest motors in the country. Only the Special Cars job turns these up.
+  { key: "bentley_35", name: "Bentley 3½ Litre", maker: "Bentley (Rolls-Royce)", year: "1933-39", speed: 90, boot: 180, price: 6_000, tier: 4, scrapPct: 6.5, note: "The Silent Sports Car. Quick and quiet." },
+  { key: "bentley_blower", name: "Bentley 4½ Litre Supercharged", maker: "Bentley", year: "1929-31", speed: 100, boot: 60, price: 8_000, tier: 4, scrapPct: 6.5, note: "The Blower. Fastest thing on the road, with room for little else." },
+  { key: "aston_ulster", name: "Aston Martin Ulster", maker: "Aston Martin", year: "1934-36", speed: 100, boot: 50, price: 9_000, tier: 4, scrapPct: 6.5, note: "A racing two-seater with the number plate screwed on. Hardly any room to carry anything." },
+  { key: "alfa_8c", name: "Alfa Romeo 8C 2300", maker: "Alfa Romeo", year: "1931-34", speed: 110, boot: 40, price: 10_500, tier: 4, scrapPct: 6.5, note: "Italian Grand Prix winner for the road. Barely a crate fits." },
+  { key: "bugatti_57", name: "Bugatti Type 57", maker: "Bugatti", year: "1934-40", speed: 110, boot: 100, price: 13_000, tier: 4, scrapPct: 6.5, note: "Fast, beautiful and French. Room for a little more than the others." },
+  { key: "bentley_8l", name: "Bentley 8 Litre", maker: "Bentley", year: "1930-31", speed: 100, boot: 300, price: 12_500, tier: 4, scrapPct: 6.5, note: "The biggest and last of the real Bentleys. Fast and enormous." },
+  { key: "rolls_phantom_ii", name: "Rolls-Royce Phantom II", maker: "Rolls-Royce", year: "1929-35", speed: 90, boot: 450, price: 12_000, tier: 4, scrapPct: 6.5, note: "Fast, enormous and nobody dares stop it." },
+  { key: "mercedes_ssk", name: "Mercedes-Benz SSK", maker: "Mercedes-Benz", year: "1928-32", speed: 120, boot: 40, price: 14_000, tier: 4, scrapPct: 6.5, note: "A German racing machine. Brutally quick and there is nowhere to put anything." },
+  { key: "duesenberg_sj", name: "Duesenberg SJ", maker: "Duesenberg", year: "1932-37", speed: 130, boot: 90, price: 18_000, tier: 4, scrapPct: 6.5, note: "The fastest road car in the world, from America. Only a few ever came to Britain." },
+  // The police car. Never in the normal pool: a very rare find on any Auto Theft job.
+  { key: "police_wolseley", name: "Wolseley Police Car", maker: "Wolseley (Metropolitan Police)", year: "1930-39", speed: 90, boot: 600, price: 25_000, tier: 4, scrapPct: 6.5, police: true, note: "A police car. Nobody searches it and nobody stops it. As the driver it never fails, the rest of the crew slip half as often, and the job pays 1.6 times the vault. Incredibly rare." }
 ];
 
 // Melting a car gives a percentage of what it is worth in bullets, so cheap cars
@@ -53,14 +65,10 @@ export function carModel(key: string): CarModel | undefined {
 }
 
 // Travel is by railway (instant, then a RAIL_MINUTES wait) or by driving the equipped car
-// (instant, then the car's own wait). Cars are also sold, melted down for bullets, or used
-// by a driver in a crew job.
+// (instant, then a wait that depends on the miles and the car's speed). Cars are also sold,
+// melted down for bullets, or used by a driver in a crew job.
 export const RAIL_MINUTES = 60;
 export const BASE_GARAGE_SLOTS = 5;
-
-export function travelMinutes(car: CarModel | undefined): number {
-  return car ? car.minutes : RAIL_MINUTES;
-}
 
 // Heat: how much the police want a car.
 export const MAX_HEAT = 100;
@@ -135,7 +143,7 @@ export const THEFT_LEVELS: TheftLevel[] = [
   { level: 1, name: "Back-Street Opportunist", minRank: 3, blurb: "Try the doors of motors left on the street.", energy: 20, weights: [75, 22, 3, 0], xp: 14, fine: 3, heat: [25, 35, 50, 65] },
   { level: 2, name: "Hot-Wire Job", minRank: 5, blurb: "Work the ignition on cars parked outside pubs and shops.", energy: 30, weights: [40, 42, 18, 0], xp: 30, fine: 8, heat: [30, 40, 55, 70] },
   { level: 3, name: "Garage Break-In", minRank: 7, blurb: "Break into lock-ups and private garages after dark.", energy: 40, weights: [15, 40, 45, 0], xp: 52, fine: 20, heat: [35, 45, 60, 75] },
-  { level: 4, name: "Special Cars", minRank: GODFATHER_RANK, blurb: "The grandest motors in Britain, from outside the finest houses and hotels.", energy: 50, weights: [0, 0, 10, 90], xp: 80, fine: 50, heat: [40, 50, 65, 80] }
+  { level: 4, name: "Special Cars", minRank: GODFATHER_RANK, blurb: "The grandest motors in Britain, from outside the finest houses and hotels.", energy: 50, weights: [0, 0, 30, 90], xp: 80, fine: 50, heat: [40, 50, 65, 80] }
 ];
 
 // Number plates: two letters and up to four digits, in the style of the 1930s.
@@ -206,10 +214,35 @@ export function repairCost(damage: number, tier: number): number {
   return Math.round(damage * (10 + tier * 5) * 0.1);
 }
 
-// A knocked-about car is slower: up to +50% on the wait between journeys.
-export function effectiveMinutes(car: CarModel | undefined, damage: number): number {
-  return Math.round(travelMinutes(car) * (car ? 1 + damage / 100 : 1));
+// ---- Driving distances ----
+// Road miles between the five cities (rough 1930s figures). A drive takes miles divided by the
+// car's speed, scaled so a few hours on the road is a few game minutes. A knocked-about car is
+// slower: up to +50% on the journey. Never under MIN_DRIVE_MINUTES.
+const ROAD_MILES: Record<string, number> = {
+  "Birmingham|London": 120,
+  "London|Manchester": 185,
+  "Liverpool|London": 200,
+  "Glasgow|London": 405,
+  "Birmingham|Manchester": 85,
+  "Birmingham|Liverpool": 95,
+  "Birmingham|Glasgow": 290,
+  "Liverpool|Manchester": 35,
+  "Glasgow|Manchester": 215,
+  "Glasgow|Liverpool": 220
+};
+export function milesBetween(a: string, b: string): number {
+  const key = [a, b].sort().join("|");
+  return ROAD_MILES[key] ?? 150;
 }
+export const DRIVE_MINUTES_PER_HOUR = 15; // game minutes for one hour on the road
+export const MIN_DRIVE_MINUTES = 5;
+export function driveMinutes(car: CarModel, miles: number, damage: number): number {
+  const hours = miles / Math.max(1, car.speed);
+  return Math.max(MIN_DRIVE_MINUTES, Math.round(hours * DRIVE_MINUTES_PER_HOUR * (1 + Math.max(0, damage) / 100)));
+}
+
+// The police car turns up on any Auto Theft job, but only ever by this tiny chance (1 in 2,000).
+export const POLICE_CAR_CHANCE = 0.0005;
 
 // Each level has its own wait, and the harder the job the longer it is.
 export const THEFT_COOLDOWNS: Record<number, number> = {
@@ -273,7 +306,7 @@ export const ARMS: Arm[] = [
   { name: "Enfield No. 2 Mk I Revolver", maker: "Royal Small Arms Factory", calibre: ".38", note: "Adopted by the army in 1932." },
   { name: "Colt M1911", maker: "Colt", calibre: ".45 ACP", note: "American automatic pistol, smuggled in from across the Atlantic." },
   { name: "Mauser C96 'Broomhandle'", maker: "Mauser", calibre: "7.63mm", note: "The long-barrelled German pistol with a wooden holster stock." },
-  { name: "Greener Police Shotgun", maker: "W.W. Greener", calibre: ".12-bore", note: "A Birmingham-made shotgun, used by police and gangs alike." },
+  { name: "Greener Police Shotgun", maker: "W.W. Greener", calibre: "12-bore", note: "A Birmingham-made shotgun, used by police and gangs alike." },
   { name: "Short Magazine Lee-Enfield", maker: "Enfield", calibre: ".303", note: "The army rifle of two wars." },
   { name: "Thompson Submachine Gun", maker: "Auto-Ordnance", calibre: ".45 ACP", note: "The 'Tommy gun'. Rare and feared, and the IRA bought some." }
 ];
