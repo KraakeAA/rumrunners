@@ -96,7 +96,7 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: 'try{var v=localStorage.getItem("rr-view");if(v!=="desktop"&&v!=="mobile")v=window.innerWidth>=900?"desktop":"mobile";document.documentElement.setAttribute("data-view",v)}catch(e){}'
+            __html: 'try{var v=localStorage.getItem("rr-view");if(v!=="desktop"&&v!=="mobile")v=Math.min(screen.width,screen.height)<600?"mobile":window.innerWidth>=900?"desktop":"mobile";document.documentElement.setAttribute("data-view",v)}catch(e){}'
           }}
         />
       </head>
