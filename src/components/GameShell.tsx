@@ -337,9 +337,9 @@ const menuGroups = [
   {
     title: "Campaign",
     items: [
-      "Auto Theft", "Bootlegging", "Smuggling", "Crew", "Crimes",
+            "Auto Theft", "Bootlegging", "Crew", "Crimes",
       "Graveyard", "Gymnasium", "Whack", "Hitlist",
-      "Organised Crime", "Rackets", "Search"
+      "Organised Crime", "Rackets", "Search", "Smuggling"
     ]
   },
   {
