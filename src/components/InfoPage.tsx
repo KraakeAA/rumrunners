@@ -86,7 +86,7 @@ const WIKI: Section[] = [
       "Crimes: jobs in four tiers that unlock as you rise in rank. Each job has its own wait before you can repeat it.",
       "Auto Theft: steal cars at four levels. Finer cars are harder to take. A car keeps the number plate of the city where it was stolen.",
       "Bootlegging: buy booze in one city and sell it in another. You need a car equipped, and the booze goes straight into its boot. You cannot sell crates in the city where you bought them.",
-      "Smuggling: buy cigarettes and cigars in one city and sell them in another. You carry them on you, so they only go by train, never in a car. You cannot sell cases in the city where you bought them.",
+      "Smuggling: buy cigarettes and cigars in one city and sell them in another. You carry them on you, so they only go by train, never in a car. How many you can carry depends on your Strength from the Gymnasium. You cannot sell cases in the city where you bought them. Border heat: crossing a city with booze (by car) or cigarettes (by train) puts the police on your tail for an hour, and if you take the train while hot they may seize your cigarettes and lock you up for 10 minutes, and nothing can get you out of that cell, not gold and not a break-out.",
       "Organised Crime: a leader and three crew members, each with a role, pull off bigger jobs together."
     ]
   },
