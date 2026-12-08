@@ -11,6 +11,8 @@ type Target = {
   staffRole: string;
   banned: boolean;
   banReason: string;
+  banCategory: string;
+  banUntil: string;
   rank: string;
   rankLevel: number;
   money: number;
@@ -79,6 +81,8 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
   const [busy, setBusy] = useState(false);
 
   const [reason, setReason] = useState("");
+  const [banCategory, setBanCategory] = useState("Advertising");
+  const [banDays, setBanDays] = useState("2");
   const [field1, setField1] = useState("money");
   const [mode, setMode] = useState("add");
   const [amount, setAmount] = useState("");
@@ -206,7 +210,8 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
         {err && <div style={{ color: "#f09a8c" }}>{err}</div>}
         {msg && <div style={{ color: "#9be39f" }}>{msg}</div>}
       </div>
-            {t && (
+
+      {t && (
         <>
           <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>
             {t.username}
@@ -223,7 +228,11 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
             <div>
               Cash £{n(t.money)} · Bank £{n(t.bank)} · Gold {n(t.gold)} · Bullets {n(t.bullets)}
             </div>
-            {t.banned && <div style={{ color: "#f09a8c" }}>Banned{t.banReason ? `: ${t.banReason}` : ""}</div>}
+            {t.banned && (
+              <div style={{ color: "#f09a8c" }}>
+                Banned ({t.banCategory || "Other"}, {t.banUntil ? `until ${new Date(t.banUntil).toLocaleString("en-GB")}` : "permanent"}){t.banReason ? `: ${t.banReason}` : ""}
+              </div>
+            )}
           </div>
 
           <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>Ban</div>
@@ -234,12 +243,23 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
               </button>
             ) : (
               <>
-                <input value={reason} maxLength={200} placeholder="Reason (they will see it)" onChange={(e) => setReason(e.target.value)} style={field} />
+                <select value={banCategory} onChange={(e) => setBanCategory(e.target.value)} style={field}>
+                  {["Advertising", "Multi-accounting", "Harassment or abuse", "Cheating or bug abuse", "Scamming", "Inappropriate content", "Other"].map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+                <select value={banDays} onChange={(e) => setBanDays(e.target.value)} style={field}>
+                  {[1, 2, 3, 7, 14, 30].map((d) => (
+                    <option key={d} value={String(d)}>{d} day{d === 1 ? "" : "s"} (temporary)</option>
+                  ))}
+                  <option value="0">Permanent (they can appeal)</option>
+                </select>
+                <input value={reason} maxLength={200} placeholder="Additional information (they will see it)" onChange={(e) => setReason(e.target.value)} style={field} />
                 <button
                   type="button"
                   className="button secondary"
                   disabled={busy || t.isAdmin}
-                  onClick={() => act({ action: "ban", reason }, () => setReason(""))}
+                  onClick={() => act({ action: "ban", reason, category: banCategory, days: Number(banDays) }, () => setReason(""))}
                   style={btn}
                 >
                   Ban {t.username}
@@ -263,7 +283,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                 Set
               </button>
             </div>
-          </div>
+                      </div>
 
           <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>Give</div>
           <div style={box}>
@@ -381,7 +401,8 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
               </button>
             </div>}
           </div>
-                    {full && (
+
+          {full && (
             <>
           <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>Cars</div>
           <div style={box}>
