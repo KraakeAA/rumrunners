@@ -23,8 +23,11 @@ import {
   activeSpike,
   type Cargo
 } from "@/lib/booze";
+import { carModel } from "@/lib/era";
+import { equippedCar } from "@/lib/cars-server";
 
-// Booze is carried by the player on the railway. The limit grows with rank.
+// Booze rides in the boot of the car you have equipped, so how much you can carry is its boot size.
+// No car, no smuggling. The shelves in each city still grow with rank.
 export async function GET() {
   const userId = await getSessionUserId();
 
@@ -42,6 +45,8 @@ export async function GET() {
   const cargo = cargoOf(me.cargo);
   const from = cargoFromOf(me.cargoFrom);
   const capacity = boozeCapacity(me.rankLevel);
+  const ride = await equippedCar(prisma, me.id, me.equippedCarId, me.currentCity);
+  const rideModel = ride ? carModel(ride.model) : undefined;
   const stock = stockOf(me.boozeStock);
   const spike = activeSpike(now);
 
@@ -65,7 +70,8 @@ export async function GET() {
     city: me.currentCity,
     money: me.money,
     jailed: jailRemaining(me.jailUntil, new Date()) > 0,
-    capacity,
+    capacity: rideModel ? rideModel.boot : 0,
+    carName: rideModel ? rideModel.name : null,
     used: cargoTotal(cargo),
     market,
     // Only a spike in the city you are standing in is shown. The rotation itself stays secret.
@@ -117,7 +123,10 @@ export async function POST(req: Request) {
       if (!soldIn(booze.key, me.currentCity)) throw new Error("NOT_SOLD");
 
       if (action === "buy") {
-        if (cargoTotal(cargo) + qty > capacity) throw new Error("TOO_MUCH");
+        const ride = await equippedCar(tx, me.id, me.equippedCarId, me.currentCity);
+        const boot = ride ? carModel(ride.model)?.boot ?? 0 : 0;
+        if (!ride) throw new Error("NO_CAR");
+        if (cargoTotal(cargo) + qty > boot) throw new Error(`TOO_MUCH:${boot}`);
 
         // Your own shelf: you can only buy what is on it.
         const stock = stockOf(me.boozeStock);
@@ -190,12 +199,16 @@ export async function POST(req: Request) {
     const map: Record<string, [string, number]> = {
       PLAYER_NOT_FOUND: ["Player not found.", 404],
       JAILED: ["There is no bootlegging from a prison cell.", 403],
-      TOO_MUCH: ["You can't carry that many crates. Rank up to carry more.", 400],
+      NO_CAR: ["You need a car to smuggle booze. Equip one in Character, Cars (it has to be in this city).", 400],
       INSUFFICIENT_FUNDS: ["You do not have enough cash.", 400],
       NOT_SOLD: ["That booze is not sold in this city.", 400],
       NOT_ENOUGH: ["You don't have that many crates of that.", 400],
       BOUGHT_HERE: ["You can't sell crates in the city where you bought them. Take them to another city.", 400]
     };
+    if (m.startsWith("TOO_MUCH:")) {
+      const boot = Number(m.split(":")[1]) || 0;
+      return NextResponse.json({ error: `Your car's boot only holds ${boot} crates.` }, { status: 400 });
+    }
     if (m.startsWith("SOLD_OUT:")) {
       const left = Number(m.split(":")[1]) || 0;
       return NextResponse.json(
