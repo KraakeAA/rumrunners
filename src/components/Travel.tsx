@@ -323,7 +323,8 @@ export function TravelSection({
       setBusy(false);
     }
   }
-    async function go(destination: string) {
+
+  async function go(destination: string) {
     if (busy || !data) return;
     setBusy(true);
     setError("");
@@ -394,7 +395,7 @@ export function TravelSection({
         </div>
       )}
 
-      <div style={cardStyle}>
+      <div style={heat > 0 ? { ...cardStyle, border: "1px solid #a8453c", background: "linear-gradient(180deg, #34201d, #1f1311)" } : cardStyle}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <div style={{ fontSize: 26, lineHeight: 1 }}>{driving ? "🚗" : "🚂"}</div>
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -421,6 +422,15 @@ export function TravelSection({
             }}
           />
         </div>
+        {heat > 0 && (
+          <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8 }}>
+            <span style={{ fontSize: 11, color: "#e8b3ac", whiteSpace: "nowrap" }}>Border heat</span>
+            <div style={{ flex: 1, height: 7, background: "#0e1411", border: "1px solid #5b3a36" }}>
+              <div style={{ width: `${Math.min(100, heat)}%`, height: "100%", background: heat >= 60 ? "#e0584f" : heat >= 30 ? "#e0a24f" : "#6fcf6f" }} />
+            </div>
+            <span style={{ fontSize: 11, color: "#e8b3ac", textAlign: "right", whiteSpace: "nowrap" }}>{heat}% · {heatLeftMin} min</span>
+          </div>
+        )}
         {story && !arrival && (
           <div style={{ marginTop: 8, fontSize: 11, lineHeight: 1.45, color: "#b7ad93", fontStyle: "italic" }}>{story.history}</div>
         )}
@@ -455,21 +465,6 @@ export function TravelSection({
               )}
             </>
           )}
-        </div>
-      )}
-
-      {heat > 0 && (
-        <div style={{ ...cardStyle, borderLeft: "3px solid #e0584f" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <span style={{ fontSize: 11, color: "#c9bfa6", whiteSpace: "nowrap" }}>Border heat</span>
-            <div style={{ flex: 1, height: 7, background: "#0e1411", border: "1px solid #5b4d3a" }}>
-              <div style={{ width: `${Math.min(100, heat)}%`, height: "100%", background: heat >= 60 ? "#e0584f" : heat >= 30 ? "#e0a24f" : "#6fcf6f" }} />
-            </div>
-            <span style={{ fontSize: 11, color: heat >= 60 ? "#e0584f" : "#e0a24f", width: 34, textAlign: "right" }}>{heat}%</span>
-          </div>
-          <div style={{ marginTop: 4, fontSize: 11, color: "#b7ad93", lineHeight: 1.4 }}>
-            The police are watching the stations. Take the train with cigarettes or cigars while this is hot and you could lose them all. It cools in about {heatLeftMin} minutes.
-          </div>
         </div>
       )}
 
