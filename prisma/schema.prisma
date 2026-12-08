@@ -29,6 +29,7 @@ model User {
   // The address they signed up from, to limit sign-ups per address and to spot duplicate accounts.
   signupIp          String?
 
+
   player Player?
 
   @@index([signupIp, createdAt])
@@ -423,11 +424,11 @@ model OcRecord {
   vault      Float
   amount     Float
   createdAt  DateTime @default(now())
+
   player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
 
   @@index([playerId, createdAt])
 }
-
 // A letter in a player's mailbox.
 model Message {
   id        String    @id @default(cuid())
@@ -828,4 +829,37 @@ model BrothelVisit {
   amount   Int      @default(0)
 
   @@unique([playerId, key])
+}
+
+// A friend one player invited. The referrer can claim the gold once the friend has met the requirements and claims are open.
+// status: pending (still earning it), earned (not used), paid (claimed), rejected, blocked (looks like a duplicate account).
+model Referral {
+  id           String    @id @default(cuid())
+  referrerId   String
+  referrerName String
+  // The referrer's email (lower case) when the friend joined. Claiming needs exactly the same email.
+  referrerEmail String?
+  friendId     String    @unique
+  friendName   String
+  // The connection the friend signed up from, used to spot duplicate accounts.
+  signupIp     String?
+  createdAt    DateTime  @default(now())
+  status       String    @default("pending")
+  blockReason  String?
+  // How many different days the friend has played, and the last day counted (UK date).
+  daysPlayed   Int       @default(0)
+  lastDay      String?
+  paidAt       DateTime?
+  reviewedBy   String?
+  gold         Int       @default(0)
+
+  @@index([referrerId, status])
+  @@index([referrerEmail, status])
+  @@index([status, createdAt])
+}
+
+// Small on/off switches set by admins, e.g. key "referralClaims" = "open".
+model Setting {
+  key   String @id
+  value String
 }
