@@ -124,8 +124,10 @@ export async function POST(req: Request) {
       if (owned >= player.garageSlots) throw new Error(`GARAGE_FULL:${player.garageSlots}`);
 
       // Which car turns up: every model is possible, weighted by level.
-      // The police car is never in the normal pool; it is a tiny chance on any job.
-      const weighted = CARS.filter((c) => !c.police).map((c) => ({ c, w: level.weights[c.tier - 1] }));
+      // The police car and the event cars are never in the normal pool; the police car is a tiny chance on any job.
+      // A tier's chance is shared equally between the cars in it, so adding a car never changes the odds.
+      const pool = CARS.filter((c) => !c.police && !c.event);
+      const weighted = pool.map((c) => ({ c, w: level.weights[c.tier - 1] / Math.max(1, pool.filter((p) => p.tier === c.tier).length) }));
       const total = weighted.reduce((n, x) => n + x.w, 0);
       let roll = Math.random() * total;
       let model = weighted[0].c;
