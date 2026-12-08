@@ -7,6 +7,7 @@ import { clientIp, tooMany } from "@/lib/ratelimit";
 import { sendVerification } from "@/lib/verify";
 import { emailKeyOf, isDisposable } from "@/lib/disposable";
 import { ensureEmailKeys } from "@/lib/emailkey";
+import { attachReferral } from "@/lib/referral";
 
 const schema = z.object({
   email: z.string().email().max(254),
@@ -29,6 +30,10 @@ export async function POST(req: Request) {
   }
 
   const parsed = schema.safeParse(raw);
+  const refName =
+    raw && typeof raw === "object" && typeof (raw as Record<string, unknown>).ref === "string"
+      ? String((raw as Record<string, unknown>).ref).trim().slice(0, 18)
+      : "";
 
   if (!parsed.success) {
     return NextResponse.json(
@@ -97,8 +102,14 @@ export async function POST(req: Request) {
           shieldUntil: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
         }
       }
-    }
+    },
+    include: { player: { select: { id: true, username: true } } }
   });
+
+  // If they came from an invitation link, remember who invited them. Never blocks sign-up.
+  if (refName && user.player) {
+    await attachReferral(user.player, ip === "unknown" ? null : ip, refName).catch(() => {});
+  }
 
   // Send the verification e-mail; a failure here never blocks sign-up (they can resend it).
   await sendVerification(user.id).catch(() => {});
