@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { withSmileys } from "@/components/Smileys";
 
 type Row = { id: string; category: string; subject: string; status: string; from: string; createdAt: string; updatedAt: string };
 type Overview = { level: number; staff?: { name: string; level: number }[]; staffName: string; categories: { key: string; label: string }[]; mine: Row[]; queue: Row[] };
@@ -149,7 +150,7 @@ export default function HelpDesk() {
               <strong style={{ color: m.isStaff ? "#9be39f" : "#f1e8d3" }}>{m.authorName}</strong>
               {m.isStaff ? " (staff)" : ""} · {when(m.createdAt)}
             </div>
-            <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{m.body}</div>
+            <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{withSmileys(m.body, m.id)}</div>
           </div>
         ))}
         {notices}
