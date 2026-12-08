@@ -3,6 +3,7 @@ import { lockPlayer } from "@/lib/lock";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { denyIfDead } from "@/lib/alive";
+import { denyIfUnverified } from "@/lib/verified";
 import { splitTransfer, TRANSFER_FEE } from "@/lib/fees";
 
 class Refuse extends Error {}
@@ -74,6 +75,12 @@ export async function POST(req: Request) {
 
     const body = await req.json().catch(() => ({}));
     const action = String(body.action ?? "");
+
+    // Selling or buying gold needs a verified e-mail. Taking your own listing down is always allowed.
+    if (action === "list" || action === "buy") {
+      const unverified = await denyIfUnverified(userId);
+      if (unverified) return unverified;
+    }
 
     const message = await prisma.$transaction(async (tx) => {
       await lockPlayer(tx, userId);
