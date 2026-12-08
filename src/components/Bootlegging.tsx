@@ -21,6 +21,7 @@ type Data = {
   money: number;
   jailed: boolean;
   capacity: number;
+  carName?: string | null;
   used: number;
   market: Row[];
   spike: SpikeInfo | null;
@@ -259,6 +260,9 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
         <div style={{ padding: "7px 10px 6px", textAlign: "center", color: "#d4cab2" }}>
           <div style={{ fontSize: 11 }}>
             Carrying <strong style={{ color: "#f7efdb" }}>{data.used} / {data.capacity}</strong> crates
+          </div>
+          <div style={{ fontSize: 10, color: data.carName ? "#9a917b" : "#e0a24f", marginTop: 2 }}>
+            {data.carName ? `Booze goes straight into the boot of your ${data.carName}` : "No car equipped here. Equip one in Character, Cars to buy booze."}
           </div>
         </div>
 
