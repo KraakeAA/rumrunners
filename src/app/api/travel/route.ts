@@ -304,7 +304,8 @@ export async function POST(request: Request) {
           },
         });
 
-        const heated = !admin && cargoTotal(cargoOf(me.cargo)) > 0;
+        // Admins get border heat too, so it can be tested on an admin account.
+        const heated = cargoTotal(cargoOf(me.cargo)) > 0;
         const wait = effectiveMinutes(model, damage);
         const until = new Date(now.getTime() + wait * 60 * 1000);
         const moved = await tx.player.updateMany({
@@ -349,7 +350,7 @@ export async function POST(request: Request) {
         crashed: outcome.crashed,
         currentCity: destination,
         ...getCooldown(admin ? null : outcome.until, now),
-        borderHeat: admin ? 0 : (outcome.heated ? BORDER_HEAT_START : borderHeatNow(player.borderHeat, player.borderHeatAt)),
+        borderHeat: outcome.heated ? BORDER_HEAT_START : borderHeatNow(player.borderHeat, player.borderHeatAt),
       });
     }
 
@@ -390,7 +391,7 @@ export async function POST(request: Request) {
         if (!admin && me.travelArrivesAt && me.travelArrivesAt.getTime() > now.getTime()) throw new Error("CHANGED");
 
         // Cigarettes and cigars are what the police look for, and the hotter you are the likelier they find them.
-        const held = admin ? 0 : smokeTotal(smokeCargoOf(me.smokes));
+        const held = smokeTotal(smokeCargoOf(me.smokes));
         const heat = borderHeatNow(me.borderHeat, me.borderHeatAt, now.getTime());
         const seized = held > 0 && seizedAtStation(heat);
         const crossingHot = held > 0 && !seized;
@@ -422,11 +423,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       success: true,
-      message: admin
-        ? "Admin: no travel cooldown."
-        : train.seized
+      message: train.seized
           ? `The police were waiting at the station and searched you. They seized your ${train.held} case${train.held === 1 ? "" : "s"} of cigarettes and cigars and locked you up for ${STATION_JAIL_SECONDS / 60} minutes. Nobody can get you out of this one.`
-          : `You can take the train again in ${minutes} minutes.` +
+          : (admin ? "Admin: no travel cooldown." : `You can take the train again in ${minutes} minutes.`) +
             (train.crossingHot ? " You got through, but you're on the police's books now." : ""),
       welcome: story?.welcome ?? `Welcome to ${destination}`,
       history: story?.history ?? "",
