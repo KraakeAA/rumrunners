@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { Smiley, withSmileys } from "@/components/Smileys";
 
 type Grave = {
   id: string;
@@ -194,11 +195,15 @@ export default function GravePage({ id, onBack }: { id: string; onBack: () => vo
               onChange={(e) => setText(e.target.value)}
               style={{ width: "100%", boxSizing: "border-box", padding: 8, border: "1px solid #a08340", borderRadius: 0, background: "#fff", color: "#111", fontSize: 16, fontFamily: "inherit", resize: "vertical" }}
             />
-            <svg width="34" height="40" viewBox="0 0 34 40" aria-hidden="true">
-              <path d="M5 38 V15 Q5 4 17 4 Q29 4 29 15 V38 Z" fill="#5d6a5c" stroke="#8c9886" strokeWidth="1.5" />
-              <text x="17" y="22" textAnchor="middle" fontSize="8" fontWeight="700" fill="#1a211c" fontFamily="Georgia, serif">RIP</text>
-              <path d="M2 38 H32" stroke="#8c9886" strokeWidth="2" />
-            </svg>
+            <button
+              type="button"
+              aria-label="Add a gravestone to your comment"
+              title="Tap to add a gravestone"
+              onClick={() => setText((cur) => (cur.length + 5 <= MAX ? `${cur}:rip:` : cur))}
+              style={{ background: "none", border: 0, padding: 4, cursor: "pointer", lineHeight: 0 }}
+            >
+              <Smiley name="rip" size={38} />
+            </button>
             <div style={{ fontSize: 11, color: "#b7ad93" }}>
               {text.length} / {MAX}
             </div>
@@ -224,7 +229,7 @@ export default function GravePage({ id, onBack }: { id: string; onBack: () => vo
                   {new Date(c.at).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: LONDON })}
                 </span>
               </div>
-              <div style={{ marginTop: 4, color: "#e4dac3", whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.4 }}>{c.body}</div>
+              <div style={{ marginTop: 4, color: "#e4dac3", whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.4 }}>{withSmileys(c.body, c.id)}</div>
             </div>
           ))}
         </>
