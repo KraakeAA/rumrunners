@@ -11,23 +11,55 @@ async function view(meId: string) {
   const me = await prisma.player.findUnique({ where: { id: meId }, select: { money: true } });
   const rows = await prisma.bounty.findMany({
     where: { status: "active" },
-    orderBy: [{ amount: "desc" }, { createdAt: "desc" }],
-    take: 50
+    orderBy: [{ amount: "desc" }, { createdAt: "asc" }],
+    take: 500
   });
+
+  // One entry per man. Every bounty on him is chained under his name, biggest first,
+  // and the men with the most on their heads go to the top of the board.
+  const byTarget = new Map<string, { targetId: string; targetName: string; total: number; first: number; bounties: ReturnType<typeof shape>[] }>();
+  for (const b of rows) {
+    let g = byTarget.get(b.targetId);
+    if (!g) {
+      g = { targetId: b.targetId, targetName: b.targetName, total: 0, first: b.createdAt.getTime(), bounties: [] };
+      byTarget.set(b.targetId, g);
+    }
+    g.total += b.amount;
+    g.first = Math.min(g.first, b.createdAt.getTime());
+    g.bounties.push(shape(b));
+  }
+  // Highest total first. If two men are level, the one who has been on the list longest goes first.
+  const targets = [...byTarget.values()]
+    .sort((a, b) => b.total - a.total || a.first - b.first)
+    .map((g) => ({ targetId: g.targetId, targetName: g.targetName, total: g.total, bounties: g.bounties }));
+
   return {
     money: me?.money ?? 0,
     meId,
     minimum: BOUNTY_MIN,
     reasonMax: REASON_MAX,
-    bounties: rows.map((b) => ({
-      id: b.id,
-      targetId: b.targetId,
-      targetName: b.targetName,
-      amount: b.amount,
-      paidBy: b.anonymous ? "Anonymous" : b.placerName,
-      createdAt: b.createdAt.toISOString(),
-      reason: b.reason
-    }))
+    targets
+  };
+}
+
+function shape(b: {
+  id: string;
+  targetId: string;
+  targetName: string;
+  amount: number;
+  anonymous: boolean;
+  placerName: string;
+  createdAt: Date;
+  reason: string | null;
+}) {
+  return {
+    id: b.id,
+    targetId: b.targetId,
+    targetName: b.targetName,
+    amount: b.amount,
+    paidBy: b.anonymous ? "Anonymous" : b.placerName,
+    createdAt: b.createdAt.toISOString(),
+    reason: b.reason ?? ""
   };
 }
 
@@ -89,8 +121,7 @@ export async function POST(req: Request) {
           data: { money: { decrement: amount + fee } }
         });
         if (paid.count !== 1) throw new Refuse(`You need £${(amount + fee).toLocaleString("en-GB")} including the £${fee.toLocaleString("en-GB")} fee.`);
-
-        await tx.bounty.create({
+                await tx.bounty.create({
           data: {
             targetId: target.id,
             targetName: target.username,
