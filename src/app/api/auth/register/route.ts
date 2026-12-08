@@ -1,10 +1,10 @@
-
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { createSession } from "@/lib/session";
 import { clientIp, tooMany } from "@/lib/ratelimit";
+import { sendVerification } from "@/lib/verify";
 
 const schema = z.object({
   email: z.string().email().max(254),
@@ -66,6 +66,9 @@ export async function POST(req: Request) {
       }
     }
   });
+
+  // Send the verification e-mail; a failure here never blocks sign-up (they can resend it).
+  await sendVerification(user.id).catch(() => {});
 
   await createSession(user.id);
 
