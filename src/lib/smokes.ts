@@ -55,7 +55,7 @@ const bandsFor = (key: string): Record<string, Band> => {
 
 export const SMOKES: Smoke[] = [
   { key: "woodbine", name: "Wild Woodbine", kind: "cigarette", base: 8, bands: bandsFor("woodbine") },
-  { key: "navycut", name: "Player's Navy Cut", kind: "cigarette", base: 10, bands: bandsFor("navycut") },
+  { key: "navycut", name: "Navy Cut", kind: "cigarette", base: 10, bands: bandsFor("navycut") },
   { key: "capstan", name: "Capstan", kind: "cigarette", base: 10, bands: bandsFor("capstan") },
   { key: "goldflake", name: "Gold Flake", kind: "cigarette", base: 12, bands: bandsFor("goldflake") },
   { key: "craven", name: "Craven 'A'", kind: "cigarette", base: 12, bands: bandsFor("craven") },
