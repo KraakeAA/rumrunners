@@ -23,7 +23,7 @@ export function fuelCost(model: CarModel): number {
 // Chance (out of 100) that a drive knocks the car about, and how much damage if it does.
 // Slow, battered cars break down more; a better car is kinder to itself.
 export function crashChance(model: CarModel, damage: number): number {
-  const base = 12 - (model.tier - 1) * 2; // 12, 10, 8, 6
+  const base = 12 - (model.tier - 1) * 2; // 12, 10, 8, 6, 4
   return Math.min(40, base + Math.floor(damage / 5));
 }
 export const CRASH_DAMAGE_MIN = 3;
@@ -59,7 +59,7 @@ export function driverVaultMultiplier(model: CarModel): number {
 }
 
 // What the driver pays for fuel, false plates and bribes, by the class of car.
-export const DRIVER_COST_BY_TIER: Record<number, number> = { 1: 12000, 2: 16000, 3: 22000, 4: 30000 };
+export const DRIVER_COST_BY_TIER: Record<number, number> = { 1: 12000, 2: 16000, 3: 22000, 4: 30000, 5: 40000 };
 export function driverCost(model: CarModel): number {
   return DRIVER_COST_BY_TIER[model.tier] ?? 12000;
 }
