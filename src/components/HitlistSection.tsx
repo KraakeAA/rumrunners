@@ -13,12 +13,13 @@ type Bounty = {
   createdAt: string;
   reason: string;
 };
+type Target = { targetId: string; targetName: string; total: number; bounties: Bounty[] };
 type Data = {
   money: number;
   meId: string;
   minimum: number;
   reasonMax: number;
-  bounties: Bounty[];
+  targets: Target[];
 };
 
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
@@ -152,7 +153,7 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
   const amountNum = Number(amount);
   const fee = amountNum > 0 ? bountyFee(amountNum) : 0;
   const canAdd = !busy && Boolean(target.trim()) && Boolean(amount);
-  const count = data ? data.bounties.length : 0;
+  const count = data ? data.targets.length : 0;
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
@@ -201,93 +202,111 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
           );
         })}
       </div>
-
-      <div style={{ borderTop: "1px solid #e4c04d", marginTop: -1 }}>
+            <div style={{ borderTop: "1px solid #e4c04d", marginTop: -1 }}>
         {tab === "board" && (
           <>
             {!data && <div style={{ ...card, color: "#9a917b", textAlign: "center", fontSize: 12 }}>Loading…</div>}
             {data && count === 0 && (
               <div style={{ ...card, color: "#9a917b", textAlign: "center", fontSize: 12 }}>
-                                Nobody has a price on their head. Add a target to put the first one up.
+                Nobody has a price on their head. Add a target to put the first one up.
               </div>
             )}
-            {data?.bounties.map((b) => {
-              const asking = sure === b.id;
-              return (
-                <div key={b.id} style={{ ...card, display: "flex", gap: 8 }}>
-                  {/* A grey print of a head and shoulders */}
-                  <div
-                    style={{
-                      width: 46,
-                      height: 54,
-                      flexShrink: 0,
-                      borderRadius: 8,
-                      overflow: "hidden",
-                      border: "1px solid #3d4a41",
-                      background: "linear-gradient(180deg, #4a4a40, #2a2a24)"
-                    }}
-                  >
-                    <svg viewBox="0 0 46 54" width="46" height="54" aria-hidden="true" style={{ display: "block" }}>
-                      <ellipse cx="23" cy="21" rx="9" ry="11" fill="#17150f" />
-                      <path d="M3 54 C5 38 14 34 23 34 C32 34 41 38 43 54 Z" fill="#17150f" />
-                    </svg>
-                  </div>
+            {data?.targets.map((g) => (
+              <div key={g.targetId} style={{ ...card, display: "flex", gap: 8 }}>
+                {/* A grey print of a head and shoulders */}
+                <div
+                  style={{
+                    width: 46,
+                    height: 54,
+                    flexShrink: 0,
+                    borderRadius: 8,
+                    overflow: "hidden",
+                    border: "1px solid #3d4a41",
+                    background: "linear-gradient(180deg, #4a4a40, #2a2a24)"
+                  }}
+                >
+                  <svg viewBox="0 0 46 54" width="46" height="54" aria-hidden="true" style={{ display: "block" }}>
+                    <ellipse cx="23" cy="21" rx="9" ry="11" fill="#17150f" />
+                    <path d="M3 54 C5 38 14 34 23 34 C32 34 41 38 43 54 Z" fill="#17150f" />
+                  </svg>
+                </div>
 
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-                      <strong style={{ fontFamily: "Georgia, serif", fontSize: 13, overflowWrap: "anywhere" }}>
-                        <a
-                          href={`/profile/${encodeURIComponent(b.targetName)}`}
-                          style={{ color: "#f7efdb", textDecoration: "underline", textDecorationColor: "#b0904a", textUnderlineOffset: 3 }}
-                        >
-                          {b.targetName}
-                        </a>
-                      </strong>
-                      <span style={{ fontFamily: "Georgia, serif", fontSize: 14, color: GOLD, whiteSpace: "nowrap" }}>{gbp(b.amount)}</span>
-                    </div>
-                    <div
-                      style={{
-                        marginTop: 2,
-                        fontSize: 11,
-                        lineHeight: 1.35,
-                        fontStyle: "italic",
-                        color: b.reason ? "#b7ad93" : "#6f7a70",
-                        overflowWrap: "anywhere"
-                      }}
-                    >
-                      {b.reason ? `“${b.reason}”` : "No message"}
-                    </div>
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 5 }}>
-                      <span style={{ fontSize: 9, color: "#7d7663", minWidth: 0 }}>
-                        From {b.paidBy} · {when(b.createdAt)}
-                      </span>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => {
-                          if (!asking) {
-                            setSure(b.id);
-                            return;
-                          }
-                          setSure("");
-                          act({ action: "buyoff", id: b.id });
-                        }}
-                        style={{ ...(busy ? greyBtn : goldBtn), height: 22, fontSize: 11, color: asking ? "#ffe08a" : undefined }}
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+                    <strong style={{ fontFamily: "Georgia, serif", fontSize: 13, overflowWrap: "anywhere" }}>
+                      <a
+                        href={`/profile/${encodeURIComponent(g.targetName)}`}
+                        style={{ color: "#f7efdb", textDecoration: "underline", textDecorationColor: "#b0904a", textUnderlineOffset: 3 }}
                       >
-                        {asking ? `Pay ${gbp(b.amount)}` : "Buy off"}
-                      </button>
-                    </div>
+                        {g.targetName}
+                      </a>
+                    </strong>
+                    <span style={{ fontFamily: "Georgia, serif", fontSize: 14, color: GOLD, whiteSpace: "nowrap" }}>{gbp(g.total)}</span>
+                  </div>
+                  {g.bounties.length > 1 && (
+                    <div style={{ fontSize: 10, color: "#b8944a", marginTop: 1 }}>{g.bounties.length} bounties chained, total price on his head</div>
+                  )}
+
+                  {/* Every bounty on him, chained down a gold line, biggest first */}
+                  <div style={{ marginTop: 4, marginLeft: 3, borderLeft: "2px solid #8a7038", paddingLeft: 8, display: "grid", gap: 6 }}>
+                    {g.bounties.map((b) => {
+                      const asking = sure === b.id;
+                      return (
+                        <div key={b.id} style={{ position: "relative" }}>
+                          <span
+                            aria-hidden="true"
+                            style={{ position: "absolute", left: -13, top: 4, width: 8, height: 8, borderRadius: 999, background: "#b0904a", border: "1px solid #4d3d1c" }}
+                          />
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+                            <span
+                              style={{
+                                fontSize: 11,
+                                lineHeight: 1.35,
+                                fontStyle: "italic",
+                                color: b.reason ? "#b7ad93" : "#6f7a70",
+                                overflowWrap: "anywhere",
+                                minWidth: 0
+                              }}
+                            >
+                              {b.reason ? `“${b.reason}”` : "No message"}
+                            </span>
+                            {g.bounties.length > 1 && (
+                              <span style={{ fontFamily: "Georgia, serif", fontSize: 12, color: GOLD, whiteSpace: "nowrap" }}>{gbp(b.amount)}</span>
+                            )}
+                          </div>
+                          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 3 }}>
+                            <span style={{ fontSize: 9, color: "#7d7663", minWidth: 0 }}>
+                              From {b.paidBy} · {when(b.createdAt)}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => {
+                                if (!asking) {
+                                  setSure(b.id);
+                                  return;
+                                }
+                                setSure("");
+                                act({ action: "buyoff", id: b.id });
+                              }}
+                              style={{ ...(busy ? greyBtn : goldBtn), height: 22, fontSize: 11, color: asking ? "#ffe08a" : undefined }}
+                            >
+                              {asking ? `Pay ${gbp(b.amount)}` : "Buy off"}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
-              );
-            })}
+              </div>
+            ))}
             <div style={{ marginTop: 6, fontSize: 10, color: "#7d7663", textAlign: "center" }}>
               Anyone can pay a bounty off. Whoever kills the target collects every bounty on him.
             </div>
           </>
         )}
-
-        {tab === "add" && (
+                      {tab === "add" && (
           <div style={card}>
             <div style={{ fontSize: 11, lineHeight: 1.4, color: "#b7ad93", marginBottom: 8 }}>
               Fee 5% of the amount{data ? `, minimum bounty ${gbp(data.minimum)}` : ""}. Whoever kills the target collects
