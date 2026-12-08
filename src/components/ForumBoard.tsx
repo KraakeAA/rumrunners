@@ -7,6 +7,7 @@ export type ForumCategory = "OFFICIAL" | "CLASSIFIEDS" | "OFF_TOPIC" | "SUGGESTI
 
 type Post = {
   id: string;
+  authorId: string;
   body: string;
   createdAt: string;
   author: { username: string };
@@ -194,7 +195,6 @@ function ReportButton({ author, onClick, style }: { author: string; onClick: () 
     </button>
   );
 }
-
 // The forum smileys: yellow faces drawn here, typed into a post as :name:.
 const SMILEYS = ["smile", "sad", "shock", "tongue", "unsure", "nerd", "grin", "happy", "cool", "laugh", "up", "down"] as const;
 type SmileyName = (typeof SMILEYS)[number];
@@ -442,8 +442,7 @@ export default function ForumBoard({
       })
       .catch(() => {});
   }, [isAdmin, leader]);
-
-  const loadTopics = useCallback(async () => {
+    const loadTopics = useCallback(async () => {
     setLoading(true);
     try {
       const r = await fetch(`/api/forum?category=${category}`, { cache: "no-store" });
@@ -594,7 +593,7 @@ export default function ForumBoard({
       setError("Unable to connect. Please try again.");
     }
   }
-    async function deleteTopic() {
+      async function deleteTopic() {
     if (!selected) return;
     if (!window.confirm("Delete this topic and all its replies?")) return;
     setError("");
@@ -636,7 +635,30 @@ export default function ForumBoard({
     window.location.href = `/helpdesk?${q.toString()}`;
   };
 
-  const postCard = (key: string, n: number, author: string, text: string, when: string) => (
+  // Mods and admins can delete any reply, a crew leader can on the crew board, and anyone can delete their own.
+  const canDeletePost = (authorId: string) =>
+    staff >= 2 || isAdmin || (category === "CREW" && leader) || authorId === playerId;
+
+  async function deletePost(id: string, author: string) {
+    if (!window.confirm("Delete this reply?")) return;
+    // Staff can clear out a spammer in one go.
+    const wipe = staff >= 2 || isAdmin ? window.confirm(`Also delete EVERYTHING else ${author} has posted on the forums?`) : false;
+    setError("");
+    try {
+      const r = await fetch(`/api/forum/post/${id}${wipe ? "?all=1" : ""}`, { method: "DELETE" });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        setError(d.error || "Could not delete the reply.");
+        return;
+      }
+      if (selected) await openTopic(selected.id);
+      await loadTopics();
+    } catch {
+      setError("Unable to connect. Please try again.");
+    }
+  }
+
+  const postCard = (key: string, n: number, author: string, text: string, when: string, del?: () => void) => (
     <div key={key} style={{ border: "1px solid #6b5d3a", background: "#1f2a25", marginBottom: 8 }}>
       <div
         style={{
@@ -665,6 +687,28 @@ export default function ForumBoard({
           </button>
         </span>
         <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          {del && (
+            <button
+              type="button"
+              aria-label="Delete this reply"
+              title="Delete this reply"
+              onClick={del}
+              style={{
+                width: 24,
+                height: 22,
+                padding: 0,
+                border: "1px solid #7a5a3a",
+                borderRadius: 6,
+                background: "linear-gradient(180deg, #3a2a22, #26180f)",
+                color: "#d9c9a0",
+                fontSize: 12,
+                lineHeight: "20px",
+                cursor: "pointer"
+              }}
+            >
+              ✕
+            </button>
+          )}
           <ReportButton author={author} onClick={() => report(author, text)} />
           <span style={{ fontStyle: "italic", color: "#8f8873" }}>#{n}</span>
         </span>
@@ -682,7 +726,7 @@ export default function ForumBoard({
   // last. The topic itself (its author's opening post) sits above them.
   const thread = selected
     ? selected.posts
-        .map((p, i) => ({ id: p.id, n: i + 1, author: p.author.username, text: p.body, at: p.createdAt }))
+        .map((p, i) => ({ id: p.id, authorId: p.authorId, n: i + 1, author: p.author.username, text: p.body, at: p.createdAt }))
         .reverse()
     : [];
   const postPages = Math.max(1, Math.ceil(thread.length / POSTS_PER_PAGE));
@@ -714,8 +758,7 @@ export default function ForumBoard({
       </div>
     );
   }
-
-  return (
+    return (
     <div className="forum-wrap" style={{ width: "100%", minWidth: 0, fontSize: SIZE.row }}>
       <div className="fl">
       {error && (
@@ -995,7 +1038,9 @@ export default function ForumBoard({
             )}
           </div>
 
-          {postRows.map((p) => postCard(p.id, p.n, p.author, p.text, stamp(p.at)))}
+          {postRows.map((p) =>
+            postCard(p.id, p.n, p.author, p.text, stamp(p.at), canDeletePost(p.authorId) ? () => deletePost(p.id, p.author) : undefined)
+          )}
 
           {postPages > 1 && (
             <div style={{ textAlign: "center", fontSize: SIZE.name, color: "#d4cab2", padding: "4px 0 8px" }}>
