@@ -40,11 +40,29 @@ type GarageData = {
   plateCost: number;
 };
 
+type DriveCar = {
+  id: string;
+  name: string;
+  plate: string;
+  city: string;
+  speed: number;
+  boot: number;
+  damage: number;
+  heat: number;
+  minutes: number;
+  fuel: number;
+  here: boolean;
+  inTransit: boolean;
+};
+
 type TravelData = {
   cities: string[];
   currentCity: string;
   canTravel: boolean;
   cooldownUntil: string | null;
+  cooldownTotalMs?: number;
+  crates?: number;
+  car?: DriveCar | null;
 };
 
 type Arrival = {
@@ -177,6 +195,7 @@ export function TravelSection({
   const [note, setNote] = useState("");
   // The first tap on Reset asks to confirm, so gold is never spent by accident. It clears itself after a few seconds.
   const [confirmReset, setConfirmReset] = useState(false);
+  const [tab, setTab] = useState<"rail" | "drive">("rail");
 
   const load = useCallback(async () => {
     try {
@@ -212,7 +231,9 @@ export function TravelSection({
 
   if (!data) return <p className="flavour">{error || "Checking the timetables..."}</p>;
 
-  const waitMs = RAIL_MINUTES * 60_000;
+  const waitMs = data.cooldownTotalMs && data.cooldownTotalMs > 0 ? data.cooldownTotalMs : RAIL_MINUTES * 60_000;
+  const car = data.car ?? null;
+  const driving = tab === "drive";
   const remaining = data.cooldownUntil ? Math.max(0, new Date(data.cooldownUntil).getTime() - now) : 0;
   const canTravel = isAdmin || remaining === 0;
   const story = CITY_STORIES[data.currentCity];
@@ -254,7 +275,7 @@ export function TravelSection({
     setBusy(true);
     setError("");
     setConfirm("");
-    const { ok, body } = await postJson("/api/travel", { action: "travel", destination });
+    const { ok, body } = await postJson("/api/travel", { action: driving ? "drive" : "travel", destination });
     setBusy(false);
 
     if (!ok) {
@@ -264,6 +285,8 @@ export function TravelSection({
     }
 
     setArrival({ welcome: body.welcome, history: body.history, vehicle: body.vehicle, minutes: body.minutes });
+    if (body.message && body.crashed) setNote(body.message);
+    else setNote("");
     setData({ ...data, currentCity: body.currentCity, cooldownUntil: body.cooldownUntil, canTravel: body.canTravel });
     onArrive(body.currentCity);
     load();
@@ -271,11 +294,38 @@ export function TravelSection({
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-      <div style={{ ...barStyle, padding: "3px 8px", fontFamily: "Georgia, serif", fontWeight: 400, textShadow: "0 1px 2px #000", borderRadius: "10px 10px 0 0", border: "1px solid #b0904a", borderBottom: "none" }}>Railway</div>
+      <div style={{ ...barStyle, padding: "3px 8px", fontFamily: "Georgia, serif", fontWeight: 400, textShadow: "0 1px 2px #000", borderRadius: "10px 10px 0 0", border: "1px solid #b0904a", borderBottom: "none" }}>Travel</div>
       <div style={{ borderRadius: "0 0 10px 10px", overflow: "hidden", border: "1px solid #3d4a41", borderTop: "none", boxShadow: "0 2px 6px rgba(0,0,0,0.45)" }}>
         <div style={{ margin: "0 -1px -1px" }}>
           <GameImage slot="banners/railway" width="calc(100% + 2px)" ratio={1150 / 300} bare />
         </div>
+      </div>
+
+      <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+        {(["rail", "drive"] as const).map((t) => (
+          <button
+            key={t}
+            type="button"
+            onClick={() => {
+              setTab(t);
+              setConfirm("");
+              setError("");
+            }}
+            style={{
+              flex: 1,
+              height: 28,
+              borderRadius: 6,
+              border: "1px solid " + (tab === t ? "#b0904a" : "#3d4a41"),
+              background: tab === t ? "linear-gradient(180deg, #8a7038, #4d3d1c)" : "#1a221e",
+              color: tab === t ? "#f7efdb" : "#9a917b",
+              fontFamily: "Georgia, serif",
+              fontSize: 13,
+              cursor: "pointer",
+            }}
+          >
+            {t === "rail" ? "Railway" : "Drive"}
+          </button>
+        ))}
       </div>
 
       {arrival && (
@@ -290,7 +340,7 @@ export function TravelSection({
 
       <div style={cardStyle}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <div style={{ fontSize: 26, lineHeight: 1 }}>🚂</div>
+          <div style={{ fontSize: 26, lineHeight: 1 }}>{driving ? "🚗" : "🚂"}</div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={labelStyle}>You are in</div>
             <div style={{ fontFamily: "Georgia, serif", fontSize: 17, color: "#f7efdb" }}>
@@ -320,7 +370,39 @@ export function TravelSection({
         )}
       </div>
 
-      {!canTravel && (
+      {driving && (
+        <div style={cardStyle}>
+          {!car ? (
+            <div style={{ fontSize: 12, color: "#c9bfa6", lineHeight: 1.45 }}>
+              You have no car equipped. Open Character, then Cars, tick a car and press Equip.
+            </div>
+          ) : (
+            <>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 6 }}>
+                <strong style={{ color: "#f7efdb", fontFamily: "Georgia, serif", fontSize: 14 }}>{car.name}</strong>
+                <span style={{ fontSize: 11, color: "#c9bfa6", letterSpacing: 1 }}>{car.plate}</span>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "2px 10px", marginTop: 6, fontSize: 12 }}>
+                <span style={{ color: "#9a917b" }}>Speed</span><span>{car.speed} mph</span>
+                <span style={{ color: "#9a917b" }}>Boot</span><span>{car.boot} crates</span>
+                <span style={{ color: "#9a917b" }}>Wait after a drive</span><span>{car.minutes} min</span>
+                <span style={{ color: "#9a917b" }}>Fuel per journey</span><span>£{car.fuel.toLocaleString("en-GB")}</span>
+                <span style={{ color: "#9a917b" }}>Damage</span><span style={{ color: car.damage >= 35 ? "#e0584f" : car.damage > 0 ? "#e0a24f" : "#6fcf6f" }}>{car.damage}%</span>
+                <span style={{ color: "#9a917b" }}>In</span><span>{car.inTransit ? "On a freight train" : car.city}</span>
+              </div>
+              {!car.here && (
+                <div style={{ marginTop: 6, fontSize: 11, color: "#e0a24f" }}>
+                  {car.inTransit
+                    ? "Your car is still on the freight train. It can't be driven until it arrives."
+                    : `Your car is in ${car.city}. Go there (or ship it here) to drive it.`}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      {remaining > 0 && (
         <button
           type="button"
           disabled={busy}
@@ -351,7 +433,7 @@ export function TravelSection({
       {note && <p style={{ color: "#ddc18d", margin: "8px 2px 0", fontSize: 12 }}>{note}</p>}
       {error && <p style={{ color: "#f09a8c", margin: "8px 2px 0", fontSize: 12 }}>{error}</p>}
 
-      <div style={{ ...labelStyle, margin: "10px 2px 0" }}>Destinations</div>
+      <div style={{ ...labelStyle, margin: "10px 2px 0" }}>{driving ? "Drive to" : "Destinations"}</div>
       {data.cities
         .filter((c) => c !== data.currentCity)
         .map((c) => {
@@ -372,11 +454,11 @@ export function TravelSection({
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", marginTop: 6 }}>
                   <button
                     type="button"
-                    disabled={!canTravel || busy}
+                    disabled={!canTravel || busy || (driving && !(car && car.here))}
                     onClick={() => (asking ? go(c) : setConfirm(c))}
-                    style={!canTravel || busy ? waitBtn : asking ? { ...goBtn, border: "1px solid #e4c04d", color: "#fff6d8" } : goBtn}
+                    style={!canTravel || busy || (driving && !(car && car.here)) ? waitBtn : asking ? { ...goBtn, border: "1px solid #e4c04d", color: "#fff6d8" } : goBtn}
                   >
-                    {!canTravel ? trainClock(remaining) : asking ? "Confirm" : "Travel"}
+                    {!canTravel ? trainClock(remaining) : asking ? "Confirm" : driving ? `Drive${car ? ` (£${car.fuel})` : ""}` : "Travel"}
                   </button>
                 </div>
               </div>
@@ -385,7 +467,9 @@ export function TravelSection({
         })}
 
       <div style={{ marginTop: 8, fontSize: 10, color: "#7d7663", textAlign: "center", lineHeight: 1.4 }}>
-        Every journey is by train. Your booze travels with you, up to your rank&apos;s limit.
+        {driving
+          ? "Your equipped car takes you there, and your booze goes in its boot. Fuel costs money and the road can damage the car."
+          : "The train is the same for everyone. Your car stays behind, and booze can't go on the train. Drive to take booze. Cigarettes and cigars go with you."}
       </div>
     </div>
   );
@@ -499,9 +583,9 @@ export function GarageSection({ onCash }: { onCash?: (money: number) => void }) 
         ))}
         {msg && <div style={{ padding: "6px 8px", color: "#ddc18d" }}>{msg}</div>}
         <div style={{ padding: 8, fontSize: 12, color: "#c9bfa6" }}>
-          Cars are not driven. Ship them to another city by rail freight, then travel there to change the plate
-          and repair them, melt them down for bullets at the Bullet Factory, or use them on Organised Crime jobs.
-          Need more room? Buy a bigger garage in the Store.
+          Equip a car in Character, Cars to drive it from the Travel page, smuggle booze in its boot and take it on
+          Organised Crime jobs. You can also ship cars by rail freight, then travel there to change the plate and repair
+          them, sell them, or melt them down for bullets at the Bullet Factory. Need more room? Buy a bigger garage in the Store.
         </div>
       </div>
     </div>
