@@ -11,6 +11,9 @@ import { cleanEquipped } from "@/lib/store";
 import { levelFromXp, maxEnergyFor } from "@/lib/game";
 import { rankForLevel } from "@/lib/ranks";
 import { notifyPromotion } from "@/lib/promotion";
+import { carModel, currentHeat } from "@/lib/era";
+import { driverCost, driverOdds, driverVaultMultiplier } from "@/lib/cars";
+import { equippedCar } from "@/lib/cars-server";
 import {
   OC_CHOICES,
   OC_ITEMS,
@@ -21,7 +24,7 @@ import {
   ocCost,
   ocOdds,
   ocXp,
-  jobChance,
+  jobChanceFromOdds,
   ocWaitLeft,
   roleName,
   rollVault,
@@ -29,6 +32,24 @@ import {
 } from "@/lib/oc";
 
 const ROLE_KEYS = OC_ROLES.map((r) => r.key as string);
+
+// The driver's car for a slot, if it is still theirs and can be used: its odds, vault boost and running costs.
+async function driverCarOf(
+  db: Pick<Prisma.TransactionClient, "car">,
+  slot: { carId: string | null; playerId: string | null }
+) {
+  if (!slot.carId || !slot.playerId) return null;
+  const car = await db.car.findFirst({ where: { id: slot.carId, ownerId: slot.playerId, escrowId: null } });
+  const model = car ? carModel(car.model) : undefined;
+  if (!car || !model) return null;
+  return {
+    car,
+    model,
+    odds: driverOdds(model, car.damage, currentHeat(car.heat, car.heatAt)),
+    vault: driverVaultMultiplier(model),
+    cost: driverCost(model)
+  };
+}
 
 // Finds the team a player belongs to: the one they lead, or the one they
 // have joined (accepted slots only, not pending invitations).
@@ -121,18 +142,12 @@ export async function GET() {
     const everyoneReady = OC_ROLES.every((r) => oc.slots.find((x) => x.role === r.key)?.state === "ready");
     const sharesSet = OC_ROLES.every((r) => oc.slots.find((x) => x.role === r.key)?.percent !== null);
 
-    view = {
-      id: oc.id,
-      everyoneReady,
-      sharesSet,
-      city: oc.city,
-      leader: oc.leader.username,
-      isLeader,
-      leaderPercent: Math.max(0, 100 - members),
-      slots: OC_ROLES.map((r) => {
+    const slotViews = await Promise.all(
+      OC_ROLES.map(async (r) => {
         const s = oc.slots.find((x) => x.role === r.key);
-        const choice = (s?.choice as OcChoice | null) ?? null;
-
+        const choice = s?.choice ?? null;
+        const ride = r.key === "driver" && s ? await driverCarOf(prisma, s) : null;
+        const odds = ride ? ride.odds : ocOdds(choice);
         return {
           role: r.key,
           roleName: r.name,
@@ -140,12 +155,44 @@ export async function GET() {
           username: s?.player?.username ?? null,
           percent: s?.percent ?? null,
           choice,
-          choiceLabel: choice ? OC_ITEMS[r.key as OcRole][choice] : null,
+          choiceLabel: ride
+            ? `${ride.model.name} · ${ride.odds}%`
+            : choice === "car"
+              ? "Car no longer available"
+              : choice
+                ? OC_ITEMS[r.key as OcRole][choice as OcChoice]
+                : null,
+          carKey: ride ? ride.model.key : null,
+          odds,
           mine: s?.playerId === me.id
         };
       })
+    );
+
+    view = {
+      id: oc.id,
+      chance: jobChanceFromOdds(slotViews.map((x) => x.odds)),
+      everyoneReady,
+      sharesSet,
+      city: oc.city,
+      leader: oc.leader.username,
+      isLeader,
+      leaderPercent: Math.max(0, 100 - members),
+      slots: slotViews
     };
   }
+
+  // The car this player has equipped and could bring as the driver (it has to be in the city they are standing in).
+  const mine = await equippedCar(prisma, me.id, me.equippedCarId, me.currentCity);
+  const mineModel = mine ? carModel(mine.model) : undefined;
+  const myCar = mine && mineModel
+    ? {
+        key: mineModel.key,
+        name: mineModel.name,
+        odds: driverOdds(mineModel, mine.damage, currentHeat(mine.heat, mine.heatAt)),
+        cost: driverCost(mineModel)
+      }
+    : null;
 
   return NextResponse.json({
     me: {
@@ -153,6 +200,7 @@ export async function GET() {
       money: me.money,
       jailed: jailRemaining(me.jailUntil, now) > 0
     },
+    myCar,
     startCost: OC_START_COST,
     minRank: OC_MIN_RANK,
     rankLevel: me.rankLevel,
@@ -198,7 +246,7 @@ export async function POST(req: Request) {
   let failed = false;
 
   try {
-        const message = await prisma.$transaction(async (tx) => {
+    const message = await prisma.$transaction(async (tx) => {
       await lockPlayer(tx, userId);
       const me = await tx.player.findUnique({ where: { userId } });
       if (!me) throw new Error("PLAYER_NOT_FOUND");
@@ -280,7 +328,7 @@ export async function POST(req: Request) {
         // Any other offers they were holding are now off the table.
         await tx.ocSlot.updateMany({
           where: { playerId: me.id, state: "invited", NOT: { id: slot.id } },
-          data: { state: "empty", playerId: null }
+                    data: { state: "empty", playerId: null }
         });
 
         await mail(
@@ -302,6 +350,25 @@ export async function POST(req: Request) {
         if (me.currentCity !== joined.oc.city) throw new Error("WRONG_CITY:" + joined.oc.city);
         // Kit is bought once and can't be swapped afterwards.
         if (joined.choice) throw new Error("CHOICE_LOCKED");
+
+        // The driver brings the car they have equipped: no car, no job.
+        if (joined.role === "driver") {
+          if (String(body.choice ?? "") !== "car") throw new Error("BAD_CHOICE");
+          const ride = await equippedCar(tx, me.id, me.equippedCarId, me.currentCity);
+          const rideModel = ride ? carModel(ride.model) : undefined;
+          if (!ride || !rideModel) throw new Error("NO_CAR");
+          const runCost = driverCost(rideModel);
+          const paidRun = await tx.player.updateMany({
+            where: { id: me.id, money: { gte: runCost } },
+            data: { money: { decrement: runCost } }
+          });
+          if (paidRun.count !== 1) throw new Error("CANT_AFFORD_ITEM:" + runCost);
+          await tx.ocSlot.update({
+            where: { id: joined.id },
+            data: { state: "ready", choice: "car", carId: ride.id }
+          });
+          return `Sorted. You are bringing your ${rideModel.name}.`;
+        }
 
         const choice = String(body.choice ?? "") as OcChoice;
         if (!OC_CHOICES.includes(choice)) throw new Error("BAD_CHOICE");
@@ -381,10 +448,17 @@ export async function POST(req: Request) {
         const away = crewmen.filter((c) => c.currentCity !== led.city);
         if (away.length > 0) throw new Error("MEMBER_ELSEWHERE:" + away.map((c) => c.username).join(", "));
 
+        // The driver's car sets their odds and part of the vault. It has to be where the job is.
+        const driverRide = driver.choice === "car" ? await driverCarOf(tx, driver) : null;
+        if (driver.choice === "car") {
+          if (!driverRide) throw new Error("DRIVER_CAR_GONE");
+          if (driverRide.car.city !== led.city) throw new Error("DRIVER_CAR_ELSEWHERE");
+        }
+
         const take = rollVault({
           weapons: weapons.choice as OcChoice,
           explosives: explosives.choice as OcChoice,
-          driver: driver.choice as OcChoice
+          driver: driverRide ? { multiplier: driverRide.vault } : (driver.choice as OcChoice)
         });
 
         const members = [weapons, explosives, driver].map((s) => ({
@@ -399,10 +473,11 @@ export async function POST(req: Request) {
         const leaderAmount = take.vault - memberTotal;
 
         // Each member already paid for their kit when they chose it (it is lost if the job fails).
-        const costOf = (role: string) => ocCost(role, find(role)?.choice);
+        const costOf = (role: string) => (role === "driver" && driverRide ? driverRide.cost : ocCost(role, find(role)?.choice));
+        const oddsOf = (role: string) => (role === "driver" && driverRide ? driverRide.odds : ocOdds(find(role)?.choice));
 
         // Everyone's part has to go right. Better kit means better odds.
-        const slips = members.filter((m) => Math.random() * 100 >= ocOdds(find(m.role)?.choice));
+        const slips = members.filter((m) => Math.random() * 100 >= oddsOf(m.role));
         if (slips.length > 0) {
           failed = true;
           const sentence = (rankLevel: number) => sentenceFor(5, rankLevel);
@@ -418,7 +493,7 @@ export async function POST(req: Request) {
             }))
           ];
           for (const p of everyone) {
-                        const j = sentence(p.rankLevel);
+            const j = sentence(p.rankLevel);
             await sendToJail(tx, p.playerId, j.seconds, j.security, `Caught robbing the ${led.city} City Bank`, now);
 
             // The shoot-out wrecks some of whatever protection they are wearing: 10 to 60 points off its condition.
@@ -474,7 +549,7 @@ export async function POST(req: Request) {
         ];
 
         // Rank comes from experience: everyone on a successful job earns the same XP.
-        const chance = jobChance([weapons.choice, explosives.choice, driver.choice]);
+        const chance = jobChanceFromOdds([oddsOf("weapons"), oddsOf("explosives"), oddsOf("driver")]);
         const xp = ocXp(take.vault, chance);
                 for (const p of payouts) {
           const before = await tx.player.findUnique({ where: { id: p.playerId }, select: { experience: true, rankLevel: true } });
@@ -765,6 +840,9 @@ export async function POST(req: Request) {
       NOT_LEADER: ["Only the leader can do that.", 403],
       CHOICE_LOCKED: ["You have already bought your equipment. It can't be changed.", 400],
       BAD_CHOICE: ["Pick one of the two options.", 400],
+      NO_CAR: ["You have no car equipped here. Equip one in Character, Cars (it has to be in this city).", 400],
+      DRIVER_CAR_GONE: ["The driver's car is no longer available. The driver needs to leave the job and join again.", 400],
+      DRIVER_CAR_ELSEWHERE: ["The driver's car isn't in the team's city. Bring it back, or the driver can leave and rejoin.", 400],
       NOT_READY: ["Everyone has to be ready before you can commit.", 400],
       SHARES_UNSET: ["Set a share for every team member first.", 400],
       LEADER_AWAY: ["You have to be in the team's city to invite anyone.", 400],
