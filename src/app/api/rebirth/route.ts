@@ -191,7 +191,7 @@ export async function POST(req: Request) {
           bustStreak: 0,
           bustBest: 0,
           bustWorst: 0,
-          garageSlots: 5,
+          garageSlots: 0,
           cargo: Prisma.DbNull,
           cargoFrom: Prisma.DbNull,
           boozeStock: Prisma.DbNull,
