@@ -72,7 +72,7 @@ const RULES: Record<InfoGame, { title: string; intro: string[]; lines?: string[]
     ]
   },
   Poker: {
-    title: "Video Poker",
+    title: "Jacks or Better",
     intro: [
       "Jacks or Better. Place your bet and you are dealt five cards. Tap the cards you want to keep, then draw: the others are replaced once. You are paid for the hand you finish with."
     ],
