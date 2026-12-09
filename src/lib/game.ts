@@ -1,5 +1,5 @@
 // Money is scarce: every crime payout (and fine) is multiplied by this.
-export const MONEY_SCALE = 0.1;
+export const MONEY_SCALE = 0.05;
 
 // Energy: 10 points every 40 seconds, so one point every 4 seconds.
 export const ENERGY_REGEN_MS = 4_000;
@@ -238,7 +238,7 @@ export const CRIMES: CrimeDef[] = [
         win: "You load the van in silence and drive off with the lot.",
         messy: "The van's engine coughs loudly. You leave a third of the load behind.",
         fail: "A lamp swings across the yard.",
-                risk: 0,
+        risk: 0,
         pay: 1
       },
       {
@@ -378,7 +378,7 @@ export const CRIMES: CrimeDef[] = [
       }
     ]
   },
-  {
+    {
     id: "jewellery",
     name: "Jewellery Heist",
     description: "Diamonds, pearls and a very quiet exit.",
@@ -478,7 +478,7 @@ export const CRIMES: CrimeDef[] = [
       {
         title: "A provincial branch with a weak lock",
         setup: "A small-town branch has a famously weak lock and a manager who sleeps heavily.",
-                win: "The vault door swings open. By dawn you're two counties away.",
+        win: "The vault door swings open. By dawn you're two counties away.",
         messy: "The vault door sticks. You empty one drawer and leave the rest.",
         fail: "A night watchman checks his round early.",
         risk: 0.03,
@@ -595,8 +595,8 @@ export const CRIMES: CrimeDef[] = [
     energyCost: 60,
     minRankLevel: 12,
     baseSuccess: 0.33,
-    minCash: 70000,
-    maxCash: 160000,
+    minCash: 42000,
+    maxCash: 96000,
     xpSuccess: 78,
     xpFail: 19,
     heat: 20,
@@ -718,7 +718,7 @@ export function crimeAttemptsToMaster(crime: CrimeDef): number {
   return 25 + i * 12;
 }
 export function crimeChance(crime: CrimeDef, attempts: number): number {
-    const m = Math.min(1, Math.max(0, attempts) / crimeAttemptsToMaster(crime));
+  const m = Math.min(1, Math.max(0, attempts) / crimeAttemptsToMaster(crime));
   return CRIME_START_CHANCE + (1 - CRIME_START_CHANCE) * m;
 }
 
@@ -745,7 +745,6 @@ function pick<T>(items: T[], rng: () => number): T {
 function tidy(amount: number) {
   return amount >= 100 ? Math.round(amount / 5) * 5 : Math.round(amount);
 }
-
 export function playCrime(
   crime: CrimeDef,
   rankLevel: number,
@@ -904,33 +903,22 @@ export function rollCrime(crime: CrimeDef, rankLevel: number) {
 // After that every level costs LEVEL_GAP_GROWTH times the previous one, so the
 // top ranks take weeks of play and need XP from every activity, not just crimes.
 export const MAX_LEVEL = 13;
-const FAST_LEVELS = 5;
 const LEVEL_GAP_GROWTH = 1.8;
 
-// Ranks are slow to earn: every level needs three times the XP it used to.
-const XP_SLOWDOWN = 3;
+// Rank pacing follows Bootleggers: a few hours to Mug and Thug, about three days to Villain,
+// then roughly a week to Gangster. After that every rank takes 1.8 times the gap before it.
+const XP_TABLE = [0, 1000, 2700, 7500, 16500, 26500, 58500];
 
 export function xpForLevel(level: number): number {
-  return Math.floor(baseXpForLevel(level) * XP_SLOWDOWN);
-}
-
-function baseXpForLevel(level: number): number {
   if (level <= 1) return 0;
-
   const capped = Math.min(level, MAX_LEVEL);
-
-  if (capped <= FAST_LEVELS) {
-    return Math.floor(40 * capped * (capped - 1) * 0.7);
-  }
-
-  let total = Math.floor(40 * FAST_LEVELS * (FAST_LEVELS - 1) * 0.7);
-  let gap = 56 * FAST_LEVELS;
-
-  for (let l = FAST_LEVELS + 1; l <= capped; l++) {
+  if (capped <= XP_TABLE.length) return XP_TABLE[capped - 1];
+  let total = XP_TABLE[XP_TABLE.length - 1];
+  let gap = Math.round((XP_TABLE[XP_TABLE.length - 1] - XP_TABLE[XP_TABLE.length - 2]) * LEVEL_GAP_GROWTH);
+  for (let l = XP_TABLE.length + 1; l <= capped; l++) {
     total += gap;
     gap = Math.round(gap * LEVEL_GAP_GROWTH);
   }
-
   return total;
 }
 
