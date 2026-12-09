@@ -283,6 +283,8 @@ model Car {
   cargo      Json?
   // True while the car is stored in the player's garage: always green, never found, can't be used.
   garaged    Boolean  @default(false)
+  // A starred car: it can't be sold, dropped or melted by accident until the star is taken off.
+  favourite  Boolean  @default(false)
   // Set while the car is held by the Escrow agent; it can't be used or sold until the trade ends.
   escrowId   String?
   createdAt DateTime @default(now())
