@@ -421,6 +421,9 @@ model OcSlot {
   id       String  @id @default(cuid())
   ocId     String
   role     String
+  // The part the leader gave this box. Empty means the box's own role. The job fails unless the three
+  // boxes between them hold one weapons expert, one explosive expert and one driver.
+  position String?
   state    String  @default("empty")
   playerId String?
   percent  Int?
@@ -468,6 +471,7 @@ model Message {
 
   @@index([toId, createdAt])
 }
+
 // A player who has stopped another player from sending them letters.
 model MailBlock {
   id        String   @id @default(cuid())
