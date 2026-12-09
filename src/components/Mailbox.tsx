@@ -96,7 +96,7 @@ function ThreadBox({
   onBlock,
   onReport,
   onDelete,
-  onSend
+  onReply
 }: {
   t: Thread;
   picked: boolean;
@@ -104,28 +104,10 @@ function ThreadBox({
   onBlock: () => void;
   onReport: () => void;
   onDelete: () => void;
-  onSend: (text: string) => Promise<string | null>;
+  onReply: () => void;
 }) {
-  const [replying, setReplying] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [draft, setDraft] = useState("");
-  const [sending, setSending] = useState(false);
-  const [note, setNote] = useState("");
   const newestFirst = [...t.lines].reverse();
-
-  async function send() {
-    const text = draft.trim();
-    if (!text || sending) return;
-    setSending(true);
-    setNote("");
-    const err = await onSend(text);
-    if (err) setNote(err);
-    else {
-      setDraft("");
-      setReplying(false);
-    }
-    setSending(false);
-  }
 
   return (
     <div style={{ border: `1px solid ${t.anyNew ? "#b0904a" : BORDER}`, background: "#1f2a25", minWidth: 0 }}>
@@ -151,30 +133,6 @@ function ThreadBox({
         ))}
       </div>
 
-      {replying && (
-        <div style={{ display: "flex", gap: 4, padding: 5, borderTop: `1px solid ${BORDER}`, background: "#171d1a" }}>
-          <input
-            aria-label={`Reply to ${t.name}`}
-            value={draft}
-            maxLength={2000}
-            autoFocus
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                send();
-              }
-            }}
-            placeholder="Write a reply…"
-            style={{ flex: 1, minWidth: 0, height: 26, padding: "0 6px", fontSize: 16, border: `1px solid ${BORDER}`, background: "#e8dcc0", color: "#100d0c", fontFamily: "inherit" }}
-          />
-          <button type="button" style={{ ...small, opacity: !draft.trim() || sending ? 0.55 : 1 }} disabled={!draft.trim() || sending} onClick={send}>
-            {sending ? "…" : "Send"}
-          </button>
-        </div>
-      )}
-      {note && <div style={{ padding: "2px 8px 4px", fontSize: 11, color: "#f09a8c", background: "#171d1a" }}>{note}</div>}
-
       <div style={{ display: "flex", alignItems: "center", gap: 7, padding: "4px 8px", borderTop: `1px solid ${BORDER}`, background: "#171d1a", flexWrap: "wrap" }}>
         <input type="checkbox" aria-label={`Select conversation with ${t.name}`} checked={picked} onChange={onPick} style={{ width: 14, height: 14, margin: 0, flexShrink: 0 }} />
         <button type="button" style={linkBtn} onClick={onDelete}>Delete conversation</button>
@@ -183,13 +141,86 @@ function ThreadBox({
         <span style={{ color: BORDER }}>·</span>
         <button type="button" style={linkBtn} onClick={onReport}>Report</button>
         <span style={{ color: BORDER }}>·</span>
-        <button type="button" style={linkBtn} onClick={() => setReplying((v) => !v)}>Reply</button>
+        <button type="button" style={linkBtn} onClick={onReply}>Reply</button>
         {t.lines.length > 2 && (
           <button type="button" style={{ ...linkBtn, marginLeft: "auto", textAlign: "right" }} onClick={() => setExpanded((v) => !v)}>
             {expanded ? "Collapse conversation" : "View entire conversation"}
           </button>
         )}
       </div>
+    </div>
+  );
+}
+
+const FAST = ["Thanks!", "Sounds good.", "Not right now.", "Cheers, speak soon.", "Who is this?"];
+
+// The Send Letter page: opens when you press Reply, and says so once the letter has gone.
+function ComposeView({ t, onSend, onBack }: { t: Thread; onSend: (text: string) => Promise<string | null>; onBack: () => void }) {
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const last = [...t.lines].reverse().find((l) => !l.mine);
+
+  async function send() {
+    const body = text.trim();
+    if (!body || sending) return;
+    setSending(true);
+    setNote(null);
+    const err = await onSend(body);
+    if (err) setNote({ ok: false, text: err });
+    else {
+      setText("");
+      setNote({ ok: true, text: `Message sent to ${t.name}.` });
+    }
+    setSending(false);
+  }
+
+  const bar: CSSProperties = { padding: "5px 8px", textAlign: "center", fontSize: 14, color: "#f7efdb", fontWeight: 700, textShadow: "0 1px 2px #000", background: "linear-gradient(180deg, #8a7038, #4d3d1c)", borderBottom: "1px solid #b0904a" };
+  const field: CSSProperties = { width: "100%", boxSizing: "border-box", border: `1px solid ${BORDER}`, background: "#e8dcc0", color: "#100d0c", fontFamily: "inherit", fontSize: 16 };
+
+  return (
+    <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, border: `1px solid ${BORDER}`, background: "#1f2a25" }}>
+      <div style={bar}>Send Letter</div>
+      <div style={{ padding: 8, display: "grid", gap: 6 }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: "#c9bfa6" }}>To:</div>
+        <input readOnly value={t.name} aria-label="To" style={{ ...field, height: 28, padding: "0 6px" }} />
+        <div style={{ fontSize: 12, fontWeight: 700, color: "#c9bfa6" }}>Reply:</div>
+        <select
+          aria-label="Fast respond"
+          value=""
+          onChange={(e) => e.target.value && setText(e.target.value)}
+          style={{ ...field, height: 28, padding: "0 4px" }}
+        >
+          <option value="">Fast respond: --</option>
+          {FAST.map((f) => (
+            <option key={f} value={f}>{f}</option>
+          ))}
+        </select>
+        <textarea
+          aria-label="Your reply"
+          value={text}
+          maxLength={2000}
+          autoFocus
+          onChange={(e) => setText(e.target.value)}
+          style={{ ...field, height: 150, padding: 6, resize: "vertical" }}
+        />
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <button type="button" style={linkBtn} onClick={onBack}>‹ Back to mailbox</button>
+          {note && <span style={{ fontSize: 12, color: note.ok ? "#9fd39a" : "#f09a8c", flex: 1, textAlign: "center" }}>{note.text}</span>}
+          <button type="button" style={{ ...small, marginLeft: "auto", padding: "4px 14px", fontSize: 13, opacity: !text.trim() || sending ? 0.55 : 1 }} disabled={!text.trim() || sending} onClick={send}>
+            {sending ? "…" : "Send!"}
+          </button>
+        </div>
+      </div>
+      {last && (
+        <>
+          <div style={{ ...bar, fontSize: 12, fontWeight: 400, textAlign: "left", background: "#171d1a", borderBottom: `1px solid ${BORDER}`, borderTop: `1px solid ${BORDER}`, textShadow: "none" }}>Last message:</div>
+          <div style={{ padding: "6px 8px", fontSize: 13, lineHeight: 1.4, color: "#e0d7c0" }}>
+            <div style={{ fontWeight: 700, color: "#f1e8d3" }}>On {fullStamp(last.at)} {t.name} wrote:</div>
+            <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{renderText(last.body, false)}</div>
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -218,6 +249,7 @@ export default function MailboxSection({
   const [fresh, setFresh] = useState<string[]>([]);
   // Player messages and game notifications are kept apart.
   const [tab, setTab] = useState<"messages" | "notices">("messages");
+  const [composeTo, setComposeTo] = useState<Thread | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -368,6 +400,12 @@ export default function MailboxSection({
     border: "1px solid #6b5d3a"
   });
 
+  // Keep the open reply page in step with the freshest copy of the conversation.
+  const composing = composeTo ? threads.find((x) => x.name === composeTo.name) ?? composeTo : null;
+  if (composing) {
+    return <ComposeView t={composing} onSend={(text) => sendTo(composing.name, text)} onBack={() => setComposeTo(null)} />;
+  }
+
   const empty = tab === "messages" ? shownThreads.length === 0 : shownNotices.length === 0;
 
   return (
@@ -463,7 +501,7 @@ export default function MailboxSection({
                 if (!window.confirm(`Delete your whole conversation with ${t.name}?`)) return;
                 await post({ action: "deleteThreads", names: [t.name] });
               }}
-              onSend={(text) => sendTo(t.name, text)}
+              onReply={() => setComposeTo(t)}
             />
           ))}
         </div>
