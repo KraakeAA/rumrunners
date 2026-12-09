@@ -321,20 +321,27 @@ export default function OrganisedCrimeSection() {
             : "/images/oc-car.webp";
 
   // "Set percent:" with a box and a % sign, the same in every member's box.
-  const percentRow = (value: string, editable: boolean, onChange?: (v: string) => void, bad = false, locked = false) => (
-    <label style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 12, opacity: locked ? 0.45 : 1 }}>
-      <strong style={{ color: "#f1e8d3" }}>Set percent:</strong>
-      <input
-        aria-label="Set percent"
-        inputMode="numeric"
-        value={value}
-        readOnly={!editable}
-        onChange={(e) => onChange?.(e.target.value.replace(/\D/g, ""))}
-        style={{ ...input, width: 52, boxSizing: "border-box", height: 28, textAlign: "center", background: locked ? "#9a9a9a" : "#ffffff", color: bad ? "#b3261e" : "#111111", border: "1px solid #a08340", padding: "0 4px" }}
-      />
-      <span style={{ color: "#f1e8d3" }}>%</span>
-    </label>
-  );
+  const percentRow = (value: string, editable: boolean, onChange?: (v: string) => void, bad = false, locked = false) =>
+    locked ? (
+      // Once the share is set the box goes away and the figure is simply written on the card.
+      <div style={{ textAlign: "center", lineHeight: 1.1 }}>
+        <div style={{ fontSize: 10, color: "#b7ad93", letterSpacing: 1, textTransform: "uppercase" }}>Share</div>
+        <div style={{ fontFamily: "Georgia, serif", fontSize: 24, color: "#ffe08a", textShadow: "0 1px 2px #000" }}>{value}%</div>
+      </div>
+    ) : (
+      <label style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 12 }}>
+        <strong style={{ color: "#f1e8d3" }}>Set percent:</strong>
+        <input
+          aria-label="Set percent"
+          inputMode="numeric"
+          value={value}
+          readOnly={!editable}
+          onChange={(e) => onChange?.(e.target.value.replace(/\D/g, ""))}
+          style={{ ...input, width: 52, boxSizing: "border-box", height: 28, textAlign: "center", background: "#ffffff", color: bad ? "#b3261e" : "#111111", border: "1px solid #a08340", padding: "0 4px" }}
+        />
+        <span style={{ color: "#f1e8d3" }}>%</span>
+      </label>
+    );
 
   const subBar: CSSProperties = {
     padding: "3px 8px",
