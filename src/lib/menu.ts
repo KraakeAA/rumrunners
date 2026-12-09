@@ -7,7 +7,7 @@ export const MENU_GROUPS = [
       "Home", "Updates", "Suggestion Box", "Rumrunners Live",
       "Wiki", "Terms of Service", "Find Player", "Help Desk",
       "Profile", "Cities", "Statistics", "Users Online",
-      "Logout", "Full Site"
+      "Full Site", "Logout"
     ]
   },
   {
