@@ -1194,4 +1194,3 @@ export function BulletFactorySection({
     </div>
   );
 }
-            {line(`Melt cut earned (${FACTORY.meltOwnerPercent}%)`, <strong style={{ color: GREEN }}>{gbp(factory.meltEarned ?? 0)}</strong>)}
