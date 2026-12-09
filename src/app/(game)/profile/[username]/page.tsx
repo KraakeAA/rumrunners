@@ -225,16 +225,19 @@ export default async function PlayerProfile({
         )}
 
         {player.showOcStatus && (
-          <div
+          <a
+            href={isMe ? "/organisedcrime" : `/organisedcrime?invite=${encodeURIComponent(player.username)}`}
             style={{
               ...row,
               justifyContent: "center",
               padding: "6px 8px",
+              color: "inherit",
+              textDecoration: "none",
               background: inCrew ? "#4d3d1c" : ocWaitMs > 0 ? "#5a4444" : "#1e3a22"
             }}
           >
             OC status:&nbsp;<strong>{inCrew ? "In a crew" : ocWaitMs > 0 ? ocWait : "Available"}</strong>
-          </div>
+          </a>
         )}
 
         <div style={row}>
