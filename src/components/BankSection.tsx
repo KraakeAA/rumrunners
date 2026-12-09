@@ -23,7 +23,9 @@ type Filter = "all" | "out" | "in";
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const GREEN = "#7fe08f";
-const RED = "#e8837a";
+// Softer tones for the ledger, so only the sign and the arrow carry the colour.
+const SOFT_GREEN = "#8fbf98";
+const SOFT_RED = "#c4857d";
 
 // The same look as the Bullet Factory and Railway pages: rounded cards on a dark gradient.
 const card: CSSProperties = {
@@ -434,9 +436,9 @@ export default function BankSection({
                   placeItems: "center",
                   fontSize: 12,
                   fontWeight: 700,
-                  color: r.dir === "out" ? RED : GREEN,
-                  background: r.dir === "out" ? "rgba(168,48,47,0.22)" : "rgba(47,138,66,0.22)",
-                  border: `1px solid ${r.dir === "out" ? "rgba(224,115,95,0.5)" : "rgba(95,191,106,0.5)"}`
+                  color: r.dir === "out" ? SOFT_RED : SOFT_GREEN,
+                  background: "#111915",
+                  border: `1px solid ${r.dir === "out" ? "rgba(196,133,125,0.45)" : "rgba(143,191,152,0.45)"}`
                 }}
               >
                 {r.dir === "out" ? "↑" : "↓"}
@@ -451,20 +453,21 @@ export default function BankSection({
                   {r.reference ? ` · ${r.reference}` : ""}
                 </div>
               </div>
-              <strong style={{ flexShrink: 0, color: r.dir === "out" ? RED : GREEN, fontSize: 12 }}>
-                {r.dir === "out" ? "−" : "+"}{gbp(r.amount)}
-              </strong>
+              <span style={{ flexShrink: 0, fontFamily: "Georgia, serif", fontSize: 13, color: "#f1e8d3", letterSpacing: 0.2 }}>
+                <span style={{ color: r.dir === "out" ? SOFT_RED : SOFT_GREEN, marginRight: 2 }}>{r.dir === "out" ? "−" : "+"}</span>
+                {gbp(r.amount)}
+              </span>
             </div>
           ))
         )}
         <div style={{ display: "flex", borderTop: "1px solid #3d4a41", background: "#111915" }}>
           <div style={{ flex: 1, padding: "6px 8px", textAlign: "center", borderRight: "1px solid #26302b" }}>
             <div style={tag}>Total sent</div>
-            <strong style={{ color: RED }}>{gbp(hist?.totalSent ?? 0)}</strong>
+            <strong style={{ fontFamily: "Georgia, serif", fontWeight: 400, fontSize: 13, color: "#f1e8d3" }}>{gbp(hist?.totalSent ?? 0)}</strong>
           </div>
           <div style={{ flex: 1, padding: "6px 8px", textAlign: "center" }}>
             <div style={tag}>Total received</div>
-            <strong style={{ color: GREEN }}>{gbp(hist?.totalReceived ?? 0)}</strong>
+            <strong style={{ fontFamily: "Georgia, serif", fontWeight: 400, fontSize: 13, color: "#f1e8d3" }}>{gbp(hist?.totalReceived ?? 0)}</strong>
           </div>
         </div>
       </div>
