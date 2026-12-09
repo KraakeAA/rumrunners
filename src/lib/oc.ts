@@ -47,6 +47,8 @@ export const OC_ITEMS: Record<OcRole, Record<OcChoice, string>> = {
 // and now and then the take is boosted by a lucky break.
 export const VAULT_MIN = 180000;
 export const VAULT_MAX = 330000;
+// Every vault is this many times bigger. Only the money changes: XP, kit costs and odds are worked out as before.
+export const VAULT_SCALE = 2;
 
 // What each person pays for their own kit, charged to them when the leader commits the job.
 // The driver pays running costs (fuel, false plates, bribes) by the class of car they bring.
@@ -100,11 +102,11 @@ export function ocWaitLeft(last: Date | null | undefined, resetAt: Date | null |
 
 // Rank comes from experience. Every member of a job that succeeds earns the same XP:
 //   1 XP for every £1,000 in the vault, plus up to double that for a risky team.
-//   xp = round(vault / 1000 x (1 + (1 - chance of success)))
+//   xp = round(vault / VAULT_SCALE / 1000 x (1 + (1 - chance of success)))
 // e.g. a £150,000 vault with a 97% team gives about 155 XP; with a 34% team, about 249 XP.
 export function ocXp(vault: number, chancePercent: number): number {
   const risk = 1 - Math.min(100, Math.max(0, chancePercent)) / 100;
-  return Math.max(1, Math.round((vault / 1000) * (1 + risk)));
+  return Math.max(1, Math.round((vault / VAULT_SCALE / 1000) * (1 + risk)));
 }
 
 // Chance (out of 100) that each person's part of the job goes right, by the kit they bring.
@@ -152,7 +154,7 @@ export function rollVault(
     driverMult(gear.driver);
   const gearScore = Math.max(0, Math.min(1, (equipment - lo) / (hi - lo)));
   const position = 0.5 * rng() + 0.5 * gearScore;
-  const base = (VAULT_MIN + position * (VAULT_MAX - VAULT_MIN)) * ocTeamScale(ranks);
+  const base = (VAULT_MIN + position * (VAULT_MAX - VAULT_MIN)) * ocTeamScale(ranks) * VAULT_SCALE;
 
   const roll = rng();
   const boost = roll < 0.05 ? 3 : roll < 0.2 ? 1.5 : 1;
