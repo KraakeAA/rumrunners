@@ -45,7 +45,7 @@ export const HOUSE_MAX_BET = 2_500;
 // The lowest an owner can set a casino's maximum bet. Nobody can set it lower.
 export const MIN_OWNER_MAX_BET = 2_500;
 // The lowest a player may bet at any casino table.
-export const MIN_BET = 2_500;
+export const MIN_BET = 100;
 
 // War is always run by the house and can never be bought. Its stakes and wins
 // are the way money goes into and out of the game, so its limit is higher.
