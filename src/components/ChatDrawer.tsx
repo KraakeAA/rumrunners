@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
 import ChatSection from "@/components/Chat";
+import { useChatUnread } from "@/components/useChatUnread";
 
 // Pages that are not part of the game itself (and the chat's own page), so no tab there.
 const NO_TAB = /^\/(login|register|lost-password|logout|contact|privacy|terms|reviews|screenshots|chat)(\/|$)/;
@@ -22,6 +23,7 @@ export default function ChatDrawer() {
   const panelRef = useRef<HTMLElement>(null);
   const swipe = useRef({ x: 0, y: 0 });
   const [tabTop, setTabTop] = useState<number | null>(null);
+  const fresh = useChatUnread(signedIn);
   const drag = useRef({ startY: 0, startTop: 0, moved: false });
 
   // Where the player last left the handle.
@@ -147,6 +149,22 @@ export default function ChatDrawer() {
         }
         .rr-chat-tab .rr-tab-word { display: none; }
         .rr-chat-tab .rr-tab-arrow { display: inline; }
+        .rr-chat-tab.glow {
+          opacity: 1; border-color: #ffe08a;
+          background: linear-gradient(180deg, #e6c460, #a98228);
+          color: #1d1606;
+          animation: rr-chat-glow 1.5s ease-in-out infinite;
+        }
+        .rr-tab-count {
+          position: absolute; right: 100%; top: 50%; margin-right: 3px; transform: translateY(-50%);
+          min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px;
+          background: #e6c460; color: #1d1606; border: 1px solid #ffe08a;
+          font: 700 10px/16px Arial, sans-serif; text-align: center; box-shadow: 0 0 8px rgba(255, 224, 138, 0.8);
+        }
+        @keyframes rr-chat-glow {
+          0%, 100% { box-shadow: 0 0 4px 1px rgba(255, 224, 138, 0.45); }
+          50% { box-shadow: 0 0 16px 5px rgba(255, 224, 138, 0.95); }
+        }
         .rr-chat-back { position: fixed; inset: 0; z-index: 960; background: rgba(0, 0, 0, 0.45); }
         .rr-chat-panel {
           --rr-chat-h: calc(var(--rr-vh, 100dvh) - 150px);
@@ -168,6 +186,7 @@ export default function ChatDrawer() {
           }
           .rr-chat-tab .rr-tab-word { display: inline; }
           .rr-chat-tab .rr-tab-arrow { display: none; }
+          .rr-tab-count { position: static; display: inline-block; margin: 0 0 0 6px; transform: none; vertical-align: 1px; }
           .rr-chat-back { display: none; }
           .rr-chat-panel {
             --rr-chat-h: 330px;
@@ -187,8 +206,8 @@ export default function ChatDrawer() {
       {!open && (
         <button
           type="button"
-          className="rr-chat-tab"
-          aria-label="Open chat"
+          className={fresh > 0 ? "rr-chat-tab glow" : "rr-chat-tab"}
+          aria-label={fresh > 0 ? `Open chat, ${fresh} new` : "Open chat"}
           title="Chat"
           style={tabTop !== null ? ({ "--rr-tab-top": `${tabTop}px` } as CSSProperties) : undefined}
           onPointerDown={onDown}
@@ -201,6 +220,7 @@ export default function ChatDrawer() {
         >
           <span className="rr-tab-arrow" aria-hidden="true">‹</span>
           <span className="rr-tab-word">CHAT</span>
+          {fresh > 0 && <span className="rr-tab-count" aria-hidden="true">{fresh > 9 ? "9+" : fresh}</span>}
         </button>
       )}
 
