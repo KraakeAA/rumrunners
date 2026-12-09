@@ -97,8 +97,9 @@ export default function OrganisedCrimeSection() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [, setGood] = useState(false);
-  const [inviteName, setInviteName] = useState("");
-  const [inviteRole, setInviteRole] = useState("");
+  const [boxNames, setBoxNames] = useState<Record<string, string>>({});
+  const [boxRoles, setBoxRoles] = useState<Record<string, string>>({});
+  const [prefill, setPrefill] = useState("");
   const [shares, setShares] = useState<Record<string, string>>({});
   const [pick, setPick] = useState("");
   const [confirmDisband, setConfirmDisband] = useState(false);
@@ -120,11 +121,23 @@ export default function OrganisedCrimeSection() {
   useEffect(() => {
     try {
       const q = new URLSearchParams(window.location.search).get("invite");
-      if (q) setInviteName(q.slice(0, 40));
+      if (q) setPrefill(q.slice(0, 40));
     } catch {
       /* no address to read */
     }
   }, []);
+
+  // Drops the name from a profile link into the next empty box.
+  const ocNow = data?.oc ?? null;
+  useEffect(() => {
+    if (!prefill || !ocNow) return;
+    if (ocNow.isLeader) {
+      const free = ocNow.slots.find((x) => x.state === "empty" && !(boxNames[x.role] ?? "").trim());
+      if (free) setBoxNames((n) => ({ ...n, [free.role]: prefill }));
+    }
+    setPrefill("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefill, ocNow]);
 
   useEffect(() => {
     load();
@@ -188,28 +201,40 @@ export default function OrganisedCrimeSection() {
   const wait = Math.max(0, (data.cooldownLeft ?? 0) - Math.floor((Date.now() - fetchedAt.current) / 1000));
   const clock = `${Math.floor(wait / 3600)}:${String(Math.floor((wait % 3600) / 60)).padStart(2, "0")}:${String(wait % 60).padStart(2, "0")}`;
 
-  // The positions still open. Each of the three can only be filled once.
+  // Each empty box takes a name and a position. Every position can only be used once, so each box
+  // is given the next position nobody else has picked.
   const openSlots = oc ? oc.slots.filter((s) => s.state === "empty") : [];
-  const chosenRole = openSlots.some((s) => s.role === inviteRole) ? inviteRole : (openSlots[0]?.role ?? "");
-
-  async function invitePlayer() {
-    if (!oc) return;
-    if (inviteName.trim() === "") {
-      setGood(false);
-      setMessage("Type a player's name first.");
-      return;
+  const openRoles = openSlots.map((s) => s.role);
+  const boxRole: Record<string, string> = {};
+  {
+    const taken: string[] = [];
+    for (const sl of openSlots) {
+      const want = boxRoles[sl.role];
+      const pickRole = want && openRoles.includes(want) && !taken.includes(want) ? want : openRoles.find((r) => !taken.includes(r)) ?? "";
+      boxRole[sl.role] = pickRole;
+      taken.push(pickRole);
     }
-    if (!chosenRole) {
+  }
+  const roleLabel = (r: string) => oc?.slots.find((x) => x.role === r)?.roleName ?? r;
+
+  async function invitePlayers() {
+    if (!oc) return;
+    const todo = openSlots.filter((sl) => (boxNames[sl.role] ?? "").trim() !== "");
+    if (todo.length === 0) {
       setGood(false);
-      setMessage("Every position already has a player.");
+      setMessage("Type a player's name in a box first.");
       return;
     }
     setBusy(true);
     setMessage("");
-    const res = await post({ action: "invite", role: chosenRole, username: inviteName.trim() });
-    setGood(res.ok);
-    if (res.ok) setInviteName("");
-    setMessage(res.ok ? "" : res.msg);
+    const lines: string[] = [];
+    for (const sl of todo) {
+      const res = await post({ action: "invite", role: boxRole[sl.role], username: (boxNames[sl.role] ?? "").trim() });
+      if (res.ok) setBoxNames((n) => ({ ...n, [sl.role]: "" }));
+      else lines.push(res.msg);
+    }
+    setGood(lines.length === 0);
+    setMessage(lines.join(" "));
     await load();
     setBusy(false);
   }
@@ -262,8 +287,7 @@ export default function OrganisedCrimeSection() {
     await load();
     setBusy(false);
   }
-
-  // The car in the picture: grey until the driver picks one, then it fills in with that car.
+    // The car in the picture: grey until the driver picks one, then it fills in with that car.
   const driverSlot = oc ? oc.slots.find((x) => x.role === "driver") : undefined;
   const carPick = driverSlot?.carKey ?? driverSlot?.choice ?? (driverSlot?.mine && pick === "car" && data?.myCar ? data.myCar.key : "");
   const carSrc = driverSlot?.carKey
@@ -298,7 +322,7 @@ export default function OrganisedCrimeSection() {
     padding: "3px 8px",
     textAlign: "center",
     fontSize: 12,
-        color: "#d9c9a0",
+    color: "#d9c9a0",
     background: "#2a3630",
     borderTop: "1px solid #3d4a41",
         borderBottom: "1px solid #3d4a41"
@@ -433,9 +457,9 @@ export default function OrganisedCrimeSection() {
             </div>
           )}
 
-          {inviteName.trim() !== "" && (
+          {prefill.trim() !== "" && (
             <div style={{ margin: "6px 0", padding: "7px 8px", border: "1px solid #6b5d3a", background: "#2a2418", fontSize: 12, color: "#f0d9a0", textAlign: "center", lineHeight: 1.4 }}>
-              You need to start an organised crime to invite {inviteName.trim()}.
+              You need to start an organised crime to invite {prefill.trim()}.
             </div>
           )}
           <div style={{ border: "1px solid #6b5d3a", background: "#1f2a25" }}>
@@ -522,10 +546,34 @@ export default function OrganisedCrimeSection() {
 
               return (
                 <div key={s.role} className="oc-cell" style={cell}>
-                  <div style={cellRole}>{s.roleName}</div>
+                  <div style={cellRole}>{s.state === "empty" ? "Open position" : s.roleName}</div>
 
                   {s.state === "empty" ? (
-                    <div style={cellSmall}>Open</div>
+                    oc.isLeader ? (
+                      <>
+                        <input
+                          aria-label="Player to invite"
+                          placeholder="Type name"
+                          value={boxNames[s.role] ?? ""}
+                          onChange={(e) => setBoxNames({ ...boxNames, [s.role]: e.target.value })}
+                          style={whiteInput}
+                        />
+                        <select
+                          aria-label="Position to invite them as"
+                          value={boxRole[s.role]}
+                          onChange={(e) => setBoxRoles({ ...boxRoles, [s.role]: e.target.value })}
+                          style={{ ...input, width: "100%", boxSizing: "border-box", height: 30, fontSize: 14 }}
+                        >
+                          {openRoles.map((r) => (
+                            <option key={r} value={r} disabled={r !== boxRole[s.role] && Object.values(boxRole).includes(r)}>
+                              {roleLabel(r)}
+                            </option>
+                          ))}
+                        </select>
+                      </>
+                    ) : (
+                      <div style={cellSmall}>Open</div>
+                    )
                   ) : (
                     <>
                       <div style={{ ...cellName, color: sent ? "#e0584f" : "#f7efdb" }}>{s.username ?? "—"}</div>
@@ -609,34 +657,15 @@ export default function OrganisedCrimeSection() {
                   </div>
                 )}
                 {openSlots.length > 0 && (
-                  <div style={{ display: "grid", gap: 6, width: "100%", maxWidth: 300 }}>
+                  <div style={{ display: "grid", gap: 6, justifyItems: "center" }}>
                     <div style={{ fontSize: 11, color: "#b7ad93", textAlign: "center" }}>
                       You need a weapons expert, an explosive expert and a driver. One of each.
                     </div>
-                    <input
-                      aria-label="Player to invite"
-                      placeholder="Type name"
-                      value={inviteName}
-                      onChange={(e) => setInviteName(e.target.value)}
-                      style={whiteInput}
-                    />
-                    <select
-                      aria-label="Position to invite them as"
-                      value={chosenRole}
-                      onChange={(e) => setInviteRole(e.target.value)}
-                      style={{ ...input, width: "100%", boxSizing: "border-box", height: 30, fontSize: 14 }}
-                    >
-                      {openSlots.map((s) => (
-                        <option key={s.role} value={s.role}>
-                          {s.roleName}
-                        </option>
-                      ))}
-                    </select>
                     <button
                       className="oc-pill"
-                      style={{ ...small, padding: "5px 12px", fontSize: 12, justifySelf: "center", opacity: busy ? 0.55 : 1 }}
+                      style={{ ...small, padding: "5px 12px", fontSize: 12, opacity: busy ? 0.55 : 1 }}
                       disabled={busy}
-                      onClick={invitePlayer}
+                      onClick={invitePlayers}
                     >
                       Invite player
                     </button>
