@@ -330,7 +330,7 @@ const menuGroups = [
     title: "Messaging",
     items: [
       "Forums", "Crew", "Game", "Classifieds",
-      "Off Topic", "Mailbox", "Saved Mail", "Send Letter", "Discord"
+      "Off Topic", "Chat", "Mailbox", "Saved Mail", "Send Letter", "Discord"
     ]
   },
   {
@@ -525,7 +525,6 @@ function setViewport(v: "mobile" | "desktop") {
     v === "desktop" ? "width=1200" : "width=device-width, initial-scale=1"
   );
 }
-
 export default function GameShell({
   player,
   isAdmin = false,
@@ -537,7 +536,7 @@ export default function GameShell({
   children
 }: {
   player: Player;
-    isAdmin?: boolean;
+  isAdmin?: boolean;
   staffLevel?: number;
   playerId: string;
   recentCrimes?: CrimeLog[];
@@ -1073,11 +1072,10 @@ export default function GameShell({
       setBusy(false);
     }
   }
-
-  function openLetter(name: string, quote?: { from: string; at: string; body: string }) {
+    function openLetter(name: string, quote?: { from: string; at: string; body: string }) {
     navigate("Send Letter");
     setLetterTo(name);
-        setLetterQuote(quote ?? null);
+    setLetterQuote(quote ?? null);
   }
 
   function navigate(item: string) {
@@ -1588,8 +1586,7 @@ export default function GameShell({
             )}
           </div>
         </div>
-
-        {/* MESSAGES, JAIL AND MENU — TOP RIGHT */}
+                {/* MESSAGES, JAIL AND MENU — TOP RIGHT */}
         <nav
           className="top-nav"
           aria-label="Game shortcuts"
@@ -1597,7 +1594,7 @@ export default function GameShell({
             display: "flex",
             alignItems: "center",
             justifyContent: "flex-end",
-                        gap: 2,
+            gap: 2,
             flexShrink: 0,
             marginLeft: "auto",
             position: "relative"
