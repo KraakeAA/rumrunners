@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Banner } from "@/components/GameImage";
-import { OC_CHOICES, OC_ITEMS, ocCost, ocOdds, type OcRole } from "@/lib/oc";
+import { OC_CHOICES, OC_ITEMS, OC_ROLES, ocCost, ocOdds, type OcRole } from "@/lib/oc";
 
 type Slot = {
   role: string;
+  position?: string;
   roleName: string;
   state: "empty" | "invited" | "selecting" | "ready";
   username: string | null;
@@ -20,6 +21,7 @@ type Slot = {
 type Oc = {
   id: string;
   everyoneReady: boolean;
+  comboOk?: boolean;
   chance?: number;
   sharesSet: boolean;
   city: string;
@@ -91,6 +93,20 @@ const input: CSSProperties = {
 };
 
 const small: CSSProperties = { padding: "5px 10px", fontSize: 12, flexShrink: 0 };
+
+// The drop-downs look like the grey bubble the phone shows when you open one.
+const bubble: CSSProperties = {
+  width: "100%",
+  boxSizing: "border-box",
+  height: 32,
+  padding: "0 12px",
+  border: "1px solid #7d8480",
+  borderRadius: 16,
+  background: "linear-gradient(180deg, #d9dcda, #aeb3b0)",
+  color: "#111111",
+  fontSize: 14,
+  minWidth: 0
+};
 
 export default function OrganisedCrimeSection() {
   const [data, setData] = useState<Data | null>(null);
@@ -201,21 +217,23 @@ export default function OrganisedCrimeSection() {
   const wait = Math.max(0, (data.cooldownLeft ?? 0) - Math.floor((Date.now() - fetchedAt.current) / 1000));
   const clock = `${Math.floor(wait / 3600)}:${String(Math.floor((wait % 3600) / 60)).padStart(2, "0")}:${String(wait % 60).padStart(2, "0")}`;
 
-  // Each empty box takes a name and a position. Every position can only be used once, so each box
-  // is given the next position nobody else has picked.
+  // Each empty box takes a name and a position. The leader can pick any position for any box, even the
+  // same one twice. The job fails at the bank unless there is one of each. The boxes start on the
+  // positions nobody has yet, so the usual team is already filled in.
   const openSlots = oc ? oc.slots.filter((s) => s.state === "empty") : [];
-  const openRoles = openSlots.map((s) => s.role);
   const boxRole: Record<string, string> = {};
   {
-    const taken: string[] = [];
+    const used: string[] = oc ? oc.slots.filter((s) => s.state !== "empty").map((s) => s.position ?? s.role) : [];
     for (const sl of openSlots) {
-      const want = boxRoles[sl.role];
-      const pickRole = want && openRoles.includes(want) && !taken.includes(want) ? want : openRoles.find((r) => !taken.includes(r)) ?? "";
-      boxRole[sl.role] = pickRole;
-      taken.push(pickRole);
+      if (boxRoles[sl.role]) {
+        boxRole[sl.role] = boxRoles[sl.role];
+        continue;
+      }
+      const next = OC_ROLES.find((r) => !used.includes(r.key))?.key ?? OC_ROLES[0].key;
+      boxRole[sl.role] = next;
+      used.push(next);
     }
   }
-  const roleLabel = (r: string) => oc?.slots.find((x) => x.role === r)?.roleName ?? r;
 
   async function invitePlayers() {
     if (!oc) return;
@@ -229,7 +247,7 @@ export default function OrganisedCrimeSection() {
     setMessage("");
     const lines: string[] = [];
     for (const sl of todo) {
-      const res = await post({ action: "invite", role: boxRole[sl.role], username: (boxNames[sl.role] ?? "").trim() });
+      const res = await post({ action: "invite", role: sl.role, position: boxRole[sl.role], username: (boxNames[sl.role] ?? "").trim() });
       if (res.ok) setBoxNames((n) => ({ ...n, [sl.role]: "" }));
       else lines.push(res.msg);
     }
@@ -288,7 +306,7 @@ export default function OrganisedCrimeSection() {
     setBusy(false);
   }
     // The car in the picture: grey until the driver picks one, then it fills in with that car.
-  const driverSlot = oc ? oc.slots.find((x) => x.role === "driver") : undefined;
+  const driverSlot = oc ? oc.slots.find((x) => x.state !== "empty" && (x.position ?? x.role) === "driver") : undefined;
   const carPick = driverSlot?.carKey ?? driverSlot?.choice ?? (driverSlot?.mine && pick === "car" && data?.myCar ? data.myCar.key : "");
   const carSrc = driverSlot?.carKey
     ? `/images/cars/${driverSlot.carKey}.webp`
@@ -561,17 +579,12 @@ export default function OrganisedCrimeSection() {
                         <select
                           aria-label="Position to invite them as"
                           value={boxRole[s.role]}
-                          onChange={(e) => {
-                            // Picking a position another box already has swaps the two, so no position is ever doubled.
-                            const next = e.target.value;
-                            const other = Object.keys(boxRole).find((k) => k !== s.role && boxRole[k] === next);
-                            setBoxRoles({ ...boxRole, [s.role]: next, ...(other ? { [other]: boxRole[s.role] } : {}) });
-                          }}
-                          style={{ ...input, width: "100%", boxSizing: "border-box", height: 30, fontSize: 14 }}
+                          onChange={(e) => setBoxRoles({ ...boxRole, [s.role]: e.target.value })}
+                          style={bubble}
                         >
-                          {openRoles.map((r) => (
-                            <option key={r} value={r}>
-                              {roleLabel(r)}
+                          {OC_ROLES.map((r) => (
+                            <option key={r.key} value={r.key}>
+                              {r.name}
                             </option>
                           ))}
                         </select>
@@ -592,10 +605,10 @@ export default function OrganisedCrimeSection() {
                           value={pick}
                           disabled={busy}
                           onChange={(e) => setPick(e.target.value)}
-                          style={{ ...input, width: "100%", boxSizing: "border-box", height: 30, fontSize: 14 }}
+                          style={bubble}
                         >
                           <option value="">Choose…</option>
-                          {s.role === "driver"
+                          {(s.position ?? s.role) === "driver"
                             ? data?.myCar && (
                                 <option value="car">
                                   {`${data.myCar.name} · ${data.myCar.odds}% · £${data.myCar.cost.toLocaleString("en-GB")}`}
@@ -603,12 +616,12 @@ export default function OrganisedCrimeSection() {
                               )
                             : OC_CHOICES.map((c) => (
                                 <option key={c} value={c}>
-                                  {`${OC_ITEMS[s.role as OcRole][c]} · ${ocOdds(c)}% · £${ocCost(s.role, c).toLocaleString("en-GB")}`}
+                                  {`${OC_ITEMS[(s.position ?? s.role) as OcRole][c]} · ${ocOdds(c)}% · £${ocCost(s.position ?? s.role, c).toLocaleString("en-GB")}`}
                                 </option>
                               ))}
                         </select>
                       )}
-                      {s.mine && !s.choice && s.role === "driver" && !data?.myCar && (
+                      {s.mine && !s.choice && (s.position ?? s.role) === "driver" && !data?.myCar && (
                         <div style={{ ...cellSmall, color: "#e0a24f" }}>No car equipped here</div>
                       )}
                                             {s.mine && !s.choice && pick !== "" && (
@@ -659,6 +672,11 @@ export default function OrganisedCrimeSection() {
                 {oc.everyoneReady && (
                   <div style={{ fontSize: 12, color: "#d9c9a0", textAlign: "center" }}>
                     Chance of success: {oc.chance ?? 0}%
+                  </div>
+                )}
+                {oc.everyoneReady && oc.comboOk === false && (
+                  <div style={{ fontSize: 12, color: "#e08f7f", textAlign: "center", lineHeight: 1.4 }}>
+                    Your team is the wrong mix. You need one weapons expert, one explosive expert and one driver, or the job will fail.
                   </div>
                 )}
                 {openSlots.length > 0 && (
