@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
 import ChatSection from "@/components/Chat";
-import { useChatUnread } from "@/components/useChatUnread";
+import { setChatOpen, useChatUnread } from "@/components/useChatUnread";
 
 // Pages that are not part of the game itself (and the chat's own page), so no tab there.
 const NO_TAB = /^\/(login|register|lost-password|logout|contact|privacy|terms|reviews|screenshots|chat)(\/|$)/;
@@ -50,8 +50,10 @@ export default function ChatDrawer() {
   // The chat only loads (and only polls) while it is open, and is dropped just after it slides shut.
   useEffect(() => {
     window.clearTimeout(timer.current);
-    if (open) setMounted(true);
-    else timer.current = window.setTimeout(() => setMounted(false), 300);
+    if (open) {
+      setChatOpen(true); // clear the glow at once, without waiting for the chat to load
+      setMounted(true);
+    } else timer.current = window.setTimeout(() => setMounted(false), 300);
     return () => window.clearTimeout(timer.current);
   }, [open]);
 
