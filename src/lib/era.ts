@@ -11,14 +11,13 @@ export type CarModel = {
   boot: number; // crates of spirits it can carry
   price: number; // what it is worth, £
   tier: 1 | 2 | 3 | 4 | 5; // how hard it is to steal (5 = the supercars, hardest)
-  scrap: number; // bullets from melting it down (worked out from scrapPct)
-  scrapPct?: number; // percent of the car's price given as bullets when melted
+  scrap: number; // bullets from melting it down (worked out from its price)
   event?: boolean; // event car: never stolen, only handed out by an admin
   police?: boolean; // the police car: never in the normal theft pool, turns up very rarely
   note: string;
 };
 
-const CAR_DATA: (Omit<CarModel, "scrap"> & { scrapPct: number })[] = [
+const CAR_DATA: (Omit<CarModel, "scrap"> & { scrapPct?: number; finalPrice?: number })[] = [
   // Tier 1: the cheap cars everyone starts with. Small boots, slow, but easy to steal.
   { key: "austin_seven", name: "Austin Seven", maker: "Austin", year: "1922-39", speed: 50, boot: 60, price: 150, tier: 1, scrapPct: 5, note: "Britain's people's car. Slow, tiny and everywhere." },
   { key: "ford_model_y", name: "Ford Model Y", maker: "Ford (Dagenham)", year: "1932-37", speed: 58, boot: 110, price: 250, tier: 1, scrapPct: 5, note: "Cheap, tidy and built in England." },
@@ -38,28 +37,38 @@ const CAR_DATA: (Omit<CarModel, "scrap"> & { scrapPct: number })[] = [
   { key: "aston_ulster", name: "Aston Martin Ulster", maker: "Aston Martin", year: "1934-36", speed: 100, boot: 50, price: 9_000, tier: 4, scrapPct: 6.5, note: "A racing two-seater with the number plate screwed on. Hardly any room to carry anything." },
   { key: "alfa_8c", name: "Alfa Romeo 8C 2300", maker: "Alfa Romeo", year: "1931-34", speed: 110, boot: 40, price: 10_500, tier: 4, scrapPct: 6.5, note: "Italian Grand Prix winner for the road. Barely a crate fits." },
   // Tier 5: the supercars. Only the Special Cars job can turn one up, and very rarely.
-  { key: "bugatti_57", name: "Bugatti Type 57", maker: "Bugatti", year: "1934-40", speed: 110, boot: 100, price: 13_000, tier: 5, scrapPct: 6.5, note: "Fast, beautiful and French. Room for a little more than the others." },
-  { key: "bentley_8l", name: "Bentley 8 Litre", maker: "Bentley", year: "1930-31", speed: 100, boot: 300, price: 12_500, tier: 5, scrapPct: 6.5, note: "The biggest and last of the real Bentleys. Fast and enormous." },
-  { key: "rolls_phantom_ii", name: "Rolls-Royce Phantom II", maker: "Rolls-Royce", year: "1929-35", speed: 90, boot: 450, price: 12_000, tier: 5, scrapPct: 6.5, note: "Fast, enormous and nobody dares stop it." },
-  { key: "mercedes_ssk", name: "Mercedes-Benz SSK", maker: "Mercedes-Benz", year: "1928-32", speed: 120, boot: 40, price: 14_000, tier: 5, scrapPct: 6.5, note: "A German racing machine. Brutally quick and there is nowhere to put anything." },
-  { key: "duesenberg_sj", name: "Duesenberg SJ", maker: "Duesenberg", year: "1932-37", speed: 130, boot: 90, price: 18_000, tier: 5, scrapPct: 6.5, note: "The fastest road car in the world, from America. Only a few ever came to Britain." },
+  { key: "bugatti_57", name: "Bugatti Type 57", maker: "Bugatti", year: "1934-40", speed: 110, boot: 100, price: 13_000, finalPrice: 72_000, tier: 5, scrapPct: 6.5, note: "Fast, beautiful and French. Room for a little more than the others." },
+  { key: "bentley_8l", name: "Bentley 8 Litre", maker: "Bentley", year: "1930-31", speed: 100, boot: 300, price: 12_500, finalPrice: 70_000, tier: 5, scrapPct: 6.5, note: "The biggest and last of the real Bentleys. Fast and enormous." },
+  { key: "rolls_phantom_ii", name: "Rolls-Royce Phantom II", maker: "Rolls-Royce", year: "1929-35", speed: 90, boot: 450, price: 12_000, finalPrice: 65_000, tier: 5, scrapPct: 6.5, note: "Fast, enormous and nobody dares stop it." },
+  { key: "mercedes_ssk", name: "Mercedes-Benz SSK", maker: "Mercedes-Benz", year: "1928-32", speed: 120, boot: 40, price: 14_000, finalPrice: 78_000, tier: 5, scrapPct: 6.5, note: "A German racing machine. Brutally quick and there is nowhere to put anything." },
+  { key: "duesenberg_sj", name: "Duesenberg SJ", maker: "Duesenberg", year: "1932-37", speed: 130, boot: 90, price: 18_000, finalPrice: 90_000, tier: 5, scrapPct: 6.5, note: "The fastest road car in the world, from America. Only a few ever came to Britain." },
   // Event cars. Never stolen: an admin hands them out as prizes.
-  { key: "penny_duesy", name: "Penny Duesy", maker: "Duesenberg", year: "1932-37", speed: 125, boot: 150, price: 30_000, tier: 5, scrapPct: 6.5, event: true, note: "An American tourer in dark red with a cream roof. A prize car: you can't steal one." },
-  { key: "beuford", name: "Beuford", maker: "American coachbuilt", year: "1930-37", speed: 115, boot: 350, price: 28_000, tier: 5, scrapPct: 6.5, event: true, note: "A huge American tourer in dark cream. A prize car: you can't steal one." },
+  { key: "penny_duesy", name: "Penny Duesy", maker: "Duesenberg", year: "1932-37", speed: 125, boot: 150, price: 30_000, finalPrice: 100_000, tier: 5, scrapPct: 6.5, event: true, note: "An American tourer in dark red with a cream roof. A prize car: you can't steal one." },
+  { key: "beuford", name: "Beuford", maker: "American coachbuilt", year: "1930-37", speed: 115, boot: 350, price: 28_000, finalPrice: 95_000, tier: 5, scrapPct: 6.5, event: true, note: "A huge American tourer in dark cream. A prize car: you can't steal one." },
   // The police car. Never in the normal pool: a very rare find on any Auto Theft job.
-  { key: "police_wolseley", name: "Wolseley Police Car", maker: "Wolseley (Metropolitan Police)", year: "1930-39", speed: 90, boot: 600, price: 25_000, tier: 4, scrapPct: 6.5, police: true, note: "A police car. Nobody searches it and nobody stops it. As the driver it never fails, the rest of the crew slip half as often, and the job pays 1.6 times the vault. Incredibly rare." }
+  { key: "police_wolseley", name: "Wolseley Police Car", maker: "Wolseley (Metropolitan Police)", year: "1930-39", speed: 90, boot: 600, price: 25_000, finalPrice: 80_000, tier: 4, scrapPct: 6.5, police: true, note: "A police car. Nobody searches it and nobody stops it. As the driver it never fails, the rest of the crew slip half as often, and the job pays 1.6 times the vault. Incredibly rare." }
 ];
 
-// Melting a car gives a percentage of what it is worth in bullets, so cheap cars
-// give very few and the best give more. Never fewer than 7.
-export const MIN_SCRAP = 7;
-export const CARS: CarModel[] = CAR_DATA.map((c) => ({
-  ...c,
-  scrap: Math.max(MIN_SCRAP, Math.floor((c.price * c.scrapPct) / 100))
-}));
+// Prices follow how hard a car is to steal. The prices written in the list above are the
+// real prices for tiers 1 to 4. The supercars (tier 5, about one a fortnight for a player who does
+// nothing else) and the prize and police cars carry a finalPrice instead. The dearest car in the
+// game is £100,000, and selling any car gives half.
+const TIER_PRICE_MULT: Record<number, number> = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 };
 
-// Bullets a car gives when melted: its full amount if undamaged, less the more
-// it is knocked about (damage runs 0 to 50, so a wreck gives about half). Never under 7.
+// Melting a car gives bullets in proportion to its price, so cheap cars give very few and the
+// dearest gives the most. No car ever gives more than MAX_SCRAP. Never fewer than 7.
+export const MIN_SCRAP = 7;
+export const MAX_SCRAP = 1_500;
+const TOP_CAR_PRICE = 100_000; // the price that gives the full MAX_SCRAP
+export const CARS: CarModel[] = CAR_DATA.map((c) => {
+  const price = c.finalPrice ?? c.price * (TIER_PRICE_MULT[c.tier] ?? 1);
+  return {
+    ...c,
+    price,
+    scrap: Math.min(MAX_SCRAP, Math.max(MIN_SCRAP, Math.floor((price * MAX_SCRAP) / TOP_CAR_PRICE)))
+  };
+});
+
 export function scrapFor(car: CarModel, damage: number): number {
   const d = Math.max(0, Math.min(100, damage));
   return Math.max(MIN_SCRAP, Math.floor((car.scrap * (100 - d)) / 100));
@@ -130,7 +139,7 @@ export function sweepChance(heat: number, shipped: boolean): number {
 }
 
 // Auto theft: four jobs, each unlocked at a certain rank. The better the job, the better
-// the cars, and the special cars are only for the top rank.
+// the cars, and the special cars job opens at rank 9.
 export type TheftLevel = {
   level: 1 | 2 | 3 | 4;
   name: string;
@@ -148,10 +157,10 @@ export const GODFATHER_RANK = 13; // top rank: Legendary Crime Baron
 // Each job reaches a little higher than the one before. The supercars (tier 5) are only on the
 // last job and are very rare. Within a tier, every car is equally likely.
 export const THEFT_LEVELS: TheftLevel[] = [
-  { level: 1, name: "Back-Street Opportunist", minRank: 3, blurb: "Try the doors of motors left on the street.", energy: 20, weights: [85, 15, 0, 0, 0], xp: 14, fine: 3, heat: [25, 35, 50, 65, 75] },
-  { level: 2, name: "Hot-Wire Job", minRank: 5, blurb: "Work the ignition on cars parked outside pubs and shops.", energy: 30, weights: [40, 45, 15, 0, 0], xp: 30, fine: 8, heat: [30, 40, 55, 70, 80] },
-  { level: 3, name: "Garage Break-In", minRank: 7, blurb: "Break into lock-ups and private garages after dark.", energy: 40, weights: [15, 40, 42, 3, 0], xp: 52, fine: 20, heat: [35, 45, 60, 75, 85] },
-  { level: 4, name: "Special Cars", minRank: GODFATHER_RANK, blurb: "The grandest motors in Britain, from outside the finest houses and hotels.", energy: 50, weights: [0, 35, 50, 14, 1], xp: 80, fine: 50, heat: [40, 50, 65, 80, 90] }
+  { level: 1, name: "Back-Street Opportunist", minRank: 3, blurb: "Try the doors of motors left on the street.", energy: 20, weights: [85, 15, 0, 0, 0], xp: 47, fine: 3, heat: [25, 35, 50, 65, 75] },
+  { level: 2, name: "Hot-Wire Job", minRank: 5, blurb: "Work the ignition on cars parked outside pubs and shops.", energy: 30, weights: [40, 45, 15, 0, 0], xp: 71, fine: 8, heat: [30, 40, 55, 70, 80] },
+  { level: 3, name: "Garage Break-In", minRank: 7, blurb: "Break into lock-ups and private garages after dark.", energy: 40, weights: [15, 40, 42, 3, 0], xp: 95, fine: 20, heat: [35, 45, 60, 75, 85] },
+  { level: 4, name: "Special Cars", minRank: 9, blurb: "The grandest motors in Britain, from outside the finest houses and hotels.", energy: 50, weights: [0, 35, 50, 14, 1], xp: 119, fine: 50, heat: [40, 50, 65, 80, 90] }
 ];
 
 // Number plates: two letters and up to four digits, in the style of the 1930s.
@@ -255,8 +264,8 @@ export const POLICE_CAR_CHANCE = 0.0005;
 // Each level has its own wait, and the harder the job the longer it is.
 export const THEFT_COOLDOWNS: Record<number, number> = {
   1: 180, // 3 minutes
-  2: 600, // 10 minutes
-  3: 1800, // 30 minutes
+  2: 1200, // 20 minutes
+  3: 3600, // 1 hour
   4: 7200 // 2 hours
 };
 
@@ -316,5 +325,5 @@ export const ARMS: Arm[] = [
   { name: "Mauser C96 'Broomhandle'", maker: "Mauser", calibre: "7.63mm", note: "The long-barrelled German pistol with a wooden holster stock." },
   { name: "Greener Police Shotgun", maker: "W.W. Greener", calibre: "12-bore", note: "A Birmingham-made shotgun, used by police and gangs alike." },
   { name: "Short Magazine Lee-Enfield", maker: "Enfield", calibre: ".303", note: "The army rifle of two wars." },
-  { name: "Thompson Submachine Gun", maker: "Auto-Ordnance", calibre: ".45 ACP", note: "The 'Tommy gun'. Rare and feared, and the IRA bought some." }
+  { name: "Thompson Submachine Gun", maker: "Auto-Ordnance", calibre: ".45 ACP", note: "Rare and feared, and the IRA bought some." }
 ];
