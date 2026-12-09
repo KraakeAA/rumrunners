@@ -1054,6 +1054,7 @@ export function BulletFactorySection({
             {line("Steel cost per batch", gbp(factory.steelCost))}
             {line("Total bullets made", (factory.totalProduced ?? 0).toLocaleString("en-GB"))}
             {line("Sales revenue", <strong style={{ color: GREEN }}>{gbp(factory.revenue ?? 0)}</strong>)}
+            {line(`Melt cut earned (${FACTORY.meltOwnerPercent}%)`, <strong style={{ color: GREEN }}>{gbp(factory.meltEarned ?? 0)}</strong>)}
           </div>
           <div style={card}>
             <div style={{ marginBottom: 6, color: "#c9bfa6" }}>Price per bullet</div>
