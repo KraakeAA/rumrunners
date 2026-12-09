@@ -329,6 +329,8 @@ model BulletFactory {
   lastProducedAt DateTime @default(now())
   totalProduced  Float      @default(0)
   revenue        Float      @default(0)
+  // The owner's share of the melt fees paid by people who melt cars here.
+  meltEarned     Float      @default(0)
 
   owner Player? @relation("BulletFactoryOwner", fields: [ownerId], references: [id], onDelete: SetNull)
 
@@ -402,7 +404,6 @@ model ForumPost {
 
   @@index([topicId, createdAt])
 }
-
 // A four-player organised crime: one leader and three role slots.
 model OrganisedCrime {
   id        String   @id @default(cuid())
