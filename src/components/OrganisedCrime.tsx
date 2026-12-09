@@ -561,11 +561,16 @@ export default function OrganisedCrimeSection() {
                         <select
                           aria-label="Position to invite them as"
                           value={boxRole[s.role]}
-                          onChange={(e) => setBoxRoles({ ...boxRoles, [s.role]: e.target.value })}
+                          onChange={(e) => {
+                            // Picking a position another box already has swaps the two, so no position is ever doubled.
+                            const next = e.target.value;
+                            const other = Object.keys(boxRole).find((k) => k !== s.role && boxRole[k] === next);
+                            setBoxRoles({ ...boxRole, [s.role]: next, ...(other ? { [other]: boxRole[s.role] } : {}) });
+                          }}
                           style={{ ...input, width: "100%", boxSizing: "border-box", height: 30, fontSize: 14 }}
                         >
                           {openRoles.map((r) => (
-                            <option key={r} value={r} disabled={r !== boxRole[s.role] && Object.values(boxRole).includes(r)}>
+                            <option key={r} value={r}>
                               {roleLabel(r)}
                             </option>
                           ))}
