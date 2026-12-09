@@ -190,6 +190,8 @@ model Player {
   inbox    Message[] @relation("MailTo")
   mailBlocksMade     MailBlock[] @relation("MailBlocker")
   mailBlocksReceived MailBlock[] @relation("MailBlocked")
+  chatMessages       ChatMessage[]
+  chatReports        ChatReport[]
 
   bjHand        BlackjackHand?
   pokerHand     PokerHand?
@@ -404,6 +406,7 @@ model ForumPost {
 
   @@index([topicId, createdAt])
 }
+
 // A four-player organised crime: one leader and three role slots.
 model OrganisedCrime {
   id        String   @id @default(cuid())
@@ -472,7 +475,6 @@ model Message {
 
   @@index([toId, createdAt])
 }
-
 // A player who has stopped another player from sending them letters.
 model MailBlock {
   id        String   @id @default(cuid())
@@ -485,6 +487,34 @@ model MailBlock {
 
   @@unique([blockerId, blockedId])
   @@index([blockedId])
+}
+
+// A line in the global chat.
+model ChatMessage {
+  id        String   @id @default(cuid())
+  authorId  String
+  body      String   @db.Text
+  // How many players have reported it, so staff can spot the ones that need a look.
+  reports   Int      @default(0)
+  createdAt DateTime @default(now())
+
+  author     Player       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  reportRows ChatReport[]
+
+  @@index([createdAt])
+}
+
+// One player's report of one chat line (a player can report a line once).
+model ChatReport {
+  id         String   @id @default(cuid())
+  messageId  String
+  reporterId String
+  createdAt  DateTime @default(now())
+
+  message  ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  reporter Player      @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, reporterId])
 }
 
 // A blackjack hand in progress. The bet is held here until the hand ends.
