@@ -33,6 +33,9 @@ import {
 
 const ROLE_KEYS = OC_ROLES.map((r) => r.key as string);
 
+// The part a box is playing: whatever the leader chose for it, else the box's own role.
+const posOf = (s: { role: string; position?: string | null }) => s.position ?? s.role;
+
 // The driver's car for a slot, if it is still theirs and can be used: its odds, vault boost and running costs.
 async function driverCarOf(
   db: Pick<Prisma.TransactionClient, "car">,
@@ -100,8 +103,8 @@ export async function GET() {
     ocId: s.ocId,
     leader: s.oc.leader.username,
     city: s.oc.city,
-    role: s.role,
-    roleName: roleName(s.role),
+    role: posOf(s),
+    roleName: roleName(posOf(s)),
     percent: s.percent
   }));
 
@@ -146,12 +149,14 @@ export async function GET() {
     const slotViews = await Promise.all(
       OC_ROLES.map(async (r) => {
         const s = oc.slots.find((x) => x.role === r.key);
+        const pos = s && s.state !== "empty" ? posOf(s) : r.key;
         const choice = s?.choice ?? null;
-        const ride = r.key === "driver" && s ? await driverCarOf(prisma, s) : null;
+        const ride = pos === "driver" && s ? await driverCarOf(prisma, s) : null;
         const odds = ride ? ride.odds : ocOdds(choice);
         return {
           role: r.key,
-          roleName: r.name,
+          position: pos,
+          roleName: roleName(pos),
           state: s?.state ?? "empty",
           username: s?.player?.username ?? null,
           percent: s?.percent ?? null,
@@ -161,7 +166,7 @@ export async function GET() {
             : choice === "car"
               ? "Car no longer available"
               : choice
-                ? OC_ITEMS[r.key as OcRole][choice as OcChoice]
+                ? OC_ITEMS[pos as OcRole][choice as OcChoice]
                 : null,
           carKey: ride ? ride.model.key : null,
           police: !!ride?.model.police,
@@ -182,6 +187,8 @@ export async function GET() {
       chance: jobChanceFromOdds(slotViews.map((x) => x.odds)),
       everyoneReady,
       sharesSet,
+      // Exactly one weapons expert, one explosive expert and one driver, or the job fails.
+      comboOk: OC_ROLES.every((r) => oc.slots.filter((x) => x.state !== "empty" && posOf(x) === r.key).length === 1),
       city: oc.city,
       leader: oc.leader.username,
       isLeader,
@@ -301,7 +308,7 @@ export async function POST(req: Request) {
                if (action === "accept" || action === "decline") {
         const ocId = String(body.ocId ?? "");
         const slot = await tx.ocSlot.findFirst({
-          where: { ocId, playerId: me.id, state: "invited" },
+                    where: { ocId, playerId: me.id, state: "invited" },
           include: { oc: { include: { leader: { select: { id: true, username: true } } } } }
         });
         if (!slot) throw new Error("NO_INVITE");
@@ -316,7 +323,7 @@ export async function POST(req: Request) {
             slot.oc.leader.id,
             me.username,
             "Invitation declined",
-            `${userTag(me.username)} has turned you down. The ${roleName(slot.role)} job is still open.`,
+            `${userTag(me.username)} has turned you down. The ${roleName(posOf(slot))} job is still open.`,
             slot.ocId
           );
           return "You turned the job down.";
@@ -327,6 +334,7 @@ export async function POST(req: Request) {
         if (me.currentCity !== slot.oc.city) throw new Error("WRONG_CITY:" + slot.oc.city);
         const waitJoin = await cooldownLeft(tx, me.id, now);
         if (waitJoin > 0) throw new Error("COOLDOWN:" + waitJoin);
+
         await tx.ocSlot.update({
           where: { id: slot.id },
           data: { state: "selecting" }
@@ -343,11 +351,11 @@ export async function POST(req: Request) {
           slot.oc.leader.id,
           me.username,
           "Invitation accepted",
-          `${userTag(me.username)} is in. They will be your ${roleName(slot.role)}.`,
+          `${userTag(me.username)} is in. They will be your ${roleName(posOf(slot))}.`,
           slot.ocId
         );
 
-        return `You are in. You will be ${slot.oc.leader.username}'s ${roleName(slot.role)}. Now sort your kit.`;
+        return `You are in. You will be ${slot.oc.leader.username}'s ${roleName(posOf(slot))}. Now sort your kit.`;
       }
 
       // ---------- CHOOSE ITEMS ----------
@@ -359,7 +367,7 @@ export async function POST(req: Request) {
         if (joined.choice) throw new Error("CHOICE_LOCKED");
 
         // The driver brings the car they have equipped: no car, no job.
-        if (joined.role === "driver") {
+        if (posOf(joined) === "driver") {
           if (String(body.choice ?? "") !== "car") throw new Error("BAD_CHOICE");
           const ride = await equippedCar(tx, me.id, me.equippedCarId, me.currentCity);
           const rideModel = ride ? carModel(ride.model) : undefined;
@@ -380,7 +388,7 @@ export async function POST(req: Request) {
         const choice = String(body.choice ?? "") as OcChoice;
         if (!OC_CHOICES.includes(choice)) throw new Error("BAD_CHOICE");
 
-        const kitCost = ocCost(joined.role, choice);
+        const kitCost = ocCost(posOf(joined), choice);
         const paidKit = await tx.player.updateMany({
           where: { id: me.id, money: { gte: kitCost } },
           data: { money: { decrement: kitCost } }
@@ -391,7 +399,7 @@ export async function POST(req: Request) {
           where: { id: joined.id },
           data: { state: "ready", choice }
         });
-        return `Sorted. You have lined up: ${OC_ITEMS[joined.role as OcRole][choice]}.`;
+        return `Sorted. You have lined up: ${OC_ITEMS[posOf(joined) as OcRole][choice]}.`;
       }
 
       // ---------- LEAVE ----------
@@ -414,7 +422,7 @@ export async function POST(req: Request) {
             leader.id,
             me.username,
             "Team member left",
-            `${userTag(me.username)} has walked away from the job. You need a new ${roleName(joined.role)}.`,
+            `${userTag(me.username)} has walked away from the job. You need a new ${roleName(posOf(joined))}.`,
             joined.ocId
           );
         }
@@ -428,24 +436,19 @@ export async function POST(req: Request) {
         if (jailed) throw new Error("JAILED");
         if (me.currentCity !== led.city) throw new Error("LEADER_ELSEWHERE");
 
-        const find = (role: string) => led.slots.find((s) => s.role === role);
-        const weapons = find("weapons");
-        const explosives = find("explosives");
-        const driver = find("driver");
-
-        if (
-          !weapons || !explosives || !driver ||
-          [weapons, explosives, driver].some((s) => s.state !== "ready" || !s.playerId)
-        ) {
+        // Three boxes, each playing whatever part the leader gave it.
+        const seats = ROLE_KEYS.map((k) => led.slots.find((s) => s.role === k));
+        if (seats.some((s) => !s || s.state !== "ready" || !s.playerId)) {
           throw new Error("NOT_READY");
         }
-        if ([weapons, explosives, driver].some((s) => s.percent === null)) {
+        const all = seats as NonNullable<(typeof seats)[number]>[];
+        if (all.some((s) => s.percent === null)) {
           throw new Error("SHARES_UNSET");
         }
 
         // Nobody on the job may have died since they signed up.
         const crewmen = await tx.player.findMany({
-          where: { id: { in: [weapons, explosives, driver].map((x) => x.playerId as string) } },
+          where: { id: { in: all.map((x) => x.playerId as string) } },
           select: { id: true, health: true, username: true, currentCity: true, rankLevel: true }
         });
         if (crewmen.length !== 3 || crewmen.some((c) => c.health <= 0)) throw new Error("MEMBER_DEAD");
@@ -455,22 +458,32 @@ export async function POST(req: Request) {
         const away = crewmen.filter((c) => c.currentCity !== led.city);
         if (away.length > 0) throw new Error("MEMBER_ELSEWHERE:" + away.map((c) => c.username).join(", "));
 
+        // The leader chooses who does what. Anything other than one of each and the job falls apart.
+        const wrongCombo = !ROLE_KEYS.every((k) => all.filter((s) => posOf(s) === k).length === 1);
+        const weapons = all.find((s) => posOf(s) === "weapons");
+        const explosives = all.find((s) => posOf(s) === "explosives");
+        const driver = all.find((s) => posOf(s) === "driver");
+
         // The driver's car sets their odds and part of the vault. It has to be where the job is.
-        const driverRide = driver.choice === "car" ? await driverCarOf(tx, driver) : null;
-        if (driver.choice === "car") {
+        const driverRide = !wrongCombo && driver && driver.choice === "car" ? await driverCarOf(tx, driver) : null;
+        if (!wrongCombo && driver && driver.choice === "car") {
           if (!driverRide) throw new Error("DRIVER_CAR_GONE");
           if (driverRide.car.city !== led.city) throw new Error("DRIVER_CAR_ELSEWHERE");
         }
 
-        const take = rollVault({
-          weapons: weapons.choice as OcChoice,
-          explosives: explosives.choice as OcChoice,
-          driver: driverRide ? { multiplier: driverRide.vault, bonus: driverRide.bonus } : (driver.choice as OcChoice)
-        });
+        const take =
+          wrongCombo || !weapons || !explosives || !driver
+            ? { vault: 0, boostNote: undefined as string | undefined }
+            : rollVault({
+                weapons: weapons.choice as OcChoice,
+                explosives: explosives.choice as OcChoice,
+                driver: driverRide ? { multiplier: driverRide.vault, bonus: driverRide.bonus } : (driver.choice as OcChoice)
+              });
 
-        const members = [weapons, explosives, driver].map((s) => ({
+        const members = all.map((s) => ({
           playerId: s.playerId as string,
-          role: s.role,
+          role: posOf(s),
+          choice: s.choice,
           percent: s.percent as number,
           amount: Math.floor((take.vault * (s.percent as number)) / 100)
         }));
@@ -479,18 +492,19 @@ export async function POST(req: Request) {
         const leaderPercent = Math.max(0, 100 - memberPercent);
         const leaderAmount = take.vault - memberTotal;
 
+        type Member = (typeof members)[number];
         // Each member already paid for their kit when they chose it (it is lost if the job fails).
-        const costOf = (role: string) => (role === "driver" && driverRide ? driverRide.cost : ocCost(role, find(role)?.choice));
+        const costOf = (m: Member) => (m.role === "driver" && driverRide ? driverRide.cost : ocCost(m.role, m.choice));
         // With the police car driving, the rest of the crew slip half as often.
-        const oddsOf = (role: string) =>
-          role === "driver" && driverRide
+        const oddsOf = (m: Member) =>
+          m.role === "driver" && driverRide
             ? driverRide.odds
             : driverRide?.model.police
-              ? policeBackedOdds(ocOdds(find(role)?.choice))
-              : ocOdds(find(role)?.choice);
+              ? policeBackedOdds(ocOdds(m.choice))
+              : ocOdds(m.choice);
 
         // Everyone's part has to go right. Better kit means better odds.
-        const slips = members.filter((m) => Math.random() * 100 >= oddsOf(m.role));
+        const slips = wrongCombo ? members : members.filter((m) => Math.random() * 100 >= oddsOf(m));
         if (slips.length > 0) {
           failed = true;
           const sentence = (rankLevel: number) => sentenceFor(5, rankLevel);
@@ -501,7 +515,7 @@ export async function POST(req: Request) {
               playerId: m.playerId,
               role: m.role,
               percent: m.percent,
-              cost: costOf(m.role),
+              cost: costOf(m),
               rankLevel: crewmen.find((c) => c.id === m.playerId)?.rankLevel ?? 1
             }))
           ];
@@ -542,7 +556,9 @@ export async function POST(req: Request) {
               [
                 `It all fell apart at the ${led.city} City Bank.`,
                 ``,
-                `${names.map(userTag).join(" and ")} lost their nerve at the wrong moment. The alarm went up, the Flying Squad were on the doorstep within minutes, and there was no way out of the street.`,
+                wrongCombo
+                  ? `The team was the wrong mix for the job. Without a weapons expert, an explosive expert and a driver, nobody knew what they were doing. The alarm went up, the Flying Squad were on the doorstep within minutes, and there was no way out of the street.`
+                  : `${names.map(userTag).join(" and ")} lost their nerve at the wrong moment. The alarm went up, the Flying Squad were on the doorstep within minutes, and there was no way out of the street.`,
                 ``,
                 `You were taken away in handcuffs. The job is over and the vault stays shut.`,
                 wornDown > 0 ? `The shoot-out chewed up your protection: ${wornDown}% worn away.` : "",
@@ -553,16 +569,19 @@ export async function POST(req: Request) {
             );
           }
           await tx.organisedCrime.delete({ where: { id: led.id } });
+          if (wrongCombo) {
+            return `The job fell apart. A team without one weapons expert, one explosive expert and one driver was never going to get through the door. The Flying Squad closed in and the whole team was nicked.`;
+          }
           return `The job fell apart. ${names.join(" and ")} lost their nerve, the Flying Squad closed in, and the whole team was nicked. The vault stays shut.`;
         }
 
         const payouts = [
           { playerId: me.id, role: "leader", percent: leaderPercent, amount: leaderAmount, cost: 0 },
-          ...members.map((m) => ({ ...m, cost: costOf(m.role) }))
+          ...members.map((m) => ({ ...m, cost: costOf(m) }))
         ];
 
         // Rank comes from experience: everyone on a successful job earns the same XP.
-        const chance = jobChanceFromOdds([oddsOf("weapons"), oddsOf("explosives"), oddsOf("driver")]);
+        const chance = jobChanceFromOdds(members.map(oddsOf));
         const xp = ocXp(take.vault, chance);
                 for (const p of payouts) {
           const before = await tx.player.findUnique({ where: { id: p.playerId }, select: { experience: true, rankLevel: true } });
@@ -599,7 +618,7 @@ export async function POST(req: Request) {
               percent: p.percent,
               vault: take.vault,
               amount: p.amount - p.cost
-            }
+                          }
           });
 
           await mail(
@@ -616,6 +635,7 @@ export async function POST(req: Request) {
               .join("\n")
           );
         }
+
         await tx.organisedCrime.delete({ where: { id: led.id } });
 
         return `Clean job. The vault held £${take.vault.toLocaleString("en-GB")}. You were on ${leaderPercent}% and walked away with £${leaderAmount.toLocaleString("en-GB")}.${take.boostNote ? " " + take.boostNote : ""}`;
@@ -705,7 +725,7 @@ export async function POST(req: Request) {
           me.username,
           wasInvite ? "Invitation withdrawn" : "Removed from team",
           wasInvite
-            ? `${userTag(me.username)} has withdrawn the ${roleName(role)} invitation.`
+            ? `${userTag(me.username)} has withdrawn the ${roleName(posOf(slot))} invitation.`
             : `${userTag(me.username)} has removed you from their team in ${led.city}.`,
           led.id
         );
@@ -715,6 +735,10 @@ export async function POST(req: Request) {
       // ---------- INVITE ----------
       if (action === "invite") {
         if (slot.state !== "empty") throw new Error("SLOT_TAKEN");
+
+        // The leader picks the part. The box only holds the place.
+        const position = String(body.position ?? role);
+        if (!ROLE_KEYS.includes(position)) throw new Error("BAD_ROLE");
 
         const name = String(body.username ?? "").trim();
         if (!name) throw new Error("NO_NAME");
@@ -755,22 +779,22 @@ export async function POST(req: Request) {
           });
           await tx.ocSlot.update({
             where: { id: slot.id },
-            data: { state: "ready", playerId: target.id, percent, choice: "high", carId: null }
+            data: { state: "ready", playerId: target.id, position, percent, choice: "high", carId: null }
           });
           await mail(
             tx,
             me.id,
             target.username,
             "Invitation accepted",
-            `${userTag(target.username)} is in. They will be your ${roleName(role)}.`,
+            `${userTag(target.username)} is in. They will be your ${roleName(position)}.`,
             led.id
           );
-          return `${target.username} is in as ${roleName(role)}.`;
+          return `${target.username} is in as ${roleName(position)}.`;
         }
 
         await tx.ocSlot.update({
           where: { id: slot.id },
-          data: { state: "invited", playerId: target.id, percent, choice: null, carId: null }
+          data: { state: "invited", playerId: target.id, position, percent, choice: null, carId: null }
         });
 
         await mail(
@@ -781,7 +805,7 @@ export async function POST(req: Request) {
           [
             `${userTag(me.username)} is planning a job on the ${led.city} City Bank and wants you in.`,
             ``,
-            `Your part: ${roleName(role)}`,
+            `Your part: ${roleName(position)}`,
             `Your cut: ${percent === null ? "to be agreed" : percent + "%"}`,
             ``,
             `If you are in, get yourself to ${led.city} and open the Organised Crime page.`
@@ -789,7 +813,7 @@ export async function POST(req: Request) {
           led.id
         );
 
-        return `${target.username} has been invited as ${roleName(role)}.`;
+        return `${target.username} has been invited as ${roleName(position)}.`;
       }
 
       throw new Error("BAD_ACTION");
