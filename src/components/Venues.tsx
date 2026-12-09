@@ -298,7 +298,7 @@ export function CasinoSection({
       fontWeight: 500,
       color: "#f7efdb",
       background: "linear-gradient(180deg, #2a6b47, #123a25)",
-            borderBottom: "2px solid #b9a36a",
+      borderBottom: "2px solid #b9a36a",
       textShadow: "0 1px 2px #000",
     };
     const subBar: CSSProperties = {
@@ -598,7 +598,7 @@ export function CasinoSection({
           maxBet={casino.maxBet}
           onPlayed={onPlayed}
         />
-                )}
+          )}
         </div>
         {closed && (
           <div role="alert" style={{ position: "absolute", left: 0, right: 0, top: 90, zIndex: 5, padding: "0 8px" }}>
@@ -831,7 +831,8 @@ export function BulletFactorySection({
       const r = await fetch("/api/garage", { cache: "no-store" });
       if (!r.ok) return;
       const d = await r.json();
-      setGarage(Array.isArray(d.cars) ? d.cars : []);
+      // Starred cars and cars in the garage never show here.
+      setGarage(Array.isArray(d.cars) ? d.cars.filter((c: { favourite?: boolean; garaged?: boolean }) => !c.favourite && !c.garaged) : []);
     } catch {
       /* ignore */
     }
