@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { GameImage } from "@/components/GameImage";
 
 type Row = { id: string; at: string; who: string; player: boolean; amount: number; reference: string };
 type History = {
@@ -21,52 +22,55 @@ type Filter = "all" | "out" | "in";
 
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const GREEN = "#7fe08f";
+const RED = "#e8837a";
 
-const bar: CSSProperties = {
-  padding: "3px 8px",
-  textAlign: "center",
-  fontFamily: "Georgia, serif",
-  fontSize: 13,
-  color: "#f7efdb",
-  background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-  borderTop: "1px solid #b0904a",
-  borderBottom: "1px solid #b0904a",
-  textShadow: "0 1px 2px #000"
+// The same look as the Bullet Factory and Railway pages: rounded cards on a dark gradient.
+const card: CSSProperties = {
+  marginTop: 6,
+  padding: 8,
+  borderRadius: 10,
+  border: "1px solid #3d4a41",
+  background: "linear-gradient(180deg, #1d2823, #151d19)",
+  boxShadow: "0 2px 6px rgba(0,0,0,0.45)",
+  fontSize: 12,
+  color: "#f1e8d3"
 };
-const panel: CSSProperties = { border: "1px solid #6b5d3a", background: "#1f2a25" };
+const tag: CSSProperties = { fontSize: 9, letterSpacing: 1.2, textTransform: "uppercase", color: "#b8944a" };
 const field: CSSProperties = {
   height: 30,
   width: "100%",
   boxSizing: "border-box",
-  padding: "0 8px",
+  padding: "0 10px",
+  borderRadius: 8,
   border: "1px solid #a08340",
-  background: "#ffffff",
-  color: "#111111",
+  background: "#0e1411",
+  color: "#f7efdb",
   fontSize: 16,
   minWidth: 0
 };
-const label: CSSProperties = { fontSize: 11, color: "#b7ad93", marginBottom: 2 };
 const pill: CSSProperties = {
-  border: "2px solid #0f56d9",
-  background: "#2b7fff",
-  color: "#fff",
+  height: 28,
+  padding: "0 26px",
   borderRadius: 999,
-  padding: "5px 26px",
+  border: "1px solid #b0904a",
+  background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
+  color: "#f7efdb",
+  fontFamily: "Georgia, serif",
   fontSize: 13,
-  fontFamily: "inherit",
-  lineHeight: 1.2,
   cursor: "pointer"
 };
 const chip: CSSProperties = {
-  border: "1px solid #6b5d3a",
-  background: "#17201c",
-  color: "#d4cab2",
-  borderRadius: 999,
-  padding: "2px 10px",
-  fontSize: 11,
-  fontFamily: "inherit",
-  lineHeight: 1.3,
-  cursor: "pointer"
+  height: 30,
+  padding: "0 12px",
+  borderRadius: 8,
+  border: "1px solid #3d4a41",
+  background: "#1a221e",
+  color: "#d9c9a0",
+  fontFamily: "Georgia, serif",
+  fontSize: 12,
+  cursor: "pointer",
+  flexShrink: 0
 };
 
 function left(ms: number) {
@@ -211,7 +215,7 @@ export default function BankSection({
   const remaining = nextAt !== null ? Math.max(0, nextAt - now) : DAY_MS;
   const progress = nextAt !== null ? Math.min(100, Math.max(0, (1 - remaining / DAY_MS) * 100)) : 0;
 
-  // Sent and received together, newest first, money out in red and money in in green.
+  // Sent and received together, newest first.
   const ledger = [
     ...(hist?.sent ?? []).map((r) => ({ ...r, dir: "out" as const })),
     ...(hist?.received ?? []).map((r) => ({ ...r, dir: "in" as const }))
@@ -222,168 +226,256 @@ export default function BankSection({
 
   const tabStyle = (on: boolean): CSSProperties => ({
     flex: 1,
-    padding: "5px 0",
-    fontSize: 12,
+    height: 28,
+    borderRadius: 999,
+    border: on ? "1px solid #e4c04d" : "1px solid #3d4a41",
+    background: on ? "linear-gradient(180deg, #8a7038, #4d3d1c)" : "#1a221e",
+    color: on ? "#f7efdb" : "#a89f86",
     fontFamily: "Georgia, serif",
-    cursor: "pointer",
-    border: 0,
-    borderRight: "1px solid #6b5d3a",
-    color: on ? "#f7efdb" : "#b7ad93",
-    background: on ? "linear-gradient(180deg, #8a7038, #4d3d1c)" : "#17201c"
+    fontSize: 12,
+    cursor: "pointer"
   });
-  const bigFigure: CSSProperties = { fontFamily: "Georgia, serif", fontSize: 15, color: "#ffe08a", overflowWrap: "anywhere" };
+  const bigFigure: CSSProperties = { fontFamily: "Georgia, serif", fontSize: 16, color: "#ffe08a", overflowWrap: "anywhere", lineHeight: 1.2 };
+  const tile: CSSProperties = {
+    flex: 1,
+    minWidth: 0,
+    padding: "6px 8px",
+    borderRadius: 8,
+    border: "1px solid #2f3b34",
+    background: "#111915",
+    textAlign: "center"
+  };
 
   return (
-    <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-      {/* ---------- THE PASSBOOK ---------- */}
-      <div style={bar}>Local Bank</div>
-      <div style={{ ...panel, borderTop: 0 }}>
-        <div style={{ padding: "8px 8px 4px", textAlign: "center" }}>
-          <div style={{ fontSize: 10, color: "#b7ad93", letterSpacing: 1, textTransform: "uppercase" }}>Total</div>
-          <div style={{ fontFamily: "Georgia, serif", fontSize: 24, color: "#ffe08a", textShadow: "0 1px 2px #000", overflowWrap: "anywhere" }}>
+    <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, color: "#f1e8d3" }}>
+      {/* ---------- HEADER AND PICTURE ---------- */}
+      <div
+        style={{
+          padding: "3px 8px",
+          textAlign: "center",
+          fontFamily: "Georgia, serif",
+          fontWeight: 400,
+          fontSize: 13,
+          textShadow: "0 1px 2px #000",
+          color: "#f7efdb",
+          background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
+          borderRadius: "10px 10px 0 0",
+          border: "1px solid #b0904a",
+          borderBottom: "none"
+        }}
+      >
+        Local Bank
+      </div>
+      <div
+        style={{
+          borderRadius: "0 0 10px 10px",
+          overflow: "hidden",
+          border: "1px solid #3d4a41",
+          borderTop: "none",
+          boxShadow: "0 2px 6px rgba(0,0,0,0.45)"
+        }}
+      >
+        <div style={{ margin: "0 -1px -1px" }}>
+          <GameImage slot="banners/local-bank" width="calc(100% + 2px)" ratio={1150 / 300} bare />
+        </div>
+      </div>
+
+      {/* ---------- BALANCE ---------- */}
+      <div style={card}>
+        <div style={{ textAlign: "center" }}>
+          <div style={tag}>Total worth</div>
+          <div style={{ fontFamily: "Georgia, serif", fontSize: 26, color: "#ffe08a", textShadow: "0 1px 2px #000", overflowWrap: "anywhere", lineHeight: 1.15 }}>
             {gbp(money + bank)}
           </div>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", borderTop: "1px solid #3d4a41" }}>
-          <div style={{ padding: "6px 8px", textAlign: "center", background: "#17201c", borderRight: "1px solid #3d4a41" }}>
-            <div style={label}>On hand</div>
-            <strong style={bigFigure}>{gbp(money)}</strong>
+        <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+          <div style={tile}>
+            <div style={tag}>💷 On hand</div>
+            <div style={bigFigure}>{gbp(money)}</div>
           </div>
-          <div style={{ padding: "6px 8px", textAlign: "center", background: "#17201c" }}>
-            <div style={label}>In bank</div>
-            <strong style={bigFigure}>{gbp(bank)}</strong>
+          <div style={tile}>
+            <div style={tag}>🏦 In bank</div>
+            <div style={bigFigure}>{gbp(bank)}</div>
           </div>
         </div>
-        <div style={{ padding: "6px 8px 8px", borderTop: "1px solid #3d4a41" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#d4cab2", marginBottom: 3 }}>
-            <span>Interest {interest}% a day</span>
-            <span>Transfer fee {fee}%</span>
-          </div>
-          <div style={{ height: 8, background: "#0e1411", border: "1px solid #6b5d3a", borderRadius: 4, overflow: "hidden" }}>
-            <div style={{ width: `${progress}%`, height: "100%", background: "linear-gradient(180deg, #c9a43a, #7a6016)", transition: "width 1s linear" }} />
-          </div>
-          <div style={{ marginTop: 3, textAlign: "center", fontSize: 11, color: "#b7ad93" }}>
-            {nextAt !== null
-              ? `Next interest ${gbp(hist?.nextInterest ?? 0)} in ${left(remaining)}`
-              : `Put money in the bank and it earns ${interest}% every 24 hours`}
-          </div>
-          {nextAt !== null && (
-            <div style={{ textAlign: "center", fontSize: 10, color: "#8f866f" }}>
-              Any deposit, withdrawal or transfer restarts the 24 hours.
+      </div>
+
+      {/* ---------- INTEREST ---------- */}
+      <div style={card}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={tag}>Interest · {interest}% a day</div>
+            <div style={{ fontFamily: "Georgia, serif", fontSize: 15, color: "#f7efdb" }}>
+              {nextAt !== null ? gbp(hist?.nextInterest ?? 0) : "Not earning yet"}
             </div>
-          )}
+          </div>
+          <div style={{ textAlign: "right" }}>
+            <div style={tag}>{nextAt !== null ? "Paid in" : "Transfer fee"}</div>
+            <div style={{ fontSize: 14, color: nextAt !== null ? "#ddc18d" : "#f7efdb" }}>
+              {nextAt !== null ? left(remaining) : `${fee}%`}
+            </div>
+          </div>
+        </div>
+        <div style={{ height: 5, marginTop: 8, borderRadius: 3, background: "#0b100d", border: "1px solid #3d4a41", overflow: "hidden" }}>
+          <div
+            style={{
+              width: `${progress}%`,
+              height: "100%",
+              background: "linear-gradient(90deg, #8a7038, #e4c04d)",
+              transition: "width 1s linear"
+            }}
+          />
+        </div>
+        <div style={{ marginTop: 6, fontSize: 11, lineHeight: 1.4, color: "#7d7663", textAlign: "center" }}>
+          {nextAt !== null
+            ? `Any deposit, withdrawal or transfer restarts the 24 hours. Transfer fee ${fee}%.`
+            : `Put money in the bank and it earns ${interest}% every 24 hours. Transfer fee ${fee}%.`}
         </div>
       </div>
 
       {error && <p className="notice" role="alert" style={{ color: "#f09a8c" }}>{error}</p>}
-      {message && <p className="notice" style={{ color: "#9be39f" }}>{message}</p>}
+      {message && <p className="notice" style={{ color: GREEN }}>{message}</p>}
 
       {/* ---------- ONE FORM FOR DEPOSIT, WITHDRAW AND TRANSFER ---------- */}
-      <div style={{ marginTop: 8 }}>
-        <div style={{ display: "flex", border: "1px solid #6b5d3a", borderBottom: 0, overflow: "hidden" }}>
-          <button type="button" style={tabStyle(mode === "deposit")} onClick={() => setMode("deposit")}>Deposit</button>
-          <button type="button" style={tabStyle(mode === "withdraw")} onClick={() => setMode("withdraw")}>Withdraw</button>
-          <button type="button" style={{ ...tabStyle(mode === "transfer"), borderRight: 0 }} onClick={() => setMode("transfer")}>Transfer</button>
-        </div>
-        <div style={{ ...panel, padding: "8px", display: "grid", gap: 6 }}>
-          {isTransfer && (
-            <div>
-              <div style={label}>Send to</div>
-              <input
-                style={field}
-                aria-label="Send to"
-                placeholder="Player name"
-                autoCapitalize="none"
-                autoCorrect="off"
-                value={to}
-                onChange={(e) => setTo(e.target.value)}
-              />
-            </div>
-          )}
+      <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+        <button type="button" style={tabStyle(mode === "deposit")} onClick={() => setMode("deposit")}>Deposit</button>
+        <button type="button" style={tabStyle(mode === "withdraw")} onClick={() => setMode("withdraw")}>Withdraw</button>
+        <button type="button" style={tabStyle(mode === "transfer")} onClick={() => setMode("transfer")}>Transfer</button>
+      </div>
+      <div style={{ ...card, display: "grid", gap: 8 }}>
+        {isTransfer && (
           <div>
-            <div style={label}>Amount (£)</div>
-            <div style={{ display: "flex", gap: 6 }}>
-              <input
-                style={field}
-                aria-label={isTransfer ? "Transfer amount" : "Amount"}
-                inputMode="numeric"
-                value={amt}
-                onChange={(e) => setAmt(e.target.value.replace(/[^0-9]/g, ""))}
-              />
-              <button type="button" style={chip} onClick={() => setAmt(usable > 0 ? String(usable) : "")}>All</button>
-              <button type="button" style={chip} onClick={() => setAmt(usable > 1 ? String(Math.floor(usable / 2)) : "")}>Half</button>
-            </div>
+            <div style={{ ...tag, marginBottom: 3 }}>Send to</div>
+            <input
+              style={field}
+              aria-label="Send to"
+              placeholder="Player name"
+              autoCapitalize="none"
+              autoCorrect="off"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+            />
           </div>
-          {isTransfer && (
-            <div>
-              <div style={label}>Reference (optional)</div>
-              <input
-                style={field}
-                aria-label="Reference"
-                maxLength={60}
-                value={reference}
-                onChange={(e) => setReference(e.target.value)}
-              />
-            </div>
-          )}
-          {isTransfer && receives > 0 && (
-            <div style={{ fontSize: 11, color: "#c9bfa6", textAlign: "center" }}>
-              They will receive {gbp(receives)} after the {fee}% fee. Paid from your cash on hand.
-            </div>
-          )}
-          <div style={{ display: "grid", justifyItems: "center", marginTop: 2 }}>
-            <button
-              type="button"
-              style={{ ...pill, opacity: canGo ? 1 : 0.55 }}
-              disabled={!canGo}
-              onClick={() => (isTransfer ? send() : deposit(mode as "deposit" | "withdraw"))}
-            >
-              {mode === "deposit" ? "Deposit" : mode === "withdraw" ? "Withdraw" : "Send!"}
-            </button>
+        )}
+        <div>
+          <div style={{ ...tag, marginBottom: 3 }}>
+            Amount (£) · {mode === "withdraw" ? "from your bank" : "from your cash"}
           </div>
+          <div style={{ display: "flex", gap: 6 }}>
+            <input
+              style={field}
+              aria-label={isTransfer ? "Transfer amount" : "Amount"}
+              inputMode="numeric"
+              value={amt}
+              onChange={(e) => setAmt(e.target.value.replace(/[^0-9]/g, ""))}
+            />
+            <button type="button" style={chip} onClick={() => setAmt(usable > 0 ? String(usable) : "")}>All</button>
+            <button type="button" style={chip} onClick={() => setAmt(usable > 1 ? String(Math.floor(usable / 2)) : "")}>Half</button>
+          </div>
+        </div>
+        {isTransfer && (
+          <div>
+            <div style={{ ...tag, marginBottom: 3 }}>Reference (optional)</div>
+            <input
+              style={field}
+              aria-label="Reference"
+              maxLength={60}
+              value={reference}
+              onChange={(e) => setReference(e.target.value)}
+            />
+          </div>
+        )}
+        {isTransfer && receives > 0 && (
+          <div style={{ fontSize: 11, color: "#c9bfa6", textAlign: "center" }}>
+            They will receive <strong style={{ color: "#f7efdb" }}>{gbp(receives)}</strong> after the {fee}% fee. Paid from your cash on hand.
+          </div>
+        )}
+        <div style={{ display: "grid", justifyItems: "center" }}>
+          <button
+            type="button"
+            style={{ ...pill, opacity: canGo ? 1 : 0.5, cursor: canGo ? "pointer" : "default" }}
+            disabled={!canGo}
+            onClick={() => (isTransfer ? send() : deposit(mode as "deposit" | "withdraw"))}
+          >
+            {mode === "deposit" ? "Deposit" : mode === "withdraw" ? "Withdraw" : "Send!"}
+          </button>
         </div>
       </div>
 
-      {/* ---------- THE LEDGER ---------- */}
-      <div style={{ marginTop: 8 }}>
-        <div style={bar}>Ledger</div>
-        <div style={{ ...panel, borderTop: 0, padding: "5px 8px", display: "flex", alignItems: "center", gap: 6 }}>
-          <button type="button" style={{ ...chip, ...(filter === "all" ? { background: "#4d3d1c", color: "#f7efdb" } : null) }} onClick={() => setFilter("all")}>All</button>
-          <button type="button" style={{ ...chip, ...(filter === "out" ? { background: "#4d3d1c", color: "#f7efdb" } : null) }} onClick={() => setFilter("out")}>Sent</button>
-          <button type="button" style={{ ...chip, ...(filter === "in" ? { background: "#4d3d1c", color: "#f7efdb" } : null) }} onClick={() => setFilter("in")}>Received</button>
-          <button
-            type="button"
-            onClick={() => setShowAll((v) => !v)}
-            style={{ marginLeft: "auto", background: "none", border: 0, color: "#d9c9a0", textDecoration: "underline", fontSize: 11, cursor: "pointer", fontFamily: "inherit" }}
-          >
-            {showAll ? "Show 10" : "View all"}
-          </button>
-        </div>
+      {/* ---------- LEDGER ---------- */}
+      <div style={{ display: "flex", gap: 6, marginTop: 8, alignItems: "center" }}>
+        <button type="button" style={tabStyle(filter === "all")} onClick={() => setFilter("all")}>All</button>
+        <button type="button" style={tabStyle(filter === "out")} onClick={() => setFilter("out")}>Sent</button>
+        <button type="button" style={tabStyle(filter === "in")} onClick={() => setFilter("in")}>Received</button>
+      </div>
+      <div style={{ ...card, padding: 0, overflow: "hidden" }}>
         {ledger.length === 0 ? (
-          <div style={{ ...panel, borderTop: 0, padding: "8px", textAlign: "center", fontSize: 12, color: "#c9bfa6" }}>Nothing yet.</div>
+          <div style={{ padding: 10, textAlign: "center", color: "#c9bfa6" }}>Nothing yet.</div>
         ) : (
-          ledger.map((r) => (
-            <div key={`${r.dir}-${r.id}`} style={{ ...panel, borderTop: 0, background: "#26302b", padding: "4px 8px", fontSize: 12 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                <span style={{ overflowWrap: "anywhere", color: "#f1e8d3" }}>
-                  {r.player ? `${r.dir === "out" ? "To" : "From"} ` : ""}
+          ledger.map((r, i) => (
+            <div
+              key={`${r.dir}-${r.id}`}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "6px 8px",
+                borderTop: i === 0 ? 0 : "1px solid #26302b"
+              }}
+            >
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 22,
+                  height: 22,
+                  borderRadius: "50%",
+                  flexShrink: 0,
+                  display: "grid",
+                  placeItems: "center",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: r.dir === "out" ? RED : GREEN,
+                  background: r.dir === "out" ? "rgba(168,48,47,0.22)" : "rgba(47,138,66,0.22)",
+                  border: `1px solid ${r.dir === "out" ? "rgba(224,115,95,0.5)" : "rgba(95,191,106,0.5)"}`
+                }}
+              >
+                {r.dir === "out" ? "↑" : "↓"}
+              </span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ overflowWrap: "anywhere", color: "#f7efdb" }}>
+                  {r.player ? <span style={{ color: "#9a917b" }}>{r.dir === "out" ? "To " : "From "}</span> : null}
                   <strong>{r.who}</strong>
-                </span>
-                <strong style={{ flexShrink: 0, color: r.dir === "out" ? "#e08f7f" : "#7fe08f" }}>
-                  {r.dir === "out" ? "−" : "+"}{gbp(r.amount)}
-                </strong>
+                </div>
+                <div style={{ fontSize: 10, color: "#9a917b", overflowWrap: "anywhere" }}>
+                  {when(r.at)}
+                  {r.reference ? ` · ${r.reference}` : ""}
+                </div>
               </div>
-              <div style={{ fontSize: 10, color: "#b7ad93", overflowWrap: "anywhere" }}>
-                {when(r.at)}
-                {r.reference ? ` · ${r.reference}` : ""}
-              </div>
+              <strong style={{ flexShrink: 0, color: r.dir === "out" ? RED : GREEN, fontSize: 12 }}>
+                {r.dir === "out" ? "−" : "+"}{gbp(r.amount)}
+              </strong>
             </div>
           ))
         )}
-        <div style={{ ...panel, borderTop: 0, padding: "5px 8px", display: "flex", justifyContent: "space-between", fontSize: 11, color: "#d4cab2" }}>
-          <span>Sent <strong style={{ color: "#e08f7f" }}>{gbp(hist?.totalSent ?? 0)}</strong></span>
-          <span>Received <strong style={{ color: "#7fe08f" }}>{gbp(hist?.totalReceived ?? 0)}</strong></span>
+        <div style={{ display: "flex", borderTop: "1px solid #3d4a41", background: "#111915" }}>
+          <div style={{ flex: 1, padding: "6px 8px", textAlign: "center", borderRight: "1px solid #26302b" }}>
+            <div style={tag}>Total sent</div>
+            <strong style={{ color: RED }}>{gbp(hist?.totalSent ?? 0)}</strong>
+          </div>
+          <div style={{ flex: 1, padding: "6px 8px", textAlign: "center" }}>
+            <div style={tag}>Total received</div>
+            <strong style={{ color: GREEN }}>{gbp(hist?.totalReceived ?? 0)}</strong>
+          </div>
         </div>
+      </div>
+      <div style={{ textAlign: "center", marginTop: 6 }}>
+        <button
+          type="button"
+          onClick={() => setShowAll((v) => !v)}
+          style={{ background: "none", border: 0, color: "#d9c9a0", textDecoration: "underline", fontSize: 11, cursor: "pointer", fontFamily: "inherit" }}
+        >
+          {showAll ? "Show latest 10" : "View all transfers"}
+        </button>
       </div>
     </div>
   );
