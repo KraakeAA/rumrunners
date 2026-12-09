@@ -111,7 +111,7 @@ function ThreadBox({
 
   return (
     <div style={{ border: `1px solid ${t.anyNew ? "#b0904a" : BORDER}`, background: "#1f2a25", minWidth: 0 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 8px", background: "linear-gradient(180deg, #27221c, #483e30)", borderBottom: "1px solid #554939", fontFamily: "Arial, Helvetica, sans-serif" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 8px", background: "linear-gradient(180deg, #8a7038, #4d3d1c)", borderBottom: "1px solid #b0904a", fontFamily: "Arial, Helvetica, sans-serif" }}>
         <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 400, color: "#ffffff", textShadow: "0 1px 2px #000", overflowWrap: "anywhere" }}>
           <Link href={`/profile/${encodeURIComponent(t.name)}`} style={{ color: "#ffffff", textDecoration: "none" }}>
             {t.name}
@@ -172,7 +172,7 @@ function NoticeBox({
   const hasOc = list.some((m) => m.ocId);
   return (
     <div style={{ border: `1px solid ${anyNew ? "#b0904a" : BORDER}`, background: "#1f2a25", minWidth: 0 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 8px", background: "linear-gradient(180deg, #27221c, #483e30)", borderBottom: "1px solid #554939", fontFamily: "Arial, Helvetica, sans-serif" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 8px", background: "linear-gradient(180deg, #8a7038, #4d3d1c)", borderBottom: "1px solid #b0904a", fontFamily: "Arial, Helvetica, sans-serif" }}>
         <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 400, color: "#ffffff", textShadow: "0 1px 2px #000" }}>
           Game Notifications
           {anyNew && <span style={{ marginLeft: 6, fontSize: 9, letterSpacing: 0.6, color: "#ffe08a" }}>NEW</span>}
