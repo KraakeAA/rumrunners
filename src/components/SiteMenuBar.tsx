@@ -94,7 +94,7 @@ export default function SiteMenuBar() {
 
   const staff = bal?.staff ?? 0;
   const groups = MENU_GROUPS.map((g) =>
-    g.title === "Main" && staff >= 2 ? { ...g, items: [...g.items, "Admin"] } : g
+    g.title === "Main" && staff >= 2 ? { ...g, items: [...g.items.filter((i) => i !== "Logout"), "Admin", "Logout"] } : g
   );
   const items = groups.find((g) => g.title === group)?.items ?? [];
   const mail = bal?.unreadMail ?? status.unreadMail;
