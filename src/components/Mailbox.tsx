@@ -111,20 +111,20 @@ function ThreadBox({
 
   return (
     <div style={{ border: `1px solid ${t.anyNew ? "#b0904a" : BORDER}`, background: "#1f2a25", minWidth: 0 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "2px 8px", background: "linear-gradient(180deg, #8a7038, #4d3d1c)", borderBottom: "1px solid #b0904a" }}>
-        <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 700, color: "#f7efdb", textShadow: "0 1px 2px #000", overflowWrap: "anywhere" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "5px 8px", background: "linear-gradient(180deg, #8a7038, #4d3d1c)", borderBottom: "1px solid #b0904a" }}>
+        <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 400, color: "#f7efdb", textShadow: "0 1px 2px #000", overflowWrap: "anywhere" }}>
           <Link href={`/profile/${encodeURIComponent(t.name)}`} style={{ color: "#f7efdb", textDecoration: "underline", textDecorationColor: "#b0904a", textUnderlineOffset: 3 }}>
             {t.name}
           </Link>
           {t.anyNew && <span style={{ marginLeft: 6, fontSize: 9, letterSpacing: 0.6, color: "#ffe08a" }}>NEW</span>}
         </span>
-        <span style={{ fontSize: 10, fontStyle: "italic", color: "#efe3c3", flexShrink: 0 }}>{fullStamp(t.last)}</span>
+        <span style={{ fontSize: 11, fontStyle: "italic", color: "#efe3c3", flexShrink: 0 }}>{fullStamp(t.last)}</span>
       </div>
 
-      <div style={{ maxHeight: expanded ? "none" : 330, overflowY: expanded ? "visible" : "auto", WebkitOverflowScrolling: "touch", padding: "4px 8px", fontSize: 12, lineHeight: 1.25, letterSpacing: 0, fontFamily: "Arial, Helvetica, sans-serif", color: "#e0d7c0" }}>
+      <div style={{ maxHeight: expanded ? "none" : 330, overflowY: expanded ? "visible" : "auto", WebkitOverflowScrolling: "touch", padding: "6px 8px 10px", fontSize: 12, lineHeight: 1.55, letterSpacing: 0, fontFamily: "Arial, Helvetica, sans-serif", color: "#e0d7c0" }}>
         {newestFirst.map((l, i) => (
           <div key={l.id}>
-            {i > 0 && <div style={{ margin: "4px 0", borderTop: "1px dashed #6b5d3a" }} />}
+            {i > 0 && <div style={{ margin: "12px 0 10px", width: "50%", borderTop: "1px dashed #8a7a52" }} />}
             <div style={{ fontWeight: 700, color: l.unread ? "#ffe08a" : "#f1e8d3" }}>
               On {fullStamp(l.at)} {l.mine ? "You" : t.name} wrote:
             </div>
@@ -133,7 +133,7 @@ function ThreadBox({
         ))}
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 7, padding: "4px 8px", borderTop: `1px solid ${BORDER}`, background: "#171d1a", flexWrap: "wrap" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 7, padding: "7px 8px", borderTop: `1px solid ${BORDER}`, background: "#171d1a", flexWrap: "wrap" }}>
         <input type="checkbox" aria-label={`Select conversation with ${t.name}`} checked={picked} onChange={onPick} style={{ width: 14, height: 14, margin: 0, flexShrink: 0 }} />
         <button type="button" style={linkBtn} onClick={onDelete}>Delete conversation</button>
         <span style={{ color: BORDER }}>·</span>
@@ -172,19 +172,19 @@ function NoticeBox({
   const hasOc = list.some((m) => m.ocId);
   return (
     <div style={{ border: `1px solid ${anyNew ? "#b0904a" : BORDER}`, background: "#1f2a25", minWidth: 0 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "2px 8px", background: "linear-gradient(180deg, #8a7038, #4d3d1c)", borderBottom: "1px solid #b0904a" }}>
-        <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 700, color: "#f7efdb", textShadow: "0 1px 2px #000" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "5px 8px", background: "linear-gradient(180deg, #8a7038, #4d3d1c)", borderBottom: "1px solid #b0904a" }}>
+        <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 400, color: "#f7efdb", textShadow: "0 1px 2px #000" }}>
           Game Notifications
           {anyNew && <span style={{ marginLeft: 6, fontSize: 9, letterSpacing: 0.6, color: "#ffe08a" }}>NEW</span>}
         </span>
-        <span style={{ fontSize: 10, fontStyle: "italic", color: "#efe3c3", flexShrink: 0 }}>{fullStamp(list[0].createdAt)}</span>
+        <span style={{ fontSize: 11, fontStyle: "italic", color: "#efe3c3", flexShrink: 0 }}>{fullStamp(list[0].createdAt)}</span>
       </div>
-      <div style={{ maxHeight: 330, overflowY: "auto", WebkitOverflowScrolling: "touch", padding: "4px 8px", fontSize: 12, lineHeight: 1.25, letterSpacing: 0, fontFamily: "Arial, Helvetica, sans-serif", color: "#e0d7c0" }}>
+      <div style={{ maxHeight: 330, overflowY: "auto", WebkitOverflowScrolling: "touch", padding: "6px 8px 10px", fontSize: 12, lineHeight: 1.55, letterSpacing: 0, fontFamily: "Arial, Helvetica, sans-serif", color: "#e0d7c0" }}>
         {list.map((m, i) => {
           const system = SYSTEM_SENDERS.includes(m.from);
           return (
             <div key={m.id}>
-              {i > 0 && <div style={{ margin: "4px 0", borderTop: "1px dashed #6b5d3a" }} />}
+              {i > 0 && <div style={{ margin: "12px 0 10px", width: "50%", borderTop: "1px dashed #8a7a52" }} />}
               <div style={{ fontWeight: 700, color: fresh.includes(m.id) ? "#ffe08a" : "#f1e8d3" }}>On {fullStamp(m.createdAt)}:</div>
               <div style={{ fontWeight: 700, overflowWrap: "anywhere" }}>{renderText(m.subject, true)}</div>
               <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{renderText(m.body, system)}</div>
@@ -192,7 +192,7 @@ function NoticeBox({
           );
         })}
       </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 7, padding: "4px 8px", borderTop: `1px solid ${BORDER}`, background: "#171d1a", flexWrap: "wrap" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 7, padding: "7px 8px", borderTop: `1px solid ${BORDER}`, background: "#171d1a", flexWrap: "wrap" }}>
         <input type="checkbox" aria-label="Select game notifications" checked={picked} onChange={onPick} style={{ width: 14, height: 14, margin: 0, flexShrink: 0 }} />
         <button type="button" style={linkBtn} onClick={onClear}>Clear notifications</button>
         {hasOc && (
@@ -558,7 +558,7 @@ export default function MailboxSection({
           {search ? "Nothing matches that search." : "Your mailbox is empty."}
         </p>
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8, marginTop: 8 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 14, marginTop: 10, padding: "0 6px" }}>
           {items.map((it) => it.node)}
         </div>
       )}
