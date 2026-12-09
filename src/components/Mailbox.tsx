@@ -229,52 +229,56 @@ function ComposeView({ t, onSend, onBack }: { t: Thread; onSend: (text: string) 
     setSending(false);
   }
 
-  const bar: CSSProperties = { padding: "5px 8px", textAlign: "center", fontSize: 14, color: "#f7efdb", fontWeight: 700, textShadow: "0 1px 2px #000", background: "linear-gradient(180deg, #8a7038, #4d3d1c)", borderBottom: "1px solid #b0904a" };
-  const field: CSSProperties = { width: "100%", boxSizing: "border-box", border: `1px solid ${BORDER}`, background: "#e8dcc0", color: "#100d0c", fontFamily: "inherit", fontSize: 16 };
+  const arial = "Arial, Helvetica, sans-serif";
+  const bar: CSSProperties = { padding: "4px 8px", textAlign: "center", fontSize: 15, fontWeight: 400, fontFamily: arial, color: "#ffffff", textShadow: "0 1px 2px #000", background: "linear-gradient(180deg, #8a7038, #4d3d1c)", borderBottom: "1px solid #b0904a" };
+  const field: CSSProperties = { width: "100%", boxSizing: "border-box", border: `1px solid ${BORDER}`, background: "#e8dcc0", color: "#100d0c", fontFamily: arial, fontSize: 16 };
+  const label: CSSProperties = { fontSize: 12, fontWeight: 700, fontFamily: arial, color: "#e0d7c0" };
 
   return (
-    <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, border: `1px solid ${BORDER}`, background: "#1f2a25" }}>
-      <div style={bar}>Send Letter</div>
-      <div style={{ padding: 8, display: "grid", gap: 6 }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: "#c9bfa6" }}>To:</div>
-        <input readOnly value={t.name} aria-label="To" style={{ ...field, height: 28, padding: "0 6px" }} />
-        <div style={{ fontSize: 12, fontWeight: 700, color: "#c9bfa6" }}>Reply:</div>
-        <select
-          aria-label="Fast respond"
-          value=""
-          onChange={(e) => e.target.value && setText(e.target.value)}
-          style={{ ...field, height: 28, padding: "0 4px" }}
-        >
-          <option value="">Fast respond: --</option>
-          {FAST.map((f) => (
-            <option key={f} value={f}>{f}</option>
-          ))}
-        </select>
-        <textarea
-          aria-label="Your reply"
-          value={text}
-          maxLength={2000}
-          autoFocus
-          onChange={(e) => setText(e.target.value)}
-          style={{ ...field, height: 150, padding: 6, resize: "vertical" }}
-        />
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <button type="button" style={linkBtn} onClick={onBack}>‹ Back to mailbox</button>
-          {note && <span style={{ fontSize: 12, color: note.ok ? "#9fd39a" : "#f09a8c", flex: 1, textAlign: "center" }}>{note.text}</span>}
-          <button type="button" style={{ ...small, marginLeft: "auto", padding: "4px 14px", fontSize: 13, opacity: !text.trim() || sending ? 0.55 : 1 }} disabled={!text.trim() || sending} onClick={send}>
-            {sending ? "…" : "Send!"}
-          </button>
-        </div>
-      </div>
-      {last && (
-        <>
-          <div style={{ ...bar, fontSize: 12, fontWeight: 400, textAlign: "left", background: "#171d1a", borderBottom: `1px solid ${BORDER}`, borderTop: `1px solid ${BORDER}`, textShadow: "none" }}>Last message:</div>
-          <div style={{ padding: "6px 8px", fontSize: 13, lineHeight: 1.4, color: "#e0d7c0" }}>
-            <div style={{ fontWeight: 700, color: "#f1e8d3" }}>On {fullStamp(last.at)} {t.name} wrote:</div>
-            <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{renderText(last.body, false)}</div>
+    <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, padding: "0 6px", boxSizing: "border-box" }}>
+      <div style={{ border: `1px solid ${BORDER}`, background: "#1f2a25" }}>
+        <div style={bar}>Send Letter</div>
+        <div style={{ padding: 8, display: "grid", gap: 6 }}>
+          <div style={label}>To:</div>
+          <input readOnly value={t.name} aria-label="To" style={{ ...field, height: 28, padding: "0 6px" }} />
+          <div style={label}>Reply:</div>
+          <select
+            aria-label="Fast respond"
+            value=""
+            onChange={(e) => e.target.value && setText(e.target.value)}
+            style={{ ...field, height: 28, padding: "0 4px" }}
+          >
+            <option value="">Fast respond: --</option>
+            {FAST.map((f) => (
+              <option key={f} value={f}>{f}</option>
+            ))}
+          </select>
+          <textarea
+            aria-label="Your reply"
+            value={text}
+            maxLength={2000}
+            autoFocus
+            onChange={(e) => setText(e.target.value)}
+            style={{ ...field, height: 150, padding: 6, resize: "vertical" }}
+          />
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <button type="button" style={linkBtn} onClick={onBack}>‹ Back to mailbox</button>
+            {note && <span style={{ fontSize: 12, fontFamily: arial, color: note.ok ? "#9fd39a" : "#f09a8c", flex: 1, textAlign: "center" }}>{note.text}</span>}
+            <button type="button" style={{ ...small, marginLeft: "auto", padding: "4px 14px", fontSize: 13, opacity: !text.trim() || sending ? 0.55 : 1 }} disabled={!text.trim() || sending} onClick={send}>
+              {sending ? "…" : "Send!"}
+            </button>
           </div>
-        </>
-      )}
+        </div>
+        {last && (
+          <>
+            <div style={{ ...bar, textAlign: "left", fontSize: 12, background: "#171d1a", textShadow: "none", borderTop: `1px solid ${BORDER}`, borderBottom: `1px solid ${BORDER}` }}>Last message:</div>
+            <div style={{ padding: "6px 8px 10px", fontSize: 12, lineHeight: 1.55, fontFamily: arial, color: "#e0d7c0" }}>
+              <div style={{ fontWeight: 700, color: "#f1e8d3" }}>On {fullStamp(last.at)} {t.name} wrote:</div>
+              <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{renderText(last.body, false)}</div>
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }
