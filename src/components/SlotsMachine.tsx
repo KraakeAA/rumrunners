@@ -36,7 +36,8 @@ const SYMBOLS = ["7", "BAR", "🍒", "🍊"];
 const STEPS = [
   1, 2, 5, 10, 25, 50, 100, 250, 500, 1_000, 2_500, 5_000, 10_000, 25_000, 50_000, 100_000, 250_000, 500_000,
   1_000_000, 2_500_000, 5_000_000, 10_000_000, 25_000_000, 50_000_000, 100_000_000, 250_000_000, 500_000_000,
-  1_000_000_000, 2_000_000_000
+  1_000_000_000, 2_500_000_000, 5_000_000_000, 10_000_000_000, 25_000_000_000, 50_000_000_000, 100_000_000_000,
+  250_000_000_000, 500_000_000_000, 1_000_000_000_000, 10_000_000_000_000, 100_000_000_000_000, 1_000_000_000_000_000
 ];
 
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
@@ -73,7 +74,8 @@ const css = `
 .sl-disp.win.on .n { animation: slBlink .45s steps(2) 6; }
 .sl-disp.cash .n { color: #6fe08a; text-shadow: 0 0 1.2cqw rgba(111,224,138,.5); }
 .sl-disp input { position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; border: 0; background: #0c0503; color: #ff4a3a; font: inherit; font-size: 5cqw; font-weight: 700; text-align: right; padding: 0 1.4cqw; outline: 0; }
-.sl-ctrl { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1.5fr; gap: 5px; padding: 6px 14px 0; }
+.sl-ctrl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; padding: 6px 14px 0; }
+.sl-ctrl .wide { grid-column: span 2; }
 .sl-b { appearance: none; -webkit-appearance: none; border: 0; border-radius: 8px; padding: 6px 0; font-size: 12px; font-weight: 700; letter-spacing: .4px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); background: linear-gradient(180deg, #e9937f, #d9532a 55%, #c2431f); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 4px rgba(0,0,0,.5); cursor: pointer; font-family: system-ui, sans-serif; }
 .sl-b:disabled { background: linear-gradient(180deg, #5a5a5a, #3a3a3a); color: #8a8a8a; cursor: default; box-shadow: none; }
 .sl-b:active:not(:disabled) { transform: scale(.97); }
@@ -140,7 +142,7 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
   const play = useCallback(async () => {
     if (busyRef.current) return;
     const stake = live.current.bet;
-    if (!Number.isSafeInteger(stake) || stake < 100) return setMessage("The minimum bet is £100.");
+    if (!Number.isSafeInteger(stake) || stake < 2500) return setMessage("The minimum bet is £2,500.");
     if (stake > limit) return setMessage(`The maximum bet here is ${gbp(limit)}.`);
     if (stake > live.current.cash) {
       setAuto(false);
@@ -221,19 +223,33 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
 
   function step(dir: 1 | -1) {
     if (busy) return;
-    const cap = Math.min(limit, 1_000_000_000_000_000);
+    // The buttons climb past the casino's max bet; the spin itself refuses a bet over the limit.
+    const cap = 1_000_000_000_000_000;
     if (dir === 1) {
-      const next = STEPS.find((s) => s > bet && s <= cap);
+      const next = STEPS.find((s) => s >= 2500 && s > bet && s <= cap);
       setBet(next ?? Math.min(cap, bet));
     } else {
-      const prev = [...STEPS].reverse().find((s) => s < bet);
-      setBet(prev ?? 1);
+      const prev = [...STEPS].reverse().find((s) => s >= 2500 && s < bet);
+      setBet(prev ?? 2500);
     }
+  }
+
+  // Half the current bet (never under the £2,500 minimum).
+  function halve() {
+    if (busy) return;
+    setBet(Math.max(2500, Math.floor(bet / 2)));
+  }
+
+  // The biggest bet allowed: the casino's limit, or all your cash if that is less.
+  function maxOut() {
+    if (busy) return;
+    const top = Math.min(limit, 1_000_000_000_000_000, Math.floor(cash));
+    setBet(Math.max(0, top));
   }
 
   function commitDraft() {
     const n = parseInt(draft.replace(/\D/g, ""), 10);
-    if (Number.isSafeInteger(n) && n >= 1) setBet(Math.min(n, Math.min(limit, 1_000_000_000_000_000)));
+    if (Number.isSafeInteger(n) && n >= 1) setBet(Math.min(n, 1_000_000_000_000_000));
     setEditing(false);
   }
 
@@ -315,11 +331,17 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
       </div>
 
       <div className="sl-ctrl">
+        <button type="button" className="sl-b" disabled={busy} onClick={halve}>
+          HALF
+        </button>
         <button type="button" className="sl-b" disabled={busy} onClick={() => step(-1)}>
           BET −
         </button>
         <button type="button" className="sl-b" disabled={busy} onClick={() => step(1)}>
           BET +
+        </button>
+        <button type="button" className="sl-b" disabled={busy} onClick={maxOut}>
+          MAX
         </button>
         <button type="button" className={`sl-b${fast ? " on" : ""}`} aria-pressed={fast} onClick={() => setFast(!fast)}>
           FAST
@@ -327,7 +349,7 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
         <button type="button" className={`sl-b${auto ? " on" : ""}`} aria-pressed={auto} onClick={() => setAuto(!auto)}>
           AUTO
         </button>
-        <button type="button" className="sl-b" disabled={busy} onClick={play}>
+        <button type="button" className="sl-b wide" disabled={busy} onClick={play}>
           {result && !busy ? "AGAIN" : "SPIN"}
         </button>
       </div>
