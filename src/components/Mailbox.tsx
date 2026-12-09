@@ -85,7 +85,10 @@ function renderText(text: string, system: boolean): ReactNode {
 type Line = { id: string; mine: boolean; body: string; at: string; unread: boolean };
 type Thread = { name: string; lines: Line[]; last: string; anyNew: boolean; lastReceived: Mail | null };
 
-// One conversation with a player: a small box you scroll up and down, with a reply line under it.
+const fullStamp = (iso: string) => new Date(iso).toLocaleString("sv-SE", { timeZone: "Europe/London" });
+
+// One conversation with a player, laid out like a quoted email thread: newest first, each
+// letter headed "On <date> <name> wrote:". The box scrolls up and down; you don't open it.
 function ThreadBox({
   t,
   picked,
@@ -103,17 +106,11 @@ function ThreadBox({
   onDelete: () => void;
   onSend: (text: string) => Promise<string | null>;
 }) {
-  const scroller = useRef<HTMLDivElement>(null);
+  const [replying, setReplying] = useState(false);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [note, setNote] = useState("");
-  const count = t.lines.length;
-
-  // Show the newest message at the bottom whenever one arrives.
-  useEffect(() => {
-    const el = scroller.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [count]);
+  const newestFirst = [...t.lines].reverse();
 
   async function send() {
     const text = draft.trim();
@@ -122,69 +119,71 @@ function ThreadBox({
     setNote("");
     const err = await onSend(text);
     if (err) setNote(err);
-    else setDraft("");
+    else {
+      setDraft("");
+      setReplying(false);
+    }
     setSending(false);
   }
 
   return (
-    <div style={{ border: `1px solid ${t.anyNew ? "#b0904a" : BORDER}`, background: "#1a221e", minWidth: 0 }}>
+    <div style={{ border: `1px solid ${t.anyNew ? "#b0904a" : BORDER}`, background: "#1f2a25", minWidth: 0 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "3px 8px", background: "linear-gradient(180deg, #8a7038, #4d3d1c)", borderBottom: "1px solid #b0904a" }}>
-        <input type="checkbox" aria-label={`Select conversation with ${t.name}`} checked={picked} onChange={onPick} style={{ width: 13, height: 13, margin: 0, flexShrink: 0 }} />
-        <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 700, color: "#f7efdb", textShadow: "0 1px 2px #000", overflowWrap: "anywhere" }}>
+        <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 700, color: "#f7efdb", textShadow: "0 1px 2px #000", overflowWrap: "anywhere" }}>
           <Link href={`/profile/${encodeURIComponent(t.name)}`} style={{ color: "#f7efdb", textDecoration: "underline", textDecorationColor: "#b0904a", textUnderlineOffset: 3 }}>
             {t.name}
           </Link>
           {t.anyNew && <span style={{ marginLeft: 6, fontSize: 9, letterSpacing: 0.6, color: "#ffe08a" }}>NEW</span>}
         </span>
-        <button type="button" style={{ ...linkBtn, color: "#f7efdb", fontSize: 11 }} onClick={onBlock}>Block</button>
-        <span style={{ color: "#d9c48f" }}>·</span>
-        <button type="button" style={{ ...linkBtn, color: "#f7efdb", fontSize: 11 }} onClick={onReport}>Report</button>
-        <span style={{ color: "#d9c48f" }}>·</span>
-        <button type="button" style={{ ...linkBtn, color: "#f7efdb", fontSize: 11 }} onClick={onDelete}>Delete</button>
+        <span style={{ fontSize: 10, fontStyle: "italic", color: "#efe3c3", flexShrink: 0 }}>{fullStamp(t.last)}</span>
       </div>
 
-      <div ref={scroller} style={{ maxHeight: 190, overflowY: "auto", WebkitOverflowScrolling: "touch", padding: 6, display: "grid", gap: 5, alignContent: "start" }}>
-        {t.lines.map((l) => (
-          <div key={l.id} style={{ display: "flex", justifyContent: l.mine ? "flex-end" : "flex-start" }}>
-            <div
-              style={{
-                maxWidth: "86%",
-                minWidth: 0,
-                padding: "4px 7px",
-                border: `1px solid ${l.unread ? "#b0904a" : BORDER}`,
-                background: l.mine ? "#2a3a30" : l.unread ? "#26322c" : "#1f2a25"
-              }}
-            >
-              <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: 13, lineHeight: 1.35, color: "#efe6cf" }}>{l.body}</div>
-              <div style={{ marginTop: 1, fontSize: 9, fontStyle: "italic", color: "#a89f86", textAlign: l.mine ? "right" : "left" }}>
-                {l.mine ? "You · " : ""}
-                {stamp(l.at)}
-              </div>
+      <div style={{ maxHeight: 170, overflowY: "auto", WebkitOverflowScrolling: "touch", padding: "6px 8px", fontSize: 13, lineHeight: 1.4, color: "#e0d7c0" }}>
+        {newestFirst.map((l, i) => (
+          <div key={l.id}>
+            {i > 0 && <div style={{ margin: "6px 0", color: "#6b5d3a", overflow: "hidden", whiteSpace: "nowrap" }}>--------------------------------------------------</div>}
+            <div style={{ fontWeight: 700, color: l.unread ? "#ffe08a" : "#f1e8d3" }}>
+              On {fullStamp(l.at)} {l.mine ? "You" : t.name} wrote:
             </div>
+            <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{l.body}</div>
           </div>
         ))}
       </div>
 
-      <div style={{ display: "flex", gap: 4, padding: 5, borderTop: `1px solid ${BORDER}`, background: "#171d1a" }}>
-        <input
-          aria-label={`Reply to ${t.name}`}
-          value={draft}
-          maxLength={2000}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              send();
-            }
-          }}
-          placeholder="Write a reply…"
-          style={{ flex: 1, minWidth: 0, height: 26, padding: "0 6px", fontSize: 16, border: `1px solid ${BORDER}`, background: "#e8dcc0", color: "#100d0c", fontFamily: "inherit" }}
-        />
-        <button type="button" style={{ ...small, opacity: !draft.trim() || sending ? 0.55 : 1 }} disabled={!draft.trim() || sending} onClick={send}>
-          {sending ? "…" : "Send"}
-        </button>
+      {replying && (
+        <div style={{ display: "flex", gap: 4, padding: 5, borderTop: `1px solid ${BORDER}`, background: "#171d1a" }}>
+          <input
+            aria-label={`Reply to ${t.name}`}
+            value={draft}
+            maxLength={2000}
+            autoFocus
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                send();
+              }
+            }}
+            placeholder="Write a reply…"
+            style={{ flex: 1, minWidth: 0, height: 26, padding: "0 6px", fontSize: 16, border: `1px solid ${BORDER}`, background: "#e8dcc0", color: "#100d0c", fontFamily: "inherit" }}
+          />
+          <button type="button" style={{ ...small, opacity: !draft.trim() || sending ? 0.55 : 1 }} disabled={!draft.trim() || sending} onClick={send}>
+            {sending ? "…" : "Send"}
+          </button>
+        </div>
+      )}
+      {note && <div style={{ padding: "2px 8px 4px", fontSize: 11, color: "#f09a8c", background: "#171d1a" }}>{note}</div>}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 7, padding: "4px 8px", borderTop: `1px solid ${BORDER}`, background: "#171d1a", flexWrap: "wrap" }}>
+        <input type="checkbox" aria-label={`Select conversation with ${t.name}`} checked={picked} onChange={onPick} style={{ width: 14, height: 14, margin: 0, flexShrink: 0 }} />
+        <button type="button" style={linkBtn} onClick={onDelete}>Delete conversation</button>
+        <span style={{ color: BORDER }}>·</span>
+        <button type="button" style={linkBtn} onClick={onBlock}>Block</button>
+        <span style={{ color: BORDER }}>·</span>
+        <button type="button" style={linkBtn} onClick={onReport}>Report</button>
+        <span style={{ color: BORDER }}>·</span>
+        <button type="button" style={linkBtn} onClick={() => setReplying((v) => !v)}>Reply</button>
       </div>
-      {note && <div style={{ padding: "0 7px 5px", fontSize: 11, color: "#f09a8c", background: "#171d1a" }}>{note}</div>}
     </div>
   );
 }
