@@ -19,7 +19,7 @@ import {
   OC_ITEMS,
   OC_ROLES,
   type OcRole,
-  OC_START_COST,
+  ocStartCost,
   OC_MIN_RANK,
   ocCost,
   ocOdds,
@@ -216,7 +216,7 @@ export async function GET() {
       jailed: jailRemaining(me.jailUntil, now) > 0
     },
     myCar,
-    startCost: OC_START_COST,
+    startCost: ocStartCost(me.rankLevel),
     minRank: OC_MIN_RANK,
     rankLevel: me.rankLevel,
     cooldownLeft,
@@ -288,8 +288,8 @@ export async function POST(req: Request) {
         if (waitStart > 0) throw new Error("COOLDOWN:" + waitStart);
 
         const paid = await tx.player.updateMany({
-          where: { id: me.id, money: { gte: OC_START_COST } },
-          data: { money: { decrement: OC_START_COST } }
+          where: { id: me.id, money: { gte: ocStartCost(me.rankLevel) } },
+          data: { money: { decrement: ocStartCost(me.rankLevel) } }
         });
         if (paid.count !== 1) throw new Error("INSUFFICIENT_FUNDS");
 
@@ -301,14 +301,14 @@ export async function POST(req: Request) {
           }
         });
 
-        return `The job is on. You have put £${OC_START_COST.toLocaleString("en-GB")} down to plan a raid in ${me.currentCity}. Now find your crew.`;
+        return `The job is on. You have put £${ocStartCost(me.rankLevel).toLocaleString("en-GB")} down to plan a raid in ${me.currentCity}. Now find your crew.`;
       }
 
       // ---------- ACCEPT / DECLINE ----------
-               if (action === "accept" || action === "decline") {
+      if (action === "accept" || action === "decline") {
         const ocId = String(body.ocId ?? "");
         const slot = await tx.ocSlot.findFirst({
-                    where: { ocId, playerId: me.id, state: "invited" },
+          where: { ocId, playerId: me.id, state: "invited" },
           include: { oc: { include: { leader: { select: { id: true, username: true } } } } }
         });
         if (!slot) throw new Error("NO_INVITE");
@@ -388,7 +388,7 @@ export async function POST(req: Request) {
         const choice = String(body.choice ?? "") as OcChoice;
         if (!OC_CHOICES.includes(choice)) throw new Error("BAD_CHOICE");
 
-        const kitCost = ocCost(posOf(joined), choice);
+        const kitCost = ocCost(posOf(joined), choice, me.rankLevel);
         const paidKit = await tx.player.updateMany({
           where: { id: me.id, money: { gte: kitCost } },
           data: { money: { decrement: kitCost } }
@@ -428,7 +428,7 @@ export async function POST(req: Request) {
         }
         return "You have walked away from the job.";
       }
-            // Everything below belongs to the leader.
+      // Everything below belongs to the leader.
       if (!led) throw new Error("NOT_LEADER");
 
       // ---------- COMMIT ----------
@@ -474,13 +474,16 @@ export async function POST(req: Request) {
         const take =
           wrongCombo || !weapons || !explosives || !driver
             ? { vault: 0, boostNote: undefined as string | undefined }
-            : rollVault({
-                weapons: weapons.choice as OcChoice,
-                explosives: explosives.choice as OcChoice,
-                driver: driverRide ? { multiplier: driverRide.vault, bonus: driverRide.bonus } : (driver.choice as OcChoice)
-              });
-
-        const members = all.map((s) => ({
+            : rollVault(
+                {
+                  weapons: weapons.choice as OcChoice,
+                  explosives: explosives.choice as OcChoice,
+                  driver: driverRide ? { multiplier: driverRide.vault, bonus: driverRide.bonus } : (driver.choice as OcChoice)
+                },
+                Math.random,
+                [me.rankLevel, ...crewmen.map((c) => c.rankLevel)]
+              );
+                const members = all.map((s) => ({
           playerId: s.playerId as string,
           role: posOf(s),
           choice: s.choice,
@@ -494,7 +497,10 @@ export async function POST(req: Request) {
 
         type Member = (typeof members)[number];
         // Each member already paid for their kit when they chose it (it is lost if the job fails).
-        const costOf = (m: Member) => (m.role === "driver" && driverRide ? driverRide.cost : ocCost(m.role, m.choice));
+        const costOf = (m: Member) =>
+          m.role === "driver" && driverRide
+            ? driverRide.cost
+            : ocCost(m.role, m.choice, crewmen.find((c) => c.id === m.playerId)?.rankLevel ?? 1);
         // With the police car driving, the rest of the crew slip half as often.
         const oddsOf = (m: Member) =>
           m.role === "driver" && driverRide
@@ -583,7 +589,7 @@ export async function POST(req: Request) {
         // Rank comes from experience: everyone on a successful job earns the same XP.
         const chance = jobChanceFromOdds(members.map(oddsOf));
         const xp = ocXp(take.vault, chance);
-                for (const p of payouts) {
+        for (const p of payouts) {
           const before = await tx.player.findUnique({ where: { id: p.playerId }, select: { experience: true, rankLevel: true } });
           const newXp = (before?.experience ?? 0) + xp;
           const newLevel = Math.max(before?.rankLevel ?? 1, levelFromXp(newXp));
@@ -618,7 +624,7 @@ export async function POST(req: Request) {
               percent: p.percent,
               vault: take.vault,
               amount: p.amount - p.cost
-                          }
+            }
           });
 
           await mail(
