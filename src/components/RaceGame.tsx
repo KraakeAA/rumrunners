@@ -124,8 +124,8 @@ export default function RaceGame({ cash, onCash, ownerName, ownerCrewColor, weal
     setMessage("");
 
     const stake = Number(bet);
-    if (!Number.isSafeInteger(stake) || stake < 2500) {
-      setMessage("The minimum bet is £2,500.");
+    if (!Number.isSafeInteger(stake) || stake < 100) {
+      setMessage("The minimum bet is £100.");
       return;
     }
     if (!pick) {
