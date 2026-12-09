@@ -491,6 +491,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
                     </label>
                     <div style={{ padding: "0 6px 3px 27px", fontSize: 10, color: "#8f8873" }}>
                       {c.equipped && <span style={{ color: "#e4c04d", fontWeight: 700 }}>EQUIPPED · </span>}
+                      {c.loaded > 0 && <span style={{ color: "#e0a24f", fontWeight: 700 }}>BOOZE {c.loaded} · </span>}
                       {c.speed} mph · Boot {c.equipped || c.loaded > 0 ? `${c.loaded}/${c.boot}` : c.boot} · Sells £{c.sell.toLocaleString("en-GB")}
                     </div>
                     {c.exposedUntil && (
