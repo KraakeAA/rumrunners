@@ -108,6 +108,7 @@ export async function GET() {
           zone: heatZone(heat),
           equipped: c.id === player.equippedCarId,
           garaged: c.garaged,
+          favourite: c.favourite,
           hasShipped: c.hasShipped,
           loaded: c.id === player.equippedCarId ? loadedCrates : cargoTotal(stashOf(c.cargo).cargo),
           sell: sellValue(m, c.damage, heat),
@@ -152,7 +153,7 @@ export async function POST(req: Request) {
 
   const destination = String(body?.destination ?? "");
 
-  const known = ["plate", "repair", "ship", "drop", "equip", "unequip", "sell", "store", "retrieve"];
+  const known = ["plate", "repair", "ship", "drop", "equip", "unequip", "sell", "store", "retrieve", "favourite"];
   if (!known.includes(action) || (action !== "unequip" && !carId)) {
     return NextResponse.json({ error: "Choose a car and a job." }, { status: 400 });
   }
@@ -192,6 +193,21 @@ export async function POST(req: Request) {
 
       const inTransit = !!car.shipArrivesAt && car.shipArrivesAt.getTime() > now.getTime();
       const block = workBlock(car, player.currentCity, now.getTime());
+
+      // The star can be put on or taken off any car, wherever it is.
+      if (action === "favourite") {
+        const next = !car.favourite;
+        await tx.car.update({ where: { id: car.id }, data: { favourite: next } });
+        return {
+          favourite: next,
+          message: next
+            ? `Your ${model.name} [${car.plate}] is starred. It can't be sold, dropped or melted.`
+            : `Your ${model.name} [${car.plate}] is no longer starred.`,
+        };
+      }
+
+      // A starred car can't be sold or dropped until the star is taken off.
+      if ((action === "sell" || action === "drop") && car.favourite) throw new Error("FAVOURITE");
 
       // A car in the garage can only be taken out, sold or dropped.
       if (car.garaged && ["equip", "plate", "repair", "ship", "store"].includes(action)) {
@@ -363,6 +379,7 @@ export async function POST(req: Request) {
       EQUIPPED: ["Put that car away first. You can't garage the car you are driving.", 400],
       GARAGE_FULL: ["Your garage is full. Buy more places in the Store.", 400],
       HOLD_FULL: [`You can only hold ${MAX_HELD_CARS} cars outside the garage. Sell, melt or garage one first.`, 400],
+      FAVOURITE: ["That car is starred. Take the star off first.", 400],
       LOADED: ["That car has booze in its boot. Sell the crates first.", 400],
       IN_JOB: ["That car is lined up for an organised crime job. Leave the job first.", 400],
       AT_ORIGIN: ["You can't do that in the city the car was stolen in. Ship it to another city first.", 400],
