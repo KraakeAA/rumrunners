@@ -3,10 +3,12 @@
 // own shelf of each smoke in each city (it refills slowly), prices are the same for everyone, and each city
 // has a smoke that spikes on a fixed rotation. The ports (Liverpool, Glasgow, London) are where the cheap
 // leaf comes in. One unit is a case. Pure data, safe for server and browser.
-import { PRICE_SCALE, boozeCapacity, type Shelf, type StockMap } from "@/lib/booze";
+import { boozeCapacity, type Shelf, type StockMap } from "@/lib/booze";
 import { MAX_LEVEL } from "@/lib/training";
 
 export { boozeCapacity as smokesCapacity };
+// Smuggling keeps its own price scale (cases cost the same as before the booze reprice).
+const PRICE_SCALE = 15;
 
 // How many cases you can carry on you. It comes from Gymnasium Strength, not rank: 5 cases at Strength 0,
 // rising evenly to 450 at Strength 30. It goes by train, so a heavy load never slows the journey (the train is
