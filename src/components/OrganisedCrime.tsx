@@ -4,6 +4,16 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { Banner } from "@/components/GameImage";
 import { OC_CHOICES, OC_ITEMS, OC_ROLES, ocCost, ocOdds, type OcRole } from "@/lib/oc";
 
+// A player's name as a link to their profile.
+function NameLink({ name }: { name: string | null }) {
+  if (!name) return <>—</>;
+  return (
+    <a href={`/profile/${encodeURIComponent(name)}`} style={{ color: "inherit", textDecoration: "underline" }}>
+      {name}
+    </a>
+  );
+}
+
 type Slot = {
   role: string;
   position?: string;
@@ -257,7 +267,7 @@ export default function OrganisedCrimeSection() {
     setBusy(false);
   }
 
-    // Positions that are filled but have no share yet. Shares are final once set.
+  // Positions that are filled but have no share yet. Shares are final once set.
   const unsetSlots = oc ? oc.slots.filter((s) => s.percent === null) : [];
   const lockedTotal = oc ? oc.slots.reduce((n, s) => n + (s.percent ?? 0), 0) : 0;
   const typedTotal = unsetSlots.reduce((n, s) => n + (Number(shares[s.role]) || 0), 0);
@@ -351,7 +361,7 @@ export default function OrganisedCrimeSection() {
     color: "#d9c9a0",
     background: "#2a3630",
     borderTop: "1px solid #3d4a41",
-    borderBottom: "1px solid #3d4a41"
+        borderBottom: "1px solid #3d4a41"
   };
   const cell: CSSProperties = {
     minWidth: 0,
@@ -378,7 +388,8 @@ export default function OrganisedCrimeSection() {
     color: "#111111",
     border: "1px solid #a08340"
   };
-    return (
+
+  return (
     <div className="oc-wrap" style={{ width: "100%", margin: "0 auto", minWidth: 0 }}>
       <style>{`
         .oc-wrap { max-width: 560px; }
@@ -417,7 +428,7 @@ export default function OrganisedCrimeSection() {
             textAlign: "center",
             fontSize: 13,
             lineHeight: 1.35,
-            color: "#fff",
+                        color: "#fff",
             background: "#b3261e",
             border: "1px solid #7a1812"
           }}
@@ -450,7 +461,7 @@ export default function OrganisedCrimeSection() {
                     }}
                   >
                     <div style={{ flex: 1, minWidth: 0, fontSize: 12, lineHeight: 1.35 }}>
-                      <strong style={{ color: "#f7efdb" }}>{i.leader}</strong> · {i.city}
+                      <strong style={{ color: "#f7efdb" }}><NameLink name={i.leader} /></strong> · {i.city}
                       <br />
                       <span style={{ color: "#b7ad93" }}>
                         {i.roleName} · Share: {i.percent === null ? "Not currently set" : `${i.percent}%`}
@@ -562,7 +573,7 @@ export default function OrganisedCrimeSection() {
             {/* The leader */}
             <div className="oc-cell" style={cell}>
               <div style={cellRole}>Leader</div>
-              <div style={cellName}>{oc.leader}</div>
+              <div style={cellName}><NameLink name={oc.leader} /></div>
               {percentRow(oc.sharesSet ? String(oc.leaderPercent) : shares.leader ?? "", oc.isLeader && !oc.sharesSet, (v) => setShares({ ...shares, leader: v }), false, oc.sharesSet)}
             </div>
 
@@ -601,11 +612,11 @@ export default function OrganisedCrimeSection() {
                     )
                   ) : (
                     <>
-                      <div style={{ ...cellName, color: sent ? "#e0584f" : "#f7efdb" }}>{s.username ?? "—"}</div>
+                      <div style={{ ...cellName, color: sent ? "#e0584f" : "#f7efdb" }}><NameLink name={s.username} /></div>
                       <div style={{ ...cellSmall, color: sent ? "#e0584f" : s.state === "ready" ? "#7fe08f" : "#d9c9a0" }}>
                         {sent ? "Invite sent" : s.state === "selecting" ? "Choosing items" : "Ready"}
                       </div>
-                      {/* The player's own drop-down, for their position */}
+                                            {/* The player's own drop-down, for their position */}
                       {s.mine && !s.choice && (
                         <select
                           aria-label="Equipment"
@@ -712,7 +723,7 @@ export default function OrganisedCrimeSection() {
                   </button>
                 ) : (
                 <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-                  {!oc.sharesSet && (
+{!oc.sharesSet && (
                     <>
                       <button
                         className="oc-pill"
@@ -847,7 +858,7 @@ export default function OrganisedCrimeSection() {
                       color: "#f1e8d3"
                     }}
                   >
-                    <div style={{ fontSize: 12 }}>{m.name}</div>
+                    <div style={{ fontSize: 12 }}><NameLink name={m.name} /></div>
                     <div style={{ fontSize: 10, color: "#b7ad93" }}>{m.role}</div>
                   </div>
                 ))}
