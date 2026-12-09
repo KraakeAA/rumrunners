@@ -460,6 +460,8 @@ model Message {
   body      String    @db.Text
   ocId      String?
   readAt    DateTime?
+  // The sender has deleted this from their side of the conversation (the receiver still has it).
+  senderHidden Boolean @default(false)
   createdAt DateTime  @default(now())
 
   to Player @relation("MailTo", fields: [toId], references: [id], onDelete: Cascade)
