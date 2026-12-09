@@ -73,8 +73,8 @@ export function carModel(key: string): CarModel | undefined {
 // (instant, then a wait that depends on the miles and the car's speed). Cars are also sold,
 // melted down for bullets, or used by a driver in a crew job.
 export const RAIL_MINUTES = 60;
-export const BASE_GARAGE_SLOTS = 5; // safe garage places a player starts with (the Store sells more)
-export const MAX_HELD_CARS = 10; // cars you can hold outside the garage: these can be found by the police
+export const BASE_GARAGE_SLOTS = 0; // safe garage places a player starts with: none, a garage has to be bought in the Store
+export const MAX_HELD_CARS = 256; // cars you can hold outside the garage: these can be found by the police
 
 // Heat: how much the police want a car.
 export const MAX_HEAT = 100;
