@@ -106,7 +106,7 @@ model Player {
   bustBest     Int      @default(0)
   bustWorst    Int      @default(0)
   // How many cars the garage holds (the Store sells more), and the booze being carried.
-  garageSlots  Int      @default(5)
+  garageSlots  Int      @default(0)
   // The car this player has equipped: the one they drive, smuggle booze in and take on organised crime jobs.
   equippedCarId String?
   cargo        Json?
@@ -466,7 +466,6 @@ model Message {
 
   @@index([toId, createdAt])
 }
-
 // A player who has stopped another player from sending them letters.
 model MailBlock {
   id        String   @id @default(cuid())
@@ -629,7 +628,7 @@ model Transfer {
   received   Float
   reference  String   @default("")
   kind       String   @default("player")
-  createdAt DateTime @default(now())
+  createdAt  DateTime @default(now())
 
   @@index([fromId, createdAt])
   @@index([toId, createdAt])
