@@ -81,6 +81,11 @@ export async function policeSweep(tx: Db, userId: string, now = new Date()): Pro
     if (!found) continue;
 
     await tx.car.delete({ where: { id: car.id } });
+    // If it was the car they had equipped, put it away: the booze in its boot goes with it.
+    await tx.player.updateMany({
+      where: { id: player.id, equippedCarId: car.id },
+      data: { equippedCarId: null, cargo: {}, cargoFrom: {} }
+    });
     if (!admin && !jailed) {
       const sentence = sentenceFor((model?.tier ?? 1) + 1, player.rankLevel);
       await sendToJail(tx, player.id, sentence.seconds, sentence.security, `Caught with a stolen ${name}`, now);
