@@ -279,6 +279,10 @@ export async function POST(req: Request) {
     } else if (action === "removecar") {
       const removed = await prisma.car.deleteMany({ where: { id: String(body.carId ?? ""), ownerId: target.id } });
       if (removed.count !== 1) throw new Refuse("That car isn't theirs.");
+      await prisma.player.updateMany({
+        where: { id: target.id, equippedCarId: String(body.carId ?? "") },
+        data: { equippedCarId: null, cargo: {}, cargoFrom: {} },
+      });
       message = `The car was taken from ${target.username}.`;
     } else if (action === "giveproperty") {
       const id = String(body.propertyId ?? "");
