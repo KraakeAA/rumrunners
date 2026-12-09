@@ -2,7 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { userTag } from "@/lib/mailtext";
 // Organised crime: pure data, safe for server and browser.
 
-export const OC_START_COST = 25000; // £ the leader pays to start a team
+export const OC_START_COST = 25000; // £ the leader pays to start a team at the top rank (lower ranks pay less)
 export const OC_MIN_RANK = 4; // rank level needed to start a team (4 = Crook)
 
 export type OcRole = "weapons" | "explosives" | "driver";
@@ -56,10 +56,31 @@ export const OC_COSTS: Record<"weapons" | "explosives" | "driver", Record<OcChoi
   driver: { cheap: 15000, middle: 22000, high: 30000 }
 };
 
-export function ocCost(role: string, choice: string | null | undefined): number {
+// Everything in organised crime grows with rank: the vault, the kits and the cost of starting a team.
+// 1.0 is the top rank. A job's vault uses the average rank of all four people on it.
+export const OC_RANK_SCALE = [0.06, 0.07, 0.08, 0.1, 0.14, 0.2, 0.28, 0.4, 0.55, 0.7, 0.82, 0.92, 1];
+
+export function ocScale(rank: number): number {
+  const r = Math.max(1, Math.min(OC_RANK_SCALE.length, rank));
+  const lo = Math.floor(r);
+  const hi = Math.min(OC_RANK_SCALE.length, lo + 1);
+  return OC_RANK_SCALE[lo - 1] + (OC_RANK_SCALE[hi - 1] - OC_RANK_SCALE[lo - 1]) * (r - lo);
+}
+
+export function ocTeamScale(ranks: number[]): number {
+  if (ranks.length === 0) return 1;
+  return ocScale(ranks.reduce((n, x) => n + x, 0) / ranks.length);
+}
+
+export function ocStartCost(rank: number): number {
+  return Math.max(500, Math.round((OC_START_COST * ocScale(rank)) / 100) * 100);
+}
+
+export function ocCost(role: string, choice: string | null | undefined, rank = OC_RANK_SCALE.length): number {
   if (!choice) return 0;
   const byRole = OC_COSTS[role as "weapons" | "explosives" | "driver"];
-  return byRole?.[choice as OcChoice] ?? 0;
+  const base = byRole?.[choice as OcChoice] ?? 0;
+  return Math.round((base * ocScale(rank)) / 50) * 50;
 }
 
 // You can only take part in one organised crime every 8 hours (a failed one counts too).
@@ -119,7 +140,8 @@ const driverMult = (d: DriverGear) => (typeof d === "string" ? GEAR_MULTIPLIER.d
 
 export function rollVault(
   gear: { weapons: OcChoice; explosives: OcChoice; driver: DriverGear },
-  rng: () => number = Math.random
+  rng: () => number = Math.random,
+  ranks: number[] = []
 ): { vault: number; boost: number; boostNote: string } {
   // Better gear pushes the take towards the top of the range; luck decides the rest.
   const lo = GEAR_MULTIPLIER.weapons.cheap * GEAR_MULTIPLIER.explosives.cheap * GEAR_MULTIPLIER.driver.cheap;
@@ -130,7 +152,7 @@ export function rollVault(
     driverMult(gear.driver);
   const gearScore = Math.max(0, Math.min(1, (equipment - lo) / (hi - lo)));
   const position = 0.5 * rng() + 0.5 * gearScore;
-  const base = VAULT_MIN + position * (VAULT_MAX - VAULT_MIN);
+  const base = (VAULT_MIN + position * (VAULT_MAX - VAULT_MIN)) * ocTeamScale(ranks);
 
   const roll = rng();
   const boost = roll < 0.05 ? 3 : roll < 0.2 ? 1.5 : 1;
