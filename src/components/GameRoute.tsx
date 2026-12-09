@@ -14,6 +14,7 @@ import GoldHub, { GoldTabs, type GoldTab } from "@/components/GoldHub";
 import GoldMarketplace from "@/components/GoldMarketplace";
 import GymnasiumSection from "@/components/Gymnasium";
 import JailSection from "@/components/Jail";
+import ChatSection from "@/components/Chat";
 import MailboxSection from "@/components/Mailbox";
 import OrganisedCrimeSection from "@/components/OrganisedCrime";
 import SendLetterSection from "@/components/SendLetter";
@@ -31,6 +32,7 @@ export type GamePage =
   | "Gymnasium"
   | "Jail"
   | "Local Bank"
+  | "Chat"
   | "Mailbox"
   | "Marketplace"
   | "Organised Crime"
@@ -76,6 +78,7 @@ export default function GameRoute({ page, tab }: { page: GamePage; tab?: GoldTab
     );
   }
   if (page === "Crew") return <CrewSection onCash={g.setMoney} isAdmin={g.isAdmin} playerId={g.playerId} />;
+  if (page === "Chat") return <ChatSection />;
   if (page === "Mailbox") {
     return (
       <MailboxSection
