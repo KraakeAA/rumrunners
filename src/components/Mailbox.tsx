@@ -111,8 +111,8 @@ function ThreadBox({
 
   return (
     <div style={{ border: `1px solid ${t.anyNew ? "#b0904a" : BORDER}`, background: "#1f2a25", minWidth: 0 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "3px 8px", background: "linear-gradient(180deg, #8a7038, #4d3d1c)", borderBottom: "1px solid #b0904a" }}>
-        <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 700, color: "#f7efdb", textShadow: "0 1px 2px #000", overflowWrap: "anywhere" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "2px 8px", background: "linear-gradient(180deg, #8a7038, #4d3d1c)", borderBottom: "1px solid #b0904a" }}>
+        <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 700, color: "#f7efdb", textShadow: "0 1px 2px #000", overflowWrap: "anywhere" }}>
           <Link href={`/profile/${encodeURIComponent(t.name)}`} style={{ color: "#f7efdb", textDecoration: "underline", textDecorationColor: "#b0904a", textUnderlineOffset: 3 }}>
             {t.name}
           </Link>
@@ -121,10 +121,10 @@ function ThreadBox({
         <span style={{ fontSize: 10, fontStyle: "italic", color: "#efe3c3", flexShrink: 0 }}>{fullStamp(t.last)}</span>
       </div>
 
-      <div style={{ maxHeight: expanded ? "none" : 330, overflowY: expanded ? "visible" : "auto", WebkitOverflowScrolling: "touch", padding: "6px 8px", fontSize: 13, lineHeight: 1.4, color: "#e0d7c0" }}>
+      <div style={{ maxHeight: expanded ? "none" : 330, overflowY: expanded ? "visible" : "auto", WebkitOverflowScrolling: "touch", padding: "4px 8px", fontSize: 12, lineHeight: 1.25, letterSpacing: 0, fontFamily: "Arial, Helvetica, sans-serif", color: "#e0d7c0" }}>
         {newestFirst.map((l, i) => (
           <div key={l.id}>
-            {i > 0 && <div style={{ margin: "6px 0", color: "#6b5d3a", overflow: "hidden", whiteSpace: "nowrap" }}>--------------------------------------------------</div>}
+            {i > 0 && <div style={{ margin: "4px 0", borderTop: "1px dashed #6b5d3a" }} />}
             <div style={{ fontWeight: 700, color: l.unread ? "#ffe08a" : "#f1e8d3" }}>
               On {fullStamp(l.at)} {l.mine ? "You" : t.name} wrote:
             </div>
@@ -146,6 +146,60 @@ function ThreadBox({
           <button type="button" style={{ ...linkBtn, marginLeft: "auto", textAlign: "right" }} onClick={() => setExpanded((v) => !v)}>
             {expanded ? "Collapse conversation" : "View entire conversation"}
           </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// All game notifications in one scrollable box, newest first, like a conversation.
+function NoticeBox({
+  list,
+  fresh,
+  picked,
+  onPick,
+  onClear,
+  onOpenOc
+}: {
+  list: Mail[];
+  fresh: string[];
+  picked: boolean;
+  onPick: () => void;
+  onClear: () => void;
+  onOpenOc: () => void;
+}) {
+  const anyNew = list.some((m) => fresh.includes(m.id));
+  const hasOc = list.some((m) => m.ocId);
+  return (
+    <div style={{ border: `1px solid ${anyNew ? "#b0904a" : BORDER}`, background: "#1f2a25", minWidth: 0 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "2px 8px", background: "linear-gradient(180deg, #8a7038, #4d3d1c)", borderBottom: "1px solid #b0904a" }}>
+        <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 700, color: "#f7efdb", textShadow: "0 1px 2px #000" }}>
+          Game Notifications
+          {anyNew && <span style={{ marginLeft: 6, fontSize: 9, letterSpacing: 0.6, color: "#ffe08a" }}>NEW</span>}
+        </span>
+        <span style={{ fontSize: 10, fontStyle: "italic", color: "#efe3c3", flexShrink: 0 }}>{fullStamp(list[0].createdAt)}</span>
+      </div>
+      <div style={{ maxHeight: 330, overflowY: "auto", WebkitOverflowScrolling: "touch", padding: "4px 8px", fontSize: 12, lineHeight: 1.25, letterSpacing: 0, fontFamily: "Arial, Helvetica, sans-serif", color: "#e0d7c0" }}>
+        {list.map((m, i) => {
+          const system = SYSTEM_SENDERS.includes(m.from);
+          return (
+            <div key={m.id}>
+              {i > 0 && <div style={{ margin: "4px 0", borderTop: "1px dashed #6b5d3a" }} />}
+              <div style={{ fontWeight: 700, color: fresh.includes(m.id) ? "#ffe08a" : "#f1e8d3" }}>On {fullStamp(m.createdAt)}:</div>
+              <div style={{ fontWeight: 700, overflowWrap: "anywhere" }}>{renderText(m.subject, true)}</div>
+              <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{renderText(m.body, system)}</div>
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 7, padding: "4px 8px", borderTop: `1px solid ${BORDER}`, background: "#171d1a", flexWrap: "wrap" }}>
+        <input type="checkbox" aria-label="Select game notifications" checked={picked} onChange={onPick} style={{ width: 14, height: 14, margin: 0, flexShrink: 0 }} />
+        <button type="button" style={linkBtn} onClick={onClear}>Clear notifications</button>
+        {hasOc && (
+          <>
+            <span style={{ color: BORDER }}>·</span>
+            <button type="button" style={linkBtn} onClick={onOpenOc}>Organised Crime</button>
+          </>
         )}
       </div>
     </div>
@@ -247,8 +301,6 @@ export default function MailboxSection({
   // New letters are lit while you are in the mailbox. Opening the mailbox marks
   // them read, so once you leave they are no longer lit.
   const [fresh, setFresh] = useState<string[]>([]);
-  // Player messages and game notifications are kept apart.
-  const [tab, setTab] = useState<"messages" | "notices">("messages");
   const [composeTo, setComposeTo] = useState<Thread | null>(null);
 
   const load = useCallback(async () => {
@@ -334,7 +386,6 @@ export default function MailboxSection({
     (m) => !q || m.from.toLowerCase().includes(q) || m.subject.toLowerCase().includes(q) || m.body.toLowerCase().includes(q)
   );
 
-  const newMessages = threads.filter((t) => t.anyNew).length;
   const newNotices = notices.filter((m) => fresh.includes(m.id)).length;
 
   function toggleBox(key: string) {
@@ -344,21 +395,15 @@ export default function MailboxSection({
   async function deleteSelected() {
     if (picked.length === 0) return;
     const names = picked.filter((k) => k.startsWith("t:")).map((k) => k.slice(2));
-    const ids = picked.filter((k) => k.startsWith("m:")).map((k) => k.slice(2));
     if (names.length) await post({ action: "deleteThreads", names });
-    if (ids.length) await post({ action: "deleteMany", ids });
+    if (picked.includes("n:all")) await post({ action: "deleteMany", ids: notices.map((m) => m.id) });
     setPicked([]);
   }
 
-  // "All" clears only the tab you are looking at.
   async function deleteAll() {
-    if (tab === "messages") {
-      if (!window.confirm("Delete every conversation with other players?")) return;
-      await post({ action: "deleteThreads", names: threads.map((t) => t.name) });
-    } else {
-      if (!window.confirm("Delete every notification?")) return;
-      await post({ action: "deleteMany", ids: notices.map((m) => m.id) });
-    }
+    if (!window.confirm("Delete every message and notification?")) return;
+    if (threads.length) await post({ action: "deleteThreads", names: threads.map((t) => t.name) });
+    if (notices.length) await post({ action: "deleteMany", ids: notices.map((m) => m.id) });
     setPicked([]);
   }
 
@@ -389,37 +434,62 @@ export default function MailboxSection({
     window.location.href = `/helpdesk?${qs.toString()}`;
   }
 
-  const tabBtn = (key: "messages" | "notices"): CSSProperties => ({
-    flex: 1,
-    padding: "6px 0",
-    fontFamily: "Georgia, serif",
-    fontSize: 13,
-    cursor: "pointer",
-    color: tab === key ? "#f7efdb" : "#b7ad93",
-    background: tab === key ? "linear-gradient(180deg, #8a7038, #4d3d1c)" : "#1a221e",
-    border: "1px solid #6b5d3a"
-  });
-
   // Keep the open reply page in step with the freshest copy of the conversation.
   const composing = composeTo ? threads.find((x) => x.name === composeTo.name) ?? composeTo : null;
   if (composing) {
     return <ComposeView t={composing} onSend={(text) => sendTo(composing.name, text)} onBack={() => setComposeTo(null)} />;
   }
 
-  const empty = tab === "messages" ? shownThreads.length === 0 : shownNotices.length === 0;
+  const empty = shownThreads.length === 0 && shownNotices.length === 0;
+
+  // One inbox: every conversation plus one Game Notifications box, newest activity first.
+  type Item = { key: string; at: string; node: ReactNode };
+  const items: Item[] = shownThreads.map((t) => ({
+    key: `t:${t.name}`,
+    at: t.last,
+    node: (
+      <ThreadBox
+        key={t.name}
+        t={t}
+        picked={picked.includes(`t:${t.name}`)}
+        onPick={() => toggleBox(`t:${t.name}`)}
+        onBlock={() => blockPlayer(t.name)}
+        onReport={() => reportPlayer(t)}
+        onDelete={async () => {
+          if (!window.confirm(`Delete your whole conversation with ${t.name}?`)) return;
+          await post({ action: "deleteThreads", names: [t.name] });
+        }}
+        onReply={() => setComposeTo(t)}
+      />
+    )
+  }));
+  if (shownNotices.length > 0) {
+    items.push({
+      key: "n:all",
+      at: shownNotices[0].createdAt,
+      node: (
+        <NoticeBox
+          key="notices"
+          list={shownNotices}
+          fresh={fresh}
+          picked={picked.includes("n:all")}
+          onPick={() => toggleBox("n:all")}
+          onClear={async () => {
+            await post({ action: "deleteMany", ids: notices.map((m) => m.id) });
+          }}
+          onOpenOc={onOpenOc}
+        />
+      )
+    });
+  }
+  items.sort((a, b) => (a.at < b.at ? 1 : -1));
+  const newCount = threads.filter((t) => t.anyNew).length + (newNotices > 0 ? 1 : 0);
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-      <div style={{ display: "flex" }}>
-        <button type="button" style={tabBtn("messages")} onClick={() => { setTab("messages"); setPicked([]); }}>
-          Messages{newMessages > 0 ? ` (${newMessages})` : ""}
-        </button>
-        <button type="button" style={tabBtn("notices")} onClick={() => { setTab("notices"); setPicked([]); }}>
-          Notifications{newNotices > 0 ? ` (${newNotices})` : ""}
-        </button>
-      </div>
+      {newCount > 0 && <div style={{ fontSize: 11, color: "#ffe08a", marginBottom: 4 }}>{newCount} new</div>}
 
-      <div style={{ display: "flex", gap: 4, alignItems: "center", marginTop: 6, flexWrap: "wrap" }}>
+      <div style={{ display: "flex", gap: 4, alignItems: "center", flexWrap: "wrap" }}>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -434,7 +504,7 @@ export default function MailboxSection({
               setQuery(e.target.value);
               if (!e.target.value) setSearch("");
             }}
-            placeholder={tab === "messages" ? "Find a conversation" : "Find a notification"}
+            placeholder="Find a message"
             style={{
               flex: 1,
               minWidth: 0,
@@ -461,7 +531,7 @@ export default function MailboxSection({
         </span>
       </div>
 
-      {tab === "messages" && blocked.length > 0 && (
+      {blocked.length > 0 && (
         <div style={{ marginTop: 6, fontSize: 11, color: "#c9bfa6" }}>
           <button type="button" style={linkBtn} onClick={() => setShowBlocked((v) => !v)}>
             Blocked players ({blocked.length}) {showBlocked ? "▴" : "▾"}
@@ -485,98 +555,11 @@ export default function MailboxSection({
         <p className="flavour">Loading…</p>
       ) : empty ? (
         <p className="flavour" style={{ fontSize: 12 }}>
-          {search ? "Nothing matches that search." : tab === "messages" ? "No messages from players yet." : "No notifications."}
+          {search ? "Nothing matches that search." : "Your mailbox is empty."}
         </p>
-      ) : tab === "messages" ? (
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8, marginTop: 8 }}>
-          {shownThreads.map((t) => (
-            <ThreadBox
-              key={t.name}
-              t={t}
-              picked={picked.includes(`t:${t.name}`)}
-              onPick={() => toggleBox(`t:${t.name}`)}
-              onBlock={() => blockPlayer(t.name)}
-              onReport={() => reportPlayer(t)}
-              onDelete={async () => {
-                if (!window.confirm(`Delete your whole conversation with ${t.name}?`)) return;
-                await post({ action: "deleteThreads", names: [t.name] });
-              }}
-              onReply={() => setComposeTo(t)}
-            />
-          ))}
-        </div>
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 6, marginTop: 8 }}>
-          {shownNotices.map((m) => {
-            const lit = fresh.includes(m.id);
-            const system = SYSTEM_SENDERS.includes(m.from);
-            return (
-              <div
-                key={m.id}
-                style={{
-                  minWidth: 0,
-                  overflow: "hidden",
-                  border: `1px solid ${lit ? "#b0904a" : BORDER}`,
-                  background: lit ? "#26322c" : "#1f2a25"
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 6,
-                    padding: "4px 8px",
-                    background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-                    borderBottom: "1px solid #b0904a"
-                  }}
-                >
-                  <span style={{ flex: 1, minWidth: 0, fontSize: 13, color: "#f7efdb", fontWeight: 700, textShadow: "0 1px 2px #000", overflowWrap: "anywhere" }}>
-                    {m.from}
-                    {lit && <span style={{ marginLeft: 6, fontSize: 9, letterSpacing: 0.6, color: "#ffe08a" }}>NEW</span>}
-                  </span>
-                  <span style={{ fontSize: 10, fontStyle: "italic", color: "#efe3c3", flexShrink: 0 }}>{stamp(m.createdAt)}</span>
-                </div>
-
-                <div style={{ padding: "7px 8px 0", fontSize: 13, fontWeight: 700, color: "#ffe08a", overflowWrap: "anywhere" }}>
-                  {renderText(m.subject, true)}
-                </div>
-                <p
-                  style={{
-                    margin: 0,
-                    padding: "4px 8px 8px",
-                    whiteSpace: "pre-wrap",
-                    overflowWrap: "anywhere",
-                    fontSize: 13,
-                    lineHeight: 1.45,
-                    color: lit ? "#fbf4de" : "#e0d7c0"
-                  }}
-                >
-                  {renderText(m.body, system)}
-                </p>
-
-                <div style={{ display: "flex", alignItems: "center", gap: 7, padding: "4px 8px", borderTop: `1px solid ${BORDER}`, background: "#171d1a", flexWrap: "wrap" }}>
-                  <input
-                    type="checkbox"
-                    aria-label="Select notification"
-                    checked={picked.includes(`m:${m.id}`)}
-                    onChange={() => toggleBox(`m:${m.id}`)}
-                    style={{ width: 14, height: 14, margin: 0, flexShrink: 0 }}
-                  />
-                  <button type="button" style={linkBtn} onClick={() => post({ action: "delete", id: m.id })}>
-                    Delete
-                  </button>
-                  {m.ocId && (
-                    <>
-                      <span style={{ color: BORDER }}>·</span>
-                      <button type="button" style={linkBtn} onClick={onOpenOc}>
-                        Organised Crime
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8, marginTop: 8 }}>
+          {items.map((it) => it.node)}
         </div>
       )}
     </div>
