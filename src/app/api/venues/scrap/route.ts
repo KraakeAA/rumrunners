@@ -54,6 +54,7 @@ export async function POST(req: Request) {
       if (paid.count !== 1) throw new Error("NO_MONEY:" + fee);
       if (ownerCut > 0) {
         await tx.player.update({ where: { id: factory.ownerId }, data: { money: { increment: ownerCut } } });
+        await tx.bulletFactory.update({ where: { id: factory.id }, data: { meltEarned: { increment: ownerCut } } });
       }
 
       // Deleting first means two quick taps cannot melt the same car twice.
