@@ -53,6 +53,7 @@ export async function POST(req: Request) {
             lastProducedAt: new Date(),
             totalProduced: 0,
             revenue: 0,
+            meltEarned: 0,
           },
         });
         if (claimed.count !== 1) throw new Error("ALREADY_OWNED");
@@ -82,6 +83,7 @@ export async function POST(req: Request) {
             pricePerBullet: FACTORY.defaultPrice,
             totalProduced: 0,
             revenue: 0,
+            meltEarned: 0,
             lastProducedAt: new Date(),
           },
         });
