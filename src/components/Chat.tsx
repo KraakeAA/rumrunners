@@ -2,6 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
+import { markChatSeen, setChatOpen } from "@/components/useChatUnread";
 
 type Line = { id: string; name: string; rank: string; crew?: string; crewColor?: string; role: string; body: string; mine: boolean; reports: number; at: string };
 
@@ -148,6 +149,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       }
       setCanPost(Boolean(d.canPost));
       setStaff(Number(d.staff) || 0);
+      if (next.length > 0 && document.visibilityState === "visible") markChatSeen(next[next.length - 1].at);
       if (!stick.current && next.length > lastCount.current) setFresh((n) => n + (next.length - lastCount.current));
       lastCount.current = next.length;
     } catch {
@@ -155,6 +157,12 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     } finally {
       window.clearTimeout(timeout);
     }
+  }, []);
+
+  // Tell the rest of the page the chat is showing, so the tab stops glowing.
+  useEffect(() => {
+    setChatOpen(true);
+    return () => setChatOpen(false);
   }, []);
 
   // Fetch every few seconds, one request at a time, and straight away when the page wakes up again.
