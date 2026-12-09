@@ -377,7 +377,7 @@ export async function POST(req: Request) {
       NOT_GARAGED: ["That car is not in the garage.", 400],
       GARAGED: ["That car is in the garage. Take it out first.", 400],
       EQUIPPED: ["Put that car away first. You can't garage the car you are driving.", 400],
-      GARAGE_FULL: ["Your garage is full. Buy more places in the Store.", 400],
+      GARAGE_FULL: ["Your garage is full, or you don't own one yet. Buy garage space in the Store.", 400],
       HOLD_FULL: [`You can only hold ${MAX_HELD_CARS} cars outside the garage. Sell, melt or garage one first.`, 400],
       FAVOURITE: ["That car is starred. Take the star off first.", 400],
       LOADED: ["That car has booze in its boot. Sell the crates first.", 400],
