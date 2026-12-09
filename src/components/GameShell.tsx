@@ -314,7 +314,7 @@ const BANNER_PAGES = new Set([
 const JAIL_BLOCKED = new Set([
   "Crimes", "Auto Theft", "Bootlegging", "Smuggling", "Whack", "Hitlist", "Organised Crime",
   "Rackets", "Search", "Gymnasium", "Travel", "Bullet Factory", "Store",
-  "Blackjack", "Keno", "Racetrack", "Roulette", "Slot Machines", "Video Poker"
+  "Blackjack", "Keno", "Racetrack", "Roulette", "Slot Machines", "Jacks or Better"
 ]);
 
 const menuGroups = [
@@ -337,7 +337,7 @@ const menuGroups = [
   {
     title: "Campaign",
     items: [
-            "Auto Theft", "Bootlegging", "Crew", "Crimes",
+      "Auto Theft", "Bootlegging", "Crew", "Crimes",
       "Graveyard", "Gymnasium", "Whack", "Hitlist",
       "Organised Crime", "Rackets", "Search", "Smuggling"
     ]
@@ -354,7 +354,7 @@ const menuGroups = [
     title: "Casino",
     items: [
       "Blackjack", "Keno",
-      "Racetrack", "Roulette", "Slot Machines", "Video Poker"
+      "Racetrack", "Roulette", "Slot Machines", "Jacks or Better"
     ]
   }
 ];
@@ -362,7 +362,8 @@ const menuGroups = [
 // "Organised Crime" is /organisedcrime. Slot Machines is just /slots.
 const slugOf = (name: string) => {
   const plain = name.toLowerCase().replace(/[^a-z0-9]+/g, "");
-  return plain === "slotmachines" ? "slots" : plain;
+  // Jacks or Better still lives at its old /videopoker address.
+  return plain === "slotmachines" ? "slots" : plain === "jacksorbetter" ? "videopoker" : plain;
 };
 
 // Finds the page that matches a name or a web address. Anything unknown opens Home.
@@ -527,7 +528,7 @@ function setViewport(v: "mobile" | "desktop") {
 }
 
 export default function GameShell({
-  player,
+    player,
   isAdmin = false,
   staffLevel = 0,
   playerId,
@@ -758,7 +759,7 @@ export default function GameShell({
         const left: unknown = Array.isArray(d.inmatesLeft) ? d.inmatesLeft : d.jailLeft;
         if (Array.isArray(left)) {
           const at = Date.now();
-                    jailEndsRef.current = left.map((ms: number) => at + Number(ms));
+          jailEndsRef.current = left.map((ms: number) => at + Number(ms));
           setJailCount(jailEndsRef.current.filter((e) => e > Date.now()).length);
         }
       } catch {
@@ -1057,7 +1058,7 @@ export default function GameShell({
       if (!response.ok) {
         setNotice(data.error || "Bank transaction failed.");
         return;
-      }
+              }
 
       setMoney(data.money);
       setBank(data.bank);
@@ -1081,6 +1082,8 @@ export default function GameShell({
   }
 
   function navigate(item: string) {
+    // The reply box lives inside the mailbox page, so tapping the envelope there has to close it.
+    if (item === "Mailbox") window.dispatchEvent(new Event("rr-mailbox-home"));
     setLetterTo("");
     setNotice("");
     setOutcome(null);
@@ -1438,7 +1441,7 @@ export default function GameShell({
             onClick={() => setCharacterOpen(true)}
             style={{
               position: "relative",
-                            width: 38,
+              width: 38,
               height: 44,
               flexShrink: 0,
               padding: 0,
@@ -1585,7 +1588,7 @@ export default function GameShell({
               </div>
             )}
           </div>
-        </div>
+                  </div>
 
         {/* MESSAGES, JAIL AND MENU — TOP RIGHT */}
         <nav
