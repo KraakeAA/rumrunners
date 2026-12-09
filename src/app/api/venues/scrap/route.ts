@@ -44,6 +44,10 @@ export async function POST(req: Request) {
       // Deleting first means two quick taps cannot melt the same car twice.
       const gone = await tx.car.deleteMany({ where: { id: car.id, ownerId: player.id } });
       if (gone.count !== 1) throw new Error("NO_CAR");
+      await tx.player.updateMany({
+        where: { id: player.id, equippedCarId: car.id },
+        data: { equippedCarId: null, cargo: {}, cargoFrom: {} },
+      });
 
       // Damaged cars are worth less as scrap.
       const gained = scrapFor(model, car.damage);
