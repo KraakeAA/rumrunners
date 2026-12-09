@@ -349,7 +349,7 @@ export function CasinoSection({
             {casino.label} - {casino.city}
           </div>
           {openLeft > 0 && (
-            <div style={{ padding: "6px 8px", textAlign: "center", color: "#ddc18d", fontSize: 13, background: "rgba(0,0,0,.3)" }}>
+                      <div style={{ padding: "6px 8px", textAlign: "center", color: "#ddc18d", fontSize: 13, background: "rgba(0,0,0,.3)" }}>
               Closed to players for {Math.floor(openLeft / 60)}m {String(openLeft % 60).padStart(2, "0")}s. Stock it with chips.
             </div>
           )}
@@ -378,7 +378,7 @@ export function CasinoSection({
             </div>
             <div style={{ display: "flex", gap: 6 }}>
               <button
-                type="button"
+                                type="button"
                 style={mBtn}
                 disabled={busy}
                 onClick={async () => {
@@ -398,7 +398,7 @@ export function CasinoSection({
                 }}
               >
                 Withdraw!
-              </button>
+                              </button>
             </div>
           </MRow>
           <MRow label="Update maximum bet:">
@@ -699,7 +699,7 @@ function CityRow({ label, children }: { label: string; children: ReactNode }) {
           lineHeight: 1.2
         }}
       >
-        {label}:
+                {label}:
       </div>
       <div style={{ padding: "2px 6px", minWidth: 0, background: "#1f2a25" }}>{children}</div>
     </div>
@@ -758,7 +758,7 @@ export function CitiesSection() {
                   const c = rows.find((r) => r.game === game);
                   if (!c) return null;
                   return (
-                    <CityRow key={c.id} label={`${c.label} Owner`}>
+                                        <CityRow key={c.id} label={`${c.game === "Poker" ? "Jacks" : c.label} Owner`}>
                       <OwnerLine
                         owner={c.ownerName}
                         figure={c.ownerId ? betText(c.maxBet) : `Buy ${gbp(c.price)}`}
@@ -870,7 +870,7 @@ export function BulletFactorySection({
   useEffect(() => {
     if (mine && myPrice !== undefined) setPriceInput(String(myPrice));
   }, [mine, myPrice]);
-  // When the timer runs out, reload so the new batch shows up.
+    // When the timer runs out, reload so the new batch shows up.
   const nextRunAt = factory?.nextRunAt ?? null;
   useEffect(() => {
     if (nextRunAt && new Date(nextRunAt).getTime() <= now - 1500) {
