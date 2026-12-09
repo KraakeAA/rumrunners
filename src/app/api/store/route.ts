@@ -32,7 +32,7 @@ async function view(playerId: string) {
   return {
     money: player?.money ?? 0,
     gold: player?.gold ?? 0,
-    garageSlots: player?.garageSlots ?? 5,
+    garageSlots: player?.garageSlots ?? 0,
     protection: equipmentStats(cleanEquipped(player?.equipped)).protection,
     protectionHealth: wornHealth,
     repairCost: wornKey ? repairCost(wornKey, wornHealth).cash : 0,
