@@ -203,7 +203,7 @@ export default function StoreSection({ onCash }: { onCash: (money: number) => vo
         )}
         {tab === "garage" && (
           <div style={{ fontSize: 12, color: "#d4cab2", textAlign: "center" }}>
-            Your garage holds <strong>{data.garageSlots}</strong> cars (maximum {data.garageCap})
+            {data.garageSlots > 0 ? <>Your garage holds <strong>{data.garageSlots}</strong> cars (maximum {data.garageCap})</> : <>You have no garage yet. Buy one to keep cars safe from the police.</>}
           </div>
         )}
 
