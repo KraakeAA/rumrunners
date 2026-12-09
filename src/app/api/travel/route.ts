@@ -359,6 +359,15 @@ export async function POST(request: Request) {
         borderHeat: outcome.heated ? BORDER_HEAT_START : borderHeatNow(player.borderHeat, player.borderHeatAt),
       });
     }
+        // An equipped car that no longer exists (impounded, scrapped) is cleared, so it can't lock you in a city.
+    if (player.equippedCarId) {
+      const still = await prisma.car.findFirst({ where: { id: player.equippedCarId, ownerId: player.id }, select: { id: true } });
+      if (!still) {
+        await prisma.player.update({ where: { id: player.id }, data: { equippedCarId: null, cargo: {}, cargoFrom: {} } });
+        player.equippedCarId = null;
+        player.cargo = {};
+      }
+    }
 
     // Your car can't come on the train, so it has to be unequipped first.
     if (!admin && player.equippedCarId) {
