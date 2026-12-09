@@ -238,8 +238,8 @@ export default function PokerGame({
   async function dealHand() {
     if (busy) return;
     const stake = Number(bet);
-    if (!Number.isInteger(stake) || stake < 100) {
-      setMessage("The minimum bet is £100.");
+    if (!Number.isInteger(stake) || stake < 2500) {
+      setMessage("The minimum bet is £2,500.");
       return;
     }
     if (stake > limit) {
