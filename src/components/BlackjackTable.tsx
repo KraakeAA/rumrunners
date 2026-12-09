@@ -300,10 +300,10 @@ export default function BlackjackTable({
   }
 
   const stake = Number(bet);
-  const stakeOk = Number.isSafeInteger(stake) && stake >= 2500;
+  const stakeOk = Number.isSafeInteger(stake) && stake >= 100;
 
   function deal() {
-    if (!stakeOk) return setMessage("The minimum bet is £2,500.");
+    if (!stakeOk) return setMessage("The minimum bet is £100.");
     if (stake > limit) return setMessage(`The maximum bet here is ${gbp(limit)}.`);
     clearTimers();
     setView(null);
