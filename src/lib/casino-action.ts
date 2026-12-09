@@ -256,7 +256,7 @@ export async function runWager(
   if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
 
   if (!validBet(bet))
-    return NextResponse.json({ error: "The minimum bet is £100." }, { status: 400 });
+    return NextResponse.json({ error: "The minimum bet is £2,500." }, { status: 400 });
   if (!Number.isFinite(multiplier) || multiplier < 0)
     return NextResponse.json({ error: "Invalid game result." }, { status: 400 });
 
