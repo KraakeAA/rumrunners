@@ -122,6 +122,7 @@ export type FactoryView = {
   ownerCash?: number;
   totalProduced?: number;
   revenue?: number;
+  meltEarned?: number;
 };
 
 export type VenueData = {
