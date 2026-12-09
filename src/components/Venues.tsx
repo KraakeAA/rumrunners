@@ -139,7 +139,6 @@ async function post(url: string, payload: Record<string, unknown>) {
     return { ok: false, body: { error: "Unable to connect. Please try again." } };
   }
 }
-
 /* ---------------------------- Casino page ---------------------------- */
 
 export function CasinoSection({
@@ -629,7 +628,6 @@ export function CasinoSection({
     </div>
   );
 }
-
 /* ----------------------------- Cities page ---------------------------- */
 
 const cityRegions: Record<string, string> = {
@@ -831,8 +829,8 @@ export function BulletFactorySection({
       const r = await fetch("/api/garage", { cache: "no-store" });
       if (!r.ok) return;
       const d = await r.json();
-      // Starred cars and cars in the garage never show here.
-      setGarage(Array.isArray(d.cars) ? d.cars.filter((c: { favourite?: boolean; garaged?: boolean }) => !c.favourite && !c.garaged) : []);
+      // Starred cars, cars in the garage and cars still on a train never show here.
+      setGarage(Array.isArray(d.cars) ? d.cars.filter((c: { favourite?: boolean; garaged?: boolean; shipArrivesAt?: string | null }) => !c.favourite && !c.garaged && !c.shipArrivesAt) : []);
     } catch {
       /* ignore */
     }
@@ -1037,10 +1035,10 @@ export function BulletFactorySection({
 
       {hasOwner && (
         <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
-          <button type="button" style={tabStyle(tab === "buy")} onClick={() => setTab("buy")}>
+          <button type="button" style={tabStyle(tab === "buy")} onClick={() => { setMsg(""); setTab("buy"); }}>
             {mine ? "Your factory" : "Buy bullets"}
           </button>
-          <button type="button" style={tabStyle(tab === "melt")} onClick={() => setTab("melt")}>
+          <button type="button" style={tabStyle(tab === "melt")} onClick={() => { setMsg(""); setTab("melt"); }}>
             Melt cars
           </button>
         </div>
@@ -1106,6 +1104,23 @@ export function BulletFactorySection({
 
       {hasOwner && tab === "melt" && (
         <div style={card}>
+          {msg && (
+            <div
+              role="status"
+              style={{
+                margin: "0 0 8px",
+                padding: "8px 10px",
+                textAlign: "center",
+                fontSize: 13,
+                lineHeight: 1.35,
+                color: "#f7efdb",
+                background: "#2a3a2c",
+                border: "1px solid #6b8f55",
+              }}
+            >
+              {msg}
+            </div>
+          )}
           {!canMelt ? (
             <div style={{ color: "#c9bfa6", textAlign: "center" }}>You can&apos;t melt cars at your own factory.</div>
           ) : garage.length === 0 ? (
@@ -1167,7 +1182,7 @@ export function BulletFactorySection({
         </div>
       )}
 
-      {msg && <p style={{ color: "#ddc18d", textAlign: "center", fontSize: 12 }}>{msg}</p>}
+      {msg && tab !== "melt" && <p style={{ color: "#ddc18d", textAlign: "center", fontSize: 12 }}>{msg}</p>}
     </div>
   );
 }
