@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 
 type Line = { id: string; name: string; rank: string; role: string; body: string; mine: boolean; reports: number; at: string };
@@ -9,29 +9,14 @@ const BORDER = "#3d4a41";
 const GOLD = "#d9c48f";
 const POLL_MS = 3000;
 const GROUP_MS = 2 * 60_000; // lines from one person this close together share a name
-
-const header: CSSProperties = {
-  padding: "7px 10px",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  gap: 8,
-  borderRadius: "10px 10px 0 0",
-  fontFamily: "Georgia, serif",
-  fontSize: 15,
-  letterSpacing: 0.3,
-  color: "#f7efdb",
-  background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-  border: "1px solid #b0904a",
-  textShadow: "0 1px 2px #000"
-};
+const MAX_LEN = 300;
 
 const tiny: CSSProperties = {
-  padding: "2px 9px",
+  padding: "3px 11px",
   fontSize: 11,
   borderRadius: 999,
   border: `1px solid ${BORDER}`,
-  background: "#1d2823",
+  background: "rgba(29, 40, 35, 0.9)",
   color: "#e4dac3",
   cursor: "pointer",
   fontFamily: "inherit"
@@ -39,6 +24,16 @@ const tiny: CSSProperties = {
 
 const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+
+const dayKey = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { timeZone: "Europe/London" });
+
+function dayLabel(iso: string) {
+  const key = dayKey(iso);
+  const now = Date.now();
+  if (key === dayKey(new Date(now).toISOString())) return "Today";
+  if (key === dayKey(new Date(now - 86_400_000).toISOString())) return "Yesterday";
+  return new Date(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/London" });
+}
 
 // A steady colour for each name, so people are easy to tell apart.
 const HUES = [8, 28, 48, 95, 150, 185, 215, 265, 300, 335];
@@ -55,16 +50,18 @@ function Avatar({ name, role }: { name: string; role: string }) {
       aria-hidden="true"
       style={{
         flexShrink: 0,
-        width: 26,
-        height: 26,
+        width: 28,
+        height: 28,
         borderRadius: "50%",
         display: "grid",
         placeItems: "center",
         fontSize: 12,
         fontWeight: 700,
+        fontFamily: "Georgia, serif",
         color: "#fff",
-        background: `linear-gradient(180deg, hsl(${hue} 38% 38%), hsl(${hue} 40% 24%))`,
-        border: `1px solid ${role ? "#e7c76a" : `hsl(${hue} 35% 52%)`}`,
+        background: `radial-gradient(circle at 30% 25%, hsl(${hue} 45% 48%), hsl(${hue} 42% 22%))`,
+        border: `1.5px solid ${role ? "#e7c76a" : `hsl(${hue} 35% 55%)`}`,
+        boxShadow: role ? "0 0 6px rgba(231,199,106,0.55)" : "0 1px 3px rgba(0,0,0,0.5)",
         textShadow: "0 1px 2px #000"
       }}
     >
@@ -73,8 +70,57 @@ function Avatar({ name, role }: { name: string; role: string }) {
   );
 }
 
+const CSS = `
+  .rr-cv { width: 100%; max-width: 560px; margin: 0 auto; }
+  .rr-cv-head {
+    position: relative; display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 8px 12px 9px; border-radius: 12px 12px 0 0; border: 1px solid #b0904a; border-bottom: 0;
+    background: linear-gradient(180deg, #2a2417 0%, #15130c 100%);
+    color: #f3e6bd; font-family: Georgia, serif; text-align: center;
+  }
+  .rr-cv-head::after {
+    content: ""; position: absolute; left: 14px; right: 14px; bottom: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, #d9b95f 20%, #f3e0a0 50%, #d9b95f 80%, transparent);
+  }
+  .rr-cv-title { font-size: 14px; letter-spacing: 3px; text-transform: uppercase; text-shadow: 0 1px 3px #000; }
+  .rr-cv-sub { display: flex; align-items: center; gap: 4px; font-size: 9px; letter-spacing: 1px; color: #bfae7c; text-transform: uppercase; }
+  .rr-cv-dot { width: 6px; height: 6px; border-radius: 50%; background: #5fd37a; box-shadow: 0 0 6px #5fd37a; animation: rr-cv-pulse 2s ease-in-out infinite; }
+  .rr-cv-orn { color: #b0904a; font-size: 10px; }
+  .rr-cv-body { position: relative; border: 1px solid #b0904a; border-top: 0; border-radius: 0 0 12px 12px; overflow: hidden; color: #f1e8d3; }
+  .rr-cv-body.solid {
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(176,144,74,0.10), transparent 60%),
+      linear-gradient(180deg, #1b2621, #121915);
+  }
+  .rr-cv-list { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 6px 9px 6px; font-size: 13px; line-height: 1.38; scrollbar-width: thin; scrollbar-color: #4d5a50 transparent; }
+  .rr-cv-list::-webkit-scrollbar { width: 5px; }
+  .rr-cv-list::-webkit-scrollbar-thumb { background: #4d5a50; border-radius: 4px; }
+  .rr-cv-row { display: flex; gap: 7px; align-items: flex-start; animation: rr-cv-in 0.22s ease-out; }
+  .rr-cv-bubble { padding: 6px 11px; word-break: break-word; box-shadow: 0 1px 3px rgba(0,0,0,0.35); transition: filter 0.15s; }
+  .rr-cv-bubble.tap { cursor: pointer; }
+  .rr-cv-bubble.tap:active { filter: brightness(1.2); }
+  .rr-cv-day { display: flex; align-items: center; gap: 8px; margin: 12px 4px 4px; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: #a89a6d; }
+  .rr-cv-day::before, .rr-cv-day::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(176,144,74,0.5)); }
+  .rr-cv-day::after { transform: scaleX(-1); }
+  .rr-cv-opts { display: flex; gap: 5px; margin: 4px 2px 0; animation: rr-cv-in 0.15s ease-out; }
+  .rr-cv-empty { text-align: center; padding-top: 44px; color: #8f8670; }
+  .rr-cv-empty b { display: block; font-family: Georgia, serif; font-weight: 400; font-size: 15px; letter-spacing: 2px; color: #cdbb85; margin: 6px 0 3px; text-transform: uppercase; }
+  .rr-cv-foot { border-top: 1px solid rgba(176,144,74,0.45); padding: 8px 9px 6px; }
+  .rr-cv-input { flex: 1; min-width: 0; height: 36px; padding: 0 15px; font-size: 16px; border-radius: 999px; color: #f6eedb; font-family: inherit; outline: none; border: 1px solid #46534a; transition: border-color 0.15s, box-shadow 0.15s; }
+  .rr-cv-input::placeholder { color: #8b8470; }
+  .rr-cv-input:focus { border-color: #d9b95f; box-shadow: 0 0 0 2px rgba(217,185,95,0.22); }
+  .rr-cv-send { flex-shrink: 0; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid #e0c46e; cursor: pointer; background: linear-gradient(180deg, #d9b95f, #8a6c26); color: #1a1405; box-shadow: 0 2px 6px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.35); transition: transform 0.1s, opacity 0.15s; }
+  .rr-cv-send:active:not(:disabled) { transform: scale(0.92); }
+  .rr-cv-send:disabled { opacity: 0.4; cursor: default; }
+  .rr-cv-new { position: absolute; left: 50%; transform: translateX(-50%); bottom: 96px; padding: 4px 13px; font-size: 11px; border-radius: 999px; border: 1px solid #e0c46e; background: linear-gradient(180deg, #d9b95f, #8a6c26); color: #1a1405; font-weight: 700; cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,0.55); animation: rr-cv-in 0.2s ease-out; }
+  .rr-cv-close { margin-left: auto; position: absolute; right: 9px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1px solid #b0904a; background: rgba(0,0,0,0.35); color: #f3e6bd; font-size: 11px; line-height: 20px; cursor: pointer; }
+  @keyframes rr-cv-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @keyframes rr-cv-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+  @media (prefers-reduced-motion: reduce) { .rr-cv-row, .rr-cv-opts, .rr-cv-new, .rr-cv-dot { animation: none; } }
+`;
+
 // The global chat: everyone in the game, one room. Lines are fetched every few seconds while the page is open.
-export default function ChatSection() {
+export default function ChatSection({ height, onClose, glass = false }: { height?: string; onClose?: () => void; glass?: boolean } = {}) {
   const [lines, setLines] = useState<Line[]>([]);
   const [canPost, setCanPost] = useState(true);
   const [staff, setStaff] = useState(0);
@@ -151,214 +197,185 @@ export default function ChatSection() {
     if (ok) setText("");
     setSending(false);
   };
+    const panel = glass ? "rgba(6, 14, 9, 0.55)" : "rgba(10, 15, 12, 0.85)";
 
   return (
-    <div style={{ width: "100%", maxWidth: 560, margin: "0 auto" }}>
-      <div style={header}>
-        <span aria-hidden="true" style={{ fontSize: 13 }}>💬</span>
-        Chat
-        <span style={{ fontSize: 10, color: "#e8d9ae", opacity: 0.85 }}>· everyone</span>
+    <div className="rr-cv">
+      <style>{CSS}</style>
+
+      <div className="rr-cv-head" style={glass ? { background: "linear-gradient(180deg, rgba(42,36,23,0.92), rgba(21,19,12,0.88))" } : undefined}>
+        <span className="rr-cv-orn" aria-hidden="true">◆</span>
+        <div>
+          <div className="rr-cv-title">The Speakeasy</div>
+          <div className="rr-cv-sub">
+            <span className="rr-cv-dot" aria-hidden="true" />
+            Global chat · everyone
+          </div>
+        </div>
+        <span className="rr-cv-orn" aria-hidden="true">◆</span>
+        {onClose && (
+          <button type="button" className="rr-cv-close" onClick={onClose} aria-label="Close chat">
+            ✕
+          </button>
+        )}
       </div>
 
-      <div
-        style={{
-          position: "relative",
-          border: `1px solid ${BORDER}`,
-          borderTop: 0,
-          borderRadius: "0 0 10px 10px",
-          background: "linear-gradient(180deg, #1d2823, #151d19)",
-          color: "#f1e8d3",
-          overflow: "hidden"
-        }}
-      >
+      <div className={glass ? "rr-cv-body" : "rr-cv-body solid"}>
         <div
           ref={listRef}
+          className="rr-cv-list"
           onScroll={(e) => {
             const el = e.currentTarget;
             stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
             if (stick.current) setFresh(0);
           }}
-          style={{
-            height: "calc(100dvh - 270px)",
-            minHeight: 280,
-            overflowY: "auto",
-            overscrollBehavior: "contain",
-            WebkitOverflowScrolling: "touch",
-            padding: "8px 8px 4px",
-            fontSize: 13,
-            lineHeight: 1.35
-          }}
+          style={{ height: height ?? "calc(100dvh - 270px)", minHeight: 280 }}
         >
           {lines.length === 0 && (
-            <div style={{ color: "#8f8670", textAlign: "center", paddingTop: 40, fontStyle: "italic" }}>
-              Quiet in here. Say something.
+            <div className="rr-cv-empty">
+              <div style={{ fontSize: 26 }} aria-hidden="true">🥃</div>
+              <b>Quiet in here</b>
+              Be the first to say something.
             </div>
           )}
 
           {lines.map((m, i) => {
             const prev = lines[i - 1];
-            const grouped = !!prev && prev.name === m.name && new Date(m.at).getTime() - new Date(prev.at).getTime() < GROUP_MS;
+            const newDay = !prev || dayKey(prev.at) !== dayKey(m.at);
+            const grouped = !newDay && prev.name === m.name && new Date(m.at).getTime() - new Date(prev.at).getTime() < GROUP_MS;
             const showOptions = open === m.id;
+            const tappable = !m.mine || staff >= 2;
+            const staffLine = m.role !== "";
+
             return (
-              <div
-                key={m.id}
-                style={{
-                  display: "flex",
-                  gap: 6,
-                  alignItems: "flex-start",
-                  flexDirection: m.mine ? "row-reverse" : "row",
-                  marginTop: grouped ? 2 : 9
-                }}
-              >
-                <div style={{ width: 26, flexShrink: 0 }}>{!grouped && !m.mine && <Avatar name={m.name} role={m.role} />}</div>
+              <Fragment key={m.id}>
+                {newDay && <div className="rr-cv-day">{dayLabel(m.at)}</div>}
 
-                <div style={{ maxWidth: "80%", minWidth: 0, display: "flex", flexDirection: "column", alignItems: m.mine ? "flex-end" : "flex-start" }}>
-                  {!grouped && !m.mine && (
-                    <div style={{ display: "flex", alignItems: "baseline", gap: 5, margin: "0 4px 2px", fontSize: 11 }}>
-                      <Link
-                        href={`/profile/${encodeURIComponent(m.name)}`}
-                        style={{ color: m.role ? "#e7c76a" : GOLD, fontWeight: 700, textDecoration: "none" }}
-                      >
-                        {m.name}
-                      </Link>
-                      {m.role && (
-                        <span style={{ fontSize: 9, color: "#2a2210", background: "#e7c76a", borderRadius: 4, padding: "0 4px", fontWeight: 700 }}>
-                          {m.role.toUpperCase()}
-                        </span>
-                      )}
-                      <span style={{ color: "#7d7560", fontSize: 10 }}>{m.rank}</span>
-                    </div>
-                  )}
+                <div className="rr-cv-row" style={{ flexDirection: m.mine ? "row-reverse" : "row", marginTop: grouped ? 2 : newDay ? 4 : 10 }}>
+                  <div style={{ width: 28, flexShrink: 0 }}>{!grouped && !m.mine && <Avatar name={m.name} role={m.role} />}</div>
 
-                  <div
-                    onClick={() => (!m.mine || staff >= 2 ? setOpen(showOptions ? "" : m.id) : undefined)}
-                    style={{
-                      padding: "5px 10px",
-                      wordBreak: "break-word",
-                      borderRadius: m.mine ? "14px 14px 4px 14px" : "14px 14px 14px 4px",
-                      background: m.mine ? "linear-gradient(180deg, #34452c, #263321)" : "#25312b",
-                      border: `1px solid ${m.mine ? "#587545" : "#34423a"}`,
-                      color: "#f1e8d3",
-                      cursor: !m.mine || staff >= 2 ? "pointer" : "default"
-                    }}
-                  >
-                    {m.body}
-                    {staff >= 2 && m.reports > 0 && <span style={{ color: "#e08f7f", fontSize: 11 }}> ⚑{m.reports}</span>}
-                  </div>
-
-                  <div style={{ margin: "1px 5px 0", fontSize: 9, color: "#6f6853" }}>{clock(m.at)}</div>
-
-                  {showOptions && (
-                    <div style={{ display: "flex", gap: 4, margin: "3px 2px 0" }}>
-                      {!m.mine && (
-                        <button type="button" style={tiny} onClick={() => act({ action: "report", id: m.id }, "Reported. A moderator will look.")}>
-                          Report
-                        </button>
-                      )}
-                      {!m.mine && m.role === "" && (
-                        <button
-                          type="button"
-                          style={tiny}
-                          onClick={() => act({ action: "block", name: m.name }, `${m.name} is blocked. Their chat lines and letters are hidden from you.`)}
+                  <div style={{ maxWidth: "80%", minWidth: 0, display: "flex", flexDirection: "column", alignItems: m.mine ? "flex-end" : "flex-start" }}>
+                    {!grouped && !m.mine && (
+                      <div style={{ display: "flex", alignItems: "center", gap: 5, margin: "0 5px 2px", fontSize: 11 }}>
+                        <Link
+                          href={`/profile/${encodeURIComponent(m.name)}`}
+                          style={{ color: staffLine ? "#f0cf74" : GOLD, fontWeight: 700, textDecoration: "none" }}
                         >
-                          Block
-                        </button>
-                      )}
-                      {staff >= 2 && (
-                        <button type="button" style={{ ...tiny, color: "#e08f7f" }} onClick={() => act({ action: "delete", id: m.id }, "Removed.")}>
-                          Delete
-                        </button>
-                      )}
+                          {m.name}
+                        </Link>
+                        {staffLine && (
+                          <span style={{ fontSize: 8, letterSpacing: 0.8, color: "#2a2210", background: "linear-gradient(180deg, #f0d682, #c19a3a)", borderRadius: 3, padding: "1px 4px", fontWeight: 700 }}>
+                            {m.role.toUpperCase()}
+                          </span>
+                        )}
+                        <span style={{ color: "#8a8268", fontSize: 10 }}>{m.rank}</span>
+                      </div>
+                    )}
+
+                    <div
+                      className={tappable ? "rr-cv-bubble tap" : "rr-cv-bubble"}
+                      onClick={() => (tappable ? setOpen(showOptions ? "" : m.id) : undefined)}
+                      style={{
+                        borderRadius: m.mine ? (grouped ? "15px 6px 6px 15px" : "15px 15px 4px 15px") : grouped ? "6px 15px 15px 6px" : "15px 15px 15px 4px",
+                        background: glass
+                          ? m.mine
+                            ? "linear-gradient(180deg, rgba(74,108,60,0.88), rgba(52,80,42,0.86))"
+                            : "rgba(26, 42, 34, 0.8)"
+                          : m.mine
+                            ? "linear-gradient(180deg, #46663a, #2f4a29)"
+                            : "linear-gradient(180deg, #2a3831, #222d27)",
+                        border: `1px solid ${m.mine ? "#6a8c55" : staffLine ? "#8a7038" : "#3a4a41"}`,
+                        color: "#f6eedb"
+                      }}
+                    >
+                      {m.body}
+                      {staff >= 2 && m.reports > 0 && <span style={{ color: "#f0988a", fontSize: 11 }}> ⚑{m.reports}</span>}
                     </div>
-                  )}
+
+                    <div style={{ margin: "2px 6px 0", fontSize: 9, color: "#7f785f" }}>{clock(m.at)}</div>
+
+                    {showOptions && (
+                      <div className="rr-cv-opts">
+                        {!m.mine && (
+                          <button type="button" style={tiny} onClick={() => act({ action: "report", id: m.id }, "Reported. A moderator will look.")}>
+                            Report
+                          </button>
+                        )}
+                        {!m.mine && m.role === "" && (
+                          <button
+                            type="button"
+                            style={tiny}
+                            onClick={() => act({ action: "block", name: m.name }, `${m.name} is blocked. Their chat lines and letters are hidden from you.`)}
+                          >
+                            Block
+                          </button>
+                        )}
+                        {staff >= 2 && (
+                          <button type="button" style={{ ...tiny, color: "#f0988a" }} onClick={() => act({ action: "delete", id: m.id }, "Removed.")}>
+                            Delete
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
+              </Fragment>
             );
           })}
         </div>
 
         {fresh > 0 && (
-          <button
-            type="button"
-            onClick={toBottom}
-            style={{
-              ...tiny,
-              position: "absolute",
-              left: "50%",
-              transform: "translateX(-50%)",
-              bottom: 92,
-              padding: "3px 12px",
-              background: "#8a7038",
-              border: "1px solid #b0904a",
-              color: "#f7efdb",
-              boxShadow: "0 2px 8px rgba(0,0,0,0.5)"
-            }}
-          >
+          <button type="button" className="rr-cv-new" onClick={toBottom}>
             ↓ {fresh} new
           </button>
         )}
 
         {note && (
-          <div style={{ padding: "4px 10px", fontSize: 11, color: GOLD, borderTop: `1px solid ${BORDER}`, background: "#111813" }}>{note}</div>
+          <div style={{ padding: "5px 12px", fontSize: 11, color: GOLD, borderTop: "1px solid rgba(176,144,74,0.35)", background: panel, textAlign: "center" }}>
+            {note}
+          </div>
         )}
 
-        <div style={{ borderTop: `1px solid ${BORDER}`, padding: "7px 8px 6px", background: "#111813" }}>
+        <div className="rr-cv-foot" style={{ background: panel }}>
           {canPost ? (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 send();
               }}
-              style={{ display: "flex", gap: 6, alignItems: "center" }}
+              style={{ display: "flex", gap: 7, alignItems: "center" }}
             >
-              <input
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                maxLength={300}
-                placeholder="Say something..."
-                aria-label="Chat message"
-                style={{
-                  flex: 1,
-                  minWidth: 0,
-                  height: 34,
-                  padding: "0 14px",
-                  fontSize: 16,
-                  borderRadius: 999,
-                  background: "#1a231e",
-                  border: `1px solid ${BORDER}`,
-                  color: "#f1e8d3",
-                  fontFamily: "inherit",
-                  outline: "none"
-                }}
-              />
-              <button
-                type="submit"
-                disabled={sending || !text.trim()}
-                aria-label="Send"
-                style={{
-                  flexShrink: 0,
-                  width: 34,
-                  height: 34,
-                  borderRadius: "50%",
-                  border: "1px solid #b0904a",
-                  background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-                  color: "#f7efdb",
-                  fontSize: 15,
-                  cursor: "pointer",
-                  opacity: sending || !text.trim() ? 0.45 : 1
-                }}
-              >
-                ➤
+              <div style={{ position: "relative", flex: 1, minWidth: 0, display: "flex" }}>
+                <input
+                  className="rr-cv-input"
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  maxLength={MAX_LEN}
+                  placeholder="Say something..."
+                  aria-label="Chat message"
+                  autoComplete="off"
+                  style={{ background: glass ? "rgba(18, 30, 23, 0.82)" : "#18211c" }}
+                />
+                {text.length > MAX_LEN - 60 && (
+                  <span style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", fontSize: 10, color: text.length >= MAX_LEN ? "#f0988a" : "#a89a6d", pointerEvents: "none" }}>
+                    {MAX_LEN - text.length}
+                  </span>
+                )}
+              </div>
+              <button type="submit" className="rr-cv-send" disabled={sending || !text.trim()} aria-label="Send">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M3.4 20.4 21 12 3.4 3.6 3.3 10.1 15 12 3.3 13.9z" />
+                </svg>
               </button>
             </form>
           ) : (
-            <div style={{ fontSize: 12, color: GOLD, textAlign: "center", padding: "6px 0" }}>
+            <div style={{ fontSize: 12, color: GOLD, textAlign: "center", padding: "6px 4px", lineHeight: 1.4 }}>
               You can read the chat, but you need a verified e-mail address to post. Open the Account tab in your profile to get the link.
             </div>
           )}
-          <div style={{ fontSize: 9, color: "#6f6853", textAlign: "center", marginTop: 5, lineHeight: 1.3 }}>
+          <div style={{ fontSize: 9, color: "#7f785f", textAlign: "center", marginTop: 6, lineHeight: 1.3 }}>
             By chatting you agree to the{" "}
-            <Link href="/termsofservice" style={{ color: "#8f8670" }}>
+            <Link href="/termsofservice" style={{ color: "#9d9577" }}>
               Terms of Service
             </Link>
             . No abuse, hate or spam. Reported lines are reviewed and offenders are banned.
