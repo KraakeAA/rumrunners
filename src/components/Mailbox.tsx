@@ -111,14 +111,14 @@ function ThreadBox({
 
   return (
     <div style={{ border: `1px solid ${t.anyNew ? "#b0904a" : BORDER}`, background: "#1f2a25", minWidth: 0 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "5px 8px", background: "linear-gradient(180deg, #8a7038, #4d3d1c)", borderBottom: "1px solid #b0904a" }}>
-        <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 400, color: "#f7efdb", textShadow: "0 1px 2px #000", overflowWrap: "anywhere" }}>
-          <Link href={`/profile/${encodeURIComponent(t.name)}`} style={{ color: "#f7efdb", textDecoration: "underline", textDecorationColor: "#b0904a", textUnderlineOffset: 3 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 8px", background: "linear-gradient(180deg, #27221c, #483e30)", borderBottom: "1px solid #554939", fontFamily: "Arial, Helvetica, sans-serif" }}>
+        <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 400, color: "#ffffff", textShadow: "0 1px 2px #000", overflowWrap: "anywhere" }}>
+          <Link href={`/profile/${encodeURIComponent(t.name)}`} style={{ color: "#ffffff", textDecoration: "none" }}>
             {t.name}
           </Link>
           {t.anyNew && <span style={{ marginLeft: 6, fontSize: 9, letterSpacing: 0.6, color: "#ffe08a" }}>NEW</span>}
         </span>
-        <span style={{ fontSize: 11, fontStyle: "italic", color: "#efe3c3", flexShrink: 0 }}>{fullStamp(t.last)}</span>
+        <span style={{ fontSize: 12, fontStyle: "italic", color: "#ffffff", flexShrink: 0 }}>{fullStamp(t.last)}</span>
       </div>
 
       <div style={{ maxHeight: expanded ? "none" : 330, overflowY: expanded ? "visible" : "auto", WebkitOverflowScrolling: "touch", padding: "6px 8px 10px", fontSize: 12, lineHeight: 1.55, letterSpacing: 0, fontFamily: "Arial, Helvetica, sans-serif", color: "#e0d7c0" }}>
@@ -172,12 +172,12 @@ function NoticeBox({
   const hasOc = list.some((m) => m.ocId);
   return (
     <div style={{ border: `1px solid ${anyNew ? "#b0904a" : BORDER}`, background: "#1f2a25", minWidth: 0 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "5px 8px", background: "linear-gradient(180deg, #8a7038, #4d3d1c)", borderBottom: "1px solid #b0904a" }}>
-        <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 400, color: "#f7efdb", textShadow: "0 1px 2px #000" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 8px", background: "linear-gradient(180deg, #27221c, #483e30)", borderBottom: "1px solid #554939", fontFamily: "Arial, Helvetica, sans-serif" }}>
+        <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 400, color: "#ffffff", textShadow: "0 1px 2px #000" }}>
           Game Notifications
           {anyNew && <span style={{ marginLeft: 6, fontSize: 9, letterSpacing: 0.6, color: "#ffe08a" }}>NEW</span>}
         </span>
-        <span style={{ fontSize: 11, fontStyle: "italic", color: "#efe3c3", flexShrink: 0 }}>{fullStamp(list[0].createdAt)}</span>
+        <span style={{ fontSize: 12, fontStyle: "italic", color: "#ffffff", flexShrink: 0 }}>{fullStamp(list[0].createdAt)}</span>
       </div>
       <div style={{ maxHeight: 330, overflowY: "auto", WebkitOverflowScrolling: "touch", padding: "6px 8px 10px", fontSize: 12, lineHeight: 1.55, letterSpacing: 0, fontFamily: "Arial, Helvetica, sans-serif", color: "#e0d7c0" }}>
         {list.map((m, i) => {
