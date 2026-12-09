@@ -257,7 +257,7 @@ export default function OrganisedCrimeSection() {
     setBusy(false);
   }
 
-  // Positions that are filled but have no share yet. Shares are final once set.
+    // Positions that are filled but have no share yet. Shares are final once set.
   const unsetSlots = oc ? oc.slots.filter((s) => s.percent === null) : [];
   const lockedTotal = oc ? oc.slots.reduce((n, s) => n + (s.percent ?? 0), 0) : 0;
   const typedTotal = unsetSlots.reduce((n, s) => n + (Number(shares[s.role]) || 0), 0);
@@ -305,7 +305,8 @@ export default function OrganisedCrimeSection() {
     await load();
     setBusy(false);
   }
-    // The car in the picture: grey until the driver picks one, then it fills in with that car.
+
+  // The car in the picture: grey until the driver picks one, then it fills in with that car.
   const driverSlot = oc ? oc.slots.find((x) => x.state !== "empty" && (x.position ?? x.role) === "driver") : undefined;
   const carPick = driverSlot?.carKey ?? driverSlot?.choice ?? (driverSlot?.mine && pick === "car" && data?.myCar ? data.myCar.key : "");
   const carSrc = driverSlot?.carKey
@@ -350,7 +351,7 @@ export default function OrganisedCrimeSection() {
     color: "#d9c9a0",
     background: "#2a3630",
     borderTop: "1px solid #3d4a41",
-        borderBottom: "1px solid #3d4a41"
+    borderBottom: "1px solid #3d4a41"
   };
   const cell: CSSProperties = {
     minWidth: 0,
@@ -377,8 +378,7 @@ export default function OrganisedCrimeSection() {
     color: "#111111",
     border: "1px solid #a08340"
   };
-
-  return (
+    return (
     <div className="oc-wrap" style={{ width: "100%", margin: "0 auto", minWidth: 0 }}>
       <style>{`
         .oc-wrap { max-width: 560px; }
@@ -605,7 +605,7 @@ export default function OrganisedCrimeSection() {
                       <div style={{ ...cellSmall, color: sent ? "#e0584f" : s.state === "ready" ? "#7fe08f" : "#d9c9a0" }}>
                         {sent ? "Invite sent" : s.state === "selecting" ? "Choosing items" : "Ready"}
                       </div>
-                                            {/* The player's own drop-down, for their position */}
+                      {/* The player's own drop-down, for their position */}
                       {s.mine && !s.choice && (
                         <select
                           aria-label="Equipment"
@@ -623,7 +623,7 @@ export default function OrganisedCrimeSection() {
                               )
                             : OC_CHOICES.map((c) => (
                                 <option key={c} value={c}>
-                                  {`${OC_ITEMS[(s.position ?? s.role) as OcRole][c]} · ${ocOdds(c)}% · £${ocCost(s.position ?? s.role, c).toLocaleString("en-GB")}`}
+                                  {`${OC_ITEMS[(s.position ?? s.role) as OcRole][c]} · ${ocOdds(c)}% · £${ocCost(s.position ?? s.role, c, data.rankLevel ?? 13).toLocaleString("en-GB")}`}
                                 </option>
                               ))}
                         </select>
@@ -631,7 +631,7 @@ export default function OrganisedCrimeSection() {
                       {s.mine && !s.choice && (s.position ?? s.role) === "driver" && !data?.myCar && (
                         <div style={{ ...cellSmall, color: "#e0a24f" }}>No car equipped here</div>
                       )}
-                                            {s.mine && !s.choice && pick !== "" && (
+                      {s.mine && !s.choice && pick !== "" && (
                         <button
                           className="oc-pill"
                           style={{ ...small, padding: "3px 14px", fontSize: 11 }}
@@ -712,7 +712,7 @@ export default function OrganisedCrimeSection() {
                   </button>
                 ) : (
                 <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-{!oc.sharesSet && (
+                  {!oc.sharesSet && (
                     <>
                       <button
                         className="oc-pill"
