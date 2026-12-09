@@ -53,15 +53,16 @@ const bandsFor = (key: string): Record<string, Band> => {
   return out;
 };
 
+// Shown in this order in every city: cheapest first, dearest last: left to right along the top row, then the second row.
 export const BOOZES: Booze[] = [
-  { key: "scotch", name: "Whisky", base: 585, bands: bandsFor("scotch") },
-  { key: "irish", name: "Moonshine", base: 440, bands: bandsFor("irish") },
-  { key: "gin", name: "Gin", base: 175, bands: bandsFor("gin") },
-  { key: "rum", name: "Rum", base: 340, bands: bandsFor("rum") },
-  { key: "brandy", name: "Brandy", base: 780, bands: bandsFor("brandy") },
-  { key: "champagne", name: "Champagne", base: 1270, bands: bandsFor("champagne") },
   { key: "stout", name: "Beer", base: 117, bands: bandsFor("stout") },
-  { key: "port", name: "Port", base: 245, bands: bandsFor("port") }
+  { key: "gin", name: "Gin", base: 175, bands: bandsFor("gin") },
+  { key: "port", name: "Port", base: 245, bands: bandsFor("port") },
+  { key: "rum", name: "Rum", base: 340, bands: bandsFor("rum") },
+  { key: "irish", name: "Moonshine", base: 440, bands: bandsFor("irish") },
+  { key: "scotch", name: "Whisky", base: 585, bands: bandsFor("scotch") },
+  { key: "brandy", name: "Brandy", base: 780, bands: bandsFor("brandy") },
+  { key: "champagne", name: "Champagne", base: 1270, bands: bandsFor("champagne") }
 ];
 
 const RANGE: Record<Band, [number, number]> = {
@@ -141,7 +142,6 @@ export function upcomingSpikes(now = Date.now(), count = 5): Spike[] {
   }
   return out;
 }
-
 // Prices are rounded to the nearest £5 so they read like real round trade prices.
 function tidy(n: number): number {
   return Math.max(5, Math.round(n / 5) * 5);
@@ -172,7 +172,7 @@ export function cargoOf(value: unknown): Cargo {
 export const cargoTotal = (c: Cargo) => Object.values(c).reduce((n, x) => n + x, 0);
 
 // Each shelf (one booze in one city) holds as many crates as you can carry.
-// Crates you can carry (and the size of your shelf), by rank. The top rank is half the biggest boot (900).
+// Crates you can carry (and the size of your shelf), by rank. Starts small, then curves up fast.
 export const CARRY_BY_RANK = [3, 4, 6, 9, 14, 22, 36, 60, 100, 160, 250, 350, 450];
 export function boozeCapacity(rankLevel: number): number {
   const r = Math.max(1, Math.min(MAX_RANK, Math.floor(rankLevel)));
