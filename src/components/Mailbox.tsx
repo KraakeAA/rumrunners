@@ -39,15 +39,6 @@ const linkBtn: CSSProperties = {
   fontFamily: "inherit"
 };
 
-const stamp = (iso: string) =>
-  new Date(iso).toLocaleString("en-GB", {
-    timeZone: "Europe/London",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit"
-  });
-
 // [[u:Name]] becomes a bold link to that player (only the game writes these tags; a player's own are broken up when sent). In letters from the game itself, **text** becomes bold.
 function renderText(text: string, system: boolean): ReactNode {
   const parts: ReactNode[] = [];
@@ -282,7 +273,6 @@ function ComposeView({ t, onSend, onBack }: { t: Thread; onSend: (text: string) 
     </div>
   );
 }
-
 export default function MailboxSection({
   onOpenOc,
   onChanged,
@@ -306,6 +296,12 @@ export default function MailboxSection({
   // them read, so once you leave they are no longer lit.
   const [fresh, setFresh] = useState<string[]>([]);
   const [composeTo, setComposeTo] = useState<Thread | null>(null);
+  // Tapping the envelope in the header while writing a reply takes you back to the mailbox.
+  useEffect(() => {
+    const home = () => setComposeTo(null);
+    window.addEventListener("rr-mailbox-home", home);
+    return () => window.removeEventListener("rr-mailbox-home", home);
+  }, []);
 
   const load = useCallback(async () => {
     try {
