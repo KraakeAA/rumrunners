@@ -13,7 +13,7 @@ export async function POST(req: Request) {
 
   if (!Number.isSafeInteger(bet) || bet < MIN_BET) {
     return NextResponse.json(
-      { error: "The minimum bet is £100." },
+      { error: "The minimum bet is £2,500." },
       { status: 400 }
     );
   }
