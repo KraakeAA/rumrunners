@@ -28,7 +28,7 @@ const REDS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32,
 const WHEEL = [
   0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26
 ];
-const SPIN_MS = 2000;
+const SPIN_MS = 1400;
 
 const CHIPS = [1, 10, 100, 1_000, 10_000, 100_000, 1_000_000, 10_000_000, 100_000_000, 1_000_000_000];
 const CHIP_COLOURS: Record<number, string> = {
@@ -301,8 +301,8 @@ export default function RouletteGame({
       setMessage("Pick a chip and tap the table to place a bet first.");
       return;
     }
-    if (total < 100) {
-      setMessage("The minimum bet is £100.");
+    if (total < 2500) {
+      setMessage("The minimum bet is £2,500.");
       return;
     }
     setBusy(true);
@@ -313,7 +313,7 @@ export default function RouletteGame({
     holdBalance(SPIN_MS + 4000);
     setShown(null);
 
-    // The 2 seconds run from the tap: the numbers spin freely while the server answers,
+    // The spin time runs from the tap: the numbers spin freely while the server answers,
     // then glide to a stop on the winning pocket.
     const N = WHEEL.length;
     const t0 = Date.now();
@@ -381,7 +381,7 @@ export default function RouletteGame({
     const end = base + ((((target - base) % N) + N) % N);
     from = cur;
     dist = end - cur;
-    dur = Math.max(1000, SPIN_MS - (Date.now() - t0));
+    dur = Math.max(700, SPIN_MS - (Date.now() - t0));
     start = performance.now();
     onDone = () => {
       setShown(result);
