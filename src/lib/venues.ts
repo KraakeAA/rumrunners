@@ -32,7 +32,7 @@ export const CASINO_GAMES: CasinoGameDef[] = [
   { key: "Keno", label: "Keno", price: 1_000_000, topMultiplier: 10_000 },
   { key: "Blackjack", label: "Blackjack", price: 750_000, topMultiplier: 2.5 },
   { key: "Roulette", label: "Roulette", price: 500_000, topMultiplier: 36 },
-  { key: "Poker", label: "Video Poker", price: 750_000, topMultiplier: 800 },
+  { key: "Poker", label: "Jacks or Better", price: 750_000, topMultiplier: 800 },
   { key: "Racetrack", label: "Racetrack", price: 500_000, topMultiplier: 11 }
 ];
 
