@@ -97,7 +97,8 @@ export default function OrganisedCrimeSection() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [, setGood] = useState(false);
-  const [names, setNames] = useState<Record<string, string>>({});
+  const [inviteName, setInviteName] = useState("");
+  const [inviteRole, setInviteRole] = useState("");
   const [shares, setShares] = useState<Record<string, string>>({});
   const [pick, setPick] = useState("");
   const [confirmDisband, setConfirmDisband] = useState(false);
@@ -112,6 +113,16 @@ export default function OrganisedCrimeSection() {
       setData(await r.json());
     } catch {
       /* keep what is on screen */
+    }
+  }, []);
+
+  // A link such as /organisedcrime?invite=Name (from a profile) fills in the name box.
+  useEffect(() => {
+    try {
+      const q = new URLSearchParams(window.location.search).get("invite");
+      if (q) setInviteName(q.slice(0, 40));
+    } catch {
+      /* no address to read */
     }
   }, []);
 
@@ -177,34 +188,28 @@ export default function OrganisedCrimeSection() {
   const wait = Math.max(0, (data.cooldownLeft ?? 0) - Math.floor((Date.now() - fetchedAt.current) / 1000));
   const clock = `${Math.floor(wait / 3600)}:${String(Math.floor((wait % 3600) / 60)).padStart(2, "0")}:${String(wait % 60).padStart(2, "0")}`;
 
-  // Invites every empty box that has a name typed in it.
-  async function inviteAll() {
+  // The positions still open. Each of the three can only be filled once.
+  const openSlots = oc ? oc.slots.filter((s) => s.state === "empty") : [];
+  const chosenRole = openSlots.some((s) => s.role === inviteRole) ? inviteRole : (openSlots[0]?.role ?? "");
+
+  async function invitePlayer() {
     if (!oc) return;
-    const todo = oc.slots.filter((s) => s.state === "empty" && (names[s.role] ?? "").trim() !== "");
-    if (todo.length === 0) {
+    if (inviteName.trim() === "") {
       setGood(false);
-      setMessage("Type a player's name in a box first.");
+      setMessage("Type a player's name first.");
+      return;
+    }
+    if (!chosenRole) {
+      setGood(false);
+      setMessage("Every position already has a player.");
       return;
     }
     setBusy(true);
     setMessage("");
-    const lines: string[] = [];
-    let allGood = true;
-    for (const s of todo) {
-      const res = await post({
-        action: "invite",
-        role: s.role,
-        username: names[s.role] ?? ""
-      });
-      if (res.ok) {
-        setNames((n) => ({ ...n, [s.role]: "" }));
-      } else {
-        allGood = false;
-        lines.push(res.msg);
-      }
-    }
-    setGood(allGood);
-    setMessage(allGood ? "" : lines.join(" "));
+    const res = await post({ action: "invite", role: chosenRole, username: inviteName.trim() });
+    setGood(res.ok);
+    if (res.ok) setInviteName("");
+    setMessage(res.ok ? "" : res.msg);
     await load();
     setBusy(false);
   }
@@ -257,7 +262,8 @@ export default function OrganisedCrimeSection() {
     await load();
     setBusy(false);
   }
-    // The car in the picture: grey until the driver picks one, then it fills in with that car.
+
+  // The car in the picture: grey until the driver picks one, then it fills in with that car.
   const driverSlot = oc ? oc.slots.find((x) => x.role === "driver") : undefined;
   const carPick = driverSlot?.carKey ?? driverSlot?.choice ?? (driverSlot?.mine && pick === "car" && data?.myCar ? data.myCar.key : "");
   const carSrc = driverSlot?.carKey
@@ -292,7 +298,7 @@ export default function OrganisedCrimeSection() {
     padding: "3px 8px",
     textAlign: "center",
     fontSize: 12,
-    color: "#d9c9a0",
+        color: "#d9c9a0",
     background: "#2a3630",
     borderTop: "1px solid #3d4a41",
         borderBottom: "1px solid #3d4a41"
@@ -427,6 +433,11 @@ export default function OrganisedCrimeSection() {
             </div>
           )}
 
+          {inviteName.trim() !== "" && (
+            <div style={{ margin: "6px 0", padding: "7px 8px", border: "1px solid #6b5d3a", background: "#2a2418", fontSize: 12, color: "#f0d9a0", textAlign: "center", lineHeight: 1.4 }}>
+              You need to start an organised crime to invite {inviteName.trim()}.
+            </div>
+          )}
           <div style={{ border: "1px solid #6b5d3a", background: "#1f2a25" }}>
             <div style={{ ...subBar, borderTop: 0 }}>Rob the {me.city} City Bank</div>
             <div style={{ padding: "6px 8px", fontSize: 12, color: "#d4cab2", lineHeight: 1.4, textAlign: "center" }}>
@@ -514,19 +525,7 @@ export default function OrganisedCrimeSection() {
                   <div style={cellRole}>{s.roleName}</div>
 
                   {s.state === "empty" ? (
-                    oc.isLeader ? (
-                      <>
-                        <input
-                          aria-label={`Player to invite as ${s.roleName}`}
-                          placeholder="Type name"
-                          value={names[s.role] ?? ""}
-                          onChange={(e) => setNames({ ...names, [s.role]: e.target.value })}
-                          style={whiteInput}
-                        />
-                      </>
-                    ) : (
-                      <div style={cellSmall}>Open</div>
-                    )
+                    <div style={cellSmall}>Open</div>
                   ) : (
                     <>
                       <div style={{ ...cellName, color: sent ? "#e0584f" : "#f7efdb" }}>{s.username ?? "—"}</div>
@@ -559,7 +558,7 @@ export default function OrganisedCrimeSection() {
                       {s.mine && !s.choice && s.role === "driver" && !data?.myCar && (
                         <div style={{ ...cellSmall, color: "#e0a24f" }}>No car equipped here</div>
                       )}
-                      {s.mine && !s.choice && pick !== "" && (
+                                            {s.mine && !s.choice && pick !== "" && (
                         <button
                           className="oc-pill"
                           style={{ ...small, padding: "3px 14px", fontSize: 11 }}
@@ -609,6 +608,40 @@ export default function OrganisedCrimeSection() {
                     Chance of success: {oc.chance ?? 0}%
                   </div>
                 )}
+                {openSlots.length > 0 && (
+                  <div style={{ display: "grid", gap: 6, width: "100%", maxWidth: 300 }}>
+                    <div style={{ fontSize: 11, color: "#b7ad93", textAlign: "center" }}>
+                      You need a weapons expert, an explosive expert and a driver. One of each.
+                    </div>
+                    <input
+                      aria-label="Player to invite"
+                      placeholder="Type name"
+                      value={inviteName}
+                      onChange={(e) => setInviteName(e.target.value)}
+                      style={whiteInput}
+                    />
+                    <select
+                      aria-label="Position to invite them as"
+                      value={chosenRole}
+                      onChange={(e) => setInviteRole(e.target.value)}
+                      style={{ ...input, width: "100%", boxSizing: "border-box", height: 30, fontSize: 14 }}
+                    >
+                      {openSlots.map((s) => (
+                        <option key={s.role} value={s.role}>
+                          {s.roleName}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      className="oc-pill"
+                      style={{ ...small, padding: "5px 12px", fontSize: 12, justifySelf: "center", opacity: busy ? 0.55 : 1 }}
+                      disabled={busy}
+                      onClick={invitePlayer}
+                    >
+                      Invite player
+                    </button>
+                  </div>
+                )}
                 {readyToCommit ? (
                   <button
                     className="oc-pill"
@@ -620,15 +653,7 @@ export default function OrganisedCrimeSection() {
                   </button>
                 ) : (
                 <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-                  <button
-                    className="oc-pill"
-                    style={{ ...small, padding: "5px 12px", fontSize: 12, opacity: busy ? 0.55 : 1 }}
-                    disabled={busy}
-                    onClick={inviteAll}
-                  >
-                    Invite player
-                  </button>
-                  {!oc.sharesSet && (
+{!oc.sharesSet && (
                     <>
                       <button
                         className="oc-pill"
