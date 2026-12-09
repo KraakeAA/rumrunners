@@ -324,7 +324,7 @@ const menuGroups = [
       "Home", "Updates", "Suggestion Box", "Rumrunners Live",
       "Wiki", "Terms of Service", "Find Player", "Help Desk",
       "Profile", "Cities", "Statistics", "Users Online",
-      "Logout", "Full Site"
+      "Full Site", "Logout"
     ]
   },
   {
@@ -528,7 +528,7 @@ function setViewport(v: "mobile" | "desktop") {
 }
 
 export default function GameShell({
-    player,
+  player,
   isAdmin = false,
   staffLevel = 0,
   playerId,
@@ -538,7 +538,7 @@ export default function GameShell({
   children
 }: {
   player: Player;
-  isAdmin?: boolean;
+    isAdmin?: boolean;
   staffLevel?: number;
   playerId: string;
   recentCrimes?: CrimeLog[];
@@ -547,7 +547,7 @@ export default function GameShell({
   children?: ReactNode;
 }) {
   const groups = staffLevel >= 2
-    ? menuGroups.map((g) => (g.title === "Main" ? { ...g, items: [...g.items, "Admin"] } : g))
+    ? menuGroups.map((g) => (g.title === "Main" ? { ...g, items: [...g.items.filter((i) => i !== "Logout"), "Admin", "Logout"] } : g))
     : menuGroups;
   const router = useRouter();
   const pathname = usePathname() ?? "/";
@@ -1058,7 +1058,7 @@ export default function GameShell({
       if (!response.ok) {
         setNotice(data.error || "Bank transaction failed.");
         return;
-              }
+      }
 
       setMoney(data.money);
       setBank(data.bank);
@@ -1078,7 +1078,7 @@ export default function GameShell({
   function openLetter(name: string, quote?: { from: string; at: string; body: string }) {
     navigate("Send Letter");
     setLetterTo(name);
-    setLetterQuote(quote ?? null);
+        setLetterQuote(quote ?? null);
   }
 
   function navigate(item: string) {
@@ -1588,7 +1588,7 @@ export default function GameShell({
               </div>
             )}
           </div>
-                  </div>
+        </div>
 
         {/* MESSAGES, JAIL AND MENU — TOP RIGHT */}
         <nav
@@ -1598,7 +1598,7 @@ export default function GameShell({
             display: "flex",
             alignItems: "center",
             justifyContent: "flex-end",
-            gap: 2,
+                        gap: 2,
             flexShrink: 0,
             marginLeft: "auto",
             position: "relative"
