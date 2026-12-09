@@ -99,8 +99,8 @@ export async function POST(req: Request) {
   const boozeKey = String(body.booze ?? "");
   const qty = Math.floor(Number(body.qty));
 
-  if (action !== "buy" && action !== "sell") {
-    return NextResponse.json({ error: "Choose buy or sell." }, { status: 400 });
+  if (action !== "buy" && action !== "sell" && action !== "drop") {
+    return NextResponse.json({ error: "Choose buy, sell or drop." }, { status: 400 });
   }
   const booze = boozeByKey(boozeKey);
   if (!booze) {
@@ -122,7 +122,34 @@ export async function POST(req: Request) {
       const price = boozePrice(booze, me.currentCity, me.rankLevel);
       const capacity = boozeCapacity(me.rankLevel);
 
-      if (!soldIn(booze.key, me.currentCity)) throw new Error("NOT_SOLD");
+      // Dropping works anywhere, even for booze this city doesn't deal in.
+      if (action !== "drop" && !soldIn(booze.key, me.currentCity)) throw new Error("NOT_SOLD");
+
+      if (action === "drop") {
+        // Tip crates out of the boot. They are gone for good: no money, no refund.
+        const dropRide = await equippedCar(tx, me.id, me.equippedCarId, me.currentCity);
+        if (!dropRide) throw new Error("NO_CAR");
+        const have = cargo[booze.key] ?? 0;
+        if (have < qty) throw new Error("NOT_ENOUGH");
+        if (have === qty) delete cargo[booze.key];
+        else cargo[booze.key] = have - qty;
+
+        // Drop the crates bought here first (they can't be sold here anyway), then the rest.
+        const origin = from[booze.key] ?? {};
+        let left = qty;
+        const cities = Object.keys(origin).sort((a, b) => (a === me.currentCity ? -1 : b === me.currentCity ? 1 : 0));
+        for (const city of cities) {
+          const take = Math.min(origin[city], left);
+          origin[city] -= take;
+          left -= take;
+          if (origin[city] <= 0) delete origin[city];
+          if (left === 0) break;
+        }
+        if (Object.keys(origin).length === 0) delete from[booze.key];
+
+        await tx.player.update({ where: { id: me.id }, data: { cargo, cargoFrom: from } });
+        return `You dumped ${qty} crate${qty === 1 ? "" : "s"} of ${booze.name}. They are gone for good.`;
+      }
 
       if (action === "buy") {
         const ride = await equippedCar(tx, me.id, me.equippedCarId, me.currentCity);
