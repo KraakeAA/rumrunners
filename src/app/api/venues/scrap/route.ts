@@ -5,6 +5,7 @@ import { getSessionUserId } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { carModel, scrapFor } from "@/lib/era";
 import { carInJob } from "@/lib/cars-server";
+import { FACTORY } from "@/lib/venues";
 
 // Melt a car down at the bullet factory for bullets.
 export async function POST(req: Request) {
@@ -41,6 +42,20 @@ export async function POST(req: Request) {
       if (car.shipArrivesAt && car.shipArrivesAt.getTime() > Date.now()) throw new Error("IN_TRANSIT");
       if (await carInJob(tx, car.id)) throw new Error("IN_JOB");
 
+      // Melting costs cash: so much for every bullet it gives. The owner keeps a small share and the
+      // rest leaves the game.
+      const gained = scrapFor(model, car.damage);
+      const fee = gained * FACTORY.meltFeePerBullet;
+      const ownerCut = Math.floor((fee * FACTORY.meltOwnerPercent) / 100);
+      const paid = await tx.player.updateMany({
+        where: { id: player.id, money: { gte: fee } },
+        data: { money: { decrement: fee } },
+      });
+      if (paid.count !== 1) throw new Error("NO_MONEY:" + fee);
+      if (ownerCut > 0) {
+        await tx.player.update({ where: { id: factory.ownerId }, data: { money: { increment: ownerCut } } });
+      }
+
       // Deleting first means two quick taps cannot melt the same car twice.
       const gone = await tx.car.deleteMany({ where: { id: car.id, ownerId: player.id } });
       if (gone.count !== 1) throw new Error("NO_CAR");
@@ -49,19 +64,18 @@ export async function POST(req: Request) {
         data: { equippedCarId: null, cargo: {}, cargoFrom: {} },
       });
 
-      // Damaged cars are worth less as scrap.
-      const gained = scrapFor(model, car.damage);
       const updated = await tx.player.update({
         where: { id: player.id },
         data: { bullets: { increment: gained } },
       });
-      return { bullets: updated.bullets, gained, name: model.name };
+      return { bullets: updated.bullets, money: player.money - fee, gained, fee, name: model.name };
     });
 
     return NextResponse.json({
       ok: true,
       bullets: result.bullets,
-      message: `The ${result.name} was melted down into ${result.gained.toLocaleString("en-GB")} bullets.`,
+      money: result.money,
+      message: `The ${result.name} was melted down into ${result.gained.toLocaleString("en-GB")} bullets. It cost you £${result.fee.toLocaleString("en-GB")}.`,
     });
   } catch (error) {
     const m = error instanceof Error ? error.message : "";
@@ -70,6 +84,9 @@ export async function POST(req: Request) {
     }
     if (m === "OWN_FACTORY") {
       return NextResponse.json({ error: "You can't melt cars at your own factory." }, { status: 400 });
+    }
+    if (m.startsWith("NO_MONEY")) {
+      return NextResponse.json({ error: `Melting that car costs £${Number(m.slice(9)).toLocaleString("en-GB")}. You don't have enough cash on hand.` }, { status: 400 });
     }
     if (m === "FAVOURITE") {
       return NextResponse.json({ error: "That car is starred. Take the star off first." }, { status: 400 });
