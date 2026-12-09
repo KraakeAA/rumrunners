@@ -107,6 +107,7 @@ function ThreadBox({
   onSend: (text: string) => Promise<string | null>;
 }) {
   const [replying, setReplying] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [note, setNote] = useState("");
@@ -138,7 +139,7 @@ function ThreadBox({
         <span style={{ fontSize: 10, fontStyle: "italic", color: "#efe3c3", flexShrink: 0 }}>{fullStamp(t.last)}</span>
       </div>
 
-      <div style={{ maxHeight: 170, overflowY: "auto", WebkitOverflowScrolling: "touch", padding: "6px 8px", fontSize: 13, lineHeight: 1.4, color: "#e0d7c0" }}>
+      <div style={{ maxHeight: expanded ? "none" : 330, overflowY: expanded ? "visible" : "auto", WebkitOverflowScrolling: "touch", padding: "6px 8px", fontSize: 13, lineHeight: 1.4, color: "#e0d7c0" }}>
         {newestFirst.map((l, i) => (
           <div key={l.id}>
             {i > 0 && <div style={{ margin: "6px 0", color: "#6b5d3a", overflow: "hidden", whiteSpace: "nowrap" }}>--------------------------------------------------</div>}
@@ -183,6 +184,11 @@ function ThreadBox({
         <button type="button" style={linkBtn} onClick={onReport}>Report</button>
         <span style={{ color: BORDER }}>·</span>
         <button type="button" style={linkBtn} onClick={() => setReplying((v) => !v)}>Reply</button>
+        {t.lines.length > 2 && (
+          <button type="button" style={{ ...linkBtn, marginLeft: "auto", textAlign: "right" }} onClick={() => setExpanded((v) => !v)}>
+            {expanded ? "Collapse conversation" : "View entire conversation"}
+          </button>
+        )}
       </div>
     </div>
   );
