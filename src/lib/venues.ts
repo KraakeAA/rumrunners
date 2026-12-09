@@ -24,14 +24,16 @@ export type CasinoGameDef = {
   topMultiplier: number; // biggest payout multiplier (keep in sync with casino.ts)
 };
 
+// Prices follow how hard a casino is to bust (win all its chips and take it over): a bigger top
+// payout is harder to bust, so the dearer it is.
 // To make another game ownable later, add it here and call runWager() from its route.
 export const CASINO_GAMES: CasinoGameDef[] = [
   { key: "Slots", label: "Slot Machines", price: 1_000_000, topMultiplier: 500 },
   { key: "Keno", label: "Keno", price: 1_000_000, topMultiplier: 10_000 },
-  { key: "Blackjack", label: "Blackjack", price: 1_000_000, topMultiplier: 2.5 },
-  { key: "Roulette", label: "Roulette", price: 1_000_000, topMultiplier: 36 },
-  { key: "Poker", label: "Video Poker", price: 1_000_000, topMultiplier: 800 },
-  { key: "Racetrack", label: "Racetrack", price: 1_000_000, topMultiplier: 11 }
+  { key: "Blackjack", label: "Blackjack", price: 750_000, topMultiplier: 2.5 },
+  { key: "Roulette", label: "Roulette", price: 500_000, topMultiplier: 36 },
+  { key: "Poker", label: "Video Poker", price: 750_000, topMultiplier: 800 },
+  { key: "Racetrack", label: "Racetrack", price: 500_000, topMultiplier: 11 }
 ];
 
 export function casinoDef(key: string): CasinoGameDef {
@@ -57,7 +59,7 @@ export const UNLIMITED_BET = ABSOLUTE_MAX_BET;
 export const betText = (n: number) => (n >= UNLIMITED_BET ? "No limit" : `£${n.toLocaleString("en-GB")}`);
 
 export const FACTORY = {
-  price: 10_000_000, // cost to buy an unowned factory
+  price: 1_500_000, // cost to buy an unowned factory
   steelCost: 1_000, // charged to the owner's cash on hand for every batch
   batchSize: 1_500, // bullets produced per batch
   intervalMs: 30 * 60 * 1000, // one batch every 30 minutes
