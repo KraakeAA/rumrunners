@@ -301,8 +301,8 @@ export default function RouletteGame({
       setMessage("Pick a chip and tap the table to place a bet first.");
       return;
     }
-    if (total < 2500) {
-      setMessage("The minimum bet is £2,500.");
+    if (total < 100) {
+      setMessage("The minimum bet is £100.");
       return;
     }
     setBusy(true);
