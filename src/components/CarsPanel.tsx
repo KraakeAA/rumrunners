@@ -24,6 +24,7 @@ type WorkshopCar = {
   equipped: boolean;
   loaded: number;
   garaged: boolean;
+  favourite: boolean;
   hasShipped: boolean;
   sell: number;
 };
@@ -162,8 +163,8 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
 
   function canDo(action: Pane, c: WorkshopCar) {
     const moving = !!c.shipArrivesAt && new Date(c.shipArrivesAt).getTime() > now;
-    if (action === "drop") return true;
-    if (action === "sell") return !moving;
+    if (action === "drop") return !c.favourite;
+    if (action === "sell") return !moving && !c.favourite;
     if (action === "store") return !moving && !c.equipped && c.loaded === 0 && c.hasShipped && c.city !== c.originCity;
     if (action === "repair") return c.damage > 0 && c.canWork && !moving;
     if (action === "ship") return !moving && c.city !== shipDest;
@@ -244,6 +245,23 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
     setPicked([]);
     await loadCars();
     setBusy(false);
+  }
+
+  // Puts the star on a car, or takes it off. The change shows at once.
+  async function toggleStar(c: WorkshopCar) {
+    setCars((prev) => prev.map((x) => (x.id === c.id ? { ...x, favourite: !x.favourite } : x)));
+    try {
+      const response = await fetch("/api/garage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "favourite", carId: c.id })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) setMsg(data.error || "That could not be completed.");
+    } catch {
+      setMsg("Unable to connect. Please try again.");
+    }
+    await loadCars();
   }
 
   // Equips the one ticked car (or puts it away if it is already equipped).
@@ -419,6 +437,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
             >
               <span style={{ width: 15, flexShrink: 0 }} />
               <span style={{ flex: 1, minWidth: 0 }}>Car</span>
+              <span style={{ width: 18, flexShrink: 0 }} />
               <span style={{ width: 56, textAlign: "center", flexShrink: 0 }}>Plate</span>
               <span style={{ width: 46, textAlign: "center", flexShrink: 0 }}>City</span>
               <span style={{ width: 26, textAlign: "right", flexShrink: 0 }}>Dmg</span>
@@ -445,6 +464,18 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
                       <span style={{ flex: 1, minWidth: 0, fontSize: 11, fontWeight: 600, lineHeight: 1.15, color: "#f1e8d3" }}>
                         {c.name}
                       </span>
+                      <button
+                        type="button"
+                        aria-label={c.favourite ? `Take the star off ${c.name}` : `Star ${c.name}`}
+                        title={c.favourite ? "Starred: can't be sold, dropped or melted" : "Star this car"}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          toggleStar(c);
+                        }}
+                        style={{ background: "none", border: 0, padding: 0, width: 18, flexShrink: 0, fontSize: 15, lineHeight: 1, cursor: "pointer", color: c.favourite ? "#e4c04d" : "#5a5a50" }}
+                      >
+                        {c.favourite ? "★" : "☆"}
+                      </button>
                       <PlateBadge plate={c.plate} />
                       {transit > 0 ? (
                         <span
