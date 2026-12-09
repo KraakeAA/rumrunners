@@ -16,7 +16,11 @@ type History = {
   totalReceived: number;
 };
 
+type Mode = "deposit" | "withdraw" | "transfer";
+type Filter = "all" | "out" | "in";
+
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const bar: CSSProperties = {
   padding: "3px 8px",
@@ -29,15 +33,15 @@ const bar: CSSProperties = {
   borderBottom: "1px solid #b0904a",
   textShadow: "0 1px 2px #000"
 };
-const cell: CSSProperties = { border: "1px solid #6b5d3a", background: "#1f2a25", padding: "6px 8px", fontSize: 12 };
+const panel: CSSProperties = { border: "1px solid #6b5d3a", background: "#1f2a25" };
 const field: CSSProperties = {
   height: 30,
   width: "100%",
   boxSizing: "border-box",
   padding: "0 8px",
   border: "1px solid #a08340",
-  background: "#0e1411",
-  color: "#f7efdb",
+  background: "#ffffff",
+  color: "#111111",
   fontSize: 16,
   minWidth: 0
 };
@@ -47,13 +51,23 @@ const pill: CSSProperties = {
   background: "#2b7fff",
   color: "#fff",
   borderRadius: 999,
-  padding: "5px 18px",
+  padding: "5px 26px",
   fontSize: 13,
   fontFamily: "inherit",
   lineHeight: 1.2,
   cursor: "pointer"
 };
-const pillGrey: CSSProperties = { ...pill, border: "2px solid #5b605d", background: "#7d8480" };
+const chip: CSSProperties = {
+  border: "1px solid #6b5d3a",
+  background: "#17201c",
+  color: "#d4cab2",
+  borderRadius: 999,
+  padding: "2px 10px",
+  fontSize: 11,
+  fontFamily: "inherit",
+  lineHeight: 1.3,
+  cursor: "pointer"
+};
 
 function left(ms: number) {
   const total = Math.max(0, Math.ceil(ms / 1000));
@@ -84,7 +98,8 @@ export default function BankSection({
 }) {
   const [hist, setHist] = useState<History | null>(null);
   const [showAll, setShowAll] = useState(false);
-  const [tab, setTab] = useState<"sent" | "received">("sent");
+  const [mode, setMode] = useState<Mode>("deposit");
+  const [filter, setFilter] = useState<Filter>("all");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -139,6 +154,7 @@ export default function BankSection({
         onMoney(d.money);
         onBank(d.bank);
         load(showAll);
+        setAmountText("");
         setMessage(action === "deposit" ? `Deposited ${gbp(amount)}.` : `Withdrew ${gbp(amount)}.`);
       }
     } catch {
@@ -179,13 +195,30 @@ export default function BankSection({
   }
 
   const fee = hist?.feePercent ?? 10;
+  const interest = hist?.interestPercent ?? 3;
   const sendNum = Number(sendAmount);
   const receives = Number.isSafeInteger(sendNum) && sendNum > 0 ? sendNum - Math.floor((sendNum * fee) / 100) : 0;
 
-  const rows = tab === "sent" ? hist?.sent : hist?.received;
-  const prefix = tab === "sent" ? "To" : "From";
-  const totalLabel = tab === "sent" ? "Total sent" : "Total received";
-  const total = tab === "sent" ? (hist?.totalSent ?? 0) : (hist?.totalReceived ?? 0);
+  const isTransfer = mode === "transfer";
+  const amt = isTransfer ? sendAmount : amountText;
+  const setAmt = isTransfer ? setSendAmount : setAmountText;
+  // "All" and "Half" fill from what that action can use: cash for deposits and transfers, the bank for withdrawals.
+  const usable = mode === "withdraw" ? bank : money;
+  const canGo = !busy && amt !== "" && (!isTransfer || to.trim() !== "");
+
+  // The next interest payment, as a bar that fills over the 24 hours.
+  const nextAt = hist?.nextInterestAt ? new Date(hist.nextInterestAt).getTime() : null;
+  const remaining = nextAt !== null ? Math.max(0, nextAt - now) : DAY_MS;
+  const progress = nextAt !== null ? Math.min(100, Math.max(0, (1 - remaining / DAY_MS) * 100)) : 0;
+
+  // Sent and received together, newest first, money out in red and money in in green.
+  const ledger = [
+    ...(hist?.sent ?? []).map((r) => ({ ...r, dir: "out" as const })),
+    ...(hist?.received ?? []).map((r) => ({ ...r, dir: "in" as const }))
+  ]
+    .filter((r) => filter === "all" || r.dir === filter)
+    .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
+    .slice(0, showAll ? undefined : 10);
 
   const tabStyle = (on: boolean): CSSProperties => ({
     flex: 1,
@@ -193,143 +226,152 @@ export default function BankSection({
     fontSize: 12,
     fontFamily: "Georgia, serif",
     cursor: "pointer",
-    border: "1px solid #6b5d3a",
+    border: 0,
+    borderRight: "1px solid #6b5d3a",
     color: on ? "#f7efdb" : "#b7ad93",
     background: on ? "linear-gradient(180deg, #8a7038, #4d3d1c)" : "#17201c"
   });
+  const bigFigure: CSSProperties = { fontFamily: "Georgia, serif", fontSize: 15, color: "#ffe08a", overflowWrap: "anywhere" };
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
+      {/* ---------- THE PASSBOOK ---------- */}
       <div style={bar}>Local Bank</div>
-      <div style={{ ...cell, borderTop: 0, display: "flex", justifyContent: "space-around", textAlign: "center", color: "#d4cab2" }}>
-        <span>Interest <strong style={{ color: "#f7efdb" }}>{hist?.interestPercent ?? 3}% a day</strong></span>
-        <span>Transfer fee <strong style={{ color: "#f7efdb" }}>{fee}%</strong></span>
+      <div style={{ ...panel, borderTop: 0 }}>
+        <div style={{ padding: "8px 8px 4px", textAlign: "center" }}>
+          <div style={{ fontSize: 10, color: "#b7ad93", letterSpacing: 1, textTransform: "uppercase" }}>Total</div>
+          <div style={{ fontFamily: "Georgia, serif", fontSize: 24, color: "#ffe08a", textShadow: "0 1px 2px #000", overflowWrap: "anywhere" }}>
+            {gbp(money + bank)}
+          </div>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", borderTop: "1px solid #3d4a41" }}>
+          <div style={{ padding: "6px 8px", textAlign: "center", background: "#17201c", borderRight: "1px solid #3d4a41" }}>
+            <div style={label}>On hand</div>
+            <strong style={bigFigure}>{gbp(money)}</strong>
+          </div>
+          <div style={{ padding: "6px 8px", textAlign: "center", background: "#17201c" }}>
+            <div style={label}>In bank</div>
+            <strong style={bigFigure}>{gbp(bank)}</strong>
+          </div>
+        </div>
+        <div style={{ padding: "6px 8px 8px", borderTop: "1px solid #3d4a41" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#d4cab2", marginBottom: 3 }}>
+            <span>Interest {interest}% a day</span>
+            <span>Transfer fee {fee}%</span>
+          </div>
+          <div style={{ height: 8, background: "#0e1411", border: "1px solid #6b5d3a", borderRadius: 4, overflow: "hidden" }}>
+            <div style={{ width: `${progress}%`, height: "100%", background: "linear-gradient(180deg, #c9a43a, #7a6016)", transition: "width 1s linear" }} />
+          </div>
+          <div style={{ marginTop: 3, textAlign: "center", fontSize: 11, color: "#b7ad93" }}>
+            {nextAt !== null
+              ? `Next interest ${gbp(hist?.nextInterest ?? 0)} in ${left(remaining)}`
+              : `Put money in the bank and it earns ${interest}% every 24 hours`}
+          </div>
+          {nextAt !== null && (
+            <div style={{ textAlign: "center", fontSize: 10, color: "#8f866f" }}>
+              Any deposit, withdrawal or transfer restarts the 24 hours.
+            </div>
+          )}
+        </div>
       </div>
 
       {error && <p className="notice" role="alert" style={{ color: "#f09a8c" }}>{error}</p>}
       {message && <p className="notice" style={{ color: "#9be39f" }}>{message}</p>}
 
+      {/* ---------- ONE FORM FOR DEPOSIT, WITHDRAW AND TRANSFER ---------- */}
       <div style={{ marginTop: 8 }}>
-        <div style={bar}>Bank Account</div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr" }}>
-          <div style={{ ...cell, borderTop: 0, textAlign: "center" }}>
-            <div style={label}>On hand</div>
-            <strong style={{ fontFamily: "Georgia, serif", fontSize: 16, color: "#ffe08a", overflowWrap: "anywhere" }}>{gbp(money)}</strong>
-          </div>
-          <div style={{ ...cell, borderTop: 0, borderLeft: 0, textAlign: "center" }}>
-            <div style={label}>In bank</div>
-            <strong style={{ fontFamily: "Georgia, serif", fontSize: 16, color: "#ffe08a", overflowWrap: "anywhere" }}>{gbp(bank)}</strong>
-          </div>
+        <div style={{ display: "flex", border: "1px solid #6b5d3a", borderBottom: 0, overflow: "hidden" }}>
+          <button type="button" style={tabStyle(mode === "deposit")} onClick={() => setMode("deposit")}>Deposit</button>
+          <button type="button" style={tabStyle(mode === "withdraw")} onClick={() => setMode("withdraw")}>Withdraw</button>
+          <button type="button" style={{ ...tabStyle(mode === "transfer"), borderRight: 0 }} onClick={() => setMode("transfer")}>Transfer</button>
         </div>
-        <div style={{ ...cell, borderTop: 0, fontSize: 11, textAlign: "center", color: "#b7ad93" }}>
-          {hist?.nextInterestAt
-            ? `Next interest: ${gbp(hist.nextInterest)} in ${left(new Date(hist.nextInterestAt).getTime() - now)}. Any deposit, withdrawal or transfer restarts the 24 hours.`
-            : `Put money in the bank and it earns ${hist?.interestPercent ?? 3}% every 24 hours.`}
-        </div>
-        <div style={{ ...cell, borderTop: 0, display: "grid", gap: 6, justifyItems: "center" }}>
-          <input
-            style={field}
-            aria-label="Amount"
-            inputMode="numeric"
-            placeholder="Amount (£)"
-            value={amountText}
-            onChange={(e) => setAmountText(e.target.value.replace(/[^0-9]/g, ""))}
-          />
-          <div style={{ display: "flex", gap: 8 }}>
-            <button type="button" style={{ ...pill, opacity: busy ? 0.55 : 1 }} disabled={busy} onClick={() => deposit("deposit")}>
-              Deposit
-            </button>
-            <button type="button" style={{ ...pillGrey, opacity: busy ? 0.55 : 1 }} disabled={busy} onClick={() => deposit("withdraw")}>
-              Withdraw
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div style={{ marginTop: 8 }}>
-        <div style={bar}>Transfer money</div>
-        <div style={{ ...cell, borderTop: 0, display: "grid", gap: 6 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-            <div style={{ minWidth: 0 }}>
+        <div style={{ ...panel, padding: "8px", display: "grid", gap: 6 }}>
+          {isTransfer && (
+            <div>
               <div style={label}>Send to</div>
               <input
                 style={field}
                 aria-label="Send to"
+                placeholder="Player name"
                 autoCapitalize="none"
                 autoCorrect="off"
                 value={to}
                 onChange={(e) => setTo(e.target.value)}
               />
             </div>
-            <div style={{ minWidth: 0 }}>
-              <div style={label}>Amount (£)</div>
+          )}
+          <div>
+            <div style={label}>Amount (£)</div>
+            <div style={{ display: "flex", gap: 6 }}>
               <input
                 style={field}
-                aria-label="Transfer amount"
+                aria-label={isTransfer ? "Transfer amount" : "Amount"}
                 inputMode="numeric"
-                value={sendAmount}
-                onChange={(e) => setSendAmount(e.target.value.replace(/[^0-9]/g, ""))}
+                value={amt}
+                onChange={(e) => setAmt(e.target.value.replace(/[^0-9]/g, ""))}
               />
+              <button type="button" style={chip} onClick={() => setAmt(usable > 0 ? String(usable) : "")}>All</button>
+              <button type="button" style={chip} onClick={() => setAmt(usable > 1 ? String(Math.floor(usable / 2)) : "")}>Half</button>
             </div>
           </div>
-          <div>
-            <div style={label}>Reference (optional)</div>
-            <input
-              style={field}
-              aria-label="Reference"
-              maxLength={60}
-              value={reference}
-              onChange={(e) => setReference(e.target.value)}
-            />
-          </div>
-          {receives > 0 && (
-            <span style={{ fontSize: 11, color: "#c9bfa6", textAlign: "center" }}>
-              They will receive {gbp(receives)} after the {fee}% fee. Paid from your cash on hand.
-            </span>
+          {isTransfer && (
+            <div>
+              <div style={label}>Reference (optional)</div>
+              <input
+                style={field}
+                aria-label="Reference"
+                maxLength={60}
+                value={reference}
+                onChange={(e) => setReference(e.target.value)}
+              />
+            </div>
           )}
-          <div style={{ display: "grid", justifyItems: "center" }}>
+          {isTransfer && receives > 0 && (
+            <div style={{ fontSize: 11, color: "#c9bfa6", textAlign: "center" }}>
+              They will receive {gbp(receives)} after the {fee}% fee. Paid from your cash on hand.
+            </div>
+          )}
+          <div style={{ display: "grid", justifyItems: "center", marginTop: 2 }}>
             <button
               type="button"
-              style={{ ...pill, padding: "5px 26px", opacity: busy || !to.trim() || !sendAmount ? 0.55 : 1 }}
-              disabled={busy || !to.trim() || !sendAmount}
-              onClick={send}
+              style={{ ...pill, opacity: canGo ? 1 : 0.55 }}
+              disabled={!canGo}
+              onClick={() => (isTransfer ? send() : deposit(mode as "deposit" | "withdraw"))}
             >
-              Send!
+              {mode === "deposit" ? "Deposit" : mode === "withdraw" ? "Withdraw" : "Send!"}
             </button>
           </div>
         </div>
       </div>
 
+      {/* ---------- THE LEDGER ---------- */}
       <div style={{ marginTop: 8 }}>
-        <div style={bar}>
-          Transfers{" "}
+        <div style={bar}>Ledger</div>
+        <div style={{ ...panel, borderTop: 0, padding: "5px 8px", display: "flex", alignItems: "center", gap: 6 }}>
+          <button type="button" style={{ ...chip, ...(filter === "all" ? { background: "#4d3d1c", color: "#f7efdb" } : null) }} onClick={() => setFilter("all")}>All</button>
+          <button type="button" style={{ ...chip, ...(filter === "out" ? { background: "#4d3d1c", color: "#f7efdb" } : null) }} onClick={() => setFilter("out")}>Sent</button>
+          <button type="button" style={{ ...chip, ...(filter === "in" ? { background: "#4d3d1c", color: "#f7efdb" } : null) }} onClick={() => setFilter("in")}>Received</button>
           <button
             type="button"
             onClick={() => setShowAll((v) => !v)}
-            style={{ background: "none", border: 0, color: "#f7efdb", textDecoration: "underline", fontSize: 12, cursor: "pointer", fontFamily: "inherit" }}
+            style={{ marginLeft: "auto", background: "none", border: 0, color: "#d9c9a0", textDecoration: "underline", fontSize: 11, cursor: "pointer", fontFamily: "inherit" }}
           >
-            ({showAll ? "Show 10" : "View all"})
+            {showAll ? "Show 10" : "View all"}
           </button>
         </div>
-        <div style={{ display: "flex" }}>
-          <button type="button" style={tabStyle(tab === "sent")} onClick={() => setTab("sent")}>
-            Sent
-          </button>
-          <button type="button" style={tabStyle(tab === "received")} onClick={() => setTab("received")}>
-            Received
-          </button>
-        </div>
-        {!rows || rows.length === 0 ? (
-          <div style={{ ...cell, borderTop: 0, color: "#c9bfa6", textAlign: "center" }}>Nothing yet.</div>
+        {ledger.length === 0 ? (
+          <div style={{ ...panel, borderTop: 0, padding: "8px", textAlign: "center", fontSize: 12, color: "#c9bfa6" }}>Nothing yet.</div>
         ) : (
-          rows.map((r) => (
-            <div key={r.id} style={{ ...cell, borderTop: 0, background: "#26302b", padding: "4px 8px" }}>
+          ledger.map((r) => (
+            <div key={`${r.dir}-${r.id}`} style={{ ...panel, borderTop: 0, background: "#26302b", padding: "4px 8px", fontSize: 12 }}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                <span style={{ overflowWrap: "anywhere" }}>
-                  {r.player ? `${prefix} ` : ""}
+                <span style={{ overflowWrap: "anywhere", color: "#f1e8d3" }}>
+                  {r.player ? `${r.dir === "out" ? "To" : "From"} ` : ""}
                   <strong>{r.who}</strong>
                 </span>
-                <strong style={{ flexShrink: 0 }}>{gbp(r.amount)}</strong>
+                <strong style={{ flexShrink: 0, color: r.dir === "out" ? "#e08f7f" : "#7fe08f" }}>
+                  {r.dir === "out" ? "−" : "+"}{gbp(r.amount)}
+                </strong>
               </div>
               <div style={{ fontSize: 10, color: "#b7ad93", overflowWrap: "anywhere" }}>
                 {when(r.at)}
@@ -338,8 +380,9 @@ export default function BankSection({
             </div>
           ))
         )}
-        <div style={{ ...cell, borderTop: 0, textAlign: "right" }}>
-          <strong>{totalLabel}:</strong> {gbp(total)}
+        <div style={{ ...panel, borderTop: 0, padding: "5px 8px", display: "flex", justifyContent: "space-between", fontSize: 11, color: "#d4cab2" }}>
+          <span>Sent <strong style={{ color: "#e08f7f" }}>{gbp(hist?.totalSent ?? 0)}</strong></span>
+          <span>Received <strong style={{ color: "#7fe08f" }}>{gbp(hist?.totalReceived ?? 0)}</strong></span>
         </div>
       </div>
     </div>
