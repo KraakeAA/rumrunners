@@ -19,6 +19,8 @@ export default function ChatDrawer() {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const timer = useRef<number | undefined>(undefined);
+  const panelRef = useRef<HTMLElement>(null);
+  const swipe = useRef({ x: 0, y: 0 });
   const [tabTop, setTabTop] = useState<number | null>(null);
   const drag = useRef({ startY: 0, startTop: 0, moved: false });
 
@@ -49,6 +51,37 @@ export default function ChatDrawer() {
     if (open) setMounted(true);
     else timer.current = window.setTimeout(() => setMounted(false), 300);
     return () => window.clearTimeout(timer.current);
+  }, [open]);
+
+  // On a phone, keep the panel exactly the size of what you can see (so the keyboard never pushes it about),
+  // and stop the page behind it from scrolling while it is open.
+  useEffect(() => {
+    if (!open) return;
+    const vv = window.visualViewport;
+    const phone = window.innerWidth < 900;
+    const apply = () => {
+      const el = panelRef.current;
+      if (!el) return;
+      if (!phone || !vv) {
+        el.style.removeProperty("--rr-vh");
+        el.style.removeProperty("--rr-vt");
+        return;
+      }
+      el.style.setProperty("--rr-vh", `${vv.height}px`);
+      el.style.setProperty("--rr-vt", `${vv.offsetTop}px`);
+    };
+    apply();
+    vv?.addEventListener("resize", apply);
+    vv?.addEventListener("scroll", apply);
+    window.addEventListener("resize", apply);
+    const prev = document.body.style.overflow;
+    if (phone) document.body.style.overflow = "hidden";
+    return () => {
+      vv?.removeEventListener("resize", apply);
+      vv?.removeEventListener("scroll", apply);
+      window.removeEventListener("resize", apply);
+      document.body.style.overflow = prev;
+    };
   }, [open]);
 
   // Moving to another page closes it.
@@ -116,15 +149,14 @@ export default function ChatDrawer() {
         .rr-chat-tab .rr-tab-arrow { display: inline; }
         .rr-chat-back { position: fixed; inset: 0; z-index: 960; background: rgba(0, 0, 0, 0.45); }
         .rr-chat-panel {
-          --rr-chat-h: calc(100dvh - 150px);
-          position: fixed; top: 0; bottom: 0; right: 0; width: 100%; z-index: 970;
-          box-sizing: border-box; overflow: hidden;
+          --rr-chat-h: calc(var(--rr-vh, 100dvh) - 150px);
+          position: fixed; top: var(--rr-vt, 0px); bottom: auto; height: var(--rr-vh, 100dvh); right: 0; width: 100%; z-index: 970;
+          box-sizing: border-box; overflow: hidden; overscroll-behavior: contain; visibility: hidden;
           padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
-          background: rgba(10, 22, 15, 0.7);
-          -webkit-backdrop-filter: blur(12px) saturate(1.3); backdrop-filter: blur(12px) saturate(1.3);
-          transform: translateX(105%); transition: transform 0.28s ease;
+          background: rgba(10, 22, 15, 0.8);
+          transform: translateX(105%); transition: transform 0.28s ease, visibility 0s linear 0.28s;
         }
-        .rr-chat-panel.open { transform: translateX(0); }
+        .rr-chat-panel.open { transform: translateX(0); visibility: visible; transition: transform 0.28s ease, visibility 0s; }
 
         /* Desktop: tab at the bottom right, chat opens as a small window you can see the page through. */
         @media (min-width: 900px) {
@@ -174,7 +206,19 @@ export default function ChatDrawer() {
 
       {open && <div className="rr-chat-back" onClick={() => setOpen(false)} aria-hidden="true" />}
 
-      <aside className={open ? "rr-chat-panel open" : "rr-chat-panel"} aria-label="Chat" aria-hidden={!open}>
+      <aside
+        ref={panelRef}
+        className={open ? "rr-chat-panel open" : "rr-chat-panel"}
+        aria-label="Chat"
+        aria-hidden={!open}
+        onTouchStart={(e) => {
+          swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }}
+        onTouchEnd={(e) => {
+          const t = e.changedTouches[0];
+          if (window.innerWidth < 900 && t.clientX - swipe.current.x > 90 && Math.abs(t.clientY - swipe.current.y) < 45) setOpen(false);
+        }}
+      >
         {mounted && <ChatSection height="var(--rr-chat-h)" glass onClose={() => setOpen(false)} />}
       </aside>
     </>
