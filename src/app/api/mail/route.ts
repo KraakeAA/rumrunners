@@ -27,8 +27,9 @@ export async function GET() {
   });
 
   // Letters you have sent: they sit in the other player's mailbox, so they are read from there.
+  // Letters the game wrote in your name for an organised crime job are not part of a conversation.
   const sentRows = await prisma.message.findMany({
-    where: { fromName: me.username, senderHidden: false, toId: { not: me.id }, createdAt: { lte: new Date() } },
+    where: { fromName: me.username, senderHidden: false, ocId: null, toId: { not: me.id }, createdAt: { lte: new Date() } },
     orderBy: { createdAt: "desc" },
     take: 200,
     select: { id: true, body: true, createdAt: true, to: { select: { username: true } } }
