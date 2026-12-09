@@ -163,7 +163,7 @@ export async function loadVenueData(playerId: string): Promise<VenueData | null>
           ? new Date(f.lastProducedAt.getTime() + FACTORY.intervalMs).toISOString()
           : null,
         ...(mine
-          ? { ownerCash: f.owner?.money ?? 0, totalProduced: f.totalProduced, revenue: f.revenue }
+          ? { ownerCash: f.owner?.money ?? 0, totalProduced: f.totalProduced, revenue: f.revenue, meltEarned: f.meltEarned }
           : {})
       };
     });
