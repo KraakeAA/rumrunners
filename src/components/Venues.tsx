@@ -7,7 +7,7 @@ import { GameImage } from "@/components/GameImage";
 import RaceGame from "@/components/RaceGame";
 import TableGames from "@/components/TableGames";
 import SlotsMachine from "@/components/SlotsMachine";
-import { betText, isHouseOnly, UNLIMITED_BET, type CasinoGameKey, type CasinoView, type FactoryView, type VenueData } from "@/lib/venues";
+import { betText, FACTORY, isHouseOnly, UNLIMITED_BET, type CasinoGameKey, type CasinoView, type FactoryView, type VenueData } from "@/lib/venues";
 
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
 
@@ -139,6 +139,7 @@ async function post(url: string, payload: Record<string, unknown>) {
     return { ok: false, body: { error: "Unable to connect. Please try again." } };
   }
 }
+
 /* ---------------------------- Casino page ---------------------------- */
 
 export function CasinoSection({
@@ -348,7 +349,7 @@ export function CasinoSection({
             {casino.label} - {casino.city}
           </div>
           {openLeft > 0 && (
-                      <div style={{ padding: "6px 8px", textAlign: "center", color: "#ddc18d", fontSize: 13, background: "rgba(0,0,0,.3)" }}>
+            <div style={{ padding: "6px 8px", textAlign: "center", color: "#ddc18d", fontSize: 13, background: "rgba(0,0,0,.3)" }}>
               Closed to players for {Math.floor(openLeft / 60)}m {String(openLeft % 60).padStart(2, "0")}s. Stock it with chips.
             </div>
           )}
@@ -377,7 +378,7 @@ export function CasinoSection({
             </div>
             <div style={{ display: "flex", gap: 6 }}>
               <button
-                                type="button"
+                type="button"
                 style={mBtn}
                 disabled={busy}
                 onClick={async () => {
@@ -628,6 +629,7 @@ export function CasinoSection({
     </div>
   );
 }
+
 /* ----------------------------- Cities page ---------------------------- */
 
 const cityRegions: Record<string, string> = {
@@ -697,7 +699,7 @@ function CityRow({ label, children }: { label: string; children: ReactNode }) {
           lineHeight: 1.2
         }}
       >
-                {label}:
+        {label}:
       </div>
       <div style={{ padding: "2px 6px", minWidth: 0, background: "#1f2a25" }}>{children}</div>
     </div>
@@ -756,7 +758,7 @@ export function CitiesSection() {
                   const c = rows.find((r) => r.game === game);
                   if (!c) return null;
                   return (
-                                        <CityRow key={c.id} label={`${c.label} Owner`}>
+                    <CityRow key={c.id} label={`${c.label} Owner`}>
                       <OwnerLine
                         owner={c.ownerName}
                         figure={c.ownerId ? betText(c.maxBet) : `Buy ${gbp(c.price)}`}
@@ -848,6 +850,7 @@ export function BulletFactorySection({
     setBusy(false);
     if (ok) {
       if (typeof body.bullets === "number") onBullets(body.bullets);
+      if (typeof body.money === "number") onCash(body.money);
       loadGarage();
       reload();
     }
@@ -867,7 +870,7 @@ export function BulletFactorySection({
   useEffect(() => {
     if (mine && myPrice !== undefined) setPriceInput(String(myPrice));
   }, [mine, myPrice]);
-    // When the timer runs out, reload so the new batch shows up.
+  // When the timer runs out, reload so the new batch shows up.
   const nextRunAt = factory?.nextRunAt ?? null;
   useEffect(() => {
     if (nextRunAt && new Date(nextRunAt).getTime() <= now - 1500) {
@@ -1121,6 +1124,11 @@ export function BulletFactorySection({
               {msg}
             </div>
           )}
+          {canMelt && (
+            <div style={{ margin: "0 0 8px", color: "#c9bfa6", textAlign: "center", lineHeight: 1.4 }}>
+              Melting costs {gbp(FACTORY.meltFeePerBullet)} in cash for every bullet you get. You carry {gbp(data.me.money)}.
+            </div>
+          )}
           {!canMelt ? (
             <div style={{ color: "#c9bfa6", textAlign: "center" }}>You can&apos;t melt cars at your own factory.</div>
           ) : garage.length === 0 ? (
@@ -1140,7 +1148,7 @@ export function BulletFactorySection({
               >
                 <span>
                   {c.name}
-                  <div style={{ fontSize: 11, color: "#c9bfa6" }}>{c.scrap.toLocaleString("en-GB")} bullets</div>
+                  <div style={{ fontSize: 11, color: "#c9bfa6" }}>{c.scrap.toLocaleString("en-GB")} bullets for {gbp(c.scrap * FACTORY.meltFeePerBullet)}</div>
                 </span>
                 <button type="button" style={busy ? pillOff : pill} disabled={busy} onClick={() => melt(c.id)}>
                   Melt down
