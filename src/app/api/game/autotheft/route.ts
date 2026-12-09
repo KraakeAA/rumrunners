@@ -1,5 +1,5 @@
 import { energyCostFor, levelOf } from "@/lib/training";
-import { timerFactor } from "@/lib/brothel-server";
+import { factorAt, halfWindow } from "@/lib/brothel-server";
 import { FREE_ENERGY } from "@/lib/testing";
 import { isAdminUser } from "@/lib/admin-bypass";
 import { lockPlayer } from "@/lib/lock";
@@ -99,7 +99,6 @@ export async function POST(req: Request) {
         player.theftTimes && typeof player.theftTimes === "object"
           ? (player.theftTimes as Record<string, string>)
           : {};
-      const cooldownMs = (THEFT_COOLDOWNS[level.level] ?? 180) * 1000 * (await timerFactor(tx, player.id, now.getTime()));
       // Each level has its own wait, counted from your last attempt at that level.
       let lastTry: Date | null = null;
       const lastRaw = times[String(level.level)];
@@ -107,6 +106,10 @@ export async function POST(req: Request) {
         const t = new Date(lastRaw);
         if (!Number.isNaN(t.getTime())) lastTry = t;
       }
+      // The wait was fixed when that attempt was made: half length if Dolly's favour was running then, and it stays
+      // half length even after the favour ends.
+      const win = await halfWindow(tx, player.id);
+      const cooldownMs = (THEFT_COOLDOWNS[level.level] ?? 180) * 1000 * factorAt(win, lastTry ? lastTry.getTime() : now.getTime());
 
       if (!admin && lastTry && now.getTime() - lastTry.getTime() < cooldownMs) {
         const remaining = Math.ceil(
