@@ -41,11 +41,12 @@ export async function GET() {
       body: true,
       reports: true,
       createdAt: true,
-      author: { select: { id: true, username: true, rank: true, user: { select: { isAdmin: true, staffRole: true } } } }
+      author: { select: { id: true, username: true, rank: true, crew: { select: { name: true, color: true } }, user: { select: { isAdmin: true, staffRole: true } } } }
     }
   });
 
-  return NextResponse.json({
+  return NextResponse.json(
+    {
     canPost: Boolean(me.user.emailVerifiedAt) || staff >= 2,
     staff,
     me: me.username,
@@ -55,13 +56,17 @@ export async function GET() {
         id: m.id,
         name: m.author.username,
         rank: m.author.rank,
+        crew: m.author.crew?.name ?? "",
+        crewColor: m.author.crew?.color ?? "",
         role: staffLevel(m.author.user) >= 3 ? "Admin" : staffLevel(m.author.user) === 2 ? "Mod" : "",
         body: m.body,
         mine: m.author.id === me.id,
         reports: staff >= 2 ? m.reports : 0,
         at: m.createdAt.toISOString()
       }))
-  });
+    },
+    { headers: { "Cache-Control": "no-store, max-age=0" } }
+  );
 }
 
 export async function POST(req: Request) {
