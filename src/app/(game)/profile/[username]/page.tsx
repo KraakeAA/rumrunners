@@ -224,21 +224,41 @@ export default async function PlayerProfile({
           </div>
         )}
 
-        {player.showOcStatus && (
-          <a
-            href={isMe ? "/organisedcrime" : `/organisedcrime?invite=${encodeURIComponent(player.username)}`}
-            style={{
-              ...row,
-              justifyContent: "center",
-              padding: "6px 8px",
-              color: "inherit",
-              textDecoration: "none",
-              background: inCrew ? "#4d3d1c" : ocWaitMs > 0 ? "#5a4444" : "#1e3a22"
-            }}
-          >
-            OC status:&nbsp;<strong>{inCrew ? "In a crew" : ocWaitMs > 0 ? ocWait : "Available"}</strong>
-          </a>
-        )}
+        {player.showOcStatus &&
+          (() => {
+            const available = !inCrew && ocWaitMs <= 0;
+            const bg = inCrew ? "#4d3d1c" : ocWaitMs > 0 ? "#5a4444" : "#1e3a22";
+            const state = (
+              <>
+                OC status:&nbsp;<strong>{inCrew ? "In a crew" : ocWaitMs > 0 ? ocWait : "Available"}</strong>
+              </>
+            );
+            if (!available) {
+              return <div style={{ ...row, justifyContent: "center", padding: "6px 8px", background: bg }}>{state}</div>;
+            }
+            return (
+              <>
+                <style>{`
+                  .oc-tap { -webkit-tap-highlight-color: transparent; transition: filter .08s, transform .08s; }
+                  .oc-tap:active { filter: brightness(1.7); transform: scale(0.985); }
+                `}</style>
+                <a
+                  className="oc-tap"
+                  href={isMe ? "/organisedcrime" : `/organisedcrime?invite=${encodeURIComponent(player.username)}`}
+                  style={{
+                    ...row,
+                    justifyContent: "center",
+                    padding: "6px 8px",
+                    color: "inherit",
+                    textDecoration: "none",
+                    background: bg
+                  }}
+                >
+                  {state}
+                </a>
+              </>
+            );
+          })()}
 
         <div style={row}>
           {!isMe ? (
