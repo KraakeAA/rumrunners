@@ -3,7 +3,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 
-type Line = { id: string; name: string; rank: string; role: string; body: string; mine: boolean; reports: number; at: string };
+type Line = { id: string; name: string; rank: string; crew?: string; crewColor?: string; role: string; body: string; mine: boolean; reports: number; at: string };
 
 const BORDER = "#3d4a41";
 const GOLD = "#d9c48f";
@@ -84,7 +84,7 @@ const CSS = `
   }
   .rr-cv-title { font-size: 14px; letter-spacing: 3px; text-transform: uppercase; text-shadow: 0 1px 3px #000; }
   .rr-cv-sub { display: flex; align-items: center; gap: 4px; font-size: 9px; letter-spacing: 1px; color: #bfae7c; text-transform: uppercase; }
-  .rr-cv-dot { width: 6px; height: 6px; border-radius: 50%; background: #5fd37a; box-shadow: 0 0 6px #5fd37a; animation: rr-cv-pulse 2s ease-in-out infinite; }
+  .rr-cv-dot { width: 6px; height: 6px; border-radius: 50%; background: #5fd37a; box-shadow: 0 0 6px #5fd37a; }
   .rr-cv-orn { color: #b0904a; font-size: 10px; }
   .rr-cv-body { position: relative; border: 1px solid #b0904a; border-top: 0; border-radius: 0 0 12px 12px; overflow: hidden; color: #f1e8d3; }
   .rr-cv-body.solid {
@@ -95,14 +95,14 @@ const CSS = `
   .rr-cv-list { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 6px 9px 6px; font-size: 13px; line-height: 1.38; scrollbar-width: thin; scrollbar-color: #4d5a50 transparent; }
   .rr-cv-list::-webkit-scrollbar { width: 5px; }
   .rr-cv-list::-webkit-scrollbar-thumb { background: #4d5a50; border-radius: 4px; }
-  .rr-cv-row { display: flex; gap: 7px; align-items: flex-start; animation: rr-cv-in 0.22s ease-out; }
+  .rr-cv-row { display: flex; gap: 7px; align-items: flex-start; }
   .rr-cv-bubble { padding: 6px 11px; word-break: break-word; box-shadow: 0 1px 3px rgba(0,0,0,0.35); transition: filter 0.15s; }
   .rr-cv-bubble.tap { cursor: pointer; }
   .rr-cv-bubble.tap:active { filter: brightness(1.2); }
   .rr-cv-day { display: flex; align-items: center; gap: 8px; margin: 12px 4px 4px; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: #a89a6d; }
   .rr-cv-day::before, .rr-cv-day::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(176,144,74,0.5)); }
   .rr-cv-day::after { transform: scaleX(-1); }
-  .rr-cv-opts { display: flex; gap: 5px; margin: 4px 2px 0; animation: rr-cv-in 0.15s ease-out; }
+  .rr-cv-opts { display: flex; gap: 5px; margin: 4px 2px 0; }
   .rr-cv-empty { text-align: center; padding-top: 44px; color: #8f8670; }
   .rr-cv-empty b { display: block; font-family: Georgia, serif; font-weight: 400; font-size: 15px; letter-spacing: 2px; color: #cdbb85; margin: 6px 0 3px; text-transform: uppercase; }
   .rr-cv-foot { border-top: 1px solid rgba(176,144,74,0.45); padding: 8px 9px 6px; }
@@ -112,11 +112,9 @@ const CSS = `
   .rr-cv-send { flex-shrink: 0; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid #e0c46e; cursor: pointer; background: linear-gradient(180deg, #d9b95f, #8a6c26); color: #1a1405; box-shadow: 0 2px 6px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.35); transition: transform 0.1s, opacity 0.15s; }
   .rr-cv-send:active:not(:disabled) { transform: scale(0.92); }
   .rr-cv-send:disabled { opacity: 0.4; cursor: default; }
-  .rr-cv-new { position: absolute; left: 50%; transform: translateX(-50%); bottom: 96px; padding: 4px 13px; font-size: 11px; border-radius: 999px; border: 1px solid #e0c46e; background: linear-gradient(180deg, #d9b95f, #8a6c26); color: #1a1405; font-weight: 700; cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,0.55); animation: rr-cv-in 0.2s ease-out; }
-  .rr-cv-close { margin-left: auto; position: absolute; right: 9px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1px solid #b0904a; background: rgba(0,0,0,0.35); color: #f3e6bd; font-size: 11px; line-height: 20px; cursor: pointer; }
-  @keyframes rr-cv-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-  @keyframes rr-cv-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
-  @media (prefers-reduced-motion: reduce) { .rr-cv-row, .rr-cv-opts, .rr-cv-new, .rr-cv-dot { animation: none; } }
+  .rr-cv-new { position: absolute; left: 50%; transform: translateX(-50%); bottom: 96px; padding: 4px 13px; font-size: 11px; border-radius: 999px; border: 1px solid #e0c46e; background: linear-gradient(180deg, #d9b95f, #8a6c26); color: #1a1405; font-weight: 700; cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,0.55); }
+  .rr-cv-close { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 0; background: transparent; color: #f3e6bd; font-size: 14px; cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
+  .rr-cv-close span { width: 22px; height: 22px; border-radius: 50%; border: 1px solid #b0904a; background: rgba(0,0,0,0.35); display: grid; place-items: center; font-size: 11px; }
 `;
 
 // The global chat: everyone in the game, one room. Lines are fetched every few seconds while the page is open.
@@ -132,36 +130,77 @@ export default function ChatSection({ height, onClose, glass = false }: { height
   const listRef = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const lastCount = useRef(0);
+  const lastSig = useRef("");
 
   const load = useCallback(async () => {
+    const ctl = new AbortController();
+    const timeout = window.setTimeout(() => ctl.abort(), 8000);
     try {
-      const res = await fetch("/api/chat", { cache: "no-store" });
+      const res = await fetch(`/api/chat?t=${Date.now()}`, { cache: "no-store", signal: ctl.signal });
       if (!res.ok) return;
       const d = await res.json();
       const next: Line[] = d.messages ?? [];
-      setLines(next);
+      // Only redraw the list when something in it has actually changed.
+      const sig = next.map((m) => `${m.id}:${m.reports}`).join("|");
+      if (sig !== lastSig.current) {
+        lastSig.current = sig;
+        setLines(next);
+      }
       setCanPost(Boolean(d.canPost));
       setStaff(Number(d.staff) || 0);
       if (!stick.current && next.length > lastCount.current) setFresh((n) => n + (next.length - lastCount.current));
       lastCount.current = next.length;
     } catch {
       // Try again on the next tick.
+    } finally {
+      window.clearTimeout(timeout);
     }
   }, []);
 
+  // Fetch every few seconds, one request at a time, and straight away when the page wakes up again.
   useEffect(() => {
-    load();
-    const t = setInterval(() => {
+    let alive = true;
+    let timer: number | undefined;
+    const tick = async () => {
+      if (document.visibilityState === "visible") await load();
+      if (alive) timer = window.setTimeout(tick, POLL_MS);
+    };
+    const wake = () => {
       if (document.visibilityState === "visible") load();
-    }, POLL_MS);
-    return () => clearInterval(t);
+    };
+    tick();
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("focus", wake);
+    window.addEventListener("online", wake);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("focus", wake);
+      window.removeEventListener("online", wake);
+    };
   }, [load]);
+
+  const pinToBottom = () => {
+    const el = listRef.current;
+    if (el && stick.current) el.scrollTop = el.scrollHeight;
+  };
 
   // Stay at the newest line, unless the player has scrolled up to read.
   useEffect(() => {
-    const el = listRef.current;
-    if (el && stick.current) el.scrollTop = el.scrollHeight;
+    pinToBottom();
+    const f = requestAnimationFrame(pinToBottom);
+    return () => cancelAnimationFrame(f);
   }, [lines]);
+
+  // When the box changes size (the keyboard opening, the window moving), stay at the newest line too.
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(pinToBottom);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const toBottom = () => {
     const el = listRef.current;
@@ -172,20 +211,30 @@ export default function ChatSection({ height, onClose, glass = false }: { height
 
   const act = async (payload: Record<string, string>, done: string) => {
     setNote("");
-    const res = await fetch("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
-    const d = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setNote(d.error ?? "Something went wrong.");
+    const ctl = new AbortController();
+    const timeout = window.setTimeout(() => ctl.abort(), 10000);
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: ctl.signal
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setNote(d.error ?? "Something went wrong.");
+        return false;
+      }
+      if (done) setNote(done);
+      setOpen("");
+      load();
+      return true;
+    } catch {
+      setNote("Couldn't reach the game. Try again.");
       return false;
+    } finally {
+      window.clearTimeout(timeout);
     }
-    if (done) setNote(done);
-    setOpen("");
-    load();
-    return true;
   };
 
   const send = async () => {
@@ -193,9 +242,12 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     if (!t || sending) return;
     setSending(true);
     stick.current = true;
-    const ok = await act({ action: "send", body: t }, "");
-    if (ok) setText("");
-    setSending(false);
+    try {
+      const ok = await act({ action: "send", body: t }, "");
+      if (ok) setText("");
+    } finally {
+      setSending(false);
+    }
   };
     const panel = glass ? "rgba(6, 14, 9, 0.55)" : "rgba(10, 15, 12, 0.85)";
 
@@ -215,7 +267,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
         <span className="rr-cv-orn" aria-hidden="true">◆</span>
         {onClose && (
           <button type="button" className="rr-cv-close" onClick={onClose} aria-label="Close chat">
-            ✕
+            <span>✕</span>
           </button>
         )}
       </div>
@@ -229,7 +281,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
             stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
             if (stick.current) setFresh(0);
           }}
-          style={{ height: height ?? "calc(100dvh - 270px)", minHeight: 280 }}
+          style={{ height: height ?? "calc(100dvh - 270px)", minHeight: height ? 120 : 280 }}
         >
           {lines.length === 0 && (
             <div className="rr-cv-empty">
@@ -266,6 +318,26 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                         {staffLine && (
                           <span style={{ fontSize: 8, letterSpacing: 0.8, color: "#2a2210", background: "linear-gradient(180deg, #f0d682, #c19a3a)", borderRadius: 3, padding: "1px 4px", fontWeight: 700 }}>
                             {m.role.toUpperCase()}
+                          </span>
+                        )}
+                        {m.crew && (
+                          <span
+                            style={{
+                              fontSize: 9,
+                              fontWeight: 700,
+                              letterSpacing: 0.4,
+                              color: m.crewColor || GOLD,
+                              border: `1px solid ${m.crewColor || "#6b6244"}`,
+                              borderRadius: 4,
+                              padding: "0 4px",
+                              maxWidth: 110,
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                              background: "rgba(0,0,0,0.25)"
+                            }}
+                          >
+                            {m.crew}
                           </span>
                         )}
                         <span style={{ color: "#8a8268", fontSize: 10 }}>{m.rank}</span>
@@ -354,6 +426,10 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                   placeholder="Say something..."
                   aria-label="Chat message"
                   autoComplete="off"
+                  onFocus={() => {
+                    stick.current = true;
+                    window.setTimeout(pinToBottom, 300);
+                  }}
                   style={{ background: glass ? "rgba(18, 30, 23, 0.82)" : "#18211c" }}
                 />
                 {text.length > MAX_LEN - 60 && (
