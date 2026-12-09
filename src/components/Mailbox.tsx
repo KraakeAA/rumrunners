@@ -146,7 +146,7 @@ function ThreadBox({
             <div style={{ fontWeight: 700, color: l.unread ? "#ffe08a" : "#f1e8d3" }}>
               On {fullStamp(l.at)} {l.mine ? "You" : t.name} wrote:
             </div>
-            <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{l.body}</div>
+            <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{renderText(l.body, false)}</div>
           </div>
         ))}
       </div>
@@ -273,7 +273,7 @@ export default function MailboxSection({
       return t;
     };
     for (const m of mail ?? []) {
-      if (SYSTEM_SENDERS.includes(m.from) || !m.fromPlayer) {
+      if (SYSTEM_SENDERS.includes(m.from) || !m.fromPlayer || m.ocId) {
         sys.push(m);
         continue;
       }
