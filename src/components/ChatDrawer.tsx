@@ -1,11 +1,12 @@
 "use client";
 
 // A small tab that opens the chat over the page, for the normal website (phone browser and desktop).
-// On a phone it is a tab on the right edge and the chat slides across the whole screen.
+// On a phone it is a thin handle on the right edge that you can drag up or down out of the way
+// (or swipe in from the right edge), and the chat slides across the whole screen.
 // On a desktop it is a tab at the bottom right and the chat opens as a small window you can see the page through.
 // The installed home screen app has a Chat tab in its bottom bar instead, so the tab stays hidden there.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
 import ChatSection from "@/components/Chat";
 
@@ -18,6 +19,16 @@ export default function ChatDrawer() {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const timer = useRef<number | undefined>(undefined);
+  const [tabTop, setTabTop] = useState<number | null>(null);
+  const drag = useRef({ startY: 0, startTop: 0, moved: false });
+
+  // Where the player last left the handle.
+  useEffect(() => {
+    try {
+      const v = Number(localStorage.getItem("rr-chat-tab-y"));
+      if (v > 0) setTabTop(Math.min(Math.max(v, 80), window.innerHeight - 140));
+    } catch {}
+  }, []);
 
   // Only show the tab to someone who is signed in.
   useEffect(() => {
@@ -45,21 +56,64 @@ export default function ChatDrawer() {
     setOpen(false);
   }, [pathname]);
 
+  // Swipe in from the right edge of the screen to open it, on a phone.
+  useEffect(() => {
+    if (!signedIn || NO_TAB.test(pathname)) return;
+    let sx = -1;
+    let sy = 0;
+    const down = (e: TouchEvent) => {
+      const t = e.touches[0];
+      sx = window.innerWidth < 900 && t.clientX > window.innerWidth - 22 ? t.clientX : -1;
+      sy = t.clientY;
+    };
+    const up = (e: TouchEvent) => {
+      if (sx < 0) return;
+      const t = e.changedTouches[0];
+      if (sx - t.clientX > 60 && Math.abs(t.clientY - sy) < 50) setOpen(true);
+      sx = -1;
+    };
+    window.addEventListener("touchstart", down, { passive: true });
+    window.addEventListener("touchend", up, { passive: true });
+    return () => {
+      window.removeEventListener("touchstart", down);
+      window.removeEventListener("touchend", up);
+    };
+  }, [signedIn, pathname]);
+
   if (!signedIn || NO_TAB.test(pathname)) return null;
+
+  const onDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    drag.current = { startY: e.clientY, startTop: e.currentTarget.getBoundingClientRect().top, moved: false };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    const dy = e.clientY - drag.current.startY;
+    if (Math.abs(dy) > 6) drag.current.moved = true;
+    if (drag.current.moved) setTabTop(Math.min(Math.max(drag.current.startTop + dy, 80), window.innerHeight - 140));
+  };
+  const onUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (drag.current.moved) {
+      try {
+        localStorage.setItem("rr-chat-tab-y", String(Math.round(e.currentTarget.getBoundingClientRect().top)));
+      } catch {}
+    }
+  };
 
   return (
     <>
       <style>{`
         /* Phone browser: tab on the right edge, chat slides across the whole screen. */
         .rr-chat-tab {
-          position: fixed; right: 0; top: 42%; z-index: 950;
-          width: 24px; height: 70px; padding: 0;
-          border: 1px solid #b0904a; border-right: 0; border-radius: 8px 0 0 8px;
+          position: fixed; right: 0; top: var(--rr-tab-top, 42%); z-index: 950;
+          width: 12px; height: 56px; padding: 0 0 2px; opacity: 0.75;
+          border: 1px solid #b0904a; border-right: 0; border-radius: 7px 0 0 7px;
           background: linear-gradient(180deg, #8a7038, #4d3d1c);
-          color: #f7efdb; font-family: Georgia, serif; font-size: 11px; letter-spacing: 1px;
-          writing-mode: vertical-rl; text-shadow: 0 1px 2px #000;
-          box-shadow: -2px 2px 8px rgba(0, 0, 0, 0.5); cursor: pointer;
+          color: #f7efdb; font-family: Georgia, serif; font-size: 13px; line-height: 54px; text-align: center;
+          touch-action: none; box-shadow: -1px 1px 5px rgba(0, 0, 0, 0.5); cursor: pointer;
         }
+        .rr-chat-tab .rr-tab-word { display: none; }
+        .rr-chat-tab .rr-tab-arrow { display: inline; }
         .rr-chat-back { position: fixed; inset: 0; z-index: 960; background: rgba(0, 0, 0, 0.45); }
         .rr-chat-panel {
           --rr-chat-h: calc(100dvh - 150px);
@@ -75,11 +129,13 @@ export default function ChatDrawer() {
         /* Desktop: tab at the bottom right, chat opens as a small window you can see the page through. */
         @media (min-width: 900px) {
           .rr-chat-tab {
-            right: 18px; top: auto; bottom: 0; width: 96px; height: 28px;
+            right: 18px; top: auto; bottom: 0; width: 96px; height: 28px; opacity: 1;
             border: 1px solid #b0904a; border-bottom: 0; border-radius: 8px 8px 0 0;
-            writing-mode: horizontal-tb; font-size: 12px;
+            font-size: 12px; line-height: 26px; letter-spacing: 1px; text-shadow: 0 1px 2px #000;
             box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.45);
           }
+          .rr-chat-tab .rr-tab-word { display: inline; }
+          .rr-chat-tab .rr-tab-arrow { display: none; }
           .rr-chat-back { display: none; }
           .rr-chat-panel {
             --rr-chat-h: 330px;
@@ -97,8 +153,22 @@ export default function ChatDrawer() {
       `}</style>
 
       {!open && (
-        <button type="button" className="rr-chat-tab" aria-label="Open chat" title="Chat" onClick={() => setOpen(true)}>
-          CHAT
+        <button
+          type="button"
+          className="rr-chat-tab"
+          aria-label="Open chat"
+          title="Chat"
+          style={tabTop !== null ? ({ "--rr-tab-top": `${tabTop}px` } as CSSProperties) : undefined}
+          onPointerDown={onDown}
+          onPointerMove={onMove}
+          onPointerUp={onUp}
+          onClick={() => {
+            if (!drag.current.moved) setOpen(true);
+            drag.current.moved = false;
+          }}
+        >
+          <span className="rr-tab-arrow" aria-hidden="true">‹</span>
+          <span className="rr-tab-word">CHAT</span>
         </button>
       )}
 
