@@ -83,7 +83,111 @@ function renderText(text: string, system: boolean): ReactNode {
 }
 
 type Line = { id: string; mine: boolean; body: string; at: string; unread: boolean };
-type Thread = { name: string; fromPlayer: boolean; lines: Line[]; last: string; anyNew: boolean; lastReceived: Mail | null };
+type Thread = { name: string; lines: Line[]; last: string; anyNew: boolean; lastReceived: Mail | null };
+
+// One conversation with a player: a small box you scroll up and down, with a reply line under it.
+function ThreadBox({
+  t,
+  picked,
+  onPick,
+  onBlock,
+  onReport,
+  onDelete,
+  onSend
+}: {
+  t: Thread;
+  picked: boolean;
+  onPick: () => void;
+  onBlock: () => void;
+  onReport: () => void;
+  onDelete: () => void;
+  onSend: (text: string) => Promise<string | null>;
+}) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const [note, setNote] = useState("");
+  const count = t.lines.length;
+
+  // Show the newest message at the bottom whenever one arrives.
+  useEffect(() => {
+    const el = scroller.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [count]);
+
+  async function send() {
+    const text = draft.trim();
+    if (!text || sending) return;
+    setSending(true);
+    setNote("");
+    const err = await onSend(text);
+    if (err) setNote(err);
+    else setDraft("");
+    setSending(false);
+  }
+
+  return (
+    <div style={{ border: `1px solid ${t.anyNew ? "#b0904a" : BORDER}`, background: "#1a221e", minWidth: 0 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "3px 8px", background: "linear-gradient(180deg, #8a7038, #4d3d1c)", borderBottom: "1px solid #b0904a" }}>
+        <input type="checkbox" aria-label={`Select conversation with ${t.name}`} checked={picked} onChange={onPick} style={{ width: 13, height: 13, margin: 0, flexShrink: 0 }} />
+        <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 700, color: "#f7efdb", textShadow: "0 1px 2px #000", overflowWrap: "anywhere" }}>
+          <Link href={`/profile/${encodeURIComponent(t.name)}`} style={{ color: "#f7efdb", textDecoration: "underline", textDecorationColor: "#b0904a", textUnderlineOffset: 3 }}>
+            {t.name}
+          </Link>
+          {t.anyNew && <span style={{ marginLeft: 6, fontSize: 9, letterSpacing: 0.6, color: "#ffe08a" }}>NEW</span>}
+        </span>
+        <button type="button" style={{ ...linkBtn, color: "#f7efdb", fontSize: 11 }} onClick={onBlock}>Block</button>
+        <span style={{ color: "#d9c48f" }}>·</span>
+        <button type="button" style={{ ...linkBtn, color: "#f7efdb", fontSize: 11 }} onClick={onReport}>Report</button>
+        <span style={{ color: "#d9c48f" }}>·</span>
+        <button type="button" style={{ ...linkBtn, color: "#f7efdb", fontSize: 11 }} onClick={onDelete}>Delete</button>
+      </div>
+
+      <div ref={scroller} style={{ maxHeight: 190, overflowY: "auto", WebkitOverflowScrolling: "touch", padding: 6, display: "grid", gap: 5, alignContent: "start" }}>
+        {t.lines.map((l) => (
+          <div key={l.id} style={{ display: "flex", justifyContent: l.mine ? "flex-end" : "flex-start" }}>
+            <div
+              style={{
+                maxWidth: "86%",
+                minWidth: 0,
+                padding: "4px 7px",
+                border: `1px solid ${l.unread ? "#b0904a" : BORDER}`,
+                background: l.mine ? "#2a3a30" : l.unread ? "#26322c" : "#1f2a25"
+              }}
+            >
+              <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: 13, lineHeight: 1.35, color: "#efe6cf" }}>{l.body}</div>
+              <div style={{ marginTop: 1, fontSize: 9, fontStyle: "italic", color: "#a89f86", textAlign: l.mine ? "right" : "left" }}>
+                {l.mine ? "You · " : ""}
+                {stamp(l.at)}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ display: "flex", gap: 4, padding: 5, borderTop: `1px solid ${BORDER}`, background: "#171d1a" }}>
+        <input
+          aria-label={`Reply to ${t.name}`}
+          value={draft}
+          maxLength={2000}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              send();
+            }
+          }}
+          placeholder="Write a reply…"
+          style={{ flex: 1, minWidth: 0, height: 26, padding: "0 6px", fontSize: 16, border: `1px solid ${BORDER}`, background: "#e8dcc0", color: "#100d0c", fontFamily: "inherit" }}
+        />
+        <button type="button" style={{ ...small, opacity: !draft.trim() || sending ? 0.55 : 1 }} disabled={!draft.trim() || sending} onClick={send}>
+          {sending ? "…" : "Send"}
+        </button>
+      </div>
+      {note && <div style={{ padding: "0 7px 5px", fontSize: 11, color: "#f09a8c", background: "#171d1a" }}>{note}</div>}
+    </div>
+  );
+}
 
 export default function MailboxSection({
   onOpenOc,
@@ -107,11 +211,8 @@ export default function MailboxSection({
   // New letters are lit while you are in the mailbox. Opening the mailbox marks
   // them read, so once you leave they are no longer lit.
   const [fresh, setFresh] = useState<string[]>([]);
-  // The conversation that is open, and what is being typed into it.
-  const [open, setOpen] = useState<string | null>(null);
-  const [draft, setDraft] = useState("");
-  const [sending, setSending] = useState(false);
-  const [note, setNote] = useState("");
+  // Player messages and game notifications are kept apart.
+  const [tab, setTab] = useState<"messages" | "notices">("messages");
 
   const load = useCallback(async () => {
     try {
@@ -154,14 +255,14 @@ export default function MailboxSection({
   }
 
   // Letters from players are grouped into one conversation per person, with your own
-  // letters to them mixed in. Letters from the game itself stay as separate cards.
-  const { threads, systemMail } = useMemo(() => {
+  // letters to them mixed in. Letters from the game itself are notifications.
+  const { threads, notices } = useMemo(() => {
     const map = new Map<string, Thread>();
     const sys: Mail[] = [];
-    const get = (name: string, fromPlayer: boolean) => {
+    const get = (name: string) => {
       let t = map.get(name);
       if (!t) {
-        t = { name, fromPlayer, lines: [], last: "", anyNew: false, lastReceived: null };
+        t = { name, lines: [], last: "", anyNew: false, lastReceived: null };
         map.set(name, t);
       }
       return t;
@@ -171,14 +272,13 @@ export default function MailboxSection({
         sys.push(m);
         continue;
       }
-      const t = get(m.from, true);
+      const t = get(m.from);
       t.lines.push({ id: m.id, mine: false, body: m.body, at: m.createdAt, unread: fresh.includes(m.id) });
       if (fresh.includes(m.id)) t.anyNew = true;
       if (!t.lastReceived || m.createdAt > t.lastReceived.createdAt) t.lastReceived = m;
     }
     for (const s of sent) {
-      const t = get(s.to, true);
-      t.lines.push({ id: s.id, mine: true, body: s.body, at: s.createdAt, unread: false });
+      get(s.to).lines.push({ id: s.id, mine: true, body: s.body, at: s.createdAt, unread: false });
     }
     const list = [...map.values()];
     for (const t of list) {
@@ -186,25 +286,19 @@ export default function MailboxSection({
       t.last = t.lines.length ? t.lines[t.lines.length - 1].at : "";
     }
     list.sort((a, b) => (a.last < b.last ? 1 : -1));
-    return { threads: list, systemMail: sys };
+    return { threads: list, notices: sys };
   }, [mail, sent, fresh]);
 
   const q = search.trim().toLowerCase();
   const shownThreads = threads.filter(
     (t) => !q || t.name.toLowerCase().includes(q) || t.lines.some((l) => l.body.toLowerCase().includes(q))
   );
-  const shownSystem = systemMail.filter(
+  const shownNotices = notices.filter(
     (m) => !q || m.from.toLowerCase().includes(q) || m.subject.toLowerCase().includes(q) || m.body.toLowerCase().includes(q)
   );
 
-  // The two kinds of row sit in one list, newest first.
-  const rows = useMemo(() => {
-    const out: { key: string; at: string; thread?: Thread; mail?: Mail }[] = [];
-    for (const t of shownThreads) out.push({ key: `t:${t.name}`, at: t.last, thread: t });
-    for (const m of shownSystem) out.push({ key: `m:${m.id}`, at: m.createdAt, mail: m });
-    out.sort((a, b) => (a.at < b.at ? 1 : -1));
-    return out;
-  }, [shownThreads, shownSystem]);
+  const newMessages = threads.filter((t) => t.anyNew).length;
+  const newNotices = notices.filter((m) => fresh.includes(m.id)).length;
 
   function toggleBox(key: string) {
     setPicked((cur) => (cur.includes(key) ? cur.filter((x) => x !== key) : [...cur, key]));
@@ -219,18 +313,19 @@ export default function MailboxSection({
     setPicked([]);
   }
 
+  // "All" clears only the tab you are looking at.
   async function deleteAll() {
-    if (!window.confirm("Delete every message in your mailbox?")) return;
-    await post({ action: "deleteAll" });
+    if (tab === "messages") {
+      if (!window.confirm("Delete every conversation with other players?")) return;
+      await post({ action: "deleteThreads", names: threads.map((t) => t.name) });
+    } else {
+      if (!window.confirm("Delete every notification?")) return;
+      await post({ action: "deleteMany", ids: notices.map((m) => m.id) });
+    }
     setPicked([]);
-    setOpen(null);
   }
 
-  async function sendReply(name: string) {
-    const text = draft.trim();
-    if (!text || sending) return;
-    setSending(true);
-    setNote("");
+  async function sendTo(name: string, text: string): Promise<string | null> {
     try {
       const r = await fetch("/api/mail", {
         method: "POST",
@@ -238,16 +333,11 @@ export default function MailboxSection({
         body: JSON.stringify({ action: "send", to: name, body: text })
       });
       const j = await r.json().catch(() => ({}));
-      if (r.ok) {
-        setDraft("");
-        await load();
-      } else {
-        setNote(String(j.error ?? "That could not be sent."));
-      }
+      if (!r.ok) return String(j.error ?? "That could not be sent.");
+      await load();
+      return null;
     } catch {
-      setNote("Could not reach the server.");
-    } finally {
-      setSending(false);
+      return "Could not reach the server.";
     }
   }
 
@@ -262,93 +352,31 @@ export default function MailboxSection({
     window.location.href = `/helpdesk?${qs.toString()}`;
   }
 
-  const openThread = open ? threads.find((t) => t.name === open) ?? null : null;
+  const tabBtn = (key: "messages" | "notices"): CSSProperties => ({
+    flex: 1,
+    padding: "6px 0",
+    fontFamily: "Georgia, serif",
+    fontSize: 13,
+    cursor: "pointer",
+    color: tab === key ? "#f7efdb" : "#b7ad93",
+    background: tab === key ? "linear-gradient(180deg, #8a7038, #4d3d1c)" : "#1a221e",
+    border: "1px solid #6b5d3a"
+  });
 
-  // ---- One open conversation ----
-  if (open) {
-    const t = openThread;
-    return (
-      <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 8px", background: "linear-gradient(180deg, #8a7038, #4d3d1c)", border: "1px solid #b0904a" }}>
-          <button type="button" style={{ ...linkBtn, color: "#f7efdb" }} onClick={() => { setOpen(null); setDraft(""); setNote(""); }}>
-            ‹ Back
-          </button>
-          <span style={{ flex: 1, textAlign: "center", fontSize: 14, fontWeight: 700, color: "#f7efdb", fontFamily: "Georgia, serif", overflowWrap: "anywhere" }}>
-            <Link href={`/profile/${encodeURIComponent(open)}`} style={{ color: "#f7efdb", textDecoration: "underline", textDecorationColor: "#b0904a", textUnderlineOffset: 3 }}>
-              {open}
-            </Link>
-          </span>
-          <span style={{ width: 40 }} />
-        </div>
+  const empty = tab === "messages" ? shownThreads.length === 0 : shownNotices.length === 0;
 
-        <div style={{ display: "grid", gap: 6, marginTop: 8 }}>
-          {(t?.lines ?? []).length === 0 && <p className="flavour" style={{ fontSize: 12 }}>No messages yet.</p>}
-          {(t?.lines ?? []).map((l) => (
-            <div key={l.id} style={{ display: "flex", justifyContent: l.mine ? "flex-end" : "flex-start" }}>
-              <div
-                style={{
-                  maxWidth: "86%",
-                  minWidth: 0,
-                  padding: "5px 8px",
-                  border: `1px solid ${l.unread ? "#b0904a" : BORDER}`,
-                  background: l.mine ? "#2a3a30" : l.unread ? "#26322c" : "#1f2a25"
-                }}
-              >
-                <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: 13, lineHeight: 1.4, color: "#efe6cf" }}>{l.body}</div>
-                <div style={{ marginTop: 2, fontSize: 9, fontStyle: "italic", color: "#a89f86", textAlign: l.mine ? "right" : "left" }}>
-                  {l.mine ? "You · " : ""}
-                  {stamp(l.at)}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div style={{ marginTop: 8, display: "grid", gap: 4 }}>
-          <textarea
-            aria-label={`Reply to ${open}`}
-            value={draft}
-            maxLength={2000}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder={`Write to ${open}…`}
-            rows={3}
-            style={{ width: "100%", boxSizing: "border-box", padding: "6px 8px", fontSize: 14, border: `1px solid ${BORDER}`, background: "#e8dcc0", color: "#100d0c", resize: "vertical", fontFamily: "inherit" }}
-          />
-          {note && <div style={{ fontSize: 12, color: "#f09a8c" }}>{note}</div>}
-          <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
-            <button type="button" className="button" style={{ padding: "5px 14px", fontSize: 12, opacity: !draft.trim() || sending ? 0.55 : 1 }} disabled={!draft.trim() || sending} onClick={() => sendReply(open)}>
-              {sending ? "Sending…" : "Send"}
-            </button>
-            <span style={{ flex: 1 }} />
-            <button type="button" style={linkBtn} onClick={() => blockPlayer(open)}>
-              Block
-            </button>
-            <span style={{ color: BORDER }}>·</span>
-            <button type="button" style={linkBtn} onClick={() => t && reportPlayer(t)}>
-              Report
-            </button>
-            <span style={{ color: BORDER }}>·</span>
-            <button
-              type="button"
-              style={linkBtn}
-              onClick={async () => {
-                if (!window.confirm(`Delete your whole conversation with ${open}?`)) return;
-                await post({ action: "deleteThreads", names: [open] });
-                setOpen(null);
-              }}
-            >
-              Delete
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // ---- The list ----
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-      <div style={{ display: "flex", gap: 4, alignItems: "center", marginTop: 0, flexWrap: "wrap" }}>
+      <div style={{ display: "flex" }}>
+        <button type="button" style={tabBtn("messages")} onClick={() => { setTab("messages"); setPicked([]); }}>
+          Messages{newMessages > 0 ? ` (${newMessages})` : ""}
+        </button>
+        <button type="button" style={tabBtn("notices")} onClick={() => { setTab("notices"); setPicked([]); }}>
+          Notifications{newNotices > 0 ? ` (${newNotices})` : ""}
+        </button>
+      </div>
+
+      <div style={{ display: "flex", gap: 4, alignItems: "center", marginTop: 6, flexWrap: "wrap" }}>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -363,7 +391,7 @@ export default function MailboxSection({
               setQuery(e.target.value);
               if (!e.target.value) setSearch("");
             }}
-            placeholder="Find a conversation"
+            placeholder={tab === "messages" ? "Find a conversation" : "Find a notification"}
             style={{
               flex: 1,
               minWidth: 0,
@@ -381,7 +409,7 @@ export default function MailboxSection({
         </form>
         <span style={{ display: "flex", gap: 4, alignItems: "center", fontSize: 11, color: "#c9bfa6" }}>
           Delete:
-          <button type="button" style={small} onClick={deleteAll} disabled={!mail || (mail.length === 0 && sent.length === 0)}>
+          <button type="button" style={small} onClick={deleteAll} disabled={!mail || empty}>
             All
           </button>
           <button type="button" style={{ ...small, opacity: picked.length ? 1 : 0.5 }} onClick={deleteSelected} disabled={picked.length === 0}>
@@ -390,7 +418,7 @@ export default function MailboxSection({
         </span>
       </div>
 
-      {blocked.length > 0 && (
+      {tab === "messages" && blocked.length > 0 && (
         <div style={{ marginTop: 6, fontSize: 11, color: "#c9bfa6" }}>
           <button type="button" style={linkBtn} onClick={() => setShowBlocked((v) => !v)}>
             Blocked players ({blocked.length}) {showBlocked ? "▴" : "▾"}
@@ -412,65 +440,36 @@ export default function MailboxSection({
 
       {mail === null ? (
         <p className="flavour">Loading…</p>
-      ) : rows.length === 0 ? (
+      ) : empty ? (
         <p className="flavour" style={{ fontSize: 12 }}>
-          {search ? "Nothing matches that search." : "Your mailbox is empty."}
+          {search ? "Nothing matches that search." : tab === "messages" ? "No messages from players yet." : "No notifications."}
         </p>
+      ) : tab === "messages" ? (
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8, marginTop: 8 }}>
+          {shownThreads.map((t) => (
+            <ThreadBox
+              key={t.name}
+              t={t}
+              picked={picked.includes(`t:${t.name}`)}
+              onPick={() => toggleBox(`t:${t.name}`)}
+              onBlock={() => blockPlayer(t.name)}
+              onReport={() => reportPlayer(t)}
+              onDelete={async () => {
+                if (!window.confirm(`Delete your whole conversation with ${t.name}?`)) return;
+                await post({ action: "deleteThreads", names: [t.name] });
+              }}
+              onSend={(text) => sendTo(t.name, text)}
+            />
+          ))}
+        </div>
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 6, marginTop: 8 }}>
-          {rows.map((row) => {
-            // A conversation with a player: one compact row, tap to open.
-            if (row.thread) {
-              const t = row.thread;
-              const lastLine = t.lines[t.lines.length - 1];
-              return (
-                <div
-                  key={row.key}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 7,
-                    padding: "6px 8px",
-                    border: `1px solid ${t.anyNew ? "#b0904a" : BORDER}`,
-                    background: t.anyNew ? "#26322c" : "#1f2a25"
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    aria-label={`Select conversation with ${t.name}`}
-                    checked={picked.includes(row.key)}
-                    onChange={() => toggleBox(row.key)}
-                    style={{ width: 14, height: 14, margin: 0, flexShrink: 0 }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => { setOpen(t.name); setDraft(""); setNote(""); }}
-                    style={{ flex: 1, minWidth: 0, textAlign: "left", background: "none", border: 0, padding: 0, color: "inherit", cursor: "pointer", fontFamily: "inherit" }}
-                  >
-                    <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-                      <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 700, color: "#f7efdb", overflowWrap: "anywhere" }}>
-                        {t.name}
-                        {t.anyNew && <span style={{ marginLeft: 6, fontSize: 9, letterSpacing: 0.6, color: "#ffe08a" }}>NEW</span>}
-                      </span>
-                      <span style={{ fontSize: 10, fontStyle: "italic", color: "#b7ad93", flexShrink: 0 }}>{stamp(t.last)}</span>
-                    </div>
-                    <div style={{ fontSize: 12, color: "#c9bfa6", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                      {lastLine?.mine ? "You: " : ""}
-                      {lastLine?.body.replace(/\s+/g, " ")}
-                    </div>
-                  </button>
-                  <span style={{ fontSize: 10, color: "#8f8873", flexShrink: 0 }}>{t.lines.length}</span>
-                </div>
-              );
-            }
-
-            // A letter from the game itself: shown as a card, as before.
-            const m = row.mail as Mail;
+          {shownNotices.map((m) => {
             const lit = fresh.includes(m.id);
             const system = SYSTEM_SENDERS.includes(m.from);
             return (
               <div
-                key={row.key}
+                key={m.id}
                 style={{
                   minWidth: 0,
                   overflow: "hidden",
@@ -488,17 +487,7 @@ export default function MailboxSection({
                     borderBottom: "1px solid #b0904a"
                   }}
                 >
-                  <span
-                    style={{
-                      flex: 1,
-                      minWidth: 0,
-                      fontSize: 13,
-                      color: "#f7efdb",
-                      fontWeight: 700,
-                      textShadow: "0 1px 2px #000",
-                      overflowWrap: "anywhere"
-                    }}
-                  >
+                  <span style={{ flex: 1, minWidth: 0, fontSize: 13, color: "#f7efdb", fontWeight: 700, textShadow: "0 1px 2px #000", overflowWrap: "anywhere" }}>
                     {m.from}
                     {lit && <span style={{ marginLeft: 6, fontSize: 9, letterSpacing: 0.6, color: "#ffe08a" }}>NEW</span>}
                   </span>
@@ -522,22 +511,12 @@ export default function MailboxSection({
                   {renderText(m.body, system)}
                 </p>
 
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 7,
-                    padding: "4px 8px",
-                    borderTop: `1px solid ${BORDER}`,
-                    background: "#171d1a",
-                    flexWrap: "wrap"
-                  }}
-                >
+                <div style={{ display: "flex", alignItems: "center", gap: 7, padding: "4px 8px", borderTop: `1px solid ${BORDER}`, background: "#171d1a", flexWrap: "wrap" }}>
                   <input
                     type="checkbox"
-                    aria-label="Select message"
-                    checked={picked.includes(row.key)}
-                    onChange={() => toggleBox(row.key)}
+                    aria-label="Select notification"
+                    checked={picked.includes(`m:${m.id}`)}
+                    onChange={() => toggleBox(`m:${m.id}`)}
                     style={{ width: 14, height: 14, margin: 0, flexShrink: 0 }}
                   />
                   <button type="button" style={linkBtn} onClick={() => post({ action: "delete", id: m.id })}>
