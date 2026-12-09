@@ -6,7 +6,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { useChatUnread } from "@/components/useChatUnread";
+import { setChatOpen, useChatUnread } from "@/components/useChatUnread";
 
 const icon = (d: ReactNode) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -73,7 +73,8 @@ export default function AppTabBar() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   const show = signedIn && !NO_BAR.test(pathname);
-  const chatNew = useChatUnread(show);
+  const chatCount = useChatUnread(show);
+  const chatNew = pathname === "/chat" ? 0 : chatCount;
 
   // Mail count, and whether the player is signed in at all.
   useEffect(() => {
@@ -138,6 +139,7 @@ export default function AppTabBar() {
       return;
     }
     if (menuIsOpen()) pressMenuButton();
+    if (key === "chat") setChatOpen(true); // clear the glow straight away
     // Tapping the mailbox tab while already in the mailbox (say, writing a reply) takes you back to the list.
     if (key === "mailbox") window.dispatchEvent(new Event("rr-mailbox-home"));
     if (href !== pathname) router.push(href);
