@@ -7,6 +7,7 @@ import PresenceHeartbeat from "@/components/PresenceHeartbeat";
 import InstallHint from "@/components/InstallHint";
 import AndroidInstallBanner from "@/components/AndroidInstallBanner";
 import AppTabBar from "@/components/AppTabBar";
+import ChatDrawer from "@/components/ChatDrawer";
 import AppSplash from "@/components/AppSplash";
 import AppServiceWorker from "@/components/AppServiceWorker";
 import AppPullToRefresh from "@/components/AppPullToRefresh";
@@ -106,6 +107,7 @@ export default function RootLayout({
         <InstallHint />
         <AndroidInstallBanner />
         <AppTabBar />
+        <ChatDrawer />
         <AppSplash />
         <AppServiceWorker />
         <AppPullToRefresh />
