@@ -2,13 +2,17 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 
+const ARIAL = "Arial, Helvetica, sans-serif";
+
+// Same gold bar as the mailbox.
 const bar: CSSProperties = {
-  padding: "6px 8px",
-  fontFamily: "Georgia, serif",
+  padding: "4px 8px",
+  textAlign: "center",
+  fontFamily: ARIAL,
   fontSize: 15,
-  color: "#f7efdb",
-  background: "linear-gradient(180deg, #8a7038, #4a3820)",
-  borderTop: "1px solid #b0904a",
+  fontWeight: 400,
+  color: "#ffffff",
+  background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
   borderBottom: "1px solid #b0904a",
   textShadow: "0 1px 2px #000"
 };
@@ -17,13 +21,18 @@ const field: CSSProperties = {
   display: "block",
   width: "100%",
   boxSizing: "border-box",
-  padding: "6px 8px",
-  border: "1px solid #a08340",
+  padding: "0 6px",
+  border: "1px solid #6b5d3a",
   borderRadius: 0,
-  background: "#0e0a07",
-  color: "#f7efdb",
+  background: "#e8dcc0",
+  color: "#100d0c",
+  fontFamily: ARIAL,
   fontSize: 16
 };
+
+const label: CSSProperties = { fontSize: 12, fontWeight: 700, fontFamily: ARIAL, color: "#e0d7c0" };
+
+const FAST = ["Thanks!", "Sounds good.", "Not right now.", "Cheers, speak soon.", "Who is this?"];
 
 export default function SendLetterSection({ initialTo = "", quote = null }: { initialTo?: string; quote?: { from: string; at: string; body: string } | null }) {
   const [to, setTo] = useState(initialTo);
@@ -102,51 +111,73 @@ export default function SendLetterSection({ initialTo = "", quote = null }: { in
         </div>
       )}
 
-      <div style={bar}>Send Letter</div>
+      <div style={{ border: "1px solid #6b5d3a", background: "#1f2a25" }}>
+        <div style={bar}>Send Letter</div>
 
-      <div style={{ border: "1px solid #6b5d3a", borderTop: 0, background: "#1e1610", padding: 8, display: "grid", gap: 6 }}>
-        <input
-          aria-label="Player name"
-          placeholder="Player name"
-          value={to}
-          onChange={(e) => setTo(e.target.value)}
-          autoCapitalize="none"
-          autoCorrect="off"
-          style={{ ...field, height: 34 }}
-        />
-        <textarea
-          aria-label="Message"
-          placeholder="Write your message…"
-          value={text}
-          maxLength={2000}
-          rows={7}
-          onChange={(e) => setText(e.target.value)}
-          style={{ ...field, resize: "vertical", fontFamily: "inherit" }}
-        />
-        <button
-          className="button"
-          style={{ padding: "7px 0", fontSize: 13, opacity: busy || !to.trim() || !text.trim() ? 0.55 : 1 }}
-          disabled={busy || !to.trim() || !text.trim()}
-          onClick={send}
-        >
-          Send
-        </button>
-      </div>
-
-      {quote && (
-        <div style={{ marginTop: 6, border: "1px solid #6b5d3a", background: "#17110c" }}>
-          <div style={{ padding: "2px 8px", fontSize: 12, color: "#c9bfa6", background: "#120d09", borderBottom: "1px solid #6b5d3a" }}>
-            Last message:
-          </div>
-          <div style={{ padding: "5px 8px", fontSize: 12, lineHeight: 1.4, color: "#cfc6ad", overflowWrap: "anywhere" }}>
-            <b style={{ color: "#f7efdb" }}>
-              On {quote.at} {quote.from} wrote:
-            </b>
-            <div style={{ whiteSpace: "pre-wrap" }}>{quote.body}</div>
-          </div>
+        <div style={{ padding: 8, display: "grid", gap: 6 }}>
+          <div style={label}>To:</div>
+          <input
+            aria-label="Player name"
+            value={to}
+            onChange={(e) => setTo(e.target.value)}
+            autoCapitalize="none"
+            autoCorrect="off"
+            style={{ ...field, height: 28 }}
+          />
+          <div style={label}>Message:</div>
+          <select
+            aria-label="Fast respond"
+            value=""
+            onChange={(e) => e.target.value && setText(e.target.value)}
+            style={{ ...field, height: 28, padding: "0 4px" }}
+          >
+            <option value="">Fast respond: --</option>
+            {FAST.map((f) => (
+              <option key={f} value={f}>{f}</option>
+            ))}
+          </select>
+          <textarea
+            aria-label="Message"
+            value={text}
+            maxLength={2000}
+            rows={7}
+            onChange={(e) => setText(e.target.value)}
+            style={{ ...field, padding: 6, resize: "vertical" }}
+          />
+          <button
+            type="button"
+            style={{
+              justifySelf: "end",
+              padding: "4px 14px",
+              fontSize: 13,
+              border: "1px solid #6b5d3a",
+              background: "#1f2a25",
+              color: "#e4dac3",
+              cursor: "pointer",
+              fontFamily: "inherit",
+              opacity: busy || !to.trim() || !text.trim() ? 0.55 : 1
+            }}
+            disabled={busy || !to.trim() || !text.trim()}
+            onClick={send}
+          >
+            Send!
+          </button>
         </div>
-      )}
 
+        {quote && (
+          <>
+            <div style={{ padding: "4px 8px", fontSize: 12, fontFamily: ARIAL, color: "#ffffff", background: "#171d1a", borderTop: "1px solid #6b5d3a", borderBottom: "1px solid #6b5d3a" }}>
+              Last message:
+            </div>
+            <div style={{ padding: "6px 8px 10px", fontSize: 12, lineHeight: 1.55, fontFamily: ARIAL, color: "#e0d7c0", overflowWrap: "anywhere" }}>
+              <div style={{ fontWeight: 700, color: "#f1e8d3" }}>
+                On {quote.at} {quote.from} wrote:
+              </div>
+              <div style={{ whiteSpace: "pre-wrap" }}>{quote.body}</div>
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }
