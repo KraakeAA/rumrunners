@@ -54,20 +54,20 @@ const bandsFor = (key: string): Record<string, Band> => {
 };
 
 export const BOOZES: Booze[] = [
-  { key: "scotch", name: "Whisky", base: 14, bands: bandsFor("scotch") },
-  { key: "irish", name: "Moonshine", base: 13, bands: bandsFor("irish") },
-  { key: "gin", name: "Gin", base: 10, bands: bandsFor("gin") },
-  { key: "rum", name: "Rum", base: 12, bands: bandsFor("rum") },
-  { key: "brandy", name: "Brandy", base: 15, bands: bandsFor("brandy") },
-  { key: "champagne", name: "Champagne", base: 16, bands: bandsFor("champagne") },
-  { key: "stout", name: "Beer", base: 9, bands: bandsFor("stout") },
-  { key: "port", name: "Port", base: 11, bands: bandsFor("port") }
+  { key: "scotch", name: "Whisky", base: 585, bands: bandsFor("scotch") },
+  { key: "irish", name: "Moonshine", base: 440, bands: bandsFor("irish") },
+  { key: "gin", name: "Gin", base: 175, bands: bandsFor("gin") },
+  { key: "rum", name: "Rum", base: 340, bands: bandsFor("rum") },
+  { key: "brandy", name: "Brandy", base: 780, bands: bandsFor("brandy") },
+  { key: "champagne", name: "Champagne", base: 1270, bands: bandsFor("champagne") },
+  { key: "stout", name: "Beer", base: 117, bands: bandsFor("stout") },
+  { key: "port", name: "Port", base: 245, bands: bandsFor("port") }
 ];
 
 const RANGE: Record<Band, [number, number]> = {
   c: [0.5, 0.62],
   n: [0.9, 1.15],
-  d: [1.55, 1.75]
+  d: [1.7, 1.9]
 };
 
 export function boozeByKey(key: string): Booze | undefined {
@@ -77,7 +77,7 @@ export function boozeByKey(key: string): Booze | undefined {
 // Prices are the same for every player at every rank. Only the carry limit and shelf size grow with rank.
 // PRICE_SCALE multiplies every price at once if the economy needs tuning.
 export const MAX_RANK = 13;
-export const PRICE_SCALE = 15;
+export const PRICE_SCALE = 1;
 export function rankFactor(_rankLevel: number): number {
   return PRICE_SCALE;
 }
@@ -111,7 +111,7 @@ function hash01(text: string): number {
 // Players stock up elsewhere beforehand and bring the crates in while it lasts.
 export const SPIKE_CITIES = ["London", "Birmingham", "Manchester", "Liverpool", "Glasgow"] as const;
 export const SPIKE_MINUTES = 30;
-export const SPIKE_MULTIPLIER = 2.8; // spike price = this x the booze's base price x PRICE_SCALE
+export const SPIKE_MULTIPLIER = 2.0; // spike price = this x the booze's base price x PRICE_SCALE
 
 export type Spike = { city: string; key: string; startsAt: number; endsAt: number };
 
@@ -172,21 +172,19 @@ export function cargoOf(value: unknown): Cargo {
 export const cargoTotal = (c: Cargo) => Object.values(c).reduce((n, x) => n + x, 0);
 
 // Each shelf (one booze in one city) holds as many crates as you can carry.
-// Crates you can carry (and the size of your shelf), by rank. Starts small, then curves up fast.
-export const CARRY_BY_RANK = [5, 15, 20, 30, 40, 50, 70, 95, 130, 180, 240, 330, 450];
+// Crates you can carry (and the size of your shelf), by rank. The top rank is half the biggest boot (900).
+export const CARRY_BY_RANK = [3, 4, 6, 9, 14, 22, 36, 60, 100, 160, 250, 350, 450];
 export function boozeCapacity(rankLevel: number): number {
   const r = Math.max(1, Math.min(MAX_RANK, Math.floor(rankLevel)));
   return CARRY_BY_RANK[r - 1];
 }
 
 // Each player's own shelves: city -> booze -> { n crates on the shelf at time `at` }.
-// A shelf refills by 1 crate every 3 minutes up to the player's capacity, worked out from the clock.
-// Once a shelf is bigger than 60 crates it refills faster, so any shelf is full again within 3 hours
-// and a higher rank really does mean more crates to trade every hour.
-export const STOCK_REFILL_MS = 180_000;
-const FULL_REFILL_MS = 3 * 3_600_000;
-export function refillMs(max: number): number {
-  return Math.min(STOCK_REFILL_MS, Math.floor(FULL_REFILL_MS / Math.max(1, max)));
+// A shelf refills by 1 crate every 10 minutes, the same for everyone at every rank, up to the player's
+// capacity, worked out from the clock. A bigger shelf just takes longer to fill from empty.
+export const STOCK_REFILL_MS = 10 * 60_000;
+export function refillMs(_max: number): number {
+  return STOCK_REFILL_MS;
 }
 export type Shelf = { n: number; at: number };
 export type StockMap = Record<string, Record<string, Shelf>>;
