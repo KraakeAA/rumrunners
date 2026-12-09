@@ -130,6 +130,8 @@ export default function AppTabBar() {
       return;
     }
     if (menuIsOpen()) pressMenuButton();
+    // Tapping the mailbox tab while already in the mailbox (say, writing a reply) takes you back to the list.
+    if (key === "mailbox") window.dispatchEvent(new Event("rr-mailbox-home"));
     if (href !== pathname) router.push(href);
   }
     return (
