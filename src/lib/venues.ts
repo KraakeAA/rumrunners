@@ -63,7 +63,9 @@ export const FACTORY = {
   intervalMs: 30 * 60 * 1000, // one batch every 30 minutes
   defaultPrice: 3, // starting price per bullet
   maxPrice: 1_000,
-  maxCatchUpRuns: 200 // most batches settled in a single catch-up
+  maxCatchUpRuns: 200, // most batches settled in a single catch-up
+  meltFeePerBullet: 10, // cash a melt costs for every bullet it gives
+  meltOwnerPercent: 10 // share of that fee the factory owner keeps; the rest leaves the game
 };
 
 // Shown next to an owner's name, based on their cash on hand.
