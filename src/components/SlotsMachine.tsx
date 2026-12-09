@@ -142,7 +142,7 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
   const play = useCallback(async () => {
     if (busyRef.current) return;
     const stake = live.current.bet;
-    if (!Number.isSafeInteger(stake) || stake < 2500) return setMessage("The minimum bet is £2,500.");
+    if (!Number.isSafeInteger(stake) || stake < 100) return setMessage("The minimum bet is £100.");
     if (stake > limit) return setMessage(`The maximum bet here is ${gbp(limit)}.`);
     if (stake > live.current.cash) {
       setAuto(false);
@@ -226,18 +226,18 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
     // The buttons climb past the casino's max bet; the spin itself refuses a bet over the limit.
     const cap = 1_000_000_000_000_000;
     if (dir === 1) {
-      const next = STEPS.find((s) => s >= 2500 && s > bet && s <= cap);
+      const next = STEPS.find((s) => s >= 100 && s > bet && s <= cap);
       setBet(next ?? Math.min(cap, bet));
     } else {
-      const prev = [...STEPS].reverse().find((s) => s >= 2500 && s < bet);
-      setBet(prev ?? 2500);
+      const prev = [...STEPS].reverse().find((s) => s >= 100 && s < bet);
+      setBet(prev ?? 100);
     }
   }
 
-  // Half the current bet (never under the £2,500 minimum).
+  // Half the current bet (never under the £100 minimum).
   function halve() {
     if (busy) return;
-    setBet(Math.max(2500, Math.floor(bet / 2)));
+    setBet(Math.max(100, Math.floor(bet / 2)));
   }
 
   // The biggest bet allowed: the casino's limit, or all your cash if that is less.
