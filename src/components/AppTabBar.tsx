@@ -33,6 +33,12 @@ const TABS: { key: string; label: string; href: string; icon: ReactNode }[] = [
     icon: icon(<><path d="M10 3h4v4c0 1.5 3 2.5 3 6v6a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-6c0-3.5 3-4.5 3-6V3z" /><path d="M8 14h8" /></>)
   },
   {
+    key: "chat",
+    label: "Chat",
+    href: "/chat",
+    icon: icon(<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.2A8 8 0 1 1 21 12z" />)
+  },
+  {
     key: "mailbox",
     label: "Mail",
     href: "/mailbox",
@@ -169,7 +175,7 @@ export default function AppTabBar() {
             top: 4,
             bottom: 4,
             left: 4,
-            width: "calc((100% - 8px) / 5)",
+            width: "calc((100% - 8px) / 6)",
             transform: `translateX(${activeIndex * 100}%)`,
             transition: "transform 0.28s cubic-bezier(0.3, 1.3, 0.5, 1)",
             borderRadius: 11,
@@ -179,7 +185,7 @@ export default function AppTabBar() {
           }}
         />
 
-        <div style={{ position: "relative", display: "grid", gridTemplateColumns: "repeat(5, 1fr)", height: "100%", padding: "0 4px" }}>
+        <div style={{ position: "relative", display: "grid", gridTemplateColumns: "repeat(6, 1fr)", height: "100%", padding: "0 4px" }}>
           {TABS.map((t) => {
             const active = t.key === activeKey;
             return (
@@ -200,7 +206,7 @@ export default function AppTabBar() {
                   border: 0,
                   background: "transparent",
                   color: active ? "#f4d77a" : "#b7ad93",
-                  fontSize: 10,
+                  fontSize: 9.5,
                   lineHeight: 1.1,
                   cursor: "pointer"
                 }}
