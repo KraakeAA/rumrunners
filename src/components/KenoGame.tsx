@@ -134,9 +134,9 @@ export default function KenoGame({
 
     const stake = Number(bet);
 
-    if (!Number.isSafeInteger(stake) || stake < 100) {
+    if (!Number.isSafeInteger(stake) || stake < 2500) {
       halted.current = true;
-      setMessage("The minimum bet is £100.");
+      setMessage("The minimum bet is £2,500.");
       return;
     }
 
