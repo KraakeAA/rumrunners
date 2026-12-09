@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { Banner } from "@/components/GameImage";
 import { OC_CHOICES, OC_ITEMS, OC_ROLES, ocCost, ocOdds, type OcRole } from "@/lib/oc";
 
 // A player's name as a link to their profile.
@@ -409,15 +408,7 @@ export default function OrganisedCrimeSection() {
         .oc-pill:hover { background: #4391ff; }
         .oc-pill:disabled { opacity: 0.55; cursor: default; }
       `}</style>
-      {!oc && (
-        <>
-          <div style={{ ...bar, textAlign: "center", fontSize: 14 }}>Organised Crime</div>
-
-          <div style={{ marginBottom: -8 }}>
-            <Banner slot="banners/organised-crime" />
-          </div>
-        </>
-      )}
+      {!oc && <div style={{ ...bar, textAlign: "center", fontSize: 14 }}>Organised Crime</div>}
 
       {message && (
         <div
@@ -428,11 +419,11 @@ export default function OrganisedCrimeSection() {
             textAlign: "center",
             fontSize: 13,
             lineHeight: 1.35,
-                        color: "#fff",
+            color: "#fff",
             background: "#b3261e",
             border: "1px solid #7a1812"
           }}
-        >
+                  >
           {message}
         </div>
       )}
