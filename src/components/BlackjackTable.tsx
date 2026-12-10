@@ -73,9 +73,9 @@ const css = `
 .bj-hand.sm { --u: .8cqw; }
 .bj-hand.dealer .bj-card { animation-duration: .26s; }
 .bj-hand.dealer .bj-card.flip { animation-duration: .24s; }
-.bj-card { position: relative; width: calc(14 * var(--u)); height: calc(19.6 * var(--u)); border-radius: calc(1.1 * var(--u)); background: #fbf7ec; border: 1px solid #b9ad8a; box-shadow: 0 1px 3px rgba(0,0,0,.6); font-family: Georgia, serif; animation: bjDeal .42s cubic-bezier(.2,.7,.3,1) both; flex-shrink: 0; }
+.bj-card { position: relative; width: calc(11 * var(--u)); height: calc(15.4 * var(--u)); border-radius: calc(1.1 * var(--u)); background: #fbf7ec; border: 1px solid #b9ad8a; box-shadow: 0 1px 3px rgba(0,0,0,.6); font-family: Georgia, serif; animation: bjDeal .42s cubic-bezier(.2,.7,.3,1) both; flex-shrink: 0; }
 .bj-card.flip { animation: bjFlip .4s ease-out both; }
-.bj-card + .bj-card { margin-left: calc(-8 * var(--u)); }
+.bj-card + .bj-card { margin-left: calc(-6 * var(--u)); }
 .bj-back { background: repeating-linear-gradient(45deg, #8c2f2f 0 calc(1.1 * var(--u)), #6a2020 calc(1.1 * var(--u)) calc(2.2 * var(--u))); border: calc(.55 * var(--u)) solid #fbf7ec; box-sizing: border-box; }
 .bj-card.img { background: transparent; border: 0; box-shadow: none; border-radius: calc(.7 * var(--u)); }
 .bj-card .rk { position: absolute; left: calc(.9 * var(--u)); top: calc(.5 * var(--u)); font-size: calc(3.4 * var(--u)); font-weight: 700; line-height: 1; text-align: center; }
@@ -340,7 +340,7 @@ export default function BlackjackTable({
         {view && (
           <>
             {/* Dealer */}
-            <div className="bj-hand dealer" style={{ left: "50%", top: "16.5%", ...fly("38cqw", "-14cqw") }}>
+            <div className="bj-hand dealer" style={{ left: "50%", top: "20%", ...fly("38cqw", "-14cqw") }}>
               <div key={`dt${dealerTotal}`} className={`bj-bubble${dealerBust ? " bad" : ""}`} style={pd(0.3)}>
                 {dealerTotal}
               </div>
@@ -364,7 +364,7 @@ export default function BlackjackTable({
                   className={`bj-hand${split ? " sm" : ""}`}
                   style={{
                     left: split ? (i === 0 ? "65%" : "35%") : "50%",
-                    top: split ? "52%" : "51.5%",
+                    top: split ? "54%" : "55%",
                     ...fly(split ? (i === 0 ? "25cqw" : "52cqw") : "38cqw", split ? "-34cqw" : "-36cqw")
                   }}
                 >
