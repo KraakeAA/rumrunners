@@ -972,3 +972,31 @@ model ItemListing {
   @@index([status, price])
   @@index([sellerId, status])
 }
+// A lot in the live auction. Lots go up one at a time, in the order they were put in the queue: a
+// short introduction, then about a minute of bidding that gets 20 seconds longer whenever someone bids
+// near the end. A car is held while it is here (its escrowId is "auction:" and the lot's id). An item
+// is held by keeping the seller's InventoryItem row at quantity 0. A bidder's cash is taken when they
+// bid and handed back when they are outbid. status: queued, live, sold, unsold, removed.
+model AuctionLot {
+  id         String    @id @default(cuid())
+  kind       String
+  sellerId   String
+  sellerName String
+  carId      String?
+  itemType   String?
+  condition  Int       @default(100)
+  startPrice Float
+  bid        Float     @default(0)
+  bids       Int       @default(0)
+  bidderId   String?
+  bidderName String?
+  status     String    @default("queued")
+  startsAt   DateTime?
+  endsAt     DateTime?
+  finishedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([status, createdAt])
+  @@index([sellerId, status])
+  @@index([finishedAt])
+}
