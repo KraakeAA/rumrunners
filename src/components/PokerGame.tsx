@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { feltImage, type FeltKey } from "@/components/FeltPicker";
 import { holdBalance, releaseBalance } from "@/lib/balance-hold";
 import CasinoInfoBox from "@/components/CasinoInfoBox";
 
@@ -161,8 +162,10 @@ export default function PokerGame({
   cash,
   ownerName,
   onCash,
+  felt = "burgundy",
   onPlayed
 }: {
+  felt?: FeltKey;
   wealth?: string | null;
   limit: number;
   cash: number;
@@ -337,7 +340,7 @@ export default function PokerGame({
       <div className="pk">
         <div className="pk-board">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/casino/poker-table.webp" alt="" draggable={false} />
+          <img src={feltImage("poker", felt)} alt="" draggable={false} />
           <svg viewBox={`0 0 ${PW} ${PH}`} preserveAspectRatio="none" aria-hidden="true">
             {row(PAY_LEFT, 195, 700)}
             {row(PAY_RIGHT, 835, 1340)}
