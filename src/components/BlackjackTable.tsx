@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { feltImage, type FeltKey } from "@/components/FeltPicker";
 
 type Card = { r: number; s: number };
 
@@ -211,9 +212,11 @@ function CardView({ card, delay = 0, flip = false, from }: { card?: Card; delay?
 }
 export default function BlackjackTable({
   limit,
+  felt = "green",
   onCash,
   onFinished
 }: {
+  felt?: FeltKey;
   limit: number;
   onCash: (cash: number) => void;
   onFinished: (d: {
@@ -338,7 +341,7 @@ export default function BlackjackTable({
 
       <div className="bj">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="bj-table" src="/images/casino/blackjack-table.webp" alt="" draggable={false} />
+        <img className="bj-table" src={feltImage("blackjack", felt)} alt="" draggable={false} />
 
         {view && (
           <>
