@@ -132,7 +132,7 @@ export default function ChatDrawer() {
     let sy = 0;
     const down = (e: TouchEvent) => {
       const t = e.touches[0];
-      sx = window.innerWidth < 900 && t.clientX > window.innerWidth - 22 ? t.clientX : -1;
+      sx = window.innerWidth < 900 && t.clientX > window.innerWidth - 30 ? t.clientX : -1;
       sy = t.clientY;
     };
     const up = (e: TouchEvent) => {
@@ -177,12 +177,14 @@ export default function ChatDrawer() {
         /* Phone browser: tab on the right edge, chat slides across the whole screen. */
         .rr-chat-tab {
           position: fixed; right: 0; top: var(--rr-tab-top, 42%); z-index: 950;
-          width: 12px; height: 56px; padding: 0 0 2px; opacity: 0.75;
+          width: 26px; height: 58px; padding: 0 0 2px; opacity: 0.9;
           border: 1px solid #b0904a; border-right: 0; border-radius: 7px 0 0 7px;
           background: linear-gradient(180deg, #8a7038, #4d3d1c);
-          color: #f7efdb; font-family: Georgia, serif; font-size: 13px; line-height: 54px; text-align: center;
+          color: #f7efdb; font-family: Georgia, serif; font-size: 20px; line-height: 54px; text-align: center;
           touch-action: none; box-shadow: -1px 1px 5px rgba(0, 0, 0, 0.5); cursor: pointer;
         }
+        /* A bigger invisible touch area around the thin handle, so a thumb can find it. */
+        .rr-chat-tab::before { content: ""; position: absolute; top: -16px; bottom: -16px; left: -18px; right: 0; }
         .rr-chat-tab .rr-tab-word { display: none; }
         .rr-chat-tab .rr-tab-arrow { display: inline; }
         .rr-chat-tab.glow {
@@ -211,6 +213,10 @@ export default function ChatDrawer() {
           transform: translateX(105%); transition: transform 0.28s ease, visibility 0s linear 0.28s;
         }
         .rr-chat-panel.open { transform: translateX(0); visibility: visible; transition: transform 0.28s ease, visibility 0s; }
+        /* Older phones without dvh units: use vh so the panel still gets a height. */
+        @supports not (height: 100dvh) {
+          .rr-chat-panel { --rr-chat-h: calc(var(--rr-vh, 100vh) - 150px); height: var(--rr-vh, 100vh); }
+        }
 
         /* Desktop: tab at the bottom right, chat opens as a small window you can see the page through. */
         @media (min-width: 900px) {
