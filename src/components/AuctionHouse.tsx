@@ -777,6 +777,49 @@ function LotArt({ lot, size }: { lot: LiveLot; size: number }) {
   );
 }
 
+// Money for a small button: £1.2k, £3.4m.
+const shortGbp = (n: number) => (n >= 1_000_000 ? `£${+(n / 1_000_000).toFixed(2)}m` : n >= 10_000 ? `£${+(n / 1000).toFixed(1)}k` : gbp(n));
+// Round a quick-bid amount up so it reads as a tidy number.
+const niceUp = (n: number) => {
+  const step = n >= 1_000_000 ? 10_000 : n >= 100_000 ? 1000 : n >= 10_000 ? 100 : n >= 1000 ? 10 : 1;
+  return Math.ceil(n / step) * step;
+};
+
+// The big gold bid button, and the small row of quick-bid buttons under it.
+const mainBtn = (on: boolean, leading: boolean): CSSProperties => ({
+  width: "100%",
+  height: 38,
+  marginTop: 6,
+  borderRadius: 10,
+  border: on ? "1px solid #f0d27a" : "1px solid #3d4a41",
+  background: on ? "linear-gradient(180deg, #e8c85c, #a98228)" : "#1a221e",
+  color: on ? "#1d1606" : leading ? "#7fe08f" : "#7d7663",
+  fontFamily: "Georgia, serif",
+  fontSize: 16,
+  fontWeight: 700,
+  letterSpacing: 0.3,
+  boxShadow: on ? "0 2px 8px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.35)" : "none",
+  cursor: on ? "pointer" : "default"
+});
+const chipBtn = (on: boolean, active: boolean): CSSProperties => ({
+  height: 32,
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 0,
+  padding: 0,
+  borderRadius: 8,
+  border: active ? "1px solid #e4c04d" : on ? "1px solid #8a7038" : "1px solid #2f3a33",
+  background: active ? "rgba(138,112,56,0.45)" : on ? "rgba(20,15,8,0.75)" : "#141b17",
+  color: on ? "#f1e3b8" : "#6b6553",
+  fontFamily: "Georgia, serif",
+  fontSize: 11,
+  fontWeight: 700,
+  lineHeight: 1.15,
+  cursor: on ? "pointer" : "default"
+});
+
 function LiveTab({ onCash }: { onCash: (money: number) => void }) {
   const [data, setData] = useState<LiveData | null>(null);
   const [skew, setSkew] = useState(0);
@@ -860,6 +903,11 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
   const bar = open ? Math.max(0, Math.min(1, left / LOT_MS)) : 0;
   const barColour = left <= TWICE_MS ? "#e0584f" : left <= ONCE_MS ? "#e0a24f" : "#6fcf6f";
   const bidNow = (amount: number) => act({ action: "bid", id: cur?.id, amount });
+  const canBid = !busy && open && !!cur && !cur.iAmTop;
+  const basePrice = cur ? (cur.bids === 0 ? cur.startPrice : cur.bid) : 0;
+  const quick = cur
+    ? [10, 25, 50].map((p) => ({ label: `+${p}%`, amount: Math.max(cur.minBid, niceUp(basePrice * (1 + p / 100))) }))
+    : [];
 
   const details =
     !cur ? null : cur.kind === "car" ? (
@@ -930,26 +978,28 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
               <div style={{ marginTop: 6, textAlign: "center", fontSize: 11, color: MUTED }}>Your lot is on the block. Sit tight.</div>
             ) : (
               <>
-                <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
-                  <button
-                    type="button"
-                    disabled={busy || !open || cur.iAmTop}
-                    onClick={() => bidNow(cur.minBid)}
-                    style={{ ...(busy || !open || cur.iAmTop ? pillOff : pill), flex: 1, height: 34, fontSize: 14, ...(cur.iAmTop ? { color: "#7fe08f" } : {}) }}
-                  >
-                    {cur.iAmTop ? "You are leading" : !open ? "Bidding opens soon" : `Bid ${gbp(cur.minBid)}`}
-                  </button>
-                  <button type="button" style={{ ...pillQuiet, height: 34 }} onClick={() => setShowCustom(!showCustom)}>
-                    {showCustom ? "Hide" : "Own bid"}
+                <button type="button" disabled={canBid ? false : true} onClick={() => bidNow(cur.minBid)} style={mainBtn(canBid, cur.iAmTop)}>
+                  {cur.iAmTop ? "You are leading" : !open ? "Bidding opens soon" : `Bid ${gbp(cur.minBid)}`}
+                </button>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 5, marginTop: 5 }}>
+                  {quick.map((q) => (
+                    <button key={q.label} type="button" disabled={!canBid} onClick={() => bidNow(q.amount)} style={chipBtn(canBid, false)}>
+                      <span style={{ fontSize: 8, letterSpacing: 0.5, opacity: 0.8 }}>{q.label}</span>
+                      <span>{shortGbp(q.amount)}</span>
+                    </button>
+                  ))}
+                  <button type="button" onClick={() => setShowCustom(!showCustom)} style={chipBtn(true, showCustom)}>
+                    <span style={{ fontSize: 8, letterSpacing: 0.5, opacity: 0.8 }}>{showCustom ? "Close" : "Your"}</span>
+                    <span>Own bid</span>
                   </button>
                 </div>
                 {showCustom && (
-                  <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
-                    <input style={{ ...priceBox, flex: 1, width: "auto", height: 28 }} inputMode="numeric" placeholder="Your own bid" aria-label="Your own bid" value={custom} onChange={(e) => setCustom(digits(e.target.value))} />
+                  <div style={{ display: "flex", gap: 5, marginTop: 5 }}>
+                    <input style={{ ...priceBox, flex: 1, width: "auto", height: 30, borderRadius: 8 }} inputMode="numeric" placeholder="Enter your bid" aria-label="Your own bid" value={custom} onChange={(e) => setCustom(digits(e.target.value))} />
                     <button
                       type="button"
-                      disabled={busy || !open || !custom}
-                      style={{ ...(busy || !open || !custom ? pillOff : pill), height: 28 }}
+                      disabled={!canBid || !custom}
+                      style={{ ...mainBtn(canBid && !!custom, false), width: 84, height: 30, fontSize: 13 }}
                       onClick={async () => {
                         const ok = await bidNow(Number(custom));
                         if (ok) setCustom("");
