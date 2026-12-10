@@ -46,30 +46,38 @@ export function useFelt(table: FeltTable): [FeltKey, (k: FeltKey) => void] {
   return [felt, choose];
 }
 
-// A row of small round swatches. Tap one to change the table.
+// A slim gold-trimmed bar with a row of small jewel-like swatches. Tap one to change the table.
 export default function FeltPicker({ felt, onPick }: { felt: FeltKey; onPick: (k: FeltKey) => void }) {
+  const current = FELTS.find((f) => f.key === felt)?.label ?? "";
   return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "4px 0" }}>
-      <span style={{ fontSize: 10, color: "#b7ad93" }}>Felt</span>
-      {FELTS.map((f) => (
-        <button
-          key={f.key}
-          type="button"
-          title={f.label}
-          aria-label={`${f.label} felt`}
-          aria-pressed={felt === f.key}
-          onClick={() => onPick(f.key)}
-          style={{
-            width: 18,
-            height: 18,
-            padding: 0,
-            borderRadius: "50%",
-            background: f.swatch,
-            border: felt === f.key ? "2px solid #e4c04d" : "1px solid #6b5d3a",
-            cursor: "pointer"
-          }}
-        />
-      ))}
+    <div style={{ display: "flex", justifyContent: "center", padding: "6px 0 8px" }}>
+      <style>{`
+        .rr-felt { display: inline-flex; align-items: center; gap: 9px; padding: 4px 12px 4px 13px; border-radius: 999px;
+          border: 1px solid #8a7038; background: linear-gradient(180deg, rgba(34,29,18,0.96), rgba(14,12,8,0.96));
+          box-shadow: 0 2px 8px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,236,170,0.14); }
+        .rr-felt-label { font: 10px/1 Georgia, serif; letter-spacing: 2px; text-transform: uppercase; color: #cdb676; min-width: 46px; text-align: right; }
+        .rr-felt-sep { width: 1px; height: 14px; background: linear-gradient(180deg, transparent, #8a7038, transparent); }
+        .rr-felt-dot { position: relative; width: 17px; height: 17px; padding: 0; border-radius: 50%; cursor: pointer; border: 1px solid rgba(0,0,0,0.6);
+          box-shadow: inset 0 1px 1px rgba(255,255,255,0.35), inset 0 -2px 3px rgba(0,0,0,0.45), 0 1px 2px rgba(0,0,0,0.6); transition: transform 0.12s; }
+        .rr-felt-dot:active { transform: scale(0.9); }
+        .rr-felt-dot.on { box-shadow: 0 0 0 1.5px #0e0c08, 0 0 0 3px #e4c04d, 0 0 8px 2px rgba(228,192,77,0.55), inset 0 1px 1px rgba(255,255,255,0.35); transform: scale(1.05); }
+      `}</style>
+      <div className="rr-felt" role="group" aria-label="Table felt">
+        <span className="rr-felt-label">{current}</span>
+        <span className="rr-felt-sep" aria-hidden="true" />
+        {FELTS.map((f) => (
+          <button
+            key={f.key}
+            type="button"
+            title={f.label}
+            aria-label={`${f.label} felt`}
+            aria-pressed={felt === f.key}
+            className={felt === f.key ? "rr-felt-dot on" : "rr-felt-dot"}
+            onClick={() => onPick(f.key)}
+            style={{ background: `radial-gradient(circle at 35% 28%, ${f.swatch}, ${f.swatch} 45%, #000 190%)` }}
+          />
+        ))}
+      </div>
     </div>
   );
 }
