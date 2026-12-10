@@ -55,6 +55,15 @@ export const GARAGES: StoreItem[] = [
 
 export const CATALOGUE: StoreItem[] = [...GUNS, ...PROTECTION, ...GARAGES];
 
+// The Store buys back guns and protection you no longer want, at a fraction of the price. Protection is worth
+// less the more worn it is. Garages can't be sold back. Players can't trade guns or protection with each other.
+export const SELLBACK = 0.25;
+export function sellValue(item: StoreItem, condition = 100): { cash: number; gold: number } {
+  if (item.kind === "garage") return { cash: 0, gold: 0 };
+  const wear = item.kind === "protection" ? Math.max(0, Math.min(100, condition)) / 100 : 1;
+  return { cash: Math.floor(item.price * SELLBACK * wear), gold: Math.floor((item.gold ?? 0) * SELLBACK * wear) };
+}
+
 export const itemKey = (item: { kind: StoreKind; key: string }) => `${item.kind}:${item.key}`;
 
 export function findItem(kind: string, key: string): StoreItem | undefined {
