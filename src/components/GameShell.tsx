@@ -305,7 +305,7 @@ function StatTable({
 // Pages that get a wide picture across the top. The picture file is
 // public/images/banners/<page-name>.jpg, for example banners/local-bank.jpg
 const BANNER_PAGES = new Set([
-  "Marketplace", "Car Market", "Garage", "Escrow",
+  "Marketplace", "Garage", "Escrow",
   "Hospital", "Store",
   "Pawn Shop", "Stock Market", "Find Player"
 ]);
@@ -345,7 +345,7 @@ const menuGroups = [
     title: "Resources",
     items: [
       "Bullet Factory", "Store", "Escrow", "Gold",
-      "Marketplace", "Car Market", "Hospital", "Jail", "Local Bank",
+      "Marketplace", "Auction House", "Hospital", "Jail", "Local Bank",
       "Pawn Shop", "Stock Market", "Travel", "Garage", "Brothel"
     ]
   },
