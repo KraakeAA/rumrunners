@@ -28,7 +28,7 @@ async function requireStaff(min: number) {
   return user.player;
 }
 
-const MOD_ACTIONS = ["ban", "unban", "revive", "release", "letter"];
+const MOD_ACTIONS = ["ban", "unban", "revive", "release", "letter", "removeemail"];
 
 async function profile(username: string) {
   const p = await prisma.player.findFirst({
@@ -47,7 +47,7 @@ async function profile(username: string) {
       jailUntil: true,
       currentCity: true,
       crew: { select: { name: true } },
-      user: { select: { email: true, isAdmin: true, staffRole: true, banned: true, banReason: true, banUntil: true, banCategory: true } },
+      user: { select: { email: true, emailVerifiedAt: true, isAdmin: true, staffRole: true, banned: true, banReason: true, banUntil: true, banCategory: true } },
       cars: { select: { id: true, model: true, plate: true, city: true, escrowId: true }, orderBy: { createdAt: "asc" } },
       ownedCasinos: { select: { id: true, city: true, game: true } },
       ownedBulletFactories: { select: { id: true, city: true } }
@@ -67,6 +67,7 @@ async function profile(username: string) {
     id: p.id,
     username: p.username,
     email: p.user.email,
+    emailVerified: Boolean(p.user.emailVerifiedAt),
     isAdmin: p.user.isAdmin,
     staffRole: p.user.staffRole ?? "",
     banned: p.user.banned,
@@ -206,6 +207,22 @@ export async function POST(req: Request) {
         }
       });
       message = days > 0 ? `${target.username} is banned for ${days} day${days === 1 ? "" : "s"}.` : `${target.username} is banned permanently.`;
+    } else if (action === "removeemail") {
+      // Takes the address off the account. The player can sign in with their username, and because the account
+      // is now unverified they can enter a new e-mail themselves. Until then they can't list or buy on the markets.
+      if (target.user.isAdmin) throw new Refuse("You can't do that to an admin.");
+      if (target.user.staffRole === "MODERATOR" && !(await requireStaff(3))) throw new Refuse("Only an admin can do that to a moderator.");
+      await prisma.user.update({
+        where: { id: target.userId },
+        data: {
+          email: `removed-${target.userId}@removed.invalid`,
+          emailKey: null,
+          emailVerifiedAt: null,
+          emailVerifyToken: null,
+          emailVerifySentAt: null
+        }
+      });
+      message = `${target.username}'s e-mail address has been removed. They must add a new one before they can list or buy on the markets.`;
     } else if (action === "unban") {
       await prisma.user.update({
         where: { id: target.userId },
