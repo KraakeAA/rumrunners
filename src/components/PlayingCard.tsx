@@ -35,7 +35,7 @@ export default function PlayingCard({ src, className = "", children, ...rest }: 
           draggable={false}
           onLoad={() => setState("ok")}
           onError={() => setState("bad")}
-          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", display: "block", opacity: state === "ok" ? 1 : 0, pointerEvents: "none" }}
+          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", display: "block", opacity: state === "ok" ? 1 : 0, pointerEvents: "none", filter: "drop-shadow(0 1px 2px rgba(0,0,0,.55))" }}
         />
       )}
     </div>
