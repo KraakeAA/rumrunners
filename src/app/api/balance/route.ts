@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { staffLevel } from "@/lib/staff";
 import { settleHunts } from "@/lib/whack";
+import { carModel } from "@/lib/era";
+import { findByType } from "@/lib/store";
 
 // A tiny read so the top bar can keep cash, bank, gold and bullets current
 // when other people's actions change them (a gambler at your casino, a sale).
@@ -12,7 +14,7 @@ export async function GET() {
 
   const me = await prisma.player.findUnique({
     where: { userId },
-    select: { id: true, money: true, bank: true, gold: true, bullets: true, health: true, rank: true, rankLevel: true, experience: true, user: { select: { isAdmin: true, staffRole: true } } }
+    select: { id: true, money: true, bank: true, gold: true, bullets: true, health: true, rank: true, rankLevel: true, experience: true, auctionBanner: true, user: { select: { isAdmin: true, staffRole: true } } }
   });
   if (!me) return NextResponse.json({ error: "Player not found." }, { status: 404 });
 
@@ -20,17 +22,53 @@ export async function GET() {
   await settleHunts(me.id).catch(() => {});
 
   // Mail rides along so the inbox badge and an open mailbox update at once.
-  const [unreadMail, latest, jailCount] = await Promise.all([
+  const [unreadMail, latest, inmates, auctionLots, auctionLive] = await Promise.all([
     prisma.message.count({ where: { toId: me.id, readAt: null, createdAt: { lte: new Date() } } }),
     prisma.message.findFirst({
       where: { toId: me.id, createdAt: { lte: new Date() } },
       orderBy: { createdAt: "desc" },
       select: { id: true }
     }),
-    // Everyone currently locked up, so the jail icon can light up.
-    prisma.player.count({ where: { jailUntil: { gt: new Date() } } })
+    // Everyone currently locked up, so the jail icon can light up. The release times go too, so the screen can
+    // count them down itself and the glow goes out the second the last sentence ends.
+    prisma.player.findMany({ where: { jailUntil: { gt: new Date() } }, select: { jailUntil: true }, take: 200 }),
+    // The Auction House icon lights up while anything is on the block or waiting for its turn.
+    prisma.auctionLot.count({ where: { status: { in: ["queued", "live"] } } }),
+    prisma.auctionLot.count({ where: { status: "live", endsAt: { gt: new Date() } } })
   ]);
 
-  const { id: _id, user, ...cash } = me;
-  return NextResponse.json({ ...cash, staff: staffLevel(user), unreadMail, jailCount, latestMailId: latest?.id ?? "" }, { headers: { "Cache-Control": "no-store" } });
+  // The newest lot somebody else has put up, so a banner can tell this player something new is in the Auction House.
+  const fresh = me.auctionBanner === false ? null : await prisma.auctionLot.findFirst({
+    where: { status: { in: ["queued", "live"] }, sellerId: { not: me.id } },
+    orderBy: { createdAt: "desc" }
+  });
+  let auctionNew: { id: string; kind: string; name: string; key: string; price: number; seller: string; startsAt: number | null; endsAt: number | null; now: number } | null = null;
+  if (fresh) {
+    let name = findByType(fresh.itemType ?? "")?.name ?? "An item";
+    let key = fresh.itemType ?? ""; // the picture: the car's key, or the item's type
+    if (fresh.kind === "car") {
+      const car = fresh.carId ? await prisma.car.findUnique({ where: { id: fresh.carId }, select: { model: true } }) : null;
+      const model = car ? carModel(car.model) : undefined;
+      name = model?.name ?? "A car";
+      key = model?.key ?? "";
+    }
+    auctionNew = {
+      id: fresh.id,
+      kind: fresh.kind,
+      name,
+      key,
+      price: fresh.startPrice,
+      seller: fresh.sellerName,
+      startsAt: fresh.status === "live" && fresh.startsAt ? fresh.startsAt.getTime() : null,
+      endsAt: fresh.status === "live" && fresh.endsAt ? fresh.endsAt.getTime() : null,
+      now: Date.now()
+    };
+  }
+
+  const nowMs = Date.now();
+  const jailLeft = inmates.map((p) => Math.max(0, (p.jailUntil?.getTime() ?? 0) - nowMs));
+  const jailCount = jailLeft.length;
+
+  const { id: _id, user, auctionBanner: _banner, ...cash } = me;
+  return NextResponse.json({ ...cash, staff: staffLevel(user), unreadMail, jailCount, jailLeft, latestMailId: latest?.id ?? "", auctionLots, auctionLive: auctionLive > 0, auctionNew }, { headers: { "Cache-Control": "no-store" } });
 }
