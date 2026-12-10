@@ -260,7 +260,7 @@ function SlotCard({
         background: item ? "linear-gradient(180deg, #3a372f, #1d1c19)" : "linear-gradient(180deg, #232320, #120d09)",
         boxShadow: "inset 0 1px 3px rgba(0,0,0,0.7), 0 2px 6px rgba(0,0,0,0.5)",
         color: "#f1e8d3",
-        cursor: "pointer",
+                cursor: "pointer",
         fontFamily: "inherit"
       }}
     >
@@ -418,8 +418,7 @@ function LegacyArt({ worn }: { worn: Record<string, string | undefined> }) {
   const key = paths[0];
   const [state, setState] = useState({ key, attempt: 0 });
   const attempt = state.key === key ? state.attempt : 0;
-
-  // No picture found: fall back to the drawn figure.
+    // No picture found: fall back to the drawn figure.
   if (attempt >= paths.length) return <Figure worn={worn} />;
 
   return (
@@ -455,6 +454,7 @@ export default function CharacterPanel({
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [picked, setPicked] = useState("");
+  const [sellPrice, setSellPrice] = useState("");
   const [busy, setBusy] = useState(false);
   const [delOpen, setDelOpen] = useState(false);
   const [delPass, setDelPass] = useState("");
@@ -520,7 +520,7 @@ export default function CharacterPanel({
     setBusy(false);
   }
   const [tab, setTab] = useState<"character" | "kit" | "cars" | "garage" | "stats" | "settings">("character");
-  const load = useCallback(async () => {
+    const load = useCallback(async () => {
     try {
       const res = await fetch("/api/character", { cache: "no-store" });
       const d = await res.json().catch(() => ({}));
@@ -556,6 +556,35 @@ export default function CharacterPanel({
         setMessage(d.message ?? "");
         onStats?.({ protection: d.protection, firepower: d.firepower });
         if (action === "unequip") setPicked("");
+      }
+    } catch {
+      setError("That could not be completed.");
+    }
+    setBusy(false);
+  }
+
+  // Puts the picked gun or protection up for sale: a fixed price on the market, or an opening price in the live auction.
+  async function sell(where: "market" | "auction") {
+    const price = Number(sellPrice);
+    if (!picked || !Number.isSafeInteger(price) || price < 1) {
+      setError("Enter a price first.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const url = where === "market" ? "/api/marketplace/items" : "/api/auction";
+      const body = where === "market" ? { action: "list", type: picked, price } : { action: "list", kind: "item", type: picked, price };
+      const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(d.error ?? "That could not be completed.");
+      } else {
+        setMessage(d.message ?? "Done.");
+        setSellPrice("");
+        setPicked("");
+        await load();
       }
     } catch {
       setError("That could not be completed.");
@@ -768,7 +797,7 @@ export default function CharacterPanel({
                   color: "#a8a59a",
                   textAlign: "center",
                   flexShrink: 0
-                }}
+                                  }}
               >
                 ATTRIBUTES
               </div>
@@ -811,7 +840,7 @@ export default function CharacterPanel({
 
             {tab === "cars" && <CarsPanel />}
             {tab === "garage" && <GaragePanel />}
-            {tab === "stats" && (
+                        {tab === "stats" && (
               <div style={{ padding: 8, display: "grid", gap: 4 }}>
                 {([
                   ["Days in this life", data.life.days],
@@ -1016,6 +1045,24 @@ export default function CharacterPanel({
                       </button>
                     )}
                   </div>
+                  {!kitItem.equipped && (kitItem.kind === "gun" || kitItem.kind === "protection") && (
+                    <div style={{ marginTop: 8, display: "flex", gap: 6, alignItems: "center" }}>
+                      <input
+                        inputMode="numeric"
+                        placeholder="Price"
+                        aria-label="Price to sell for"
+                        value={sellPrice}
+                        onChange={(e) => setSellPrice(e.target.value.replace(/\D/g, ""))}
+                        style={{ width: 90, height: 28, boxSizing: "border-box", padding: "0 8px", border: "1px solid #4a3a28", borderRadius: 3, background: "#161614", color: "#f1e8d3", fontSize: 16 }}
+                      />
+                      <button type="button" disabled={busy || !sellPrice} onClick={() => sell("market")} style={{ ...smallBtn, padding: "5px 10px", fontSize: 12, opacity: busy || !sellPrice ? 0.45 : 1 }}>
+                        Market
+                      </button>
+                      <button type="button" disabled={busy || !sellPrice} onClick={() => sell("auction")} style={{ ...smallBtn, padding: "5px 10px", fontSize: 12, opacity: busy || !sellPrice ? 0.45 : 1 }}>
+                        Auction
+                      </button>
+                    </div>
+                  )}
                 </>
               ) : (
                 <p style={{ margin: 0, textAlign: "center", color: "#6f6a58" }}>Select an item</p>
