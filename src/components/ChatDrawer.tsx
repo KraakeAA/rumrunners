@@ -25,6 +25,7 @@ export default function ChatDrawer() {
   const [tabTop, setTabTop] = useState<number | null>(null);
   const fresh = useChatUnread(signedIn);
   const drag = useRef({ startY: 0, startTop: 0, moved: false });
+  const openedAt = useRef(0); // when the chat last opened, so the tap that opened it cannot also close it
 
   // Where the player last left the handle.
   useEffect(() => {
@@ -138,7 +139,10 @@ export default function ChatDrawer() {
     const up = (e: TouchEvent) => {
       if (sx < 0) return;
       const t = e.changedTouches[0];
-      if (sx - t.clientX > 60 && Math.abs(t.clientY - sy) < 50) setOpen(true);
+      if (sx - t.clientX > 60 && Math.abs(t.clientY - sy) < 50) {
+        openedAt.current = Date.now();
+        setOpen(true);
+      }
       sx = -1;
     };
     window.addEventListener("touchstart", down, { passive: true });
@@ -163,7 +167,10 @@ export default function ChatDrawer() {
   };
   const onUp = (e: React.PointerEvent<HTMLButtonElement>) => {
     // Open on lift, not on the click that follows, which Safari sometimes drops after a touch.
-    if (!drag.current.moved) setOpen(true);
+    if (!drag.current.moved) {
+      openedAt.current = Date.now();
+      setOpen(true);
+    }
     if (drag.current.moved) {
       try {
         localStorage.setItem("rr-chat-tab-y", String(Math.round(e.currentTarget.getBoundingClientRect().top)));
@@ -256,7 +263,10 @@ export default function ChatDrawer() {
           onPointerMove={onMove}
           onPointerUp={onUp}
           onClick={() => {
-            if (!drag.current.moved) setOpen(true);
+            if (!drag.current.moved) {
+              openedAt.current = Date.now();
+              setOpen(true);
+            }
             drag.current.moved = false;
           }}
         >
@@ -266,7 +276,7 @@ export default function ChatDrawer() {
         </button>
       )}
 
-      {open && <div className="rr-chat-back" onClick={() => setOpen(false)} aria-hidden="true" />}
+      {open && <div className="rr-chat-back" onClick={() => { if (Date.now() - openedAt.current > 600) setOpen(false); }} aria-hidden="true" />}
 
       <aside
         ref={panelRef}
