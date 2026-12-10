@@ -107,6 +107,10 @@ const CSS = `
   .rr-cv-empty { text-align: center; padding-top: 44px; color: #8f8670; }
   .rr-cv-empty b { display: block; font-family: Georgia, serif; font-weight: 400; font-size: 15px; letter-spacing: 2px; color: #cdbb85; margin: 6px 0 3px; text-transform: uppercase; }
   .rr-cv-foot { border-top: 1px solid rgba(176,144,74,0.45); padding: 8px 9px 6px; }
+  .rr-cv-page { height: calc(100dvh - 270px); min-height: 280px; }
+  @media (display-mode: standalone) and (max-width: 900px) {
+    .rr-cv-page { height: calc(100dvh - 345px); }
+  }
   .rr-cv-input { flex: 1; min-width: 0; height: 36px; padding: 0 15px; font-size: 16px; border-radius: 999px; color: #f6eedb; font-family: inherit; outline: none; border: 1px solid #46534a; transition: border-color 0.15s, box-shadow 0.15s; }
   .rr-cv-input::placeholder { color: #8b8470; }
   .rr-cv-input:focus { border-color: #d9b95f; box-shadow: 0 0 0 2px rgba(217,185,95,0.22); }
@@ -257,7 +261,8 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       setSending(false);
     }
   };
-    const panel = glass ? "rgba(6, 14, 9, 0.55)" : "rgba(10, 15, 12, 0.85)";
+
+  const panel = glass ? "rgba(6, 14, 9, 0.55)" : "rgba(10, 15, 12, 0.85)";
 
   return (
     <div className="rr-cv">
@@ -283,13 +288,13 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       <div className={glass ? "rr-cv-body" : "rr-cv-body solid"}>
         <div
           ref={listRef}
-          className="rr-cv-list"
+          className={height ? "rr-cv-list" : "rr-cv-list rr-cv-page"}
           onScroll={(e) => {
             const el = e.currentTarget;
             stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
             if (stick.current) setFresh(0);
           }}
-          style={{ height: height ?? "calc(100dvh - 270px)", minHeight: height ? 120 : 280 }}
+          style={height ? { height, minHeight: 120 } : undefined}
         >
           {lines.length === 0 && (
             <div className="rr-cv-empty">
