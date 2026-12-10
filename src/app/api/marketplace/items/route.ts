@@ -69,7 +69,7 @@ export async function GET(req: Request) {
         stale.push(l.id);
         return [];
       }
-      return [{ id: l.id, ...describe(l.itemType), condition: l.condition, seller: l.sellerName, price: l.price, mine: l.sellerId === me.id }];
+      return [{ id: l.id, type: l.itemType, ...describe(l.itemType), condition: l.condition, seller: l.sellerName, price: l.price, mine: l.sellerId === me.id }];
     });
     if (stale.length > 0) {
       await prisma.itemListing.updateMany({ where: { id: { in: stale }, status: "active" }, data: { status: "removed" } });
