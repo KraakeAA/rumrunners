@@ -80,6 +80,7 @@ export default async function PlayerProfile({
       protection: true,
       updatedAt: true,
       lastActive: true,
+      incognito: true,
       profileQuote: true,
       profilePictureUrl: true,
       profileStatus: true,
@@ -139,7 +140,9 @@ export default async function PlayerProfile({
   const level = staffLevel(player.user);
   const staffTitle = level === 3 ? "Admin" : level === 2 ? "Mod" : level === 1 ? "Help Desk" : "";
   const shownRank = level >= 2 ? staffTitle : player.rank;
-  const status = presenceState(player.updatedAt, player.lastActive);
+  // An admin who is incognito looks offline to everyone but other admins (and themselves).
+  const hidden = player.incognito && !isMe && staffLevel(viewer?.user) < 3;
+  const status = hidden ? "offline" : presenceState(player.updatedAt, player.lastActive);
   const online = status === "online";
   const jailed = player.jailUntil ? player.jailUntil.getTime() > Date.now() : false;
   const alive = player.health > 0;
@@ -343,7 +346,7 @@ export default async function PlayerProfile({
           </div>
           <div style={row}>
             <div style={label}>Last Seen:</div>
-            <div style={value}>{lastSeen(status === "idle" ? (player.lastActive ?? player.updatedAt) : player.updatedAt, online)}</div>
+            <div style={value}>{hidden ? "Some time ago" : lastSeen(status === "idle" ? (player.lastActive ?? player.updatedAt) : player.updatedAt, online)}</div>
           </div>
           <div style={row}>
             <div style={label}>Messages:</div>
