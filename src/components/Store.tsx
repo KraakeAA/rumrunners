@@ -31,23 +31,81 @@ const TABS: { key: Tab; label: string }[] = [
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
 
 const bar: CSSProperties = {
-  padding: "6px 8px",
+  padding: "5px 10px",
   fontFamily: "Georgia, serif",
-  fontSize: 15,
+  fontSize: 14,
+  letterSpacing: 2,
+  textTransform: "uppercase",
   color: "#f7efdb",
-  background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-  borderTop: "1px solid #b0904a",
-  borderBottom: "1px solid #b0904a",
-  textShadow: "0 1px 2px #000"
+  background: "linear-gradient(180deg, #2a2418, #0f0d09)",
+  borderTop: "1px solid #6b5d3a",
+  borderBottom: "1px solid #6b5d3a",
+  textAlign: "center"
 };
 
-const box: CSSProperties = {
-  border: "1px solid #6b5d3a",
-  background: "#1f2a25",
-  padding: "7px 8px",
+const hint: CSSProperties = {
+  margin: "2px 4px",
+  fontSize: 11,
+  lineHeight: 1.35,
+  color: "#9d947c",
+  textAlign: "center"
+};
+
+const card: CSSProperties = {
   display: "flex",
   alignItems: "center",
-  gap: 8
+  gap: 9,
+  padding: "6px 8px",
+  border: "1px solid #3a372f",
+  borderLeft: "2px solid #3a372f",
+  borderRadius: 3,
+  background: "linear-gradient(180deg, #232320, #181816)"
+};
+
+const thumb: CSSProperties = {
+  width: 44,
+  height: 44,
+  flexShrink: 0,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  overflow: "hidden",
+  border: "1px solid #4a3a28",
+  borderRadius: 3,
+  background: "#0f0d09"
+};
+
+const buyBtn: CSSProperties = {
+  minWidth: 74,
+  padding: "4px 10px",
+  border: "1px solid #a08340",
+  borderRadius: 12,
+  background: "linear-gradient(180deg, #8a7038, #4a3820)",
+  color: "#f7efdb",
+  fontFamily: "Georgia, serif",
+  fontSize: 12,
+  cursor: "pointer",
+  whiteSpace: "nowrap"
+};
+
+const sellBtn: CSSProperties = {
+  minWidth: 74,
+  padding: "3px 10px",
+  border: "1px solid #5a5240",
+  borderRadius: 12,
+  background: "transparent",
+  color: "#c9bfa6",
+  fontFamily: "Georgia, serif",
+  fontSize: 11,
+  cursor: "pointer",
+  whiteSpace: "nowrap"
+};
+
+const tag: CSSProperties = {
+  fontSize: 8,
+  letterSpacing: 1.6,
+  textTransform: "uppercase",
+  color: "#8fbf86"
 };
 
 export default function StoreSection({ onCash }: { onCash: (money: number) => void }) {
@@ -170,11 +228,15 @@ export default function StoreSection({ onCash }: { onCash: (money: number) => vo
     return `+${i.value} car spaces`;
   }
 
+  const off = (disabled: boolean): CSSProperties => ({ opacity: disabled ? 0.45 : 1, cursor: disabled ? "default" : "pointer" });
+  const priceText = (i: Item) => (i.gold ? `${i.gold} gold` : gbp(i.price));
+  const cantAfford = (i: Item) => (i.gold ? data.gold < i.gold : data.money < i.price);
+
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={bar}>Store</div>
 
-      <div style={{ display: "flex", marginTop: 6 }}>
+      <div style={{ display: "flex", gap: 4, margin: "6px 0 2px" }}>
         {TABS.map((t) => (
           <button
             key={t.key}
@@ -185,13 +247,14 @@ export default function StoreSection({ onCash }: { onCash: (money: number) => vo
             }}
             style={{
               flex: 1,
-              padding: "8px 0",
+              padding: "5px 0",
               fontFamily: "Georgia, serif",
-              fontSize: 14,
+              fontSize: 13,
               cursor: "pointer",
-              color: tab === t.key ? "#f7efdb" : "#b7ad93",
-              background: tab === t.key ? "linear-gradient(180deg, #8a7038, #4d3d1c)" : "#1a221e",
-              border: "1px solid #6b5d3a"
+              borderRadius: 3,
+              color: tab === t.key ? "#f7efdb" : "#8f8873",
+              background: tab === t.key ? "linear-gradient(180deg, #8a7038, #4a3820)" : "#161614",
+              border: tab === t.key ? "1px solid #a08340" : "1px solid #3a372f"
             }}
           >
             {t.label}
@@ -199,92 +262,87 @@ export default function StoreSection({ onCash }: { onCash: (money: number) => vo
         ))}
       </div>
 
-      <div style={{ display: "grid", gap: 4, marginTop: 6 }}>
-        {tab === "protection" && (
-          <div style={{ fontSize: 12, color: "#d4cab2", textAlign: "center" }}>
-            Your protection: <strong>{data.protection > 0 ? `Level ${data.protection}` : "None"}</strong> (maximum level {data.protectionCap}). Only one can be worn; a higher level takes more bullets to kill you. The top two cost gold.
+      <div style={{ display: "grid", gap: 4, marginTop: 4 }}>
+        {tab === "gun" && (
+          <div style={hint}>
+            Your Strength: <strong style={{ color: "#e8dcc0" }}>{data.strengthLevel}</strong>. Heavier guns need more. Train at the Gymnasium.
           </div>
         )}
+        {tab === "protection" && (
+          <div style={hint}>
+            Worn now: <strong style={{ color: "#e8dcc0" }}>{data.protection > 0 ? `Level ${data.protection}` : "None"}</strong> (maximum {data.protectionCap}). Only one can be worn. The top two cost gold.
+          </div>
+        )}
+        {tab === "garage" && (
+          <div style={hint}>
+            {data.garageSlots > 0 ? <>Your garage holds <strong style={{ color: "#e8dcc0" }}>{data.garageSlots}</strong> cars (maximum {data.garageCap}).</> : <>You have no garage yet. Buy one to keep cars safe from the police.</>}
+          </div>
+        )}
+
         {tab === "protection" && data.protection > 0 && (
-          <div style={{ ...box, flexDirection: "column", alignItems: "stretch", gap: 6 }}>
-            <div style={{ position: "relative", height: 15, background: "#0f1a24", border: "1px solid #3d5a78", borderRadius: 3, overflow: "hidden" }}>
+          <div style={{ display: "grid", gap: 5, padding: "6px 8px", border: "1px solid #3a372f", borderRadius: 3, background: "#181816" }}>
+            <div style={{ position: "relative", height: 13, background: "#0f1a24", border: "1px solid #2f4a63", borderRadius: 3, overflow: "hidden" }}>
               <div style={{ width: `${Math.max(0, Math.min(100, data.protectionHealth))}%`, height: "100%", background: "linear-gradient(180deg, #8ad0f5, #3a86bf)" }} />
-              <span style={{ position: "absolute", inset: 0, textAlign: "center", fontSize: 10, lineHeight: "14px", fontWeight: 700, color: "#fff", textShadow: "0 1px 1px #000" }}>
+              <span style={{ position: "absolute", inset: 0, textAlign: "center", fontSize: 9, lineHeight: "12px", fontWeight: 700, color: "#fff", textShadow: "0 1px 1px #000" }}>
                 Condition {data.protectionHealth}%
               </span>
             </div>
-            {data.protectionHealth >= 100 ? (
-              <span style={{ fontSize: 11, color: "#8f8873", textAlign: "center" }}>Your protection is in perfect condition.</span>
-            ) : (
+            {data.protectionHealth < 100 && (
               <button
-                className="button"
-                style={{ padding: "5px 10px", fontSize: 12, opacity: busy || data.money < data.repairCost || data.gold < data.repairGold ? 0.55 : 1 }}
+                type="button"
+                style={{ ...buyBtn, justifySelf: "center", ...off(busy || data.money < data.repairCost || data.gold < data.repairGold) }}
                 disabled={busy || data.money < data.repairCost || data.gold < data.repairGold}
                 onClick={repair}
               >
-                Repair for {data.repairGold > 0 ? `${data.repairGold} gold` : gbp(data.repairCost)}
+                Repair · {data.repairGold > 0 ? `${data.repairGold} gold` : gbp(data.repairCost)}
               </button>
             )}
           </div>
         )}
-        {tab === "garage" && (
-          <div style={{ fontSize: 12, color: "#d4cab2", textAlign: "center" }}>
-            {data.garageSlots > 0 ? <>Your garage holds <strong>{data.garageSlots}</strong> cars (maximum {data.garageCap})</> : <>You have no garage yet. Buy one to keep cars safe from the police.</>}
-          </div>
-        )}
 
         {message && (
-          <p className="notice" style={{ margin: "2px 0", color: good ? "#7fe08f" : "#f09a8c" }}>
+          <p style={{ margin: "2px 0", padding: "5px 8px", borderLeft: `2px solid ${good ? "#6fcf6f" : "#d9705f"}`, background: "#181816", color: good ? "#9fe0a4" : "#f09a8c", fontSize: 11, lineHeight: 1.35 }}>
             {message}
           </p>
-        )}
-
-        {tab === "gun" && (
-          <div style={{ fontSize: 12, color: "#d4cab2", textAlign: "center" }}>
-            Your Strength: <strong>{data.strengthLevel}</strong>. Heavier guns need more. Train at the Gymnasium.
-          </div>
         )}
 
         {list.map((i) => {
           const locked = i.kind === "gun" && data.strengthLevel < (i.strength ?? 0);
           return (
-          <div key={i.key} style={{ ...box, opacity: locked ? 0.6 : 1 }}>
-            <ItemIcon kind={i.kind} itemKey={i.key} size={56} />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontFamily: "Georgia, serif", fontSize: 14, color: "#f7efdb" }}>{i.name}</div>
-              <div style={{ fontSize: 11, color: "#c9bfa6" }}>{stat(i)}</div>
-              <div style={{ fontSize: 11, color: "#8f8873" }}>{i.note}</div>
-            </div>
-            {i.owned ? (
-              i.kind === "garage" ? (
-                <span style={{ fontSize: 12, color: "#7fe08f", flexShrink: 0 }}>Owned</span>
-              ) : (
-                <div style={{ display: "grid", gap: 3, justifyItems: "end", flexShrink: 0 }}>
-                  <span style={{ fontSize: 12, color: "#7fe08f" }}>Owned</span>
-                  <button
-                    className="button"
-                    style={{ padding: "3px 8px", fontSize: 11, opacity: busy || i.worn ? 0.55 : 1 }}
-                    disabled={busy || i.worn}
-                    title={i.worn ? "Put it away in the Character panel first" : "Sell it back to the Store"}
-                    onClick={() => sellBack(i)}
-                  >
-                    Sell {i.sellGold > 0 ? `${i.sellGold} gold` : gbp(i.sellCash)}
+            <div key={i.key} style={{ ...card, borderLeftColor: i.owned ? "#8a7038" : "#3a372f", opacity: locked ? 0.55 : 1 }}>
+              <span style={thumb}>
+                <ItemIcon kind={i.kind} itemKey={i.key} size={42} />
+              </span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontFamily: "Georgia, serif", fontSize: 13, lineHeight: 1.2, color: "#f1e8d3" }}>{i.name}</div>
+                <div style={{ marginTop: 1, fontSize: 9, letterSpacing: 1.2, textTransform: "uppercase", color: "#c69a48" }}>{stat(i)}</div>
+                <div style={{ marginTop: 2, fontSize: 10, lineHeight: 1.3, color: "#8f8873", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{i.note}</div>
+              </div>
+              <div style={{ display: "grid", gap: 3, justifyItems: "end", flexShrink: 0 }}>
+                {i.owned ? (
+                  <>
+                    <span style={tag}>{i.worn ? "Equipped" : "Owned"}</span>
+                    {i.kind !== "garage" && (
+                      <button
+                        type="button"
+                        style={{ ...sellBtn, ...off(busy || i.worn) }}
+                        disabled={busy || i.worn}
+                        title={i.worn ? "Put it away in the Character panel first" : "Sell it back to the Store"}
+                        onClick={() => sellBack(i)}
+                      >
+                        Sell · {i.sellGold > 0 ? `${i.sellGold} gold` : gbp(i.sellCash)}
+                      </button>
+                    )}
+                  </>
+                ) : locked ? (
+                  <span style={{ fontSize: 10, color: "#e4c04d", whiteSpace: "nowrap" }}>Needs Strength {i.strength}</span>
+                ) : (
+                  <button type="button" style={{ ...buyBtn, ...off(busy || cantAfford(i)) }} disabled={busy || cantAfford(i)} onClick={() => buy(i)}>
+                    {priceText(i)}
                   </button>
-                </div>
-              )
-            ) : locked ? (
-              <span style={{ fontSize: 12, color: "#e4c04d", flexShrink: 0 }}>🔒 Strength {i.strength}</span>
-            ) : (
-              <button
-                className="button"
-                style={{ padding: "5px 10px", fontSize: 12, flexShrink: 0, opacity: busy || (i.gold ? data.gold < i.gold : data.money < i.price) ? 0.55 : 1 }}
-                disabled={busy || (i.gold ? data.gold < i.gold : data.money < i.price)}
-                onClick={() => buy(i)}
-              >
-                {i.gold ? `${i.gold} gold` : gbp(i.price)}
-              </button>
-            )}
-          </div>
+                )}
+              </div>
+            </div>
           );
         })}
       </div>
