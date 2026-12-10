@@ -57,16 +57,21 @@ export default function ChatDrawer() {
     return () => window.clearTimeout(timer.current);
   }, [open]);
 
-  // On a phone, keep the panel exactly the size of what you can see (so the keyboard never pushes it about),
-  // and stop the page behind it from scrolling while it is open.
+  // On a phone the panel fills the screen (100dvh, which Safari keeps right as its bars come and go).
+  // Only while the keyboard is up is it sized to the visible area, and the moment the keyboard goes
+  // it goes straight back, so it can never get stuck part way. The page behind stops scrolling while it is open.
   useEffect(() => {
     if (!open) return;
     const vv = window.visualViewport;
     const phone = window.innerWidth < 900;
+    const typing = () => {
+      const a = document.activeElement;
+      return !!a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA") && !!panelRef.current?.contains(a);
+    };
     const apply = () => {
       const el = panelRef.current;
       if (!el) return;
-      if (!phone || !vv) {
+      if (!phone || !vv || !typing()) {
         el.style.removeProperty("--rr-vh");
         el.style.removeProperty("--rr-vt");
         return;
@@ -74,17 +79,44 @@ export default function ChatDrawer() {
       el.style.setProperty("--rr-vh", `${vv.height}px`);
       el.style.setProperty("--rr-vt", `${vv.offsetTop}px`);
     };
+    // Safari reports the keyboard a moment late, so look again shortly after anything changes.
+    const soon = () => {
+      apply();
+      window.setTimeout(apply, 120);
+      window.setTimeout(apply, 400);
+    };
     apply();
+    const t = window.setTimeout(apply, 350);
     vv?.addEventListener("resize", apply);
     vv?.addEventListener("scroll", apply);
-    window.addEventListener("resize", apply);
+    window.addEventListener("resize", soon);
+    window.addEventListener("orientationchange", soon);
+    document.addEventListener("focusin", soon);
+    document.addEventListener("focusout", soon);
     const prev = document.body.style.overflow;
+    const y = window.scrollY;
     if (phone) document.body.style.overflow = "hidden";
     return () => {
+      // Put the keyboard and the page back as they were. Safari can otherwise leave the page shifted
+      // (and the handle out of reach) after the chat shuts with the keyboard still up.
+      const a = document.activeElement as HTMLElement | null;
+      if (a && panelRef.current?.contains(a)) a.blur();
+      if (phone) {
+        const back = () => window.scrollTo(0, y);
+        back();
+        window.setTimeout(back, 80);
+        window.setTimeout(back, 400);
+      }
+      window.clearTimeout(t);
       vv?.removeEventListener("resize", apply);
       vv?.removeEventListener("scroll", apply);
-      window.removeEventListener("resize", apply);
+      window.removeEventListener("resize", soon);
+      window.removeEventListener("orientationchange", soon);
+      document.removeEventListener("focusin", soon);
+      document.removeEventListener("focusout", soon);
       document.body.style.overflow = prev;
+      panelRef.current?.style.removeProperty("--rr-vh");
+      panelRef.current?.style.removeProperty("--rr-vt");
     };
   }, [open]);
 
@@ -126,10 +158,12 @@ export default function ChatDrawer() {
   const onMove = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
     const dy = e.clientY - drag.current.startY;
-    if (Math.abs(dy) > 6) drag.current.moved = true;
+    if (Math.abs(dy) > 12) drag.current.moved = true;
     if (drag.current.moved) setTabTop(Math.min(Math.max(drag.current.startTop + dy, 80), window.innerHeight - 140));
   };
   const onUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+    // Open on lift, not on the click that follows, which Safari sometimes drops after a touch.
+    if (!drag.current.moved) setOpen(true);
     if (drag.current.moved) {
       try {
         localStorage.setItem("rr-chat-tab-y", String(Math.round(e.currentTarget.getBoundingClientRect().top)));
