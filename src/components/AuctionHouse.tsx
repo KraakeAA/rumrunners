@@ -1,15 +1,35 @@
 "use client";
 
-// The Auction House: players sell cars and items to each other. This one file holds the page, the
-// Cars and Items tabs (fixed prices) and the Live Auction tab (one lot at a time, with bidding). Cars are put up from the Cars tab of the Character panel; items are
-// put up from the Items tab here. Every lot is a small gallery card: a spotlit picture, the number
+// The Auction House: players sell cars and found items (witness statements, and later rings and the like) to each other.
+// Guns, protection and garage space come from the Store and can't be traded. This one file holds the page, the Cars and
+// Items tabs (fixed prices) and the Live Auction tab (one lot at a time, with bidding). Cars are put up from the Cars tab
+// of the Character panel; found items from the Items tab there. Every lot is a small gallery card: a spotlit picture, the number
 // plate (cars), a lot number, the details and the price.
 
 import { GameImage } from "@/components/GameImage";
-import ItemIcon from "@/components/ItemIcon";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
+// Cash or gold: the seller picks which when they list, and the whole sale is in it.
+const money = (n: number, c?: string) => (c === "gold" ? `${n.toLocaleString("en-GB")} gold` : gbp(n));
+
+// A small Cash / Gold switch for the sell boxes.
+function CurrencyPick({ value, onChange }: { value: "cash" | "gold"; onChange: (c: "cash" | "gold") => void }) {
+  return (
+    <span style={{ display: "inline-flex", gap: 3, flexShrink: 0 }}>
+      {(["cash", "gold"] as const).map((c) => (
+        <button
+          key={c}
+          type="button"
+          onClick={() => onChange(c)}
+          style={{ height: 24, padding: "0 8px", borderRadius: 999, border: value === c ? "1px solid #e4c04d" : "1px solid #3d4a41", background: value === c ? "rgba(138,112,56,0.55)" : "#1a221e", color: value === c ? "#f7efdb" : "#8f8873", fontFamily: "Georgia, serif", fontSize: 11, cursor: "pointer" }}
+        >
+          {c === "cash" ? "£ Cash" : "Gold"}
+        </button>
+      ))}
+    </span>
+  );
+}
 const MUTED = "#c9bfa6";
 const GOLD = "#e4c04d";
 const PER_PAGE = 15;
@@ -112,6 +132,7 @@ function Lot({
   stage,
   children,
   price,
+  currency,
   action
 }: {
   lot: number;
@@ -120,6 +141,7 @@ function Lot({
   stage: ReactNode;
   children: ReactNode;
   price: number;
+  currency?: string;
   action: ReactNode;
 }) {
   return (
@@ -177,7 +199,7 @@ function Lot({
       <div style={{ padding: "5px 5px 6px", display: "flex", flexDirection: "column", gap: 2, flex: 1 }}>
         {children}
         <div style={{ marginTop: "auto", paddingTop: 3 }}>
-          <div style={{ fontFamily: "Georgia, serif", fontSize: 13, fontWeight: 700, color: GOLD, textAlign: "center", textShadow: "0 1px 2px #000", marginBottom: 3 }}>{gbp(price)}</div>
+          <div style={{ fontFamily: "Georgia, serif", fontSize: 13, fontWeight: 700, color: GOLD, textAlign: "center", textShadow: "0 1px 2px #000", marginBottom: 3 }}>{money(price, currency)}</div>
           {action}
         </div>
       </div>
@@ -204,6 +226,7 @@ type CarListingRow = {
   city: string;
   seller: string;
   price: number;
+  currency: string;
   worth: number;
   mine: boolean;
 };
@@ -329,6 +352,7 @@ function CarsTab({ onCash }: { onCash: (money: number) => void }) {
                 />
               }
               price={l.price}
+              currency={l.currency}
               action={
                 l.mine ? (
                   <button type="button" style={{ ...(busy ? pillOff : pillQuiet), ...wide }} disabled={busy} onClick={() => act({ action: "remove", id: l.id })}>
@@ -363,26 +387,24 @@ function CarsTab({ onCash }: { onCash: (money: number) => void }) {
       <Pager page={page} pages={data.pages} load={load} />
 
       <p style={footnote}>
-        Cheapest first. To sell a car, tick it on the Cars tab of your Character panel, set a price and press Market. {data.feePercent}% of every sale is taken as tax. Up to {data.maxListings} cars at once. Only green (cool) cars can be listed, and a car you buy arrives amber, so fit a new plate.
+        Cheapest first. To sell a car, tick it on the Cars tab of your Character panel, set a price and press Market. {data.feePercent}% of every sale is taken as tax. Up to {data.maxListings} cars at once. Listing costs 1% (at least £50). Only green (cool) cars can be listed, and a car you buy arrives amber, so fit a new plate.
       </p>
     </div>
   );
 }
 
+const digits = (v: string) => v.replace(/\D/g, "");
 type ItemListingRow = {
   id: string;
-  type: string;
-  name: string;
   kind: string;
-  stat: string;
-  strength: number;
-  condition: number;
+  name: string;
+  line: string;
+  state: string;
   seller: string;
   price: number;
+  currency: string;
   mine: boolean;
 };
-
-type ItemSellable = { type: string; name: string; kind: string; stat: string; strength: number; condition: number };
 
 type ItemData = {
   money: number;
@@ -391,25 +413,15 @@ type ItemData = {
   page: number;
   pages: number;
   listings: ItemListingRow[];
-  sellable: ItemSellable[];
 };
 
-const digits = (v: string) => v.replace(/\D/g, "");
-const kindLabel = (k: string) => (k === "gun" ? "Weapon" : "Protection");
-const condColour = (c: number) => (c < 40 ? "#e0584f" : c < 80 ? "#e0a24f" : "#6fcf6f");
-
-function Condition({ value }: { value: number }) {
-  return (
-    <div title={`${value}% condition`} style={{ margin: "1px auto 0", width: "80%" }}>
-      <div style={{ height: 3, borderRadius: 2, background: "#0b100d", border: "1px solid #2a3a30", overflow: "hidden" }}>
-        <div style={{ width: `${Math.max(0, Math.min(100, value))}%`, height: "100%", background: condColour(value) }} />
-      </div>
-      <div style={{ fontSize: 8, color: MUTED, textAlign: "center", marginTop: 1 }}>{value}%</div>
-    </div>
-  );
+// The picture for a found item. There is no artwork yet, so it is a scroll on the spotlit stage.
+function ItemArt({ size, kind }: { size: number; kind?: string }) {
+  const icon = kind === "casino" ? "🎰" : kind === "factory" ? "🏭" : "📜";
+  return <span style={{ fontSize: size, lineHeight: 1, filter: "drop-shadow(0 4px 4px rgba(0,0,0,0.6))" }}>{icon}</span>;
 }
 
-// Guns and protection for sale between players. Items are put up from the Items tab of your Character panel.
+// Found items for sale between players (witness statements for now). They are put up from the Items tab of your Character panel.
 function ItemsTab({ onCash }: { onCash: (money: number) => void }) {
   const { data, page, busy, message, good, load, act } = useAuction<ItemData>("/api/marketplace/items", onCash);
   if (!data) return <p className="flavour">Loading…</p>;
@@ -427,14 +439,9 @@ function ItemsTab({ onCash }: { onCash: (money: number) => void }) {
               key={l.id}
               lot={(page - 1) * PER_PAGE + k + 1}
               mine={l.mine}
-              stage={
-                <ItemIcon
-                  typeKey={l.type}
-                  size={52}
-                  fallback={<div style={{ fontSize: 10, letterSpacing: 1, textTransform: "uppercase", color: "#7d765f", textAlign: "center", padding: "0 6px" }}>{l.name}</div>}
-                />
-              }
+              stage={<ItemArt size={34} />}
               price={l.price}
+              currency={l.currency}
               action={
                 l.mine ? (
                   <button type="button" style={{ ...(busy ? pillOff : pillQuiet), ...wide }} disabled={busy} onClick={() => act({ action: "remove", id: l.id })}>
@@ -449,12 +456,10 @@ function ItemsTab({ onCash }: { onCash: (money: number) => void }) {
             >
               <div style={lotName}>{l.name}</div>
               <div style={lotLine}>
-                {kindLabel(l.kind)}
+                {l.line}
                 <br />
-                {l.stat}
-                {l.strength > 0 ? ` · Str ${l.strength}` : ""}
+                <span style={{ color: l.state === "Opened" ? "#e0a24f" : "#6fcf6f" }}>{l.state}</span>
               </div>
-              <Condition value={l.condition} />
               <div style={lotBy}>by {l.seller}</div>
             </Lot>
           ))}
@@ -464,7 +469,7 @@ function ItemsTab({ onCash }: { onCash: (money: number) => void }) {
       <Pager page={page} pages={data.pages} load={load} />
 
       <p style={footnote}>
-        Cheapest first. To sell a gun or protection, pick it in the Items tab of your Character panel, set a price and press Market (or Auction). One of each kind per player. {data.feePercent}% of every sale is taken as tax. Up to {data.maxListings} items at once. Guns need the buyer&apos;s Strength to match.
+        Cheapest first. To sell an item, pick it in the Items tab of your Character panel, set a price and press Market (or Auction). {data.feePercent}% of every sale is taken as tax. Up to {data.maxListings} items at once. Listing costs 1% (at least £50). A closed statement hides who did it until the buyer opens it.
       </p>
     </div>
   );
@@ -490,6 +495,7 @@ type LiveLot = {
   name: string;
   seller: string;
   mine: boolean;
+  currency?: string;
   startPrice: number;
   bid: number;
   bids: number;
@@ -507,13 +513,11 @@ type LiveLot = {
   city?: string;
   zone?: string;
   type?: string;
-  itemKind?: string;
-  stat?: string;
-  strength?: number;
-  condition?: number;
+  line?: string;
+  state?: string;
 };
 
-type LiveResult = { id: string; kind: string; name: string; price: number; winner: string | null; seller: string; at: number };
+type LiveResult = { id: string; kind: string; name: string; price: number; currency?: string; winner: string | null; seller: string; at: number };
 type LiveCar = { id: string; key: string; name: string; plate: string; damage: number; city: string };
 
 type LiveData = {
@@ -526,7 +530,7 @@ type LiveData = {
   queueTotal: number;
   recent: LiveResult[];
   sellableCars: LiveCar[];
-  sellableItems: ItemSellable[];
+  sellableProperties?: { kind: string; id: string; name: string; line: string; state: string }[];
 };
 
 const hashOf = (s: string) => {
@@ -547,9 +551,9 @@ function auctioneerSays(d: LiveData, t: number): string {
     if (last.winner) {
       return pickOf(
         [
-          `Sold! The ${last.name} goes to ${last.winner} for ${gbp(last.price)}. A pleasure, sir.`,
-          `Gone! ${gbp(last.price)} to ${last.winner} for the ${last.name}. Hammer down.`,
-          `Knocked down to ${last.winner} at ${gbp(last.price)}. Splendid.`
+          `Sold! The ${last.name} goes to ${last.winner} for ${money(last.price, last.currency)}. A pleasure, sir.`,
+          `Gone! ${money(last.price, last.currency)} to ${last.winner} for the ${last.name}. Hammer down.`,
+          `Knocked down to ${last.winner} at ${money(last.price, last.currency)}. Splendid.`
         ],
         last.id
       );
@@ -565,23 +569,26 @@ function auctioneerSays(d: LiveData, t: number): string {
   if (t < start) {
     if (lot.kind === "car") {
       const state = lot.damage === 0 ? "not a scratch on her" : `${lot.damage}% knocked about`;
-      return `Lot ${lot.number}, gentlemen: a ${lot.year} ${lot.name}, plate ${lot.plate}, ${state}. Consigned by ${lot.seller}. Opening at ${gbp(lot.startPrice)}.`;
+      return `Lot ${lot.number}, gentlemen: a ${lot.year} ${lot.name}, plate ${lot.plate}, ${state}. Consigned by ${lot.seller}. Opening at ${money(lot.startPrice, lot.currency)}.`;
     }
-    return `Lot ${lot.number}: a ${lot.name}, ${lot.condition}% condition, consigned by ${lot.seller}. ${lot.stat}. Opening at ${gbp(lot.startPrice)}.`;
+    if (lot.type === "casino" || lot.type === "factory") {
+      return `Lot ${lot.number}, gentlemen, a property: the ${lot.name.toLowerCase()} in ${lot.line}. ${lot.state}. It changes hands empty, and it is yours to fill. Consigned by ${lot.seller}. Opening at ${money(lot.startPrice, lot.currency)}.`;
+    }
+    return `Lot ${lot.number}: a ${lot.name.toLowerCase()}, ${lot.state?.toLowerCase()}, taken at the scene: ${lot.line}. Consigned by ${lot.seller}. Opening at ${money(lot.startPrice, lot.currency)}.`;
   }
   if (t >= end) return "The hammer is coming down...";
 
   const left = end - t;
   if (lot.bids === 0) {
-    if (left <= TWICE_MS) return `Last chance at ${gbp(lot.startPrice)}... going twice...`;
-    if (left <= ONCE_MS) return `Come now, who'll give me ${gbp(lot.startPrice)}? Going once...`;
-    return pickOf([`Who'll start me at ${gbp(lot.startPrice)}? Don't be shy.`, `${gbp(lot.startPrice)} to open. Surely someone...`], lot.id);
+    if (left <= TWICE_MS) return `Last chance at ${money(lot.startPrice, lot.currency)}... going twice...`;
+    if (left <= ONCE_MS) return `Come now, who'll give me ${money(lot.startPrice, lot.currency)}? Going once...`;
+    return pickOf([`Who'll start me at ${money(lot.startPrice, lot.currency)}? Don't be shy.`, `${money(lot.startPrice, lot.currency)} to open. Surely someone...`], lot.id);
   }
   const who = lot.iAmTop ? "you, sir" : (lot.bidder ?? "the gentleman");
-  if (left <= TWICE_MS) return `Going twice... ${gbp(lot.bid)} to ${who}.`;
-  if (left <= ONCE_MS) return `Going once at ${gbp(lot.bid)}, to ${who}...`;
+  if (left <= TWICE_MS) return `Going twice... ${money(lot.bid, lot.currency)} to ${who}.`;
+  if (left <= ONCE_MS) return `Going once at ${money(lot.bid, lot.currency)}, to ${who}...`;
   return pickOf(
-    [`${gbp(lot.bid)} from ${who}! Do I hear ${gbp(lot.minBid)}?`, `${gbp(lot.bid)} to ${who}. Who'll go ${gbp(lot.minBid)}?`, `We have ${gbp(lot.bid)}. ${gbp(lot.minBid)}, anyone?`],
+    [`${money(lot.bid, lot.currency)} from ${who}! Do I hear ${money(lot.minBid, lot.currency)}?`, `${money(lot.bid, lot.currency)} to ${who}. Who'll go ${money(lot.minBid, lot.currency)}?`, `We have ${money(lot.bid, lot.currency)}. ${money(lot.minBid, lot.currency)}, anyone?`],
     lot.id + lot.bids
   );
 }
@@ -724,17 +731,14 @@ function Scene({ speech, cur, enter, children }: { speech: string; cur: LiveLot 
 // The picture for a lot: the car, or the gun or protection.
 function LotArt({ lot, size }: { lot: LiveLot; size: number }) {
   if (lot.kind === "car") return <CarArt carKey={lot.key ?? ""} name={lot.name} />;
-  return (
-    <ItemIcon
-      typeKey={lot.type ?? ""}
-      size={size}
-      fallback={<div style={{ fontSize: 10, letterSpacing: 1, textTransform: "uppercase", color: "#7d765f", textAlign: "center", padding: "0 6px" }}>{lot.name}</div>}
-    />
-  );
+  return <ItemArt size={size} kind={lot.type} />;
 }
 
 // Money for a small button: £1.2k, £3.4m.
-const shortGbp = (n: number) => (n >= 1_000_000 ? `£${+(n / 1_000_000).toFixed(2)}m` : n >= 10_000 ? `£${+(n / 1000).toFixed(1)}k` : gbp(n));
+const shortGbp = (n: number, c?: string) => {
+  const short = n >= 1_000_000 ? `${+(n / 1_000_000).toFixed(2)}m` : n >= 10_000 ? `${+(n / 1000).toFixed(1)}k` : n.toLocaleString("en-GB");
+  return c === "gold" ? `${short} gold` : n >= 10_000 ? `£${short}` : gbp(n);
+};
 // Round a quick-bid amount up so it reads as a tidy number.
 const niceUp = (n: number) => {
   const step = n >= 1_000_000 ? 10_000 : n >= 100_000 ? 1000 : n >= 10_000 ? 100 : n >= 1000 ? 10 : 1;
@@ -775,7 +779,6 @@ const chipBtn = (on: boolean, active: boolean): CSSProperties => ({
   lineHeight: 1.15,
   cursor: on ? "pointer" : "default"
 });
-
 function LiveTab({ onCash }: { onCash: (money: number) => void }) {
   const [data, setData] = useState<LiveData | null>(null);
   const [skew, setSkew] = useState(0);
@@ -787,6 +790,7 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
   const [sheet, setSheet] = useState(false);
   const [showCustom, setShowCustom] = useState(false);
   const [prices, setPrices] = useState<Record<string, string>>({});
+  const [lotCur, setLotCur] = useState<"cash" | "gold">("cash");
 
   const load = useCallback(async () => {
     if (typeof document !== "undefined" && document.hidden) return;
@@ -874,8 +878,7 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
       </>
     ) : (
       <>
-        {kindLabel(cur.itemKind ?? "gun")} · {cur.stat}
-        {(cur.strength ?? 0) > 0 ? ` · Str ${cur.strength}` : ""} · <span style={{ color: condColour(cur.condition ?? 100) }}>{cur.condition}% condition</span>
+        {cur.line} · <span style={{ color: cur.type === "casino" || cur.type === "factory" ? "#e4c04d" : cur.state === "Opened" ? "#e0a24f" : "#6fcf6f" }}>{cur.state}</span>
       </>
     );
 
@@ -922,7 +925,7 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
                   {cur.bids === 0 ? "Opening bid" : cur.iAmTop ? "Top bid · you" : `Top bid · ${cur.bidder}`}
                   {cur.bids > 0 ? ` · ${cur.bids}` : ""}
                 </div>
-                <div style={{ fontFamily: "Georgia, serif", fontSize: 24, fontWeight: 700, color: GOLD, textShadow: "0 1px 3px #000", lineHeight: 1.05 }}>{gbp(cur.bids === 0 ? cur.startPrice : cur.bid)}</div>
+                <div style={{ fontFamily: "Georgia, serif", fontSize: 24, fontWeight: 700, color: GOLD, textShadow: "0 1px 3px #000", lineHeight: 1.05 }}>{money(cur.bids === 0 ? cur.startPrice : cur.bid, cur.currency)}</div>
               </div>
             </div>
 
@@ -935,13 +938,13 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
             ) : (
               <>
                 <button type="button" disabled={canBid ? false : true} onClick={() => bidNow(cur.minBid)} style={mainBtn(canBid, cur.iAmTop)}>
-                  {cur.iAmTop ? "You are leading" : !open ? "Bidding opens soon" : `Bid ${gbp(cur.minBid)}`}
+                  {cur.iAmTop ? "You are leading" : !open ? "Bidding opens soon" : `Bid ${money(cur.minBid, cur.currency)}`}
                 </button>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 5, marginTop: 5 }}>
                   {quick.map((q) => (
                     <button key={q.label} type="button" disabled={!canBid} onClick={() => bidNow(q.amount)} style={chipBtn(canBid, false)}>
                       <span style={{ fontSize: 8, letterSpacing: 0.5, opacity: 0.8 }}>{q.label}</span>
-                      <span>{shortGbp(q.amount)}</span>
+                      <span>{shortGbp(q.amount, cur.currency)}</span>
                     </button>
                   ))}
                   <button type="button" onClick={() => setShowCustom(!showCustom)} style={chipBtn(true, showCustom)}>
@@ -1000,7 +1003,7 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 11, fontWeight: 600, color: "#f7efdb", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{q.name}</div>
                   <div style={{ fontSize: 9, color: MUTED }}>
-                    Opens {gbp(q.startPrice)} · {q.seller}
+                    Opens {money(q.startPrice, q.currency)} · {q.seller}
                   </div>
                 </div>
                 {q.mine && (
@@ -1018,20 +1021,23 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
               {data.recent.map((r, k) => (
                 <div key={r.id} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "3px 0", borderTop: k ? "1px solid #2a3a30" : 0, fontSize: 10 }}>
                   <span style={{ color: "#f1e8d3", minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.name}</span>
-                  <span style={{ color: r.winner ? GOLD : "#7d7663", flexShrink: 0 }}>{r.winner ? `${gbp(r.price)} · ${r.winner}` : "Passed"}</span>
+                  <span style={{ color: r.winner ? GOLD : "#7d7663", flexShrink: 0 }}>{r.winner ? `${money(r.price, r.currency)} · ${r.winner}` : "Passed"}</span>
                 </div>
               ))}
             </>
           )}
 
-          <div style={heading}>Put a lot up</div>
+          <div style={{ ...heading, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
+            <span>Put a lot up</span>
+            <CurrencyPick value={lotCur} onChange={setLotCur} />
+          </div>
           {data.sellableCars.length === 0 ? (
             <div style={{ color: "#7d7663", fontSize: 11, lineHeight: 1.4 }}>
-              You have no cars to sell. Cars in your garage, equipped, starred, too hot (amber or red) or carrying booze can&apos;t be sold. Guns and protection go up from the Items tab of your Character panel (press Auction).
+              You have no cars to sell. Cars in your garage, equipped, starred, too hot (amber or red) or carrying booze can&apos;t be sold. Found items go up from the Items tab of your Character panel (press Auction).
             </div>
           ) : (
             <>
-              <div style={{ marginBottom: 2, fontSize: 10, color: MUTED }}>Set an opening price. Bidding starts there.</div>
+              <div style={{ marginBottom: 2, fontSize: 10, color: MUTED }}>Set an opening price. Bidding starts there. A 1% listing fee (at least £50) is paid now.</div>
               {data.sellableCars.map((c, k) => {
                 const id = `car:${c.id}`;
                 return (
@@ -1045,14 +1051,51 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
                         {c.plate} · {c.city} · {c.damage}%
                       </div>
                     </div>
-                    <input style={priceBox} inputMode="numeric" placeholder="Opening £" aria-label={`Opening price for ${c.name}`} value={prices[id] ?? ""} onChange={(e) => setPrices((p) => ({ ...p, [id]: digits(e.target.value) }))} />
+                    <input style={priceBox} inputMode="numeric" placeholder={lotCur === "gold" ? "Opening gold" : "Opening £"} aria-label={`Opening price for ${c.name}`} value={prices[id] ?? ""} onChange={(e) => setPrices((p) => ({ ...p, [id]: digits(e.target.value) }))} />
                     <button
                       type="button"
                       style={busy || !prices[id] ? pillOff : pill}
                       disabled={busy || !prices[id]}
                       onClick={async () => {
-                        const ok = await act({ action: "list", kind: "car", carId: c.id, price: Number(prices[id]) });
+                        const ok = await act({ action: "list", kind: "car", carId: c.id, price: Number(prices[id]), currency: lotCur });
                         if (ok) setPrices((p) => ({ ...p, [id]: "" }));
+                      }}
+                    >
+                      Put up
+                    </button>
+                  </div>
+                );
+              })}
+            </>
+          )}
+
+          {(data.sellableProperties ?? []).length > 0 && (
+            <>
+              <div style={{ ...heading, marginTop: 8 }}>Properties</div>
+              <div style={{ marginBottom: 2, fontSize: 10, color: MUTED }}>
+                Casinos and bullet factories sell here only. A property is shut while it is held. When it sells, the chips or bullets inside come back to you, and the buyer gets it empty. If it doesn&apos;t sell it reopens as it was.
+              </div>
+              {(data.sellableProperties ?? []).map((p, k) => {
+                const id = `prop:${p.kind}:${p.id}`;
+                return (
+                  <div key={id} style={rowTop(k)}>
+                    <div style={{ ...thumb, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <ItemArt size={22} kind={p.kind} />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 11, fontWeight: 600, color: "#f7efdb", lineHeight: 1.2 }}>{p.name}</div>
+                      <div style={{ fontSize: 9, color: MUTED }}>
+                        {p.line} · {p.state}
+                      </div>
+                    </div>
+                    <input style={priceBox} inputMode="numeric" placeholder={lotCur === "gold" ? "Opening gold" : "Opening £"} aria-label={`Opening price for ${p.name} in ${p.line}`} value={prices[id] ?? ""} onChange={(e) => setPrices((q) => ({ ...q, [id]: digits(e.target.value) }))} />
+                    <button
+                      type="button"
+                      style={busy || !prices[id] ? pillOff : pill}
+                      disabled={busy || !prices[id]}
+                      onClick={async () => {
+                        const ok = await act({ action: "list", kind: "item", itemKind: p.kind, itemId: p.id, price: Number(prices[id]), currency: lotCur });
+                        if (ok) setPrices((q) => ({ ...q, [id]: "" }));
                       }}
                     >
                       Put up
