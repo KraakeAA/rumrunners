@@ -137,6 +137,8 @@ model Player {
   lastActive   DateTime?
   // A computer-run filler account (see src/lib/npc.ts). Nobody can sign in to it.
   isNpc        Boolean  @default(false)
+  // An admin who has turned incognito on: left out of Users Online and shown as offline to everyone but other admins.
+  incognito    Boolean  @default(false)
 
   // Location and railway travel
   currentCity      String    @default("London")
@@ -475,6 +477,7 @@ model Message {
 
   @@index([toId, createdAt])
 }
+
 // A player who has stopped another player from sending them letters.
 model MailBlock {
   id        String   @id @default(cuid())
