@@ -62,6 +62,7 @@ export async function POST(req: Request) {
 
       if (action === "setPrice") {
         if (factory.ownerId !== player.id) throw new Error("NOT_OWNER");
+        if (factory.escrowId) throw new Error("ON_AUCTION");
         const price = Number(body?.pricePerBullet);
         if (!Number.isSafeInteger(price) || price < 1 || price > FACTORY.maxPrice) {
           throw new Error("BAD_PRICE");
@@ -75,6 +76,7 @@ export async function POST(req: Request) {
 
       if (action === "drop") {
         if (factory.ownerId !== player.id) throw new Error("NOT_OWNER");
+        if (factory.escrowId) throw new Error("ON_AUCTION");
         const released = await tx.bulletFactory.updateMany({
           where: { id: factory.id, ownerId: player.id },
           data: {
@@ -102,6 +104,7 @@ export async function POST(req: Request) {
       NOT_IN_CITY: ["You need to be in this city to buy its factory.", 400],
       INSUFFICIENT_FUNDS: ["You do not have enough cash.", 400],
       NOT_OWNER: ["You do not own this factory.", 403],
+      ON_AUCTION: ["This factory is up for auction, so it can't be changed until the sale is over.", 400],
       BAD_PRICE: [`Enter a price between £1 and £${FACTORY.maxPrice.toLocaleString("en-GB")}.`, 400],
       BAD_ACTION: ["Unknown action.", 400],
       PLAYER_NOT_FOUND: ["Player not found.", 404],
