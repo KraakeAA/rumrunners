@@ -47,6 +47,7 @@ export async function POST(req: Request) {
       if (!factory) throw new Error("FACTORY_NOT_FOUND");
       if (!factory.ownerId) throw new Error("NO_OWNER");
       if (factory.ownerId === player.id) throw new Error("OWN_FACTORY");
+      if (factory.escrowId) throw new Error("ON_AUCTION");
       if (factory.stock < quantity) throw new Error("NOT_ENOUGH_STOCK");
 
       const nowMs = Date.now();
@@ -111,6 +112,7 @@ export async function POST(req: Request) {
       NOT_ENOUGH_STOCK: ["The factory does not have that many bullets in stock.", 400],
       INSUFFICIENT_FUNDS: ["You do not have enough cash.", 400],
       NO_OWNER: ["This factory has no owner, so there is nothing to buy.", 400],
+      ON_AUCTION: ["This factory is up for auction, so it is shut until the sale is over.", 400],
       OWN_FACTORY: ["You own this factory. Your bullets are made for sale to others.", 400],
       PLAYER_NOT_FOUND: ["Player not found.", 404],
       FACTORY_NOT_FOUND: ["Factory not found.", 404],
