@@ -1,5 +1,6 @@
 "use client";
 
+import ItemIcon from "@/components/ItemIcon";
 import {
   useCallback,
   useRef,
@@ -438,6 +439,44 @@ const SKYLINE = (() => {
   return { d, windows };
 })();
 
+type AuctionNew = {
+  id: string;
+  kind: string;
+  name: string;
+  key: string;
+  price: number;
+  seller: string;
+  startsAt: number | null;
+  endsAt: number | null;
+  now: number;
+  skew?: number;
+};
+
+// The timer on the new-lot banner: waiting its turn, about to open, bidding, or finished.
+function auctionTimer(l: AuctionNew, clock: number): string {
+  if (l.startsAt === null || l.endsAt === null) return "In the queue";
+  const t = clock + (l.skew ?? 0);
+  if (t < l.startsAt) return `Opens in ${Math.max(0, Math.ceil((l.startsAt - t) / 1000))}s`;
+  if (t < l.endsAt) {
+    const s = Math.max(0, Math.ceil((l.endsAt - t) / 1000));
+    return `Bidding ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  }
+  return "Hammer down";
+}
+
+// The picture in the new-lot banner: the car, or the gun or protection.
+function AuctionBannerArt({ lot }: { lot: AuctionNew }) {
+  const [bad, setBad] = useState(false);
+  if (lot.kind === "car") {
+    if (bad || !lot.key) return null;
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={`/images/cars/${lot.key}.webp`} alt="" onError={() => setBad(true)} style={{ width: 58, height: 38, objectFit: "contain", flexShrink: 0, filter: "drop-shadow(0 2px 3px rgba(0,0,0,0.7))" }} />
+    );
+  }
+  return <ItemIcon typeKey={lot.key} size={36} fallback={null} />;
+}
+
 // A top-bar icon picture (public/images/icons/<name>.webp). It glows while "lit" (new mail, or
 // someone in jail). If the picture is missing, the old drawn icon is shown instead.
 function TopIcon({ src, lit, size, fallback }: { src: string; lit: boolean; size: number; fallback: ReactNode }) {
@@ -728,6 +767,24 @@ export default function GameShell({
   const [liveUnread, setLiveUnread] = useState<number | null>(null);
   const [latestMailId, setLatestMailId] = useState("");
   const [jailCount, setJailCount] = useState(0);
+  // Lots on the block or queued in the Auction House, so its icon can light up.
+  const [auctionLots, setAuctionLots] = useState(0);
+  const [auctionLive, setAuctionLive] = useState(false);
+  // A banner for a lot somebody has just put up. The first check only notes what is already there.
+  const [auctionNew, setAuctionNew] = useState<AuctionNew | null>(null);
+  const auctionSeenRef = useRef<string | undefined>(undefined);
+  const auctionShownAtRef = useRef(0);
+  const [auctionClock, setAuctionClock] = useState(() => Date.now());
+  useEffect(() => {
+    if (!auctionNew) return;
+    const i = window.setInterval(() => setAuctionClock(Date.now()), 500);
+    return () => window.clearInterval(i);
+  }, [auctionNew]);
+  useEffect(() => {
+    if (!auctionNew) return;
+    const t = window.setTimeout(() => setAuctionNew(null), 12000);
+    return () => window.clearTimeout(t);
+  }, [auctionNew]);
   // When each current sentence ends, so the jail glow can go out the second the last one finishes.
   const jailEndsRef = useRef<number[]>([]);
   useEffect(() => {
@@ -821,6 +878,23 @@ export default function GameShell({
         if (typeof d.experience === "number") setExperience(d.experience);
         if (typeof d.unreadMail === "number") setLiveUnread(d.unreadMail);
         if (typeof d.latestMailId === "string") setLatestMailId(d.latestMailId);
+        if (typeof d.auctionLots === "number") setAuctionLots(d.auctionLots);
+        if (typeof d.auctionLive === "boolean") setAuctionLive(d.auctionLive);
+        if ("auctionNew" in d) {
+          const raw = d.auctionNew as AuctionNew | null;
+          const n = raw ? { ...raw, skew: raw.now - Date.now() } : null;
+          // A banner already showing keeps its timer up to date.
+          if (n) setAuctionNew((cur) => (cur && cur.id === n.id ? n : cur));
+          if (auctionSeenRef.current === undefined) auctionSeenRef.current = n?.id ?? "";
+          else if (n && n.id !== auctionSeenRef.current) {
+            auctionSeenRef.current = n.id;
+            // At most one banner every two minutes, however busy the auction is.
+            if (Date.now() - auctionShownAtRef.current > 120000) {
+              auctionShownAtRef.current = Date.now();
+              setAuctionNew(n);
+            }
+          }
+        }
         // The jail glow is driven only by the faster jail check above, so the two can't fight and make it flicker.
       } catch {
         /* try again next time */
@@ -1072,7 +1146,8 @@ export default function GameShell({
       setBusy(false);
     }
   }
-    function openLetter(name: string, quote?: { from: string; at: string; body: string }) {
+
+  function openLetter(name: string, quote?: { from: string; at: string; body: string }) {
     navigate("Send Letter");
     setLetterTo(name);
     setLetterQuote(quote ?? null);
@@ -1117,8 +1192,7 @@ export default function GameShell({
     setMenuGroup("");
     setMenuOpen((open) => !open);
   }
-
-  function renderStatistics() {
+    function renderStatistics() {
     const attempts = crimeByType.reduce((n, c) => n + c.attempts, 0);
     const succeeded = crimeByType.reduce((n, c) => n + c.successes, 0);
     const failed = attempts - succeeded;
@@ -1586,7 +1660,8 @@ export default function GameShell({
             )}
           </div>
         </div>
-                {/* MESSAGES, JAIL AND MENU — TOP RIGHT */}
+
+        {/* MESSAGES, JAIL AND MENU — TOP RIGHT */}
         <nav
           className="top-nav"
           aria-label="Game shortcuts"
@@ -1728,6 +1803,52 @@ export default function GameShell({
 
           <button
             type="button"
+            aria-label={auctionLots > 0 ? `Auction House, ${auctionLots} lots` : "Auction House"}
+            title={auctionLive ? "A lot is on the block" : "Auction House"}
+            onClick={() => navigate("Auction House")}
+            style={{
+              position: "relative",
+              width: 34,
+              height: 38,
+              display: "grid",
+              placeItems: "center",
+              padding: 0,
+              border: 0,
+              background: "transparent",
+              color: auctionLots > 0 ? "#ffd86b" : "#8f866f",
+              fontSize: 19,
+              textShadow: auctionLots > 0 ? "0 0 6px #e4b822, 0 1px 3px #000" : "0 1px 3px #000",
+              opacity: auctionLots > 0 ? 1 : 0.7,
+              cursor: "pointer"
+            }}
+          >
+            <TopIcon src="/images/icons/auction.webp" size={32} lit={auctionLive} fallback={<>🔨</>} />
+            {auctionLots > 0 && (
+              <span
+                style={{
+                  position: "absolute",
+                  top: 1,
+                  right: 0,
+                  minWidth: 15,
+                  height: 15,
+                  padding: "0 3px",
+                  borderRadius: 8,
+                  background: auctionLive ? "#c0392b" : "#8a7038",
+                  color: "#fff",
+                  fontSize: 9,
+                  fontWeight: 700,
+                  lineHeight: "15px",
+                  textAlign: "center",
+                  textShadow: "none"
+                }}
+              >
+                {auctionLots > 99 ? "99+" : auctionLots}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
             className="mobile-menu-toggle"
             aria-label="Menu"
             aria-pressed={menuOpen}
@@ -1749,11 +1870,50 @@ export default function GameShell({
         </nav>
       </header>
             {characterOpen && <CharacterPanel onClose={() => setCharacterOpen(false)} />}
-
-      {/* Shown over whatever page you are on, so a failed job that sends you to
+            {/* Shown over whatever page you are on, so a failed job that sends you to
           jail still tells you what happened, and never turns up late. */}
       {outcome && <CrimePopup outcome={outcome} onClose={() => setOutcome(null)} />}
       {manage && <CasinoManage casino={manage} cash={money} onClose={() => setManage(null)} onChanged={() => setSideTick((n) => n + 1)} />}
+      {!outcome && !promotion && auctionNew && section !== "Auction House" && (
+        <button
+          type="button"
+          onClick={() => {
+            setAuctionNew(null);
+            navigate("Auction House");
+          }}
+          style={{
+            position: "fixed",
+            left: 8,
+            right: 8,
+            top: 8,
+            zIndex: 60,
+            margin: "0 auto",
+            maxWidth: 420,
+            padding: "6px 10px",
+            borderRadius: 10,
+            border: "1px solid #b0904a",
+            background: "rgba(20,15,8,0.95)",
+            boxShadow: "0 4px 14px rgba(0,0,0,0.6)",
+            color: "#f1e3b8",
+            fontFamily: "Georgia, serif",
+            fontSize: 12,
+            lineHeight: 1.35,
+            textAlign: "left",
+            cursor: "pointer"
+          }}
+        >
+          <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <AuctionBannerArt lot={auctionNew} />
+            <span style={{ minWidth: 0 }}>
+              <span style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 8, letterSpacing: 1.5, textTransform: "uppercase", color: "#b0904a" }}>
+                <span>New at the Auction House</span>
+                <span style={{ color: "#ffd48a", fontWeight: 700 }}>{auctionTimer(auctionNew, auctionClock)}</span>
+              </span>
+              {auctionNew.name} · opening £{auctionNew.price.toLocaleString("en-GB")} · {auctionNew.seller}. Tap to view.
+            </span>
+          </span>
+        </button>
+      )}
       {!outcome && promotion && <PromotionPopup rank={promotion} onClose={() => setPromotion(null)} />}
       {!outcome && !promotion && brokeOut && <BreakoutPopup onClose={() => setBrokeOut(false)} />}
 
@@ -2035,6 +2195,9 @@ export default function GameShell({
               </button>
               <button type="button" className="rc-ico" title="Jail" onClick={() => navigate("Jail")}>
                 ⛓{jailCount > 0 && <b>{jailCount > 99 ? "99+" : jailCount}</b>}
+              </button>
+              <button type="button" className="rc-ico" title="Auction House" onClick={() => navigate("Auction House")}>
+                🔨{auctionLots > 0 && <b>{auctionLots > 99 ? "99+" : auctionLots}</b>}
               </button>
             </div>
           </div>
