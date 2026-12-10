@@ -97,7 +97,7 @@ export function smokeRange(b: Smoke, city: string): { low: number; high: number 
 // Price spikes follow a fixed rotation (two hours out of step with the booze one). Each hour, for its first
 // 30 minutes, one city's own smoke spikes in THAT city.
 export const SMOKE_SPIKE_MINUTES = 30;
-export const SMOKE_SPIKE_MULTIPLIER = 2.8;
+export const SMOKE_SPIKE_MULTIPLIER = 2.0;
 
 export type SmokeSpike = { city: string; key: string; startsAt: number; endsAt: number };
 
