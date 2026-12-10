@@ -11,10 +11,10 @@ export const FREE_OC_RESET = process.env.NEXT_PUBLIC_FREE_OC_RESET === "true";
 export const FREE_TRAVEL_RESET = process.env.NEXT_PUBLIC_FREE_TRAVEL_RESET === "true";
 
 // Testing switch for cash. Set NEXT_PUBLIC_TESTER_MONEY=true on Railway and the Local Bank page shows a
-// "Tester cash" button that gives £1,000,000 a press, once an hour. Remove the variable to turn it off.
+// "Tester cash" button that gives £10,000,000 a press, once every 30 minutes. Remove the variable to turn it off.
 export const TESTER_MONEY = process.env.NEXT_PUBLIC_TESTER_MONEY === "true";
-export const TESTER_MONEY_AMOUNT = 1_000_000;
-export const TESTER_MONEY_COOLDOWN_SECONDS = 3600;
+export const TESTER_MONEY_AMOUNT = 10_000_000;
+export const TESTER_MONEY_COOLDOWN_SECONDS = 1800;
 
 // Testing switch for gear. Set NEXT_PUBLIC_TESTER_GEAR=true on Railway and everyone can buy and equip any gun or
 // protection with no Gymnasium Strength requirement. Remove the variable to turn it off.
