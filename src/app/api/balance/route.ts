@@ -4,7 +4,7 @@ import { getSessionUserId } from "@/lib/session";
 import { staffLevel } from "@/lib/staff";
 import { settleHunts } from "@/lib/whack";
 import { carModel } from "@/lib/era";
-import { findByType } from "@/lib/store";
+import { describeItem } from "@/lib/tradeitems";
 
 // A tiny read so the top bar can keep cash, bank, gold and bullets current
 // when other people's actions change them (a gambler at your casino, a sale).
@@ -42,15 +42,22 @@ export async function GET() {
     where: { status: { in: ["queued", "live"] }, sellerId: { not: me.id } },
     orderBy: { createdAt: "desc" }
   });
-  let auctionNew: { id: string; kind: string; name: string; key: string; price: number; seller: string; startsAt: number | null; endsAt: number | null; now: number } | null = null;
+  let auctionNew: { id: string; kind: string; name: string; key: string; price: number; currency: string; seller: string; startsAt: number | null; endsAt: number | null; now: number } | null = null;
   if (fresh) {
-    let name = findByType(fresh.itemType ?? "")?.name ?? "An item";
-    let key = fresh.itemType ?? ""; // the picture: the car's key, or the item's type
+    let name = "Witness statement"; // the only found item so far
+    let key = ""; // the picture: the car's key (found items have no picture yet)
     if (fresh.kind === "car") {
       const car = fresh.carId ? await prisma.car.findUnique({ where: { id: fresh.carId }, select: { model: true } }) : null;
       const model = car ? carModel(car.model) : undefined;
       name = model?.name ?? "A car";
       key = model?.key ?? "";
+    } else if (fresh.itemId) {
+      // A found item or a property: the name comes from the thing itself, the key says which picture to show.
+      const info = await describeItem(prisma, fresh.itemType ?? "", fresh.itemId);
+      if (info) {
+        name = info.kind === "casino" || info.kind === "factory" ? `${info.name}, ${info.line}` : info.name;
+        key = info.kind === "casino" || info.kind === "factory" ? info.kind : "";
+      }
     }
     auctionNew = {
       id: fresh.id,
@@ -58,6 +65,7 @@ export async function GET() {
       name,
       key,
       price: fresh.startPrice,
+      currency: fresh.currency,
       seller: fresh.sellerName,
       startsAt: fresh.status === "live" && fresh.startsAt ? fresh.startsAt.getTime() : null,
       endsAt: fresh.status === "live" && fresh.endsAt ? fresh.endsAt.getTime() : null,
