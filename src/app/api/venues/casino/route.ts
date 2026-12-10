@@ -139,7 +139,7 @@ export async function POST(req: Request) {
       NOT_IN_CITY: ["You need to be in this city to buy its casino.", 400],
       INSUFFICIENT_FUNDS: ["You do not have enough cash.", 400],
       NOT_OWNER: ["You do not own this casino.", 403],
-      IN_ESCROW: ["This casino is in an escrow trade and can't be changed.", 400],
+      IN_ESCROW: ["This casino is held for a trade or an auction and can't be changed.", 400],
       BAD_MAX_BET: [
         "The maximum bet can't be lower than £2,500. Enter at least £2,500, or tick No limit.",
         400,
