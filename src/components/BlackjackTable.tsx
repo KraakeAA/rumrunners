@@ -75,7 +75,7 @@ const css = `
 .bj-hand.dealer .bj-card.flip { animation-duration: .24s; }
 .bj-card { position: relative; width: calc(11 * var(--u)); height: calc(15.4 * var(--u)); border-radius: calc(1.1 * var(--u)); background: #fbf7ec; border: 1px solid #b9ad8a; box-shadow: 0 1px 3px rgba(0,0,0,.6); font-family: Georgia, serif; animation: bjDeal .42s cubic-bezier(.2,.7,.3,1) both; flex-shrink: 0; }
 .bj-card.flip { animation: bjFlip .4s ease-out both; }
-.bj-card + .bj-card { margin-left: calc(-6 * var(--u)); }
+.bj-card + .bj-card { margin-left: calc(-7.4 * var(--u)); }
 .bj-back { background: repeating-linear-gradient(45deg, #8c2f2f 0 calc(1.1 * var(--u)), #6a2020 calc(1.1 * var(--u)) calc(2.2 * var(--u))); border: calc(.55 * var(--u)) solid #fbf7ec; box-sizing: border-box; }
 .bj-card.img { background: transparent; border: 0; box-shadow: none; border-radius: calc(.7 * var(--u)); }
 .bj-card .rk { position: absolute; left: calc(.9 * var(--u)); top: calc(.5 * var(--u)); font-size: calc(3.4 * var(--u)); font-weight: 700; line-height: 1; text-align: center; }
@@ -103,8 +103,8 @@ const css = `
 .bj-stack.drop { animation: bjChipDrop .4s ease-out both; animation-delay: var(--sd, 0s); }
 .bj-stack.win { animation: bjChipDrop .45s ease-out both; animation-delay: var(--sd, 0s); }
 .bj-stack.sweep { animation: bjChipSweep .55s ease-in both; animation-delay: var(--sd, 0s); }
-.bj-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; padding: 6px 14px 0; }
-.bj-btn { appearance: none; -webkit-appearance: none; border: 0; border-radius: 8px; padding: 6px 0; font-size: 12px; font-weight: 700; letter-spacing: .4px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); background: linear-gradient(180deg, #e9937f, #d9532a 55%, #c2431f); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 4px rgba(0,0,0,.5); cursor: pointer; font-family: system-ui, sans-serif; }
+.bj-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px 26px 0; }
+.bj-btn { appearance: none; -webkit-appearance: none; border: 0; border-radius: 6px; padding: 3.5px 0; font-size: 10px; font-weight: 700; letter-spacing: .3px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); background: linear-gradient(180deg, #e9937f, #d9532a 55%, #c2431f); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 4px rgba(0,0,0,.5); cursor: pointer; font-family: system-ui, sans-serif; }
 .bj-btn:disabled { background: linear-gradient(180deg, #5a5a5a, #3a3a3a); color: #8a8a8a; cursor: default; box-shadow: none; }
 .bj-btn:active:not(:disabled) { transform: scale(.97); }
 .bj-ins { position: absolute; left: 10cqw; top: 11cqw; display: grid; gap: 1.2cqw; width: 27cqw; z-index: 5; }
@@ -327,7 +327,7 @@ export default function BlackjackTable({
   const dealerTotal = view?.done && shown !== null ? handValue(dealerCards) : (view?.dealerTotal ?? 0);
   const revealing = !!view?.done && !settled;
   const results = revealing ? undefined : view?.results;
-    const rd = 0.15;
+  const rd = 0.15;
   const dealerBust = !!view?.done && dealerTotal > 21;
 
   // Where cards fly in from: the dealer's shoe, top right of the table.
