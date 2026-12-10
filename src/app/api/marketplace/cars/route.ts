@@ -4,7 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { denyIfDead } from "@/lib/alive";
 import { denyIfUnverified } from "@/lib/verified";
-import { splitTransfer, TRANSFER_FEE } from "@/lib/fees";
+import { amountIn, asCurrency, listingFeeIn, maxPriceIn, saleSplit, TRANSFER_FEE } from "@/lib/fees";
+import { credit, debit } from "@/lib/wallet";
 import { AMBER_HEAT, carModel, currentHeat, heatZone, MAX_HELD_CARS } from "@/lib/era";
 import { sellValue } from "@/lib/cars";
 import { carInJob } from "@/lib/cars-server";
@@ -14,7 +15,6 @@ class Refuse extends Error {}
 
 const PER_PAGE = 15;
 const MAX_LISTINGS = 10;
-const MAX_PRICE = 1_000_000_000;
 // A listed car is held by putting this and the listing's id in its escrowId, so every rule that
 // already protects a car in an Escrow trade (no driving, selling, melting, shipping) covers it too.
 const MARK = "market:";
@@ -111,6 +111,7 @@ export async function GET(req: Request) {
           city: c.city,
           seller: l.sellerName,
           price: l.price,
+          currency: l.currency,
           worth: sellValue(m, c.damage, heat),
           mine: l.sellerId === me.id
         }
@@ -159,9 +160,10 @@ export async function POST(req: Request) {
       // ---- List a car: it is held here until it sells or you take it down ----
       if (action === "list") {
         const carId = String(body.carId ?? "");
+        const currency = asCurrency(body.currency);
         const price = Math.floor(Number(body.price));
-        if (!Number.isSafeInteger(price) || price < 1 || price > MAX_PRICE) {
-          throw new Refuse(`Enter a price between £1 and £${MAX_PRICE.toLocaleString("en-GB")}.`);
+        if (!Number.isSafeInteger(price) || price < 1 || price > maxPriceIn(currency)) {
+          throw new Refuse(`Enter a price between ${amountIn(currency, 1)} and ${amountIn(currency, maxPriceIn(currency))}.`);
         }
 
         const car = await tx.car.findFirst({ where: { id: carId, ownerId: me.id, escrowId: null } });
@@ -172,9 +174,11 @@ export async function POST(req: Request) {
 
         const open = await tx.carListing.count({ where: { sellerId: me.id, status: "active" } });
         if (open >= MAX_LISTINGS) throw new Refuse(`You can have at most ${MAX_LISTINGS} cars for sale at once.`);
+        const fee = listingFeeIn(currency, price);
+        if (!(await debit(tx, me.id, currency, fee))) throw new Refuse(`You need ${amountIn(currency, fee)} for the listing fee (1%).`);
 
         const listing = await tx.carListing.create({
-          data: { sellerId: me.id, sellerName: me.username, carId: car.id, price }
+          data: { sellerId: me.id, sellerName: me.username, carId: car.id, price, currency }
         });
         const held = await tx.car.updateMany({
           where: { id: car.id, ownerId: me.id, escrowId: null },
@@ -182,9 +186,10 @@ export async function POST(req: Request) {
         });
         if (held.count !== 1) throw new Refuse("That car isn't available to sell.");
 
-        const { received } = splitTransfer(price);
+        const { received } = saleSplit(currency, price);
         return {
-          message: `Your ${model.name} [${car.plate}] is for sale at £${price.toLocaleString("en-GB")}. If it sells you receive £${received.toLocaleString("en-GB")} after the ${Math.round(TRANSFER_FEE * 100)}% tax. It is held here until it sells or you take it down.`
+          money: currency === "cash" ? me.money - fee : me.money,
+          message: `Your ${model.name} [${car.plate}] is for sale at ${amountIn(currency, price)}. The listing fee was ${amountIn(currency, fee)}. If it sells you receive ${amountIn(currency, received)}${currency === "cash" ? ` after the ${Math.round(TRANSFER_FEE * 100)}% tax` : " (gold has no sale tax)"}. It is held here until it sells or you take it down.`
         };
       }
 
@@ -231,14 +236,11 @@ export async function POST(req: Request) {
         if (claimed.count !== 1) throw new Refuse("Someone else got there first.");
 
         const price = listing.price;
-        const paid = await tx.player.updateMany({
-          where: { id: me.id, money: { gte: price } },
-          data: { money: { decrement: price } }
-        });
-        if (paid.count !== 1) throw new Refuse("You do not have enough cash on hand.");
+        const cur = asCurrency(listing.currency);
+        if (!(await debit(tx, me.id, cur, price))) throw new Refuse(cur === "gold" ? "You do not have enough gold." : "You do not have enough cash on hand.");
 
-        const { received, fee } = splitTransfer(price);
-        await tx.player.update({ where: { id: listing.sellerId }, data: { money: { increment: received } } });
+        const { received, fee } = saleSplit(cur, price);
+        await credit(tx, listing.sellerId, cur, received);
 
         const moved = await tx.car.updateMany({
           where: { id: car.id, ownerId: listing.sellerId, escrowId: MARK + id },
@@ -247,32 +249,34 @@ export async function POST(req: Request) {
         });
         if (moved.count !== 1) throw new Refuse("That car is no longer for sale.");
 
-        await tx.transfer.create({
-          data: {
-            fromId: me.id,
-            fromName: me.username,
-            toId: listing.sellerId,
-            toName: listing.sellerName,
-            amount: price,
-            fee,
-            received,
-            reference: `${model.name} [${car.plate}]`,
-            kind: "marketplace"
-          }
-        });
+        if (cur === "cash") {
+          await tx.transfer.create({
+            data: {
+              fromId: me.id,
+              fromName: me.username,
+              toId: listing.sellerId,
+              toName: listing.sellerName,
+              amount: price,
+              fee,
+              received,
+              reference: `${model.name} [${car.plate}]`,
+              kind: "marketplace"
+            }
+          });
+        }
         await tx.message.create({
           data: {
             toId: listing.sellerId,
             fromName: "Auction House",
             subject: "Your car has sold",
-            body: `Your ${model.name} [${car.plate}] sold to ${me.username} for £${price.toLocaleString("en-GB")}. After the ${Math.round(TRANSFER_FEE * 100)}% tax you received £${received.toLocaleString("en-GB")}.`
+            body: `Your ${model.name} [${car.plate}] sold to ${me.username} for ${amountIn(cur, price)}.${cur === "cash" ? ` After the ${Math.round(TRANSFER_FEE * 100)}% tax you received ${amountIn(cur, received)}.` : ""}`
           }
         });
 
         const left = await tx.player.findUnique({ where: { id: me.id }, select: { money: true } });
         return {
           money: left?.money,
-          message: `You bought the ${model.name} [${car.plate}] for £${price.toLocaleString("en-GB")}. It is in ${car.city} and arrives amber: fit a new plate to take it back to green.`
+          message: `You bought the ${model.name} [${car.plate}] for ${amountIn(cur, price)}. It is in ${car.city} and arrives amber: fit a new plate to take it back to green.`
         };
       }
 
