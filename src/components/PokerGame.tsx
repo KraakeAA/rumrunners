@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { feltImage, type FeltKey } from "@/components/FeltPicker";
+import PlayingCard, { cardSrc } from "@/components/PlayingCard";
 import { holdBalance, releaseBalance } from "@/lib/balance-hold";
 import CasinoInfoBox from "@/components/CasinoInfoBox";
 
@@ -57,6 +58,7 @@ const css = `
 .pk-keep { position: absolute; left: 0; right: 0; top: -21%; text-align: center; font: 700 3.1cqw/1 system-ui, sans-serif; letter-spacing: .2em; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.8); opacity: 0; transition: opacity .12s; }
 .pk-keep.on { opacity: 1; }
 .pk-card { position: absolute; inset: 0; border-radius: 6%; background: #fbf7ec; box-shadow: 0 1px 3px rgba(0,0,0,.6); border: 1px solid #b9ad8a; color: #161616; transition: transform .14s, box-shadow .14s; cursor: pointer; animation: pkdeal .5s cubic-bezier(.2,.8,.3,1) backwards; animation-delay: var(--d, 0ms); }
+.pk-card.img { background: transparent; border-color: transparent; border-radius: 6%; }
 .pk-card.red { color: #b3202a; }
 .pk-card.held { transform: translateY(9%); box-shadow: 0 1px 3px rgba(0,0,0,.6); }
 .pk-card { --u: 1.03cqw; font-family: Georgia, serif; }
@@ -136,7 +138,7 @@ function Chips({ amount, label, win, popDelay }: { amount: number; label?: strin
   return (
     <>
       <div className="pk-cols">
-        {chipsFor(amount).map((col, ci) => (
+                {chipsFor(amount).map((col, ci) => (
           <div key={ci} className="pk-col" style={{ "--n": col.n } as CSSProperties}>
             {Array.from({ length: col.n }).map((_, i) => (
               <i key={i} className="pk-chip" style={{ "--c": col.c, "--cd": col.d, "--i": i } as CSSProperties} />
@@ -286,7 +288,7 @@ export default function PokerGame({
       return;
     }
     const res = d as Result;
-    setFresh(held.map((h) => !h));
+        setFresh(held.map((h) => !h));
     setHand(res.hand);
     setDeal((n) => n + 1);
     // Let the new cards fall in before the result appears.
@@ -354,8 +356,9 @@ export default function PokerGame({
                 <div className="pk-slot" key={`s${i}`}>
                   <div className={`pk-keep${held[i] && phase === "hold" ? " on" : ""}`}>KEEP</div>
                   {c ? (
-                    <div
+                    <PlayingCard
                       key={`${deal}-${i}-${c.r}-${c.s}`}
+                      src={cardSrc(c.r, c.s)}
                       className={`pk-card${isRed(c) ? " red" : ""}${held[i] && phase === "hold" ? " held" : ""}`}
                       style={{ "--i": i, "--d": `${(fresh[i] ? nth : 0) * 140}ms`, animation: fresh[i] ? undefined : "none" } as CSSProperties}
                       onClick={() => toggle(i)}
@@ -364,7 +367,7 @@ export default function PokerGame({
                       aria-pressed={held[i]}
                     >
                       <Face card={c} />
-                    </div>
+                    </PlayingCard>
                   ) : null}
                 </div>
               );
