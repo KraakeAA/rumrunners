@@ -127,7 +127,7 @@ export async function GET(req: Request) {
     });
   } catch (error) {
     console.error("Car market failed:", error);
-    return NextResponse.json({ error: "The Car Market could not be reached." }, { status: 500 });
+    return NextResponse.json({ error: "The Auction House could not be reached." }, { status: 500 });
   }
 }
 
@@ -255,7 +255,7 @@ export async function POST(req: Request) {
         await tx.message.create({
           data: {
             toId: listing.sellerId,
-            fromName: "Car Market",
+            fromName: "Auction House",
             subject: "Your car has sold",
             body: `Your ${model.name} [${car.plate}] sold to ${me.username} for £${price.toLocaleString("en-GB")}. After the ${Math.round(TRANSFER_FEE * 100)}% tax you received £${received.toLocaleString("en-GB")}.`
           }
