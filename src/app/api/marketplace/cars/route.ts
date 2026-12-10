@@ -5,7 +5,7 @@ import { getSessionUserId } from "@/lib/session";
 import { denyIfDead } from "@/lib/alive";
 import { denyIfUnverified } from "@/lib/verified";
 import { splitTransfer, TRANSFER_FEE } from "@/lib/fees";
-import { carModel, currentHeat, heatZone, MAX_HELD_CARS } from "@/lib/era";
+import { AMBER_HEAT, carModel, currentHeat, heatZone, MAX_HELD_CARS } from "@/lib/era";
 import { sellValue } from "@/lib/cars";
 import { carInJob } from "@/lib/cars-server";
 import { cargoOf, cargoTotal } from "@/lib/booze";
@@ -49,6 +49,8 @@ async function blockOf(
   if (car.shipArrivesAt && car.shipArrivesAt.getTime() > Date.now()) return "On a freight train.";
   if (await carInJob(tx, car.id)) return "Lined up for an organised crime.";
   if (boot(car.cargo) > 0) return "Has booze in the boot.";
+  // Only clean cars go on the market.
+  if (heatZone(car.garaged ? 0 : currentHeat(car.heat, car.heatAt)) !== "green") return "Too hot. Only green cars can be sold: fit a new plate first.";
   return "";
 }
 
@@ -92,7 +94,7 @@ export async function GET(req: Request) {
         stale.push(l.id);
         return [];
       }
-      const heat = c.garaged ? 0 : currentHeat(c.heat, c.heatAt, now);
+      const heat = 0; // a car on the market stays green: its heat is frozen while it is held here
       return [
         {
           id: l.id,
@@ -195,7 +197,11 @@ export async function POST(req: Request) {
         const closed = await tx.carListing.updateMany({ where: { id, status: "active" }, data: { status: "removed" } });
         if (closed.count !== 1) throw new Refuse("That listing has already closed.");
 
-        await tx.car.updateMany({ where: { id: listing.carId, ownerId: me.id, escrowId: MARK + id }, data: { escrowId: null } });
+        // It was green when it went up and its heat stood still while it was held, so it comes back green.
+        await tx.car.updateMany({
+          where: { id: listing.carId, ownerId: me.id, escrowId: MARK + id },
+          data: { escrowId: null, heat: 0, heatAt: new Date(), sweptAt: new Date() }
+        });
         return { message: "Listing removed. The car is back in your garage." };
       }
 
@@ -236,7 +242,8 @@ export async function POST(req: Request) {
 
         const moved = await tx.car.updateMany({
           where: { id: car.id, ownerId: listing.sellerId, escrowId: MARK + id },
-          data: { ownerId: me.id, escrowId: null, garaged: false, favourite: false }
+          // The seller's plate is known to the police by now: the car arrives amber and needs a new plate.
+          data: { ownerId: me.id, escrowId: null, garaged: false, favourite: false, heat: AMBER_HEAT, heatAt: new Date(), sweptAt: new Date() }
         });
         if (moved.count !== 1) throw new Refuse("That car is no longer for sale.");
 
@@ -265,7 +272,7 @@ export async function POST(req: Request) {
         const left = await tx.player.findUnique({ where: { id: me.id }, select: { money: true } });
         return {
           money: left?.money,
-          message: `You bought the ${model.name} [${car.plate}] for £${price.toLocaleString("en-GB")}. It is in your garage, in ${car.city}.`
+          message: `You bought the ${model.name} [${car.plate}] for £${price.toLocaleString("en-GB")}. It is in ${car.city} and arrives amber: fit a new plate to take it back to green.`
         };
       }
 
