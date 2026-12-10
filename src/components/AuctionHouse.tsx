@@ -1,10 +1,9 @@
 "use client";
 
 // The Auction House: players sell cars and items to each other. This one file holds the page, the
-// Cars and Items tabs (fixed prices) and the Live Auction tab (one lot at a time, with bidding). Cars
-// are put up from the Cars tab of the Character panel; items are put up from the Items tab here. Every
-// lot is a small gallery card: a spotlit picture, the number plate (cars), a lot number, the details
-// and the price.
+// Cars and Items tabs (fixed prices) and the Live Auction tab (one lot at a time, with bidding). Cars are put up from the Cars tab of the Character panel; items are
+// put up from the Items tab here. Every lot is a small gallery card: a spotlit picture, the number
+// plate (cars), a lot number, the details and the price.
 
 import { GameImage } from "@/components/GameImage";
 import ItemIcon from "@/components/ItemIcon";
@@ -364,7 +363,7 @@ function CarsTab({ onCash }: { onCash: (money: number) => void }) {
       <Pager page={page} pages={data.pages} load={load} />
 
       <p style={footnote}>
-        Cheapest first. To sell a car, tick it on the Cars tab of your Character panel, set a price and press Market. {data.feePercent}% of every sale is taken as tax. Up to {data.maxListings} cars at once.
+        Cheapest first. To sell a car, tick it on the Cars tab of your Character panel, set a price and press Market. {data.feePercent}% of every sale is taken as tax. Up to {data.maxListings} cars at once. Only green (cool) cars can be listed, and a car you buy arrives amber, so fit a new plate.
       </p>
     </div>
   );
@@ -410,58 +409,14 @@ function Condition({ value }: { value: number }) {
   );
 }
 
-// Guns and protection for sale between players. Sell from the box at the top of this tab.
+// Guns and protection for sale between players. Items are put up from the Items tab of your Character panel.
 function ItemsTab({ onCash }: { onCash: (money: number) => void }) {
   const { data, page, busy, message, good, load, act } = useAuction<ItemData>("/api/marketplace/items", onCash);
-  const [prices, setPrices] = useState<Record<string, string>>({});
-
   if (!data) return <p className="flavour">Loading…</p>;
 
   return (
     <div>
       <CashBar message={message} good={good} />
-
-      <div style={card}>
-        <div style={{ marginBottom: 4, fontFamily: "Georgia, serif", fontSize: 13, color: "#f7efdb" }}>Consign an item</div>
-        {data.sellable.length === 0 ? (
-          <div style={{ color: "#7d7663", fontSize: 11, lineHeight: 1.4 }}>
-            You have nothing to sell. Guns and protection you are wearing can&apos;t be sold: take them off in the Character panel first.
-          </div>
-        ) : (
-          data.sellable.map((s, k) => (
-            <div key={s.type} style={{ display: "flex", alignItems: "center", gap: 7, padding: "5px 0", borderTop: k ? "1px solid #2a3a30" : 0 }}>
-              <div style={{ width: 38, height: 38, borderRadius: 8, display: "grid", placeItems: "center", background: "radial-gradient(circle at 50% 30%, rgba(255,226,150,0.22), #0b100d 75%)", border: "1px solid #2a3a30", flexShrink: 0 }}>
-                <ItemIcon typeKey={s.type} size={32} />
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 12, fontWeight: 600, color: "#f7efdb", lineHeight: 1.25 }}>{s.name}</div>
-                <div style={{ fontSize: 10, color: MUTED, lineHeight: 1.35 }}>
-                  {s.stat} · <span style={{ color: condColour(s.condition) }}>{s.condition}%</span>
-                </div>
-              </div>
-              <input
-                style={priceBox}
-                inputMode="numeric"
-                placeholder="Price"
-                aria-label={`Price for ${s.name}`}
-                value={prices[s.type] ?? ""}
-                onChange={(e) => setPrices((p) => ({ ...p, [s.type]: digits(e.target.value) }))}
-              />
-              <button
-                type="button"
-                style={busy || !prices[s.type] ? pillOff : pill}
-                disabled={busy || !prices[s.type]}
-                onClick={async () => {
-                  const ok = await act({ action: "list", type: s.type, price: Number(prices[s.type]) });
-                  if (ok) setPrices((p) => ({ ...p, [s.type]: "" }));
-                }}
-              >
-                List
-              </button>
-            </div>
-          ))
-        )}
-      </div>
 
       {data.listings.length === 0 ? (
         <div style={{ ...card, textAlign: "center", color: MUTED, padding: 14 }}>No items are for sale right now.</div>
@@ -509,11 +464,12 @@ function ItemsTab({ onCash }: { onCash: (money: number) => void }) {
       <Pager page={page} pages={data.pages} load={load} />
 
       <p style={footnote}>
-        Cheapest first. Guns and protection only, one of each kind per player. {data.feePercent}% of every sale is taken as tax. Up to {data.maxListings} items at once. Guns need the buyer&apos;s Strength to match.
+        Cheapest first. To sell a gun or protection, pick it in the Items tab of your Character panel, set a price and press Market (or Auction). One of each kind per player. {data.feePercent}% of every sale is taken as tax. Up to {data.maxListings} items at once. Guns need the buyer&apos;s Strength to match.
       </p>
     </div>
   );
 }
+
 
 // ---------------------------------------------------------------------------------------------
 // The live auction: one lot on the block at a time, with Mr Pennington calling it.
@@ -1069,9 +1025,9 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
           )}
 
           <div style={heading}>Put a lot up</div>
-          {data.sellableCars.length === 0 && data.sellableItems.length === 0 ? (
+          {data.sellableCars.length === 0 ? (
             <div style={{ color: "#7d7663", fontSize: 11, lineHeight: 1.4 }}>
-              You have nothing to sell. Cars in your garage, equipped, starred or carrying booze can&apos;t be sold, and neither can guns and protection you are wearing.
+              You have no cars to sell. Cars in your garage, equipped, starred, too hot (amber or red) or carrying booze can&apos;t be sold. Guns and protection go up from the Items tab of your Character panel (press Auction).
             </div>
           ) : (
             <>
@@ -1096,34 +1052,6 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
                       disabled={busy || !prices[id]}
                       onClick={async () => {
                         const ok = await act({ action: "list", kind: "car", carId: c.id, price: Number(prices[id]) });
-                        if (ok) setPrices((p) => ({ ...p, [id]: "" }));
-                      }}
-                    >
-                      Put up
-                    </button>
-                  </div>
-                );
-              })}
-              {data.sellableItems.map((si, k) => {
-                const id = `item:${si.type}`;
-                return (
-                  <div key={id} style={rowTop(k || data.sellableCars.length)}>
-                    <div style={thumb}>
-                      <ItemIcon typeKey={si.type} size={28} />
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 11, fontWeight: 600, color: "#f7efdb", lineHeight: 1.2 }}>{si.name}</div>
-                      <div style={{ fontSize: 9, color: MUTED }}>
-                        {si.stat} · <span style={{ color: condColour(si.condition) }}>{si.condition}%</span>
-                      </div>
-                    </div>
-                    <input style={priceBox} inputMode="numeric" placeholder="Opening £" aria-label={`Opening price for ${si.name}`} value={prices[id] ?? ""} onChange={(e) => setPrices((p) => ({ ...p, [id]: digits(e.target.value) }))} />
-                    <button
-                      type="button"
-                      style={busy || !prices[id] ? pillOff : pill}
-                      disabled={busy || !prices[id]}
-                      onClick={async () => {
-                        const ok = await act({ action: "list", kind: "item", type: si.type, price: Number(prices[id]) });
                         if (ok) setPrices((p) => ({ ...p, [id]: "" }));
                       }}
                     >
