@@ -29,6 +29,9 @@ model User {
   // A hash of the link token, and when the last e-mail was sent (links last 24 hours).
   emailVerifyToken  String?   @unique
   emailVerifySentAt DateTime?
+  // Forgotten password: a hash of the reset link token, and when that e-mail was sent (links last an hour).
+  resetToken        String?   @unique
+  resetSentAt       DateTime?
   // The address with tricks removed (gmail dots, +tags), so one inbox can't make many accounts.
   emailKey          String?   @unique
   // The address they signed up from, to limit sign-ups per address and to spot duplicate accounts.
@@ -517,6 +520,7 @@ model ChatReport {
   messageId  String
   reporterId String
   createdAt  DateTime @default(now())
+
   message  ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
   reporter Player      @relation(fields: [reporterId], references: [id], onDelete: Cascade)
 
