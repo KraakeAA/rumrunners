@@ -412,13 +412,13 @@ function CharacterArt({
     </div>
   );
 }
-
 function LegacyArt({ worn }: { worn: Record<string, string | undefined> }) {
   const paths = artPaths(worn.primary);
   const key = paths[0];
   const [state, setState] = useState({ key, attempt: 0 });
   const attempt = state.key === key ? state.attempt : 0;
-    // No picture found: fall back to the drawn figure.
+
+  // No picture found: fall back to the drawn figure.
   if (attempt >= paths.length) return <Figure worn={worn} />;
 
   return (
@@ -454,7 +454,10 @@ export default function CharacterPanel({
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [picked, setPicked] = useState("");
+  const [found, setFound] = useState<{ kind: string; id: string; name: string; line: string; state: string }[]>([]);
+  const [foundPick, setFoundPick] = useState("");
   const [sellPrice, setSellPrice] = useState("");
+  const [sellCur, setSellCur] = useState<"cash" | "gold">("cash");
   const [busy, setBusy] = useState(false);
   const [delOpen, setDelOpen] = useState(false);
   const [delPass, setDelPass] = useState("");
@@ -563,11 +566,25 @@ export default function CharacterPanel({
     setBusy(false);
   }
 
-  // Puts the picked gun or protection up for sale: a fixed price on the market, or an opening price in the live auction.
+  // Found items (witness statements for now) you could sell. Guns and protection can't be traded.
+  const loadFound = useCallback(async () => {
+    try {
+      const res = await fetch("/api/marketplace/items", { cache: "no-store" });
+      const d = await res.json().catch(() => ({}));
+      if (res.ok && Array.isArray(d.sellable)) setFound(d.sellable);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    loadFound(); // on opening, and again whenever you change tab
+  }, [tab, loadFound]);
+
+  // Puts the picked found item up for sale: a fixed price on the market, or an opening price in the live auction.
   async function sell(where: "market" | "auction") {
     const price = Number(sellPrice);
-    if (!picked || !Number.isSafeInteger(price) || price < 1) {
-      setError("Enter a price first.");
+    const item = found.find((f) => f.id === foundPick);
+    if (!item || !Number.isSafeInteger(price) || price < 1) {
+      setError("Pick an item and enter a price first.");
       return;
     }
     setBusy(true);
@@ -575,7 +592,7 @@ export default function CharacterPanel({
     setMessage("");
     try {
       const url = where === "market" ? "/api/marketplace/items" : "/api/auction";
-      const body = where === "market" ? { action: "list", type: picked, price } : { action: "list", kind: "item", type: picked, price };
+      const body = where === "market" ? { action: "list", itemKind: item.kind, itemId: item.id, price, currency: sellCur } : { action: "list", kind: "item", itemKind: item.kind, itemId: item.id, price, currency: sellCur };
       const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -583,8 +600,9 @@ export default function CharacterPanel({
       } else {
         setMessage(d.message ?? "Done.");
         setSellPrice("");
-        setPicked("");
-        await load();
+        setFoundPick("");
+        await loadFound();
+        await load(); // the listing fee comes out of your cash
       }
     } catch {
       setError("That could not be completed.");
@@ -593,6 +611,7 @@ export default function CharacterPanel({
   }
 
   const kitItem = data?.kit.find((k) => k.type === picked) ?? null;
+  const foundItem = found.find((f) => f.id === foundPick) ?? null;
   const slotCol = (side: "left" | "right") =>
     (data?.slots ?? []).filter((s) => s.side === side);
 
@@ -687,7 +706,7 @@ export default function CharacterPanel({
             <div style={{ display: "flex", background: "#0f0d09" }}>
               {([
                 { key: "character", label: "Character" },
-                { key: "kit", label: `Items (${data.kit.length})` },
+                { key: "kit", label: `Items (${data.kit.length + found.length})` },
                 { key: "cars", label: "Cars" },
                 { key: "garage", label: "Garage" },
                 { key: "stats", label: "Stats" },
@@ -784,8 +803,7 @@ export default function CharacterPanel({
                 <span>No car equipped</span>
               )}
             </div>
-
-            {/* ATTRIBUTES, FIREPOWER AND DEFENCE */}
+                          {/* ATTRIBUTES, FIREPOWER AND DEFENCE */}
             <div style={{ display: "flex", gap: 6, padding: 8, background: "#262624", borderBottom: "1px solid #3a372f" }}>
               <div
                 aria-hidden="true"
@@ -797,7 +815,7 @@ export default function CharacterPanel({
                   color: "#a8a59a",
                   textAlign: "center",
                   flexShrink: 0
-                                  }}
+                }}
               >
                 ATTRIBUTES
               </div>
@@ -1045,24 +1063,46 @@ export default function CharacterPanel({
                       </button>
                     )}
                   </div>
-                  {!kitItem.equipped && (kitItem.kind === "gun" || kitItem.kind === "protection") && (
-                    <div style={{ marginTop: 8, display: "flex", gap: 6, alignItems: "center" }}>
-                      <input
-                        inputMode="numeric"
-                        placeholder="Price"
-                        aria-label="Price to sell for"
-                        value={sellPrice}
-                        onChange={(e) => setSellPrice(e.target.value.replace(/\D/g, ""))}
-                        style={{ width: 90, height: 28, boxSizing: "border-box", padding: "0 8px", border: "1px solid #4a3a28", borderRadius: 3, background: "#161614", color: "#f1e8d3", fontSize: 16 }}
-                      />
-                      <button type="button" disabled={busy || !sellPrice} onClick={() => sell("market")} style={{ ...smallBtn, padding: "5px 10px", fontSize: 12, opacity: busy || !sellPrice ? 0.45 : 1 }}>
-                        Market
-                      </button>
-                      <button type="button" disabled={busy || !sellPrice} onClick={() => sell("auction")} style={{ ...smallBtn, padding: "5px 10px", fontSize: 12, opacity: busy || !sellPrice ? 0.45 : 1 }}>
-                        Auction
-                      </button>
+                  {!kitItem.equipped && (
+                    <div style={{ marginTop: 8 }}>
+                      <div style={{ display: "flex", gap: 6, alignItems: "center", opacity: 0.4 }}>
+                        <span style={{ width: 90, height: 28, boxSizing: "border-box", padding: "0 8px", border: "1px solid #4a3a28", borderRadius: 3, background: "#161614", color: "#6f6a58", fontSize: 13, lineHeight: "26px" }}>Price</span>
+                        <button type="button" disabled style={{ ...smallBtn, padding: "5px 10px", fontSize: 12, cursor: "default" }}>Market</button>
+                        <button type="button" disabled style={{ ...smallBtn, padding: "5px 10px", fontSize: 12, cursor: "default" }}>Auction</button>
+                      </div>
+                      <div style={{ marginTop: 4, fontSize: 11, color: "#8f8873" }}>
+                        {kitItem.kind === "gun" ? "Guns" : "Protection"} come from the Store and can&apos;t be listed on the Auction House. Sell it back to the Store.
+                      </div>
                     </div>
                   )}
+                </>
+              ) : foundItem ? (
+                <>
+                  <div style={{ fontFamily: "Georgia, serif", fontSize: 14, color: "#e8dcc0", marginBottom: 6 }}>{foundItem.name}</div>
+                  <div style={{ border: "1px solid #3d3b34", background: "#232321", padding: "8px 10px", borderRadius: 3, fontSize: 12, lineHeight: 1.4 }}>
+                    <div style={{ color: "#b7ad93" }}>{foundItem.line}</div>
+                    <div style={{ marginTop: 6, color: foundItem.state === "Opened" ? "#e0a24f" : "#6fcf6f" }}>{foundItem.state}</div>
+                    <div style={{ marginTop: 6, fontSize: 11, color: "#8f8873" }}>Open it under Whack, in the Witness Statements tab, or sell it here. Listing costs 1% of the price (at least £50, or 1 gold). Gold sales pay no sale tax.</div>
+                  </div>
+                  <div style={{ marginTop: 8, display: "flex", gap: 6, alignItems: "center" }}>
+                    <input
+                      inputMode="numeric"
+                      placeholder={sellCur === "gold" ? "Gold" : "Price"}
+                      aria-label="Price to sell for"
+                      value={sellPrice}
+                      onChange={(e) => setSellPrice(e.target.value.replace(/\D/g, ""))}
+                      style={{ width: 90, height: 28, boxSizing: "border-box", padding: "0 8px", border: "1px solid #4a3a28", borderRadius: 3, background: "#161614", color: "#f1e8d3", fontSize: 16 }}
+                    />
+                    <button type="button" onClick={() => setSellCur(sellCur === "cash" ? "gold" : "cash")} style={{ ...smallBtn, padding: "5px 8px", fontSize: 12 }}>
+                      {sellCur === "cash" ? "£ Cash" : "Gold"}
+                    </button>
+                    <button type="button" disabled={busy || !sellPrice} onClick={() => sell("market")} style={{ ...smallBtn, padding: "5px 10px", fontSize: 12, opacity: busy || !sellPrice ? 0.45 : 1 }}>
+                      Market
+                    </button>
+                    <button type="button" disabled={busy || !sellPrice} onClick={() => sell("auction")} style={{ ...smallBtn, padding: "5px 10px", fontSize: 12, opacity: busy || !sellPrice ? 0.45 : 1 }}>
+                      Auction
+                    </button>
+                  </div>
                 </>
               ) : (
                 <p style={{ margin: 0, textAlign: "center", color: "#6f6a58" }}>Select an item</p>
@@ -1076,8 +1116,8 @@ export default function CharacterPanel({
 
             {/* WHAT YOU OWN: SMALL BOXES */}
             <div style={{ padding: 8 }}>
-              {data.kit.length === 0 ? (
-                <p style={{ margin: 0, color: "#b7ad93", fontSize: 12 }}>Nothing yet. Buy guns and protection in the Store.</p>
+              {data.kit.length === 0 && found.length === 0 ? (
+                <p style={{ margin: 0, color: "#b7ad93", fontSize: 12 }}>Nothing yet. Buy guns and protection in the Store; things you come by show here too.</p>
               ) : (
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6, padding: 6, border: "1px solid #3d3b34", background: "#161614", borderRadius: 3 }}>
                   {data.kit.map((k) => (
@@ -1085,7 +1125,10 @@ export default function CharacterPanel({
                       key={k.type}
                       type="button"
                       title={k.name}
-                      onClick={() => setPicked(k.type)}
+                      onClick={() => {
+                        setPicked(k.type);
+                        setFoundPick("");
+                      }}
                       style={{
                         width: 46,
                         height: 46,
@@ -1110,9 +1153,37 @@ export default function CharacterPanel({
                       />
                     </button>
                   ))}
+                  {found.map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      title={`${f.name}: ${f.line}`}
+                      onClick={() => {
+                        setFoundPick(f.id);
+                        setPicked("");
+                      }}
+                      style={{
+                        width: 46,
+                        height: 46,
+                        padding: 2,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        boxSizing: "border-box",
+                        border: foundPick === f.id ? "2px solid #e4c04d" : "1px solid #4a3a28",
+                        borderRadius: 3,
+                        background: "linear-gradient(180deg, #34322c, #1d1c19)",
+                        fontSize: 24,
+                        cursor: "pointer"
+                      }}
+                    >
+                      📜
+                    </button>
+                  ))}
                 </div>
               )}
             </div>
+
             </>
             )}
           </>
