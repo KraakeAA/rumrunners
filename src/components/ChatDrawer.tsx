@@ -184,14 +184,14 @@ export default function ChatDrawer() {
         /* Phone browser: tab on the right edge, chat slides across the whole screen. */
         .rr-chat-tab {
           position: fixed; right: 0; top: var(--rr-tab-top, 42%); z-index: 950;
-          width: 26px; height: 58px; padding: 0 0 2px; opacity: 0.9;
+          width: 18px; height: 40px; padding: 0 0 2px; opacity: 0.8;
           border: 1px solid #b0904a; border-right: 0; border-radius: 7px 0 0 7px;
           background: linear-gradient(180deg, #8a7038, #4d3d1c);
-          color: #f7efdb; font-family: Georgia, serif; font-size: 20px; line-height: 54px; text-align: center;
+          color: #f7efdb; font-family: Georgia, serif; font-size: 15px; line-height: 36px; text-align: center;
           touch-action: none; box-shadow: -1px 1px 5px rgba(0, 0, 0, 0.5); cursor: pointer;
         }
         /* A bigger invisible touch area around the thin handle, so a thumb can find it. */
-        .rr-chat-tab::before { content: ""; position: absolute; top: -16px; bottom: -16px; left: -18px; right: 0; }
+        .rr-chat-tab::before { content: ""; position: absolute; top: -12px; bottom: -12px; left: -16px; right: 0; }
         .rr-chat-tab .rr-tab-word { display: none; }
         .rr-chat-tab .rr-tab-arrow { display: inline; }
         .rr-chat-tab.glow {
