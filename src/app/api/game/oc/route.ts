@@ -305,7 +305,7 @@ export async function POST(req: Request) {
       }
 
       // ---------- ACCEPT / DECLINE ----------
-      if (action === "accept" || action === "decline") {
+               if (action === "accept" || action === "decline") {
         const ocId = String(body.ocId ?? "");
         const slot = await tx.ocSlot.findFirst({
           where: { ocId, playerId: me.id, state: "invited" },
@@ -428,7 +428,7 @@ export async function POST(req: Request) {
         }
         return "You have walked away from the job.";
       }
-      // Everything below belongs to the leader.
+                  // Everything below belongs to the leader.
       if (!led) throw new Error("NOT_LEADER");
 
       // ---------- COMMIT ----------
@@ -474,16 +474,13 @@ export async function POST(req: Request) {
         const take =
           wrongCombo || !weapons || !explosives || !driver
             ? { vault: 0, boostNote: undefined as string | undefined }
-            : rollVault(
-                {
-                  weapons: weapons.choice as OcChoice,
-                  explosives: explosives.choice as OcChoice,
-                  driver: driverRide ? { multiplier: driverRide.vault, bonus: driverRide.bonus } : (driver.choice as OcChoice)
-                },
-                Math.random,
-                [me.rankLevel, ...crewmen.map((c) => c.rankLevel)]
-              );
-                const members = all.map((s) => ({
+            : rollVault({
+                weapons: weapons.choice as OcChoice,
+                explosives: explosives.choice as OcChoice,
+                driver: driverRide ? { multiplier: driverRide.vault, bonus: driverRide.bonus } : (driver.choice as OcChoice)
+              }, Math.random, [me.rankLevel, ...crewmen.map((c) => c.rankLevel)]);
+
+        const members = all.map((s) => ({
           playerId: s.playerId as string,
           role: posOf(s),
           choice: s.choice,
@@ -497,10 +494,7 @@ export async function POST(req: Request) {
 
         type Member = (typeof members)[number];
         // Each member already paid for their kit when they chose it (it is lost if the job fails).
-        const costOf = (m: Member) =>
-          m.role === "driver" && driverRide
-            ? driverRide.cost
-            : ocCost(m.role, m.choice, crewmen.find((c) => c.id === m.playerId)?.rankLevel ?? 1);
+        const costOf = (m: Member) => (m.role === "driver" && driverRide ? driverRide.cost : ocCost(m.role, m.choice, crewmen.find((c) => c.id === m.playerId)?.rankLevel ?? 1));
         // With the police car driving, the rest of the crew slip half as often.
         const oddsOf = (m: Member) =>
           m.role === "driver" && driverRide
@@ -586,11 +580,11 @@ export async function POST(req: Request) {
           ...members.map((m) => ({ ...m, cost: costOf(m) }))
         ];
 
-        // Rank comes from experience: everyone on a successful job earns the same XP.
+        // Rank comes from experience: each person earns XP by their own rank (see ocXp), so low ranks climb fast.
         const chance = jobChanceFromOdds(members.map(oddsOf));
-        const xp = ocXp(take.vault, chance);
-        for (const p of payouts) {
+                for (const p of payouts) {
           const before = await tx.player.findUnique({ where: { id: p.playerId }, select: { experience: true, rankLevel: true } });
+          const xp = ocXp(before?.rankLevel ?? 1, chance);
           const newXp = (before?.experience ?? 0) + xp;
           const newLevel = Math.max(before?.rankLevel ?? 1, levelFromXp(newXp));
           await tx.player.update({
@@ -643,8 +637,7 @@ export async function POST(req: Request) {
         }
 
         await tx.organisedCrime.delete({ where: { id: led.id } });
-
-        return `Clean job. The vault held £${take.vault.toLocaleString("en-GB")}. You were on ${leaderPercent}% and walked away with £${leaderAmount.toLocaleString("en-GB")}.${take.boostNote ? " " + take.boostNote : ""}`;
+                return `Clean job. The vault held £${take.vault.toLocaleString("en-GB")}. You were on ${leaderPercent}% and walked away with £${leaderAmount.toLocaleString("en-GB")}.${take.boostNote ? " " + take.boostNote : ""}`;
       }
 
       // ---------- DISBAND ----------
