@@ -394,6 +394,8 @@ function CarsTab({ onCash }: { onCash: (money: number) => void }) {
 }
 
 const digits = (v: string) => v.replace(/\D/g, "");
+
+
 type ItemListingRow = {
   id: string;
   kind: string;
@@ -441,16 +443,16 @@ const casinoGameOf = (name: string) => {
   return n.includes("roulette") ? "roulette" : n.includes("blackjack") ? "blackjack" : n.includes("keno") ? "keno" : n.includes("race") ? "racetrack" : n.includes("poker") || n.includes("jacks") ? "poker" : n.includes("slot") ? "slots" : "";
 };
 
-// The picture for a found item or property. A casino uses its own picture; until it is uploaded, a drawn or emoji stand-in shows.
+// The picture for a found item or property. A casino uses its own picture, and a bullet factory uses bullet-factory.webp; until it is uploaded, a drawn or emoji stand-in shows.
 function ItemArt({ size, kind, name }: { size: number; kind?: string; name?: string }) {
   const [bad, setBad] = useState(false);
-  const game = kind === "casino" ? casinoGameOf(name ?? "") : "";
+  const game = kind === "casino" ? casinoGameOf(name ?? "") : kind === "factory" ? "factory" : "";
   if (game && !bad) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={`/images/auction/casino-${game}.webp`}
-        alt={name ?? "Casino"}
+        src={game === "factory" ? "/images/auction/bullet-factory.webp" : `/images/auction/casino-${game}.webp`}
+        alt={name ?? "Property"}
         onError={() => setBad(true)}
         style={{ display: "block", width: "96%", height: "100%", maxHeight: size * 1.6, objectFit: "contain", filter: "drop-shadow(0 6px 5px rgba(0,0,0,0.6))" }}
       />
@@ -825,7 +827,6 @@ const chipBtn = (on: boolean, active: boolean): CSSProperties => ({
   lineHeight: 1.15,
   cursor: on ? "pointer" : "default"
 });
-
 function LiveTab({ onCash }: { onCash: (money: number) => void }) {
   const [data, setData] = useState<LiveData | null>(null);
   const [skew, setSkew] = useState(0);
@@ -838,7 +839,8 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
   const [showCustom, setShowCustom] = useState(false);
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [lotCur, setLotCur] = useState<"cash" | "gold">("cash");
-    const load = useCallback(async () => {
+
+  const load = useCallback(async () => {
     if (typeof document !== "undefined" && document.hidden) return;
     try {
       const r = await fetch("/api/auction", { cache: "no-store" });
