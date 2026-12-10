@@ -12,6 +12,28 @@ const SHOWN = 60; // lines shown
 const MAX_LEN = 300;
 const KEEP_DAYS = 7;
 
+// Players who keep tripping the spam checks are muted for a short while. Kept in memory, so it resets on restart.
+const MUTE_MS = 2 * 60_000;
+const muted = new Map<string, number>();
+
+// Returns why a line looks like spam, or "" if it looks fine.
+function spamReason(text: string): string {
+  if (/(.)\1{7,}/i.test(text)) return "Too many repeated letters.";
+  const words = text.toLowerCase().split(" ");
+  if (words.length >= 5) {
+    const counts = new Map<string, number>();
+    for (const w of words) counts.set(w, (counts.get(w) ?? 0) + 1);
+    if (Math.max(...counts.values()) >= Math.ceil(words.length * 0.6)) return "Don't repeat the same word over and over.";
+  }
+  const letters = text.replace(/[^a-z]/gi, "");
+  if (letters.length >= 12 && letters.replace(/[^A-Z]/g, "").length / letters.length > 0.7) return "Easy on the capitals.";
+  if (/(https?:|www\.|\b[a-z0-9-]+\.(com|net|org|co|uk|io|gg|ly|xyz|me|tv|ru)\b)/i.test(text)) return "Links aren't allowed in chat.";
+  return "";
+}
+
+// The same line again, or nearly, so repeating it with a tweak doesn't get round the check.
+const squash = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
+
 async function who(userId: string) {
   const me = await prisma.player.findUnique({
     where: { userId },
@@ -70,7 +92,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const __dead = await denyIfDead();
+    const __dead = await denyIfDead();
   if (__dead) return __dead;
 
   const userId = await getSessionUserId();
@@ -91,8 +113,20 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "You can't chat while you're locked up." }, { status: 403 });
     }
 
-    // One line a second, and no more than ten in half a minute. Staff are never held up.
-    if (staff < 2 && (tooMany(`chat-gap:${me.id}`, 1, 1000) || tooMany(`chat-burst:${me.id}`, 10, 30_000))) {
+    // Muted for a bit after repeated spam. Staff are never held up.
+    if (staff < 2) {
+      const until = muted.get(me.id) ?? 0;
+      if (until > Date.now()) {
+        const secs = Math.ceil((until - Date.now()) / 1000);
+        return NextResponse.json({ error: `You're muted from chat for spamming. Try again in ${secs}s.` }, { status: 429 });
+      }
+      muted.delete(me.id);
+    }
+
+    // One line every two seconds, and no more than six in twenty seconds.
+    if (staff < 2 && (tooMany(`chat-gap:${me.id}`, 1, 2000) || tooMany(`chat-burst:${me.id}`, 6, 20_000))) {
+      // Hammering the button counts as a strike too.
+      if (tooMany(`chat-strike:${me.id}`, 5, 60_000)) muted.set(me.id, Date.now() + MUTE_MS);
       return NextResponse.json({ error: "Slow down." }, { status: 429 });
     }
 
@@ -103,6 +137,25 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: `Chat lines can be up to ${MAX_LEN} characters.` }, { status: 400 });
     }
     if (hasBannedWord(text)) return NextResponse.json({ error: BANNED_MESSAGE }, { status: 400 });
+
+    if (staff < 2) {
+      let reason = spamReason(text);
+      if (!reason) {
+        // Same (or near-same) line as one of their last few, in the last two minutes.
+        const recent = await prisma.chatMessage.findMany({
+          where: { authorId: me.id, createdAt: { gt: new Date(Date.now() - 2 * 60_000) } },
+          orderBy: { createdAt: "desc" },
+          take: 5,
+          select: { body: true }
+        });
+        const mine = squash(text);
+        if (mine && recent.some((r) => squash(r.body) === mine)) reason = "You just said that.";
+      }
+      if (reason) {
+        if (tooMany(`chat-strike:${me.id}`, 5, 60_000)) muted.set(me.id, Date.now() + MUTE_MS);
+        return NextResponse.json({ error: reason }, { status: 400 });
+      }
+    }
 
     await prisma.chatMessage.create({ data: { authorId: me.id, body: text } });
 
