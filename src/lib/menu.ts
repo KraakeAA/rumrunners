@@ -5,7 +5,7 @@ export const MENU_GROUPS = [
     title: "Main",
     items: [
       "Home", "Updates", "Suggestion Box", "Rumrunners Live",
-      "Wiki", "Terms of Service", "Find Player", "Help Desk",
+      "Guide", "Terms of Service", "Find Player", "Help Desk",
       "Profile", "Cities", "Statistics", "Users Online",
       "Full Site", "Logout"
     ]
@@ -30,7 +30,7 @@ export const MENU_GROUPS = [
     items: [
       "Bullet Factory", "Store", "Escrow", "Gold",
       "Marketplace", "Auction House", "Hospital", "Jail", "Local Bank",
-      "Pawn Shop", "Stock Market", "Travel", "Garage", "Brothel"
+      "Stock Market", "Travel", "Garage", "Brothel"
     ]
   },
   {
