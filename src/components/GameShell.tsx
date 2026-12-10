@@ -564,11 +564,10 @@ function setViewport(v: "mobile" | "desktop") {
     v === "desktop" ? "width=1200" : "width=device-width, initial-scale=1"
   );
 }
-
 export default function GameShell({
   player,
   isAdmin = false,
-    staffLevel = 0,
+  staffLevel = 0,
   playerId,
   recentCrimes = [],
   stats = EMPTY_STATS,
@@ -1188,6 +1187,17 @@ export default function GameShell({
     router.push("/" + slugOf(item));
   }
 
+  // The gavel and the new-lot banner go straight to the Live Auction tab.
+  function openLiveAuction() {
+    try {
+      sessionStorage.setItem("rr-auction-live", "1");
+    } catch {
+      /* storage unavailable */
+    }
+    window.dispatchEvent(new Event("rr-auction-live"));
+    navigate("Auction House");
+  }
+
   function toggleMenu() {
     setNotice("");
     setMenuGroup("");
@@ -1681,7 +1691,7 @@ export default function GameShell({
             type="button"
             aria-label={auctionLots > 0 ? `Auction House, ${auctionLots} lots` : "Auction House"}
             title={auctionLive ? "A lot is on the block" : "Auction House"}
-            onClick={() => navigate("Auction House")}
+            onClick={openLiveAuction}
             style={{
               position: "relative",
               width: 34,
@@ -1707,7 +1717,7 @@ export default function GameShell({
                   right: 0,
                   minWidth: 15,
                   height: 15,
-                  padding: "0 3px",
+                                    padding: "0 3px",
                   borderRadius: 8,
                   background: auctionLive ? "#c0392b" : "#8a7038",
                   color: "#fff",
@@ -1718,7 +1728,7 @@ export default function GameShell({
                   textShadow: "none"
                 }}
               >
-                                {auctionLots > 99 ? "99+" : auctionLots}
+                {auctionLots > 99 ? "99+" : auctionLots}
               </span>
             )}
           </button>
@@ -1882,7 +1892,7 @@ export default function GameShell({
           type="button"
           onClick={() => {
             setAuctionNew(null);
-            navigate("Auction House");
+            openLiveAuction();
           }}
           style={{
             position: "fixed",
@@ -2193,7 +2203,7 @@ export default function GameShell({
               <small style={{ marginTop: 4 }}>Overcast</small>
             </div>
              <div className="rc-icons">
-              <button type="button" className="rc-ico" title="Auction House" onClick={() => navigate("Auction House")}>
+              <button type="button" className="rc-ico" title="Auction House" onClick={openLiveAuction}>
                 🔨{auctionLots > 0 && <b>{auctionLots > 99 ? "99+" : auctionLots}</b>}
               </button>
               <button type="button" className="rc-ico" title="Messages" onClick={() => navigate("Mailbox")}>
