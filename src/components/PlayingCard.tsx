@@ -9,9 +9,9 @@ const LETTERS = ["S", "H", "D", "C"]; // same order as the suit index: spades, h
 const RANK_NAMES = ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
 
 export function cardSrc(r: number, s: number): string {
-  return `/images/cards/${RANK_NAMES[r]}${LETTERS[s]}.webp`;
+  return `/images/cards/${RANK_NAMES[r]}${LETTERS[s]}.webp?v=3`;
 }
-export const CARD_BACK_SRC = "/images/cards/back.webp";
+export const CARD_BACK_SRC = "/images/cards/back.webp?v=3";
 
 type Props = HTMLAttributes<HTMLDivElement> & { src: string; children?: ReactNode };
 
