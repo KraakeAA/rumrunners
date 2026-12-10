@@ -1,13 +1,19 @@
 import type { Prisma } from "@prisma/client";
 import { userTag } from "@/lib/mailtext";
+import { amountIn, asCurrency } from "@/lib/fees";
+import { credit } from "@/lib/wallet";
+import { releaseItem } from "@/lib/tradeitems";
+import { FACTORY } from "@/lib/venues";
 
-type Db = Pick<Prisma.TransactionClient, "casino" | "player" | "message" | "statement">;
+type Db = Prisma.TransactionClient;
 
 const ONLINE_MS = 5 * 60 * 1000;
 
 // A dead owner's casinos go back on the market at once. Anything held in escrow is left to the escrow agent.
 // The chips are paid to the dead player's cash, the same as dropping the casino by hand.
 export async function dropCasinosOf(tx: Db, playerId: string) {
+  // Anything the dead player had at the auction is withdrawn first, so a casino on the block is dropped with the rest.
+  await withdrawLotsOf(tx, playerId);
   const owned = await tx.casino.findMany({ where: { ownerId: playerId, escrowId: null } });
   let chips = 0;
   for (const c of owned) {
@@ -52,5 +58,53 @@ export async function sendWitnessStatements(
         body: `You witnessed ${userTag(opts.victimName)} get gunned down in ${opts.city}. See who it was: your witness statement is under Whack, in the Witness Statements tab. You can open it, leave it closed, or trade it through Escrow.`
       }
     });
+  }
+}
+
+// A seller has died: every lot of theirs at the Auction House ends at once. The top bidder gets their money back,
+// the thing held for the lot is released, and a bullet factory on the block is dropped (its bullets go to the
+// dead player). A casino is released here and then dropped by dropCasinosOf, chips paid to their cash.
+export async function withdrawLotsOf(tx: Db, playerId: string) {
+  const lots = await tx.auctionLot.findMany({ where: { sellerId: playerId, status: { in: ["queued", "live"] } } });
+  for (const lot of lots) {
+    const closed = await tx.auctionLot.updateMany({
+      where: { id: lot.id, status: { in: ["queued", "live"] } },
+      data: { status: "removed", finishedAt: new Date() }
+    });
+    if (closed.count !== 1) continue;
+
+    if (lot.bidderId && lot.bid > 0) {
+      await credit(tx, lot.bidderId, asCurrency(lot.currency), lot.bid);
+      await tx.message.create({
+        data: {
+          toId: lot.bidderId,
+          fromName: "Auction House",
+          subject: "Your bid was returned",
+          body: `The seller of the lot you were bidding on has died, so the lot was withdrawn. Your ${amountIn(asCurrency(lot.currency), lot.bid)} has been returned.`
+        }
+      });
+    }
+
+    const mark = "auction:" + lot.id;
+    if (lot.kind === "car") {
+      if (lot.carId) {
+        await tx.car.updateMany({
+          where: { id: lot.carId, ownerId: playerId, escrowId: mark },
+          data: { escrowId: null, heat: 0, heatAt: new Date(), sweptAt: new Date() }
+        });
+      }
+    } else if (lot.itemId) {
+      await releaseItem(tx, lot.itemType ?? "", lot.itemId, playerId, mark);
+      if (lot.itemType === "factory") {
+        const f = await tx.bulletFactory.findUnique({ where: { id: lot.itemId }, select: { stock: true } });
+        const dropped = await tx.bulletFactory.updateMany({
+          where: { id: lot.itemId, ownerId: playerId },
+          data: { ownerId: null, stock: 0, pricePerBullet: FACTORY.defaultPrice, totalProduced: 0, revenue: 0, meltEarned: 0, lastProducedAt: new Date() }
+        });
+        if (dropped.count === 1 && f && f.stock > 0) {
+          await tx.player.update({ where: { id: playerId }, data: { bullets: { increment: Math.floor(f.stock) } } });
+        }
+      }
+    }
   }
 }
