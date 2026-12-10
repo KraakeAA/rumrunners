@@ -940,3 +940,18 @@ model BanAppeal {
   @@index([status, createdAt])
   @@index([userId, bannedAt])
 }
+// A car for sale on the Car Market. While it is listed the car is held: its escrowId is "market:" and
+// this listing's id, so it can't be driven, sold or traded. status: active, sold, removed.
+model CarListing {
+  id         String   @id @default(cuid())
+  sellerId   String
+  sellerName String
+  carId      String
+  price      Float
+  status     String   @default("active")
+  createdAt  DateTime @default(now())
+
+  @@index([status, price])
+  @@index([sellerId, status])
+  @@index([carId])
+}
