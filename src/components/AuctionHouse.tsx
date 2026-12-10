@@ -1,9 +1,10 @@
 "use client";
 
 // The Auction House: players sell cars and items to each other. This one file holds the page, the
-// Cars tab and the Items tab. Cars are put up from the Cars tab of the Character panel; items are
-// put up from the Items tab here. Every lot is a small gallery card: a spotlit picture, the number
-// plate (cars), a lot number, the details and the price.
+// Cars and Items tabs (fixed prices) and the Live Auction tab (one lot at a time, with bidding). Cars
+// are put up from the Cars tab of the Character panel; items are put up from the Items tab here. Every
+// lot is a small gallery card: a spotlit picture, the number plate (cars), a lot number, the details
+// and the price.
 
 import { GameImage } from "@/components/GameImage";
 import ItemIcon from "@/components/ItemIcon";
@@ -512,7 +513,511 @@ function ItemsTab({ onCash }: { onCash: (money: number) => void }) {
   );
 }
 
-const TABS = ["Cars", "Items"] as const;
+// ---------------------------------------------------------------------------------------------
+// The live auction: one lot on the block at a time, with Mr Pennington calling it.
+// ---------------------------------------------------------------------------------------------
+
+const LOT_MS = 60_000; // bidding on a fresh lot (the server decides; this only scales the timer bar)
+const ONCE_MS = 15_000;
+const TWICE_MS = 7_000;
+const RESULT_MS = 5_000; // how long the result of the last lot is announced
+
+type LiveLot = {
+  id: string;
+  kind: "car" | "item";
+  name: string;
+  seller: string;
+  mine: boolean;
+  startPrice: number;
+  bid: number;
+  bids: number;
+  bidder: string | null;
+  iAmTop: boolean;
+  minBid: number;
+  startsAt: number | null;
+  endsAt: number | null;
+  key?: string;
+  year?: number;
+  speed?: number;
+  boot?: number;
+  plate?: string;
+  damage?: number;
+  city?: string;
+  zone?: string;
+  type?: string;
+  itemKind?: string;
+  stat?: string;
+  strength?: number;
+  condition?: number;
+};
+
+type LiveResult = { id: string; kind: string; name: string; price: number; winner: string | null; seller: string; at: number };
+type LiveCar = { id: string; key: string; name: string; plate: string; damage: number; city: string };
+
+type LiveData = {
+  money: number;
+  now: number;
+  feePercent: number;
+  maxLots: number;
+  current: LiveLot | null;
+  queue: LiveLot[];
+  queueTotal: number;
+  recent: LiveResult[];
+  sellableCars: LiveCar[];
+  sellableItems: ItemSellable[];
+};
+
+const hashOf = (s: string) => {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return h;
+};
+const pickOf = (lines: string[], seed: string) => lines[hashOf(seed) % lines.length];
+const secs = (ms: number) => Math.max(0, Math.ceil(ms / 1000));
+const clockOf = (ms: number) => `${Math.floor(secs(ms) / 60)}:${String(secs(ms) % 60).padStart(2, "0")}`;
+
+// What Mr Pennington says, worked out from where the auction stands. `t` is the server's time.
+function auctioneerSays(d: LiveData, t: number): string {
+  const lot = d.current;
+  const last = d.recent[0];
+
+  if (last && t - last.at < RESULT_MS) {
+    if (last.winner) {
+      return pickOf(
+        [
+          `Sold! The ${last.name} goes to ${last.winner} for ${gbp(last.price)}. A pleasure, sir.`,
+          `Gone! ${gbp(last.price)} to ${last.winner} for the ${last.name}. Hammer down.`,
+          `Knocked down to ${last.winner} at ${gbp(last.price)}. Splendid.`
+        ],
+        last.id
+      );
+    }
+    return pickOf([`No takers for the ${last.name}. Passed. A shame.`, `Nothing doing on the ${last.name}. We move along.`], last.id);
+  }
+
+  if (!lot) return "The room is quiet. Put something on the block and I shall warm the gavel.";
+
+  const start = lot.startsAt ?? 0;
+  const end = lot.endsAt ?? 0;
+
+  if (t < start) {
+    if (lot.kind === "car") {
+      const state = lot.damage === 0 ? "not a scratch on her" : `${lot.damage}% knocked about`;
+      return `Gentlemen, the next lot: a ${lot.year} ${lot.name}, plate ${lot.plate}, ${state}. Consigned by ${lot.seller}. Opening at ${gbp(lot.startPrice)}.`;
+    }
+    return `Next, a ${lot.name}, ${lot.condition}% condition, consigned by ${lot.seller}. ${lot.stat}. Opening at ${gbp(lot.startPrice)}.`;
+  }
+  if (t >= end) return "The hammer is coming down...";
+
+  const left = end - t;
+  if (lot.bids === 0) {
+    if (left <= TWICE_MS) return `Last chance at ${gbp(lot.startPrice)}... going twice...`;
+    if (left <= ONCE_MS) return `Come now, who'll give me ${gbp(lot.startPrice)}? Going once...`;
+    return pickOf([`Who'll start me at ${gbp(lot.startPrice)}? Don't be shy.`, `${gbp(lot.startPrice)} to open. Surely someone...`], lot.id);
+  }
+  const who = lot.iAmTop ? "you, sir" : (lot.bidder ?? "the gentleman");
+  if (left <= TWICE_MS) return `Going twice... ${gbp(lot.bid)} to ${who}.`;
+  if (left <= ONCE_MS) return `Going once at ${gbp(lot.bid)}, to ${who}...`;
+  return pickOf(
+    [`${gbp(lot.bid)} from ${who}! Do I hear ${gbp(lot.minBid)}?`, `${gbp(lot.bid)} to ${who}. Who'll go ${gbp(lot.minBid)}?`, `We have ${gbp(lot.bid)}. ${gbp(lot.minBid)}, anyone?`],
+    lot.id + lot.bids
+  );
+}
+
+// Mr Pennington's portrait: public/images/auction/auctioneer.webp. Until it is there he is a monogram.
+function Portrait() {
+  const [missing, setMissing] = useState(false);
+  return (
+    <div
+      style={{
+        width: 54,
+        height: 54,
+        flexShrink: 0,
+        borderRadius: "50%",
+        overflow: "hidden",
+        border: "2px solid #b0904a",
+        boxShadow: "0 0 10px rgba(228,192,77,0.3), 0 2px 6px rgba(0,0,0,0.6)",
+        background: "linear-gradient(180deg, #8a7038, #3d2f14)",
+        display: "grid",
+        placeItems: "center"
+      }}
+    >
+      {missing ? (
+        <span style={{ fontFamily: "Georgia, serif", fontWeight: 700, fontSize: 18, color: "#f7efdb" }}>MP</span>
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src="/images/auction/auctioneer.webp" alt="Mr Pennington" onError={() => setMissing(true)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+      )}
+    </div>
+  );
+}
+
+// The picture for a lot: the car, or the gun or protection.
+function LotArt({ lot, size }: { lot: LiveLot; size: number }) {
+  if (lot.kind === "car") return <CarArt carKey={lot.key ?? ""} name={lot.name} />;
+  return (
+    <ItemIcon
+      typeKey={lot.type ?? ""}
+      size={size}
+      fallback={<div style={{ fontSize: 10, letterSpacing: 1, textTransform: "uppercase", color: "#7d765f", textAlign: "center", padding: "0 6px" }}>{lot.name}</div>}
+    />
+  );
+}
+
+function LiveTab({ onCash }: { onCash: (money: number) => void }) {
+  const [data, setData] = useState<LiveData | null>(null);
+  const [skew, setSkew] = useState(0);
+  const [clock, setClock] = useState(() => Date.now());
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [good, setGood] = useState(false);
+  const [custom, setCustom] = useState("");
+  const [consign, setConsign] = useState(false);
+  const [prices, setPrices] = useState<Record<string, string>>({});
+
+  const load = useCallback(async () => {
+    if (typeof document !== "undefined" && document.hidden) return;
+    try {
+      const r = await fetch("/api/auction", { cache: "no-store" });
+      if (!r.ok) return;
+      const d: LiveData = await r.json();
+      setData(d);
+      setSkew(d.now - Date.now());
+      onCash(d.money);
+    } catch {
+      /* keep what is on screen */
+    }
+  }, [onCash]);
+
+  useEffect(() => {
+    load();
+    const i = setInterval(load, 2000);
+    return () => clearInterval(i);
+  }, [load]);
+
+  useEffect(() => {
+    const i = setInterval(() => setClock(Date.now()), 250);
+    return () => clearInterval(i);
+  }, []);
+
+  useEffect(() => {
+    if (!message) return;
+    const t = setTimeout(() => setMessage(""), 7000);
+    return () => clearTimeout(t);
+  }, [message]);
+
+  async function act(payload: Record<string, unknown>) {
+    if (busy) return false;
+    setBusy(true);
+    let ok = false;
+    try {
+      const r = await fetch("/api/auction", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const j = await r.json().catch(() => ({}));
+      ok = r.ok;
+      setGood(r.ok);
+      setMessage(r.ok ? String(j.message ?? "Done.") : String(j.error ?? "That did not work."));
+      if (r.ok && typeof j.money === "number") onCash(j.money);
+      await load();
+    } catch {
+      setGood(false);
+      setMessage("Could not reach the server.");
+    } finally {
+      setBusy(false);
+    }
+    return ok;
+  }
+
+  if (!data) return <p className="flavour">Loading…</p>;
+
+  const t = clock + skew;
+  const cur = data.current;
+  const start = cur?.startsAt ?? 0;
+  const end = cur?.endsAt ?? 0;
+  const introducing = !!cur && t < start;
+  const open = !!cur && t >= start && t < end;
+  const left = end - t;
+  const phase = !cur ? "" : introducing ? "Next lot" : !open ? "Hammer down" : left <= TWICE_MS ? "Going twice" : left <= ONCE_MS ? "Going once" : "Bidding open";
+  const hot = open && left <= ONCE_MS;
+  const bar = open ? Math.max(0, Math.min(1, left / LOT_MS)) : 0;
+  const barColour = left <= TWICE_MS ? "#e0584f" : left <= ONCE_MS ? "#e0a24f" : "#6fcf6f";
+  const bidNow = (amount: number) => act({ action: "bid", id: cur?.id, amount });
+
+  return (
+    <div>
+      {/* Mr Pennington */}
+      <div style={{ display: "flex", gap: 10, alignItems: "flex-start", marginTop: 10 }}>
+        <Portrait />
+        <div
+          style={{
+            position: "relative",
+            flex: 1,
+            minWidth: 0,
+            minHeight: 62,
+            boxSizing: "border-box",
+            padding: "6px 10px 8px",
+            borderRadius: 10,
+            border: "1px solid #8a7038",
+            background: "linear-gradient(180deg, #2a2417, #1b170e)",
+            boxShadow: "0 2px 6px rgba(0,0,0,0.45)"
+          }}
+        >
+          <span style={{ position: "absolute", left: -6, top: 18, width: 10, height: 10, transform: "rotate(45deg)", background: "#2a2417", borderLeft: "1px solid #8a7038", borderBottom: "1px solid #8a7038" }} />
+          <div style={{ fontSize: 8, letterSpacing: 1.5, textTransform: "uppercase", color: "#b0904a", marginBottom: 2 }}>Mr Pennington, auctioneer</div>
+          <div style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: 12, lineHeight: 1.35, color: "#f1e3b8" }}>“{auctioneerSays(data, t)}”</div>
+        </div>
+      </div>
+
+      {message && <div style={{ ...card, textAlign: "center", color: good ? "#7fe08f" : "#f09a8c" }}>{message}</div>}
+
+      {/* The block */}
+      {cur ? (
+        <div
+          style={{
+            marginTop: 8,
+            overflow: "hidden",
+            borderRadius: 12,
+            border: hot ? "1px solid #e0a24f" : "1px solid #b0904a",
+            background: "linear-gradient(180deg, #1f2b25, #121915)",
+            boxShadow: hot ? "0 0 14px rgba(224,162,79,0.4), 0 2px 8px rgba(0,0,0,0.5)" : "0 2px 8px rgba(0,0,0,0.5)"
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "4px 8px", background: "linear-gradient(180deg, #8a7038, #4d3d1c)", fontFamily: "Georgia, serif", fontSize: 11, color: "#f7efdb" }}>
+            <span style={{ letterSpacing: 1.5, textTransform: "uppercase", fontSize: 9 }}>On the block</span>
+            <span style={{ fontWeight: 700, color: hot ? "#ffe39a" : "#f7efdb", letterSpacing: 1, textTransform: "uppercase", fontSize: 10 }}>{phase}</span>
+          </div>
+
+          <div
+            style={{
+              position: "relative",
+              height: 128,
+              display: "grid",
+              placeItems: "center",
+              background: "radial-gradient(ellipse at 50% 12%, rgba(255,226,150,0.38), rgba(255,226,150,0) 66%), linear-gradient(180deg, #161d19, #0b100d)"
+            }}
+          >
+            <div style={{ position: "absolute", left: "16%", right: "16%", bottom: 10, height: 10, borderRadius: "50%", background: "radial-gradient(ellipse, rgba(0,0,0,0.7), rgba(0,0,0,0) 70%)" }} />
+            <div style={{ position: "relative", width: "100%", height: "100%", display: "grid", placeItems: "center", paddingTop: 6 }}>
+              <LotArt lot={cur} size={104} />
+            </div>
+            {cur.mine && (
+              <span style={{ position: "absolute", right: 6, top: 6, padding: "0 7px", borderRadius: 999, background: "linear-gradient(180deg, #e6c460, #a98228)", color: "#1d1606", fontSize: 9, fontWeight: 700, letterSpacing: 1 }}>YOURS</span>
+            )}
+          </div>
+          <div style={{ height: 1, background: "linear-gradient(90deg, transparent, #b0904a, transparent)" }} />
+
+          <div style={{ padding: "8px 10px 10px", textAlign: "center" }}>
+            {cur.kind === "car" && (
+              <div style={{ marginBottom: 4 }}>
+                <span style={{ display: "inline-block", transform: "scale(1.25)", transformOrigin: "center" }}>
+                  <Plate text={cur.plate ?? ""} />
+                </span>
+              </div>
+            )}
+            <div style={{ fontFamily: "Georgia, serif", fontSize: 15, fontWeight: 700, color: "#f7efdb", marginTop: cur.kind === "car" ? 6 : 0 }}>
+              {cur.name}
+              {cur.kind === "car" && <span style={{ fontWeight: 400, color: MUTED, fontSize: 11 }}> · {cur.year}</span>}
+            </div>
+            <div style={{ fontSize: 10, color: MUTED, lineHeight: 1.4 }}>
+              {cur.kind === "car" ? (
+                <>
+                  {cur.speed} mph · Boot {cur.boot} · {cur.city} · <span style={{ color: (cur.damage ?? 0) >= 35 ? "#e0584f" : (cur.damage ?? 0) > 0 ? "#e0a24f" : MUTED }}>{cur.damage}% damage</span> ·{" "}
+                  <span style={{ color: heatColour(cur.zone ?? "green") }}>{heatWord(cur.zone ?? "green")}</span>
+                </>
+              ) : (
+                <>
+                  {kindLabel(cur.itemKind ?? "gun")} · {cur.stat}
+                  {(cur.strength ?? 0) > 0 ? ` · Str ${cur.strength}` : ""} · <span style={{ color: condColour(cur.condition ?? 100) }}>{cur.condition}% condition</span>
+                </>
+              )}
+            </div>
+            <div style={{ fontSize: 9, color: "#8f8873", fontStyle: "italic", marginTop: 2 }}>Consigned by {cur.seller}</div>
+
+            <div style={{ marginTop: 8, fontSize: 9, letterSpacing: 1.5, textTransform: "uppercase", color: MUTED }}>
+              {cur.bids === 0 ? "Opening bid" : cur.iAmTop ? "Top bid · you" : `Top bid · ${cur.bidder}`}
+            </div>
+            <div style={{ fontFamily: "Georgia, serif", fontSize: 26, fontWeight: 700, color: GOLD, textShadow: "0 1px 3px #000", lineHeight: 1.15 }}>{gbp(cur.bids === 0 ? cur.startPrice : cur.bid)}</div>
+            <div style={{ fontSize: 9, color: "#8f8873" }}>
+              {cur.bids} {cur.bids === 1 ? "bid" : "bids"}
+            </div>
+
+            <div style={{ margin: "8px auto 0", maxWidth: 300 }}>
+              <div style={{ height: 6, borderRadius: 3, background: "#0b100d", border: "1px solid #2a3a30", overflow: "hidden" }}>
+                <div style={{ width: `${bar * 100}%`, height: "100%", background: barColour, transition: "width 0.25s linear" }} />
+              </div>
+              <div style={{ marginTop: 2, fontSize: 11, color: hot ? "#ffd48a" : MUTED, fontWeight: hot ? 700 : 400 }}>
+                {introducing ? `Bidding opens in ${secs(start - t)}s` : open ? clockOf(left) : "Sold or passed"}
+              </div>
+            </div>
+
+            {cur.mine ? (
+              <div style={{ marginTop: 8, fontSize: 11, color: MUTED }}>Your lot is on the block. Sit tight.</div>
+            ) : (
+              <div style={{ marginTop: 8 }}>
+                <button
+                  type="button"
+                  disabled={busy || !open || cur.iAmTop}
+                  onClick={() => bidNow(cur.minBid)}
+                  style={{ ...(busy || !open || cur.iAmTop ? pillOff : pill), width: "100%", maxWidth: 300, height: 34, fontSize: 14, ...(cur.iAmTop ? { color: "#7fe08f" } : {}) }}
+                >
+                  {cur.iAmTop ? "You are leading" : !open ? "Bidding opens soon" : `Bid ${gbp(cur.minBid)}`}
+                </button>
+                <div style={{ display: "flex", justifyContent: "center", gap: 6, marginTop: 6 }}>
+                  <input
+                    style={{ ...priceBox, width: 120 }}
+                    inputMode="numeric"
+                    placeholder="Your own bid"
+                    aria-label="Your own bid"
+                    value={custom}
+                    onChange={(e) => setCustom(digits(e.target.value))}
+                  />
+                  <button
+                    type="button"
+                    disabled={busy || !open || !custom}
+                    style={busy || !open || !custom ? pillOff : pill}
+                    onClick={async () => {
+                      const ok = await bidNow(Number(custom));
+                      if (ok) setCustom("");
+                    }}
+                  >
+                    Raise
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div style={{ ...card, textAlign: "center", color: MUTED, padding: 16, marginTop: 8 }}>Nothing is on the block.</div>
+      )}
+
+      {/* Up next */}
+      <div style={{ ...card, marginTop: 8 }}>
+        <div style={{ marginBottom: 4, fontFamily: "Georgia, serif", fontSize: 13, color: "#f7efdb" }}>
+          Up next{data.queueTotal > 0 ? ` (${data.queueTotal})` : ""}
+        </div>
+        {data.queue.length === 0 ? (
+          <div style={{ color: "#7d7663", fontSize: 11 }}>Nothing is waiting. Put a lot in the queue below.</div>
+        ) : (
+          data.queue.map((q, k) => (
+            <div key={q.id} style={{ display: "flex", alignItems: "center", gap: 7, padding: "4px 0", borderTop: k ? "1px solid #2a3a30" : 0 }}>
+              <div style={{ width: 44, height: 34, flexShrink: 0, borderRadius: 6, display: "grid", placeItems: "center", overflow: "hidden", background: "radial-gradient(circle at 50% 30%, rgba(255,226,150,0.2), #0b100d 75%)", border: "1px solid #2a3a30" }}>
+                <LotArt lot={q} size={28} />
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 11, fontWeight: 600, color: "#f7efdb", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{q.name}</div>
+                <div style={{ fontSize: 9, color: MUTED }}>
+                  Opens {gbp(q.startPrice)} · {q.seller}
+                </div>
+              </div>
+              {q.mine && (
+                <button type="button" style={{ ...(busy ? pillOff : pillQuiet), height: 20, padding: "0 9px", fontSize: 10 }} disabled={busy} onClick={() => act({ action: "remove", id: q.id })}>
+                  Remove
+                </button>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Results */}
+      {data.recent.length > 0 && (
+        <div style={card}>
+          <div style={{ marginBottom: 4, fontFamily: "Georgia, serif", fontSize: 13, color: "#f7efdb" }}>Recent lots</div>
+          {data.recent.map((r, k) => (
+            <div key={r.id} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "3px 0", borderTop: k ? "1px solid #2a3a30" : 0, fontSize: 10 }}>
+              <span style={{ color: "#f1e8d3", minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.name}</span>
+              <span style={{ color: r.winner ? GOLD : "#7d7663", flexShrink: 0 }}>{r.winner ? `${gbp(r.price)} · ${r.winner}` : "Passed"}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Put a lot in the queue */}
+      <button type="button" style={{ ...pillQuiet, width: "100%", height: 28, marginTop: 8 }} onClick={() => setConsign(!consign)}>
+        {consign ? "Close" : "Put a lot in the queue"}
+      </button>
+      {consign && (
+        <div style={card}>
+          {data.sellableCars.length === 0 && data.sellableItems.length === 0 ? (
+            <div style={{ color: "#7d7663", fontSize: 11, lineHeight: 1.4 }}>
+              You have nothing to sell. Cars in your garage, equipped, starred or carrying booze can&apos;t be sold, and neither can guns and protection you are wearing.
+            </div>
+          ) : (
+            <>
+              <div style={{ marginBottom: 2, fontSize: 10, color: MUTED }}>Set an opening price. Bidding starts there.</div>
+              {data.sellableCars.map((c, k) => {
+                const id = `car:${c.id}`;
+                return (
+                  <div key={id} style={{ display: "flex", alignItems: "center", gap: 7, padding: "5px 0", borderTop: k ? "1px solid #2a3a30" : 0 }}>
+                    <div style={{ width: 44, height: 34, flexShrink: 0, borderRadius: 6, display: "grid", placeItems: "center", overflow: "hidden", background: "radial-gradient(circle at 50% 30%, rgba(255,226,150,0.2), #0b100d 75%)", border: "1px solid #2a3a30" }}>
+                      <CarArt carKey={c.key} name={c.name} />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 11, fontWeight: 600, color: "#f7efdb", lineHeight: 1.2 }}>{c.name}</div>
+                      <div style={{ fontSize: 9, color: MUTED }}>
+                        {c.plate} · {c.city} · {c.damage}%
+                      </div>
+                    </div>
+                    <input style={priceBox} inputMode="numeric" placeholder="Opening £" aria-label={`Opening price for ${c.name}`} value={prices[id] ?? ""} onChange={(e) => setPrices((p) => ({ ...p, [id]: digits(e.target.value) }))} />
+                    <button
+                      type="button"
+                      style={busy || !prices[id] ? pillOff : pill}
+                      disabled={busy || !prices[id]}
+                      onClick={async () => {
+                        const ok = await act({ action: "list", kind: "car", carId: c.id, price: Number(prices[id]) });
+                        if (ok) setPrices((p) => ({ ...p, [id]: "" }));
+                      }}
+                    >
+                      Put up
+                    </button>
+                  </div>
+                );
+              })}
+              {data.sellableItems.map((s, k) => {
+                const id = `item:${s.type}`;
+                return (
+                  <div key={id} style={{ display: "flex", alignItems: "center", gap: 7, padding: "5px 0", borderTop: k || data.sellableCars.length ? "1px solid #2a3a30" : 0 }}>
+                    <div style={{ width: 44, height: 34, flexShrink: 0, borderRadius: 6, display: "grid", placeItems: "center", background: "radial-gradient(circle at 50% 30%, rgba(255,226,150,0.2), #0b100d 75%)", border: "1px solid #2a3a30" }}>
+                      <ItemIcon typeKey={s.type} size={28} />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 11, fontWeight: 600, color: "#f7efdb", lineHeight: 1.2 }}>{s.name}</div>
+                      <div style={{ fontSize: 9, color: MUTED }}>
+                        {s.stat} · <span style={{ color: condColour(s.condition) }}>{s.condition}%</span>
+                      </div>
+                    </div>
+                    <input style={priceBox} inputMode="numeric" placeholder="Opening £" aria-label={`Opening price for ${s.name}`} value={prices[id] ?? ""} onChange={(e) => setPrices((p) => ({ ...p, [id]: digits(e.target.value) }))} />
+                    <button
+                      type="button"
+                      style={busy || !prices[id] ? pillOff : pill}
+                      disabled={busy || !prices[id]}
+                      onClick={async () => {
+                        const ok = await act({ action: "list", kind: "item", type: s.type, price: Number(prices[id]) });
+                        if (ok) setPrices((p) => ({ ...p, [id]: "" }));
+                      }}
+                    >
+                      Put up
+                    </button>
+                  </div>
+                );
+              })}
+            </>
+          )}
+        </div>
+      )}
+
+      <p style={footnote}>
+        Lots go up one at a time, in the order they are queued. Each bid has to beat the last by 5%, and a bid in the last 20 seconds adds time. Your cash is held while you lead and comes straight back if you are outbid. {data.feePercent}% of every sale is taken as tax. A lot already on the block can&apos;t be taken back. Up to {data.maxLots} lots at once.
+      </p>
+    </div>
+  );
+}
+
+const TABS = ["Cars", "Items", "Live Auction"] as const;
 type Tab = (typeof TABS)[number];
 
 const tabStyle = (on: boolean): CSSProperties => ({
@@ -563,7 +1068,7 @@ export default function AuctionHouse({ onCash }: { onCash: (money: number) => vo
         ))}
       </div>
 
-      {tab === "Cars" ? <CarsTab onCash={onCash} /> : <ItemsTab onCash={onCash} />}
+      {tab === "Cars" ? <CarsTab onCash={onCash} /> : tab === "Items" ? <ItemsTab onCash={onCash} /> : <LiveTab onCash={onCash} />}
     </div>
   );
 }
