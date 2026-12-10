@@ -33,6 +33,7 @@ export async function POST(req: Request) {
       const factory = await tx.bulletFactory.findUnique({ where: { city: player.currentCity } });
       if (!factory || !factory.ownerId) throw new Error("NO_OWNER");
       if (factory.ownerId === player.id) throw new Error("OWN_FACTORY");
+      if (factory.escrowId) throw new Error("ON_AUCTION");
 
       const car = await tx.car.findFirst({ where: { id: carId, ownerId: player.id, escrowId: null } });
       const model = car ? carModel(car.model) : undefined;
@@ -82,6 +83,9 @@ export async function POST(req: Request) {
     const m = error instanceof Error ? error.message : "";
     if (m === "NO_OWNER") {
       return NextResponse.json({ error: "Nobody owns this factory, so it can't take your car." }, { status: 400 });
+    }
+    if (m === "ON_AUCTION") {
+      return NextResponse.json({ error: "This factory is up for auction, so it is shut until the sale is over." }, { status: 400 });
     }
     if (m === "OWN_FACTORY") {
       return NextResponse.json({ error: "You can't melt cars at your own factory." }, { status: 400 });
