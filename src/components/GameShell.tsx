@@ -1,6 +1,5 @@
 "use client";
 
-import ItemIcon from "@/components/ItemIcon";
 import {
   useCallback,
   useRef,
@@ -441,6 +440,7 @@ const SKYLINE = (() => {
 
 type AuctionNew = {
   id: string;
+  currency?: string;
   kind: string;
   name: string;
   key: string;
@@ -474,7 +474,7 @@ function AuctionBannerArt({ lot }: { lot: AuctionNew }) {
       <img src={`/images/cars/${lot.key}.webp`} alt="" onError={() => setBad(true)} style={{ width: 58, height: 38, objectFit: "contain", flexShrink: 0, filter: "drop-shadow(0 2px 3px rgba(0,0,0,0.7))" }} />
     );
   }
-  return <ItemIcon typeKey={lot.key} size={36} fallback={null} />;
+  return <span style={{ fontSize: 28, lineHeight: 1, flexShrink: 0 }}>{lot.key === "casino" ? "🎰" : lot.key === "factory" ? "🏭" : "📜"}</span>;
 }
 
 // A top-bar icon picture (public/images/icons/<name>.webp). It glows while "lit" (new mail, or
@@ -564,10 +564,11 @@ function setViewport(v: "mobile" | "desktop") {
     v === "desktop" ? "width=1200" : "width=device-width, initial-scale=1"
   );
 }
+
 export default function GameShell({
   player,
   isAdmin = false,
-  staffLevel = 0,
+    staffLevel = 0,
   playerId,
   recentCrimes = [],
   stats = EMPTY_STATS,
@@ -1137,7 +1138,7 @@ export default function GameShell({
 
       setNotice(
         action === "deposit"
-          ? `Deposited £${amount.toLocaleString("en-GB")}.`
+                  ? `Deposited £${amount.toLocaleString("en-GB")}.`
           : `Withdrew £${amount.toLocaleString("en-GB")}.`
       );
     } catch {
@@ -1192,7 +1193,8 @@ export default function GameShell({
     setMenuGroup("");
     setMenuOpen((open) => !open);
   }
-      function renderStatistics() {
+
+  function renderStatistics() {
     const attempts = crimeByType.reduce((n, c) => n + c.attempts, 0);
     const succeeded = crimeByType.reduce((n, c) => n + c.successes, 0);
     const failed = attempts - succeeded;
@@ -1716,7 +1718,7 @@ export default function GameShell({
                   textShadow: "none"
                 }}
               >
-                {auctionLots > 99 ? "99+" : auctionLots}
+                                {auctionLots > 99 ? "99+" : auctionLots}
               </span>
             )}
           </button>
@@ -1870,7 +1872,8 @@ export default function GameShell({
         </nav>
       </header>
             {characterOpen && <CharacterPanel onClose={() => setCharacterOpen(false)} />}
-            {/* Shown over whatever page you are on, so a failed job that sends you to
+
+      {/* Shown over whatever page you are on, so a failed job that sends you to
           jail still tells you what happened, and never turns up late. */}
       {outcome && <CrimePopup outcome={outcome} onClose={() => setOutcome(null)} />}
       {manage && <CasinoManage casino={manage} cash={money} onClose={() => setManage(null)} onChanged={() => setSideTick((n) => n + 1)} />}
@@ -1909,7 +1912,7 @@ export default function GameShell({
                 <span>New at the Auction House</span>
                 <span style={{ color: "#ffd48a", fontWeight: 700 }}>{auctionTimer(auctionNew, auctionClock)}</span>
               </span>
-              {auctionNew.name} · opening £{auctionNew.price.toLocaleString("en-GB")} · {auctionNew.seller}. Tap to view.
+              {auctionNew.name} · opening {auctionNew.currency === "gold" ? `${auctionNew.price.toLocaleString("en-GB")} gold` : `£${auctionNew.price.toLocaleString("en-GB")}`} · {auctionNew.seller}. Tap to view.
             </span>
           </span>
         </button>
