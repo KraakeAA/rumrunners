@@ -31,6 +31,8 @@ type WorkshopCar = {
 
 type Pane = "plate" | "repair" | "ship" | "drop" | "sell" | "store";
 
+const digitsOnly = (v: string) => v.replace(/\D/g, "");
+
 const CITY_CODES: Record<string, string> = {
   London: "LON",
   Birmingham: "BIR",
@@ -110,7 +112,7 @@ function HeatBars({ heat }: { heat: number }) {
   );
 }
 
-// The cars you are holding, shown as the Cars tab of the Character panel. Cars in the garage are on their own tab.
+// The garage, shown as the Cars tab of the Character panel.
 export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void }) {
   const [cars, setCars] = useState<WorkshopCar[]>([]);
   const [maxCars, setMaxCars] = useState(0);
@@ -124,6 +126,8 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
   const [dropArm, setDropArm] = useState("");
   const [sellArm, setSellArm] = useState("");
   const [busy, setBusy] = useState(false);
+  const [marketOpen, setMarketOpen] = useState(false);
+  const [prices, setPrices] = useState<Record<string, string>>({});
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -182,7 +186,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
     }
     setBusy(true);
     setMsg("");
-    // Selling, dropping or garaging takes the cars off the list straight away. If one fails, the reload at the end puts it back.
+    // Selling or dropping takes the cars off the list straight away. If one fails, the reload at the end puts it back.
     if (action === "sell" || action === "drop" || action === "store") {
       const gone = new Set(targets.map((t) => t.id));
       setCars((prev) => prev.filter((x) => !gone.has(x.id)));
@@ -243,6 +247,48 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
     setMsg(parts.join(" "));
     if (lastMoney !== null) onCash?.(lastMoney);
     setPicked([]);
+    await loadCars();
+    setBusy(false);
+  }
+
+  // Puts each ticked car on the Car Market at the price typed for it.
+  async function listPicked() {
+    if (busy) return;
+    const targets = cars.filter((c) => picked.includes(c.id));
+    if (targets.length === 0) return;
+    if (targets.some((c) => !(Number(prices[c.id]) >= 1))) {
+      setMsg("Enter a price for every car you are listing.");
+      return;
+    }
+    setBusy(true);
+    setMsg("");
+    let done = 0;
+    let failure = "";
+    try {
+      for (const c of targets) {
+        const response = await fetch("/api/marketplace/cars", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "list", carId: c.id, price: Number(prices[c.id]) })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          failure = data.error || "That could not be completed.";
+          break;
+        }
+        done++;
+      }
+    } catch {
+      failure = "Unable to connect. Please try again.";
+    }
+    const parts: string[] = [];
+    if (done > 0) parts.push(`${done} ${done === 1 ? "car" : "cars"} put on the Car Market. 10% of the sale is taken as tax.`);
+    if (failure) parts.push(failure);
+    setMsg(parts.join(" "));
+    if (done > 0) {
+      setPicked([]);
+      setMarketOpen(false);
+    }
     await loadCars();
     setBusy(false);
   }
@@ -387,7 +433,47 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
         <button type="button" disabled={off("store")} onClick={() => runBatch("store")} style={faded(off("store"))}>
           Garage{n("store") > 0 ? ` (${n("store")})` : ""}
         </button>
+        <button
+          type="button"
+          disabled={busy || picked.length === 0}
+          onClick={() => setMarketOpen(!marketOpen)}
+          style={faded(busy || picked.length === 0)}
+        >
+          Market{picked.length > 0 ? ` (${picked.length})` : ""}
+        </button>
       </div>
+
+      {marketOpen && chosen.length > 0 && (
+        <div style={{ marginTop: 6, padding: 6, border: "1px solid #5a5a54", borderRadius: 3, background: "#1b1b19" }}>
+          <div style={{ fontSize: 10, color: "#b7ad93", marginBottom: 4 }}>
+            Set a price for each car. You receive 90% of it when it sells; the car is held on the market until then.
+          </div>
+          {chosen.map((c) => {
+            const p = Number(prices[c.id]) || 0;
+            return (
+              <div key={c.id} style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 3 }}>
+                <span style={{ flex: 1, minWidth: 0, fontSize: 11, color: "#f1e8d3", lineHeight: 1.15 }}>
+                  {c.name} <span style={{ color: "#8f8873" }}>{c.plate}</span>
+                </span>
+                <input
+                  aria-label={`Price for ${c.name}`}
+                  inputMode="numeric"
+                  placeholder={`£ (worth ${c.sell.toLocaleString("en-GB")})`}
+                  value={prices[c.id] ?? ""}
+                  onChange={(e) => setPrices({ ...prices, [c.id]: digitsOnly(e.target.value) })}
+                  style={{ ...pickStyle, flex: "none", width: 118, fontSize: 16 }}
+                />
+                <span style={{ width: 62, flexShrink: 0, textAlign: "right", fontSize: 10, color: "#8fcf8f" }}>
+                  {p > 0 ? `£${(p - Math.floor(p * 0.1)).toLocaleString("en-GB")}` : ""}
+                </span>
+              </div>
+            );
+          })}
+          <button type="button" disabled={busy} onClick={listPicked} style={{ ...faded(busy), width: "100%", marginTop: 3, flex: "none" }}>
+            List on the market
+          </button>
+        </div>
+      )}
 
       <div style={{ display: "flex", gap: 6, marginTop: 6, alignItems: "center" }}>
         <select aria-label="Ship to" value={shipDest} onChange={(e) => setShipDest(e.target.value)} style={pickStyle}>
