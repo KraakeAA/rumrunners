@@ -3,15 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import type { HTMLAttributes, ReactNode } from "react";
 
-// Card pictures live in public/images/cards/: AS.webp, 2S.webp ... 10S.webp, JS, QS, KS, then H, D, C, plus back.webp.
+// Card pictures live in public/images/cards2/: AS.webp, 2S.webp ... 10S.webp, JS, QS, KS, then H, D, C, plus back.webp.
 // If a picture is missing the old code-drawn card (the children) is shown instead, so nothing ever goes blank.
 const LETTERS = ["S", "H", "D", "C"]; // same order as the suit index: spades, hearts, diamonds, clubs
 const RANK_NAMES = ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
 
 export function cardSrc(r: number, s: number): string {
-  return `/images/cards/${RANK_NAMES[r]}${LETTERS[s]}.webp?v=3`;
+  return `/images/cards2/${RANK_NAMES[r]}${LETTERS[s]}.webp?v=4`;
 }
-export const CARD_BACK_SRC = "/images/cards/back.webp?v=3";
+export const CARD_BACK_SRC = "/images/cards2/back.webp?v=4";
 
 type Props = HTMLAttributes<HTMLDivElement> & { src: string; children?: ReactNode };
 
