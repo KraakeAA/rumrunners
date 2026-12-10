@@ -128,6 +128,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
   const [busy, setBusy] = useState(false);
   const [marketOpen, setMarketOpen] = useState(false);
   const [prices, setPrices] = useState<Record<string, string>>({});
+  const [cur, setCur] = useState<"cash" | "gold">("cash");
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -264,12 +265,13 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
     setMsg("");
     let done = 0;
     let failure = "";
+    let lastMoney: number | null = null;
     try {
       for (const c of targets) {
         const response = await fetch("/api/marketplace/cars", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "list", carId: c.id, price: Number(prices[c.id]) })
+          body: JSON.stringify({ action: "list", carId: c.id, price: Number(prices[c.id]), currency: cur })
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) {
@@ -277,12 +279,14 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
           break;
         }
         done++;
+        if (typeof data.money === "number") lastMoney = data.money;
       }
     } catch {
       failure = "Unable to connect. Please try again.";
     }
     const parts: string[] = [];
-    if (done > 0) parts.push(`${done} ${done === 1 ? "car" : "cars"} put up at the Auction House. 10% of the sale is taken as tax.`);
+    if (done > 0) parts.push(`${done} ${done === 1 ? "car" : "cars"} put up at the Auction House.${cur === "cash" ? " 10% of the sale is taken as tax." : " Gold sales carry no tax."}`);
+    if (typeof lastMoney === "number") onCash?.(lastMoney);
     if (failure) parts.push(failure);
     setMsg(parts.join(" "));
     if (done > 0) {
@@ -309,8 +313,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
     }
     await loadCars();
   }
-
-  // Equips the one ticked car (or puts it away if it is already equipped).
+    // Equips the one ticked car (or puts it away if it is already equipped).
   async function equipPicked() {
     if (busy) return;
     if (picked.length !== 1) {
@@ -445,8 +448,15 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
 
       {marketOpen && chosen.length > 0 && (
         <div style={{ marginTop: 6, padding: 6, border: "1px solid #5a5a54", borderRadius: 3, background: "#1b1b19" }}>
+          <div style={{ display: "flex", gap: 4, marginBottom: 4 }}>
+            {(["cash", "gold"] as const).map((k) => (
+              <button key={k} type="button" onClick={() => setCur(k)} style={{ height: 24, padding: "0 10px", borderRadius: 999, border: cur === k ? "1px solid #e4c04d" : "1px solid #5a5a54", background: cur === k ? "rgba(138,112,56,0.55)" : "#232320", color: cur === k ? "#f7efdb" : "#8f8873", fontSize: 11, cursor: "pointer" }}>
+                {k === "cash" ? "£ Cash" : "Gold"}
+              </button>
+            ))}
+          </div>
           <div style={{ fontSize: 10, color: "#b7ad93", marginBottom: 4 }}>
-            Set a price for each car. Only green cars can be listed. You receive 90% of it when it sells; the car is held on the market until then, and the buyer gets it amber and must fit a new plate.
+            Set a price for each car. Only green cars can be listed. A 1% listing fee (at least £50) is paid now. Pick cash or gold. Cash pays you 90% when it sells (10% sale tax); gold has no sale tax, so you get all of it; the car is held on the market until then, and the buyer gets it amber and must fit a new plate.
           </div>
           {chosen.map((c) => {
             const p = Number(prices[c.id]) || 0;
@@ -458,13 +468,13 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
                 <input
                   aria-label={`Price for ${c.name}`}
                   inputMode="numeric"
-                  placeholder={`£ (worth ${c.sell.toLocaleString("en-GB")})`}
+                  placeholder={cur === "gold" ? "Gold" : `£ (worth ${c.sell.toLocaleString("en-GB")})`}
                   value={prices[c.id] ?? ""}
                   onChange={(e) => setPrices({ ...prices, [c.id]: digitsOnly(e.target.value) })}
                   style={{ ...pickStyle, flex: "none", width: 118, fontSize: 16 }}
                 />
                 <span style={{ width: 62, flexShrink: 0, textAlign: "right", fontSize: 10, color: "#8fcf8f" }}>
-                  {p > 0 ? `£${(p - Math.floor(p * 0.1)).toLocaleString("en-GB")}` : ""}
+                  {p > 0 ? (cur === "gold" ? `${p.toLocaleString("en-GB")} gold` : `£${(p - Math.floor(p * 0.1)).toLocaleString("en-GB")}`) : ""}
                 </span>
               </div>
             );
