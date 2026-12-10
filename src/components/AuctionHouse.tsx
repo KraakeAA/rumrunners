@@ -678,6 +678,8 @@ function Scene({ speech, cur, enter, children }: { speech: string; cur: LiveLot 
         height: `clamp(460px, calc(100dvh - ${SCENE_OFFSET}px), 780px)`,
         minHeight: 460,
         marginTop: 8,
+        display: "flex",
+        flexDirection: "column",
         overflow: "hidden",
         borderRadius: 12,
         border: "1px solid #b0904a",
@@ -697,12 +699,16 @@ function Scene({ speech, cur, enter, children }: { speech: string; cur: LiveLot 
         />
       )}
 
-      <div style={{ position: "absolute", left: "24%", width: "52%", top: "48%", height: "18%" }}>
-        {cur && (
-          <Slide key={cur.id} enter={enter}>
-            <LotArt lot={cur} size={72} />
-          </Slide>
-        )}
+      {/* The stage: whatever room is left above the controls. The lot stands at the foot of it, clear of the writing. */}
+      <div style={{ position: "relative", flex: 1, minHeight: 0 }}>
+        <div style={{ position: "absolute", left: "12%", right: "12%", bottom: 4, height: "clamp(96px, 46%, 190px)" }}>
+          <div style={{ position: "absolute", left: "6%", right: "6%", bottom: 0, height: "46%", borderRadius: "50%", background: "radial-gradient(ellipse, rgba(255,226,160,0.5), rgba(255,226,160,0) 70%)" }} />
+          {cur && (
+            <Slide key={cur.id} enter={enter}>
+              <LotArt lot={cur} size={104} />
+            </Slide>
+          )}
+        </div>
       </div>
 
       <div
@@ -779,6 +785,7 @@ const chipBtn = (on: boolean, active: boolean): CSSProperties => ({
   lineHeight: 1.15,
   cursor: on ? "pointer" : "default"
 });
+
 function LiveTab({ onCash }: { onCash: (money: number) => void }) {
   const [data, setData] = useState<LiveData | null>(null);
   const [skew, setSkew] = useState(0);
@@ -789,7 +796,7 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
   const [custom, setCustom] = useState("");
   const [sheet, setSheet] = useState(false);
   const [showCustom, setShowCustom] = useState(false);
-  const [prices, setPrices] = useState<Record<string, string>>({});
+    const [prices, setPrices] = useState<Record<string, string>>({});
   const [lotCur, setLotCur] = useState<"cash" | "gold">("cash");
 
   const load = useCallback(async () => {
@@ -891,12 +898,9 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
       {/* The controls, laid over the bottom of the room */}
       <div
         style={{
-          position: "absolute",
-          left: 0,
-          right: 0,
-          bottom: 0,
-          padding: "30px 10px 8px",
-          background: "linear-gradient(180deg, rgba(8,6,4,0), rgba(8,6,4,0.86) 30%, rgba(8,6,4,0.97))"
+          position: "relative",
+          padding: "10px 10px 8px",
+          background: "linear-gradient(180deg, rgba(8,6,4,0.7), rgba(8,6,4,0.97) 40%)"
         }}
       >
         {message && <div style={{ marginBottom: 4, textAlign: "center", fontSize: 11, color: good ? "#7fe08f" : "#f09a8c" }}>{message}</div>}
@@ -1132,6 +1136,21 @@ const tabStyle = (on: boolean): CSSProperties => ({
 
 export default function AuctionHouse({ onCash }: { onCash: (money: number) => void }) {
   const [tab, setTab] = useState<Tab>("Cars");
+  // The gavel icon and the new-lot banner ask for the Live Auction tab, whether this page is already open or not.
+  useEffect(() => {
+    const go = () => {
+      try {
+        if (sessionStorage.getItem("rr-auction-live") !== "1") return;
+        sessionStorage.removeItem("rr-auction-live");
+      } catch {
+        return;
+      }
+      setTab("Live Auction");
+    };
+    go();
+    window.addEventListener("rr-auction-live", go);
+    return () => window.removeEventListener("rr-auction-live", go);
+  }, []);
   // The Live Auction fills the screen, so the banner is left off it.
   const live = tab === "Live Auction";
 
