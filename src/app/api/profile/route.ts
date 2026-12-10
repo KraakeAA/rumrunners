@@ -13,7 +13,8 @@ const OPTION_KEYS = [
   "showOcStatus",
   "showProfileViews",
   "showOrganization",
-  "bustNotices"
+  "bustNotices",
+  "auctionBanner"
 ] as const;
 
 export async function GET() {
@@ -33,7 +34,8 @@ export async function GET() {
       showOcStatus: true,
       showProfileViews: true,
       showOrganization: true,
-      bustNotices: true
+      bustNotices: true,
+      auctionBanner: true
     }
   });
   if (!p) return NextResponse.json({ error: "Player not found." }, { status: 404 });
