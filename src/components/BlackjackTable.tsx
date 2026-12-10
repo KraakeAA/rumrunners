@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { feltImage, type FeltKey } from "@/components/FeltPicker";
+import PlayingCard, { cardSrc, CARD_BACK_SRC } from "@/components/PlayingCard";
 
 type Card = { r: number; s: number };
 
@@ -76,6 +77,7 @@ const css = `
 .bj-card.flip { animation: bjFlip .4s ease-out both; }
 .bj-card + .bj-card { margin-left: calc(-6 * var(--u)); }
 .bj-back { background: repeating-linear-gradient(45deg, #8c2f2f 0 calc(1.1 * var(--u)), #6a2020 calc(1.1 * var(--u)) calc(2.2 * var(--u))); border: calc(.55 * var(--u)) solid #fbf7ec; box-sizing: border-box; }
+.bj-card.img { background: transparent; border-color: transparent; border-radius: calc(.7 * var(--u)); }
 .bj-card .rk { position: absolute; left: calc(.9 * var(--u)); top: calc(.5 * var(--u)); font-size: calc(3.4 * var(--u)); font-weight: 700; line-height: 1; text-align: center; }
 .bj-card .st { display: block; font-size: calc(2.9 * var(--u)); font-weight: 400; }
 .bj-card .pip { position: absolute; right: calc(1.1 * var(--u)); bottom: calc(.4 * var(--u)); font-size: calc(6.8 * var(--u)); line-height: 1; }
@@ -166,7 +168,7 @@ function ChipStack({
   label?: string;
   cls: string;
   delay: number;
-  top?: number;
+    top?: number;
   popDelay?: number;
 }) {
   const cols = chipsFor(amount);
@@ -198,16 +200,16 @@ function ChipStack({
 function CardView({ card, delay = 0, flip = false, from }: { card?: Card; delay?: number; flip?: boolean; from?: [string, string] }) {
   const style: CSSProperties = delay ? { animationDelay: `${delay}s` } : {};
   if (from) Object.assign(style, { ["--fx"]: from[0], ["--fy"]: from[1] });
-  if (!card) return <div className="bj-card bj-back" style={style} />;
+  if (!card) return <PlayingCard src={CARD_BACK_SRC} className="bj-card bj-back" style={style} />;
   const red = card.s === 1 || card.s === 2;
   return (
-    <div className={`bj-card${flip ? " flip" : ""}`} style={{ ...style, color: red ? "#b3261e" : "#1a1a1a" }}>
+    <PlayingCard src={cardSrc(card.r, card.s)} className={`bj-card${flip ? " flip" : ""}`} style={{ ...style, color: red ? "#b3261e" : "#1a1a1a" }}>
       <span className="rk">
         {RANKS[card.r]}
         <span className="st">{SUITS[card.s]}</span>
       </span>
       <span className="pip">{SUITS[card.s]}</span>
-    </div>
+    </PlayingCard>
   );
 }
 export default function BlackjackTable({
@@ -326,7 +328,7 @@ export default function BlackjackTable({
   const dealerTotal = view?.done && shown !== null ? handValue(dealerCards) : (view?.dealerTotal ?? 0);
   const revealing = !!view?.done && !settled;
   const results = revealing ? undefined : view?.results;
-  const rd = 0.15;
+    const rd = 0.15;
   const dealerBust = !!view?.done && dealerTotal > 21;
 
   // Where cards fly in from: the dealer's shoe, top right of the table.
