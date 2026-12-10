@@ -251,7 +251,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
     setBusy(false);
   }
 
-  // Puts each ticked car on the Car Market at the price typed for it.
+  // Puts each ticked car up at the Auction House at the price typed for it.
   async function listPicked() {
     if (busy) return;
     const targets = cars.filter((c) => picked.includes(c.id));
@@ -282,7 +282,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
       failure = "Unable to connect. Please try again.";
     }
     const parts: string[] = [];
-    if (done > 0) parts.push(`${done} ${done === 1 ? "car" : "cars"} put on the Car Market. 10% of the sale is taken as tax.`);
+    if (done > 0) parts.push(`${done} ${done === 1 ? "car" : "cars"} put up at the Auction House. 10% of the sale is taken as tax.`);
     if (failure) parts.push(failure);
     setMsg(parts.join(" "));
     if (done > 0) {
