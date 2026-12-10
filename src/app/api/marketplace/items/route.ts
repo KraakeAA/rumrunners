@@ -4,43 +4,23 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { denyIfDead } from "@/lib/alive";
 import { denyIfUnverified } from "@/lib/verified";
-import { splitTransfer, TRANSFER_FEE } from "@/lib/fees";
-import { isAdminUser } from "@/lib/admin-bypass";
-import { TESTER_GEAR } from "@/lib/testing";
-import { levelOf } from "@/lib/training";
-import { cleanEquipped, findByType } from "@/lib/store";
+import { amountIn, asCurrency, listingFeeIn, maxPriceIn, saleSplit, TRANSFER_FEE } from "@/lib/fees";
+import { credit, debit } from "@/lib/wallet";
+import { describeItem, holdItem, ITEM_KINDS, releaseItem, sellableItems, transferItem } from "@/lib/tradeitems";
 
 class Refuse extends Error {}
 
 const PER_PAGE = 15;
 const MAX_LISTINGS = 10;
-const MAX_PRICE = 1_000_000_000;
-
-// Only guns and protection change hands. Garage upgrades are not things you can carry to someone else.
-const tradeable = (typeKey: string) => {
-  const item = findByType(typeKey);
-  return item && (item.kind === "gun" || item.kind === "protection") ? item : undefined;
-};
-
-const describe = (typeKey: string) => {
-  const item = findByType(typeKey);
-  if (!item) return { name: typeKey, kind: "gun", stat: "", strength: 0 };
-  return {
-    name: item.name,
-    kind: item.kind,
-    stat: item.kind === "gun" ? `Attack ${item.value}` : `Protection ${item.value}`,
-    strength: item.kind === "gun" ? (item.strength ?? 0) : 0
-  };
-};
+// A listed item is held by putting this and the listing's id in its escrowId, so every rule that
+// already protects an item in an Escrow trade covers it too.
+const MARK = "market:";
 
 export async function GET(req: Request) {
   try {
     const userId = await getSessionUserId();
     if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
-    const me = await prisma.player.findUnique({
-      where: { userId },
-      select: { id: true, money: true, equipped: true }
-    });
+    const me = await prisma.player.findUnique({ where: { userId }, select: { id: true, money: true } });
     if (!me) return NextResponse.json({ error: "Player not found." }, { status: 404 });
 
     const wanted = Math.max(1, Math.floor(Number(new URL(req.url).searchParams.get("page"))) || 1);
@@ -55,32 +35,25 @@ export async function GET(req: Request) {
       skip: (page - 1) * PER_PAGE,
       take: PER_PAGE
     });
-
     const sellers = await prisma.player.findMany({
       where: { id: { in: rows.map((r) => r.sellerId) } },
       select: { id: true, health: true }
     });
     const alive = new Map(sellers.map((s) => [s.id, s.health > 0]));
 
-    // A listing whose seller has died is closed so it doesn't hang about.
+    // A listing whose item has gone (or whose seller has died) is closed so it doesn't hang about.
     const stale: string[] = [];
-    const listings = rows.flatMap((l) => {
-      if (!alive.get(l.sellerId) || !tradeable(l.itemType)) {
+    const listings = [];
+    for (const l of rows) {
+      const info = await describeItem(prisma, l.itemKind, l.itemId);
+      const st = l.itemKind === "statement" ? await prisma.statement.findUnique({ where: { id: l.itemId }, select: { ownerId: true, escrowId: true } }) : null;
+      if (!info || !st || st.ownerId !== l.sellerId || st.escrowId !== MARK + l.id || !alive.get(l.sellerId)) {
         stale.push(l.id);
-        return [];
+        continue;
       }
-      return [{ id: l.id, type: l.itemType, ...describe(l.itemType), condition: l.condition, seller: l.sellerName, price: l.price, mine: l.sellerId === me.id }];
-    });
-    if (stale.length > 0) {
-      await prisma.itemListing.updateMany({ where: { id: { in: stale }, status: "active" }, data: { status: "removed" } });
+      listings.push({ id: l.id, kind: l.itemKind, name: info.name, line: info.line, state: info.state, seller: l.sellerName, price: l.price, currency: l.currency, mine: l.sellerId === me.id });
     }
-
-    // What you could put up for sale: guns and protection you own and are not wearing or holding.
-    const worn = new Set(Object.values(cleanEquipped(me.equipped)));
-    const owned = await prisma.inventoryItem.findMany({ where: { playerId: me.id, quantity: { gt: 0 } } });
-    const sellable = owned
-      .filter((o) => tradeable(o.itemType) && !worn.has(o.itemType))
-      .map((o) => ({ type: o.itemType, ...describe(o.itemType), condition: o.condition }));
+    if (stale.length > 0) await prisma.itemListing.updateMany({ where: { id: { in: stale }, status: "active" }, data: { status: "removed" } });
 
     return NextResponse.json({
       money: me.money,
@@ -89,10 +62,10 @@ export async function GET(req: Request) {
       page,
       pages,
       listings,
-      sellable
+      sellable: await sellableItems(prisma, me.id)
     });
   } catch (error) {
-    console.error("Auction House items failed:", error);
+    console.error("Item market failed:", error);
     return NextResponse.json({ error: "The Auction House could not be reached." }, { status: 500 });
   }
 }
@@ -121,32 +94,29 @@ export async function POST(req: Request) {
 
       // ---- List an item: it is held here until it sells or you take it down ----
       if (action === "list") {
-        const type = String(body.type ?? "");
+        const kind = String(body.itemKind ?? "statement");
+        const itemId = String(body.itemId ?? "");
+        const currency = asCurrency(body.currency);
         const price = Math.floor(Number(body.price));
-        if (!Number.isSafeInteger(price) || price < 1 || price > MAX_PRICE) {
-          throw new Refuse(`Enter a price between £1 and £${MAX_PRICE.toLocaleString("en-GB")}.`);
+        if (!(ITEM_KINDS as readonly string[]).includes(kind)) throw new Refuse("That can't be sold here.");
+        if (!Number.isSafeInteger(price) || price < 1 || price > maxPriceIn(currency)) {
+          throw new Refuse(`Enter a price between ${amountIn(currency, 1)} and ${amountIn(currency, maxPriceIn(currency))}.`);
         }
-        const item = tradeable(type);
-        if (!item) throw new Refuse("That can't be sold here.");
-
-        if (Object.values(cleanEquipped(me.equipped)).includes(type)) {
-          throw new Refuse("You are using that. Take it off in the Character panel first.");
-        }
-        const row = await tx.inventoryItem.findUnique({ where: { playerId_itemType: { playerId: me.id, itemType: type } } });
-        if (!row || row.quantity < 1) throw new Refuse("You don't have that.");
+        const info = await describeItem(tx, kind, itemId);
+        if (!info) throw new Refuse("You don't have that.");
 
         const open = await tx.itemListing.count({ where: { sellerId: me.id, status: "active" } });
         if (open >= MAX_LISTINGS) throw new Refuse(`You can have at most ${MAX_LISTINGS} items for sale at once.`);
+        const fee = listingFeeIn(currency, price);
+        if (!(await debit(tx, me.id, currency, fee))) throw new Refuse(`You need ${amountIn(currency, fee)} for the listing fee (1%).`);
 
-        const held = await tx.inventoryItem.updateMany({ where: { id: row.id, quantity: { gte: 1 } }, data: { quantity: 0 } });
-        if (held.count !== 1) throw new Refuse("You don't have that.");
-        await tx.itemListing.create({
-          data: { sellerId: me.id, sellerName: me.username, itemType: type, condition: row.condition, price }
-        });
+        const listing = await tx.itemListing.create({ data: { sellerId: me.id, sellerName: me.username, itemKind: kind, itemId, price, currency } });
+        if (!(await holdItem(tx, kind, itemId, me.id, MARK + listing.id))) throw new Refuse("That isn't available to sell. It may be in an Escrow trade.");
 
-        const { received } = splitTransfer(price);
+        const { received } = saleSplit(currency, price);
         return {
-          message: `Your ${item.name} is for sale at £${price.toLocaleString("en-GB")}. If it sells you receive £${received.toLocaleString("en-GB")} after the ${Math.round(TRANSFER_FEE * 100)}% tax. It is held here until it sells or you take it down.`
+          money: currency === "cash" ? me.money - fee : me.money,
+          message: `Your ${info.name.toLowerCase()} is for sale at ${amountIn(currency, price)}. The listing fee was ${amountIn(currency, fee)}. If it sells you receive ${amountIn(currency, received)}${currency === "cash" ? ` after the ${Math.round(TRANSFER_FEE * 100)}% tax` : " (gold has no sale tax)"}. It is held here until it sells or you take it down.`
         };
       }
 
@@ -155,87 +125,58 @@ export async function POST(req: Request) {
         const id = String(body.id ?? "");
         const listing = await tx.itemListing.findUnique({ where: { id } });
         if (!listing || listing.sellerId !== me.id) throw new Refuse("That listing isn't yours.");
-
-        const back = await tx.inventoryItem.findUnique({ where: { playerId_itemType: { playerId: me.id, itemType: listing.itemType } } });
-        if (back && back.quantity > 0) throw new Refuse("You have bought another one of these since. You can't hold two.");
-
         const closed = await tx.itemListing.updateMany({ where: { id, status: "active" }, data: { status: "removed" } });
         if (closed.count !== 1) throw new Refuse("That listing has already closed.");
-
-        await tx.inventoryItem.upsert({
-          where: { playerId_itemType: { playerId: me.id, itemType: listing.itemType } },
-          create: { playerId: me.id, itemType: listing.itemType, quantity: 1, condition: listing.condition },
-          update: { quantity: 1, condition: listing.condition }
-        });
-        return { message: "Listing removed. The item is back with you." };
+        await releaseItem(tx, listing.itemKind, listing.itemId, me.id, MARK + id);
+        return { message: "Listing removed. It is back with you." };
       }
 
       // ---- Buy: cash from you, cash (less tax) to the seller, the item to you ----
       if (action === "buy") {
         const id = String(body.id ?? "");
         const listing = await tx.itemListing.findUnique({ where: { id } });
-        if (!listing || listing.status !== "active") throw new Refuse("That item is no longer for sale.");
+        if (!listing || listing.status !== "active") throw new Refuse("That is no longer for sale.");
         if (listing.sellerId === me.id) throw new Refuse("You can't buy your own item. Take it down instead.");
 
-        const item = tradeable(listing.itemType);
-        if (!item) throw new Refuse("That item is no longer for sale.");
-
         const seller = await tx.player.findUnique({ where: { id: listing.sellerId }, select: { health: true } });
-        if (!seller || seller.health <= 0) throw new Refuse("That item is no longer for sale.");
-
-        const have = await tx.inventoryItem.findUnique({ where: { playerId_itemType: { playerId: me.id, itemType: listing.itemType } } });
-        if (have && have.quantity > 0) throw new Refuse("You already have that.");
-
-        const admin = await isAdminUser(userId, tx);
-        if (!admin && !TESTER_GEAR && item.kind === "gun" && levelOf(me.strengthPts) < (item.strength ?? 0)) {
-          throw new Refuse(`You need Strength ${item.strength ?? 0} to carry that. Train at the Gymnasium.`);
+        if (!seller || seller.health <= 0) throw new Refuse("That is no longer for sale.");
+        const info = await describeItem(tx, listing.itemKind, listing.itemId);
+        if (!info) {
+          await tx.itemListing.updateMany({ where: { id, status: "active" }, data: { status: "removed" } });
+          throw new Refuse("That is no longer for sale.");
         }
 
         const claimed = await tx.itemListing.updateMany({ where: { id, status: "active" }, data: { status: "sold" } });
         if (claimed.count !== 1) throw new Refuse("Someone else got there first.");
 
         const price = listing.price;
-        const paid = await tx.player.updateMany({
-          where: { id: me.id, money: { gte: price } },
-          data: { money: { decrement: price } }
-        });
-        if (paid.count !== 1) throw new Refuse("You do not have enough cash on hand.");
+        const cur = asCurrency(listing.currency);
+        if (!(await debit(tx, me.id, cur, price))) throw new Refuse(cur === "gold" ? "You do not have enough gold." : "You do not have enough cash on hand.");
 
-        const { received, fee } = splitTransfer(price);
-        await tx.player.update({ where: { id: listing.sellerId }, data: { money: { increment: received } } });
+        const moved = await transferItem(tx, listing.itemKind, listing.itemId, listing.sellerId, me.id, MARK + id);
+        if (!moved) throw new Refuse("That is no longer for sale.");
 
-        await tx.inventoryItem.upsert({
-          where: { playerId_itemType: { playerId: me.id, itemType: listing.itemType } },
-          create: { playerId: me.id, itemType: listing.itemType, quantity: 1, condition: listing.condition },
-          update: { quantity: 1, condition: listing.condition }
-        });
-        // The seller's empty holding row is cleared (unless they have bought another since).
-        await tx.inventoryItem.deleteMany({ where: { playerId: listing.sellerId, itemType: listing.itemType, quantity: 0 } });
-
-        await tx.transfer.create({
-          data: {
-            fromId: me.id,
-            fromName: me.username,
-            toId: listing.sellerId,
-            toName: listing.sellerName,
-            amount: price,
-            fee,
-            received,
-            reference: item.name,
-            kind: "marketplace"
-          }
-        });
+        const { received, fee } = saleSplit(cur, price);
+        await credit(tx, listing.sellerId, cur, received);
+        if (cur === "cash") {
+          await tx.transfer.create({
+            data: { fromId: me.id, fromName: me.username, toId: listing.sellerId, toName: listing.sellerName, amount: price, fee, received, reference: info.name, kind: "marketplace" }
+          });
+        }
         await tx.message.create({
           data: {
             toId: listing.sellerId,
             fromName: "Auction House",
             subject: "Your item has sold",
-            body: `Your ${item.name} sold to ${me.username} for £${price.toLocaleString("en-GB")}. After the ${Math.round(TRANSFER_FEE * 100)}% tax you received £${received.toLocaleString("en-GB")}.`
+            body: `Your ${info.name.toLowerCase()} sold to ${me.username} for ${amountIn(cur, price)}.${cur === "cash" ? ` After the ${Math.round(TRANSFER_FEE * 100)}% tax you received ${amountIn(cur, received)}.` : ""}`
           }
         });
 
         const left = await tx.player.findUnique({ where: { id: me.id }, select: { money: true } });
-        return { money: left?.money, message: `You bought the ${item.name} for £${price.toLocaleString("en-GB")}. Put it on in the Character panel.` };
+        return {
+          money: left?.money,
+          message: `You bought the ${info.name.toLowerCase()} for ${amountIn(cur, price)}. It is in your Witness Statements tab under Whack.`
+        };
       }
 
       throw new Refuse("Unknown action.");
@@ -244,7 +185,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {
     if (error instanceof Refuse) return NextResponse.json({ error: error.message }, { status: 400 });
-    console.error("Auction House items failed:", error);
+    console.error("Item market failed:", error);
     return NextResponse.json({ error: "That could not be completed." }, { status: 500 });
   }
 }
