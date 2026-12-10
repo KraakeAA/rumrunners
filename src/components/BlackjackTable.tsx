@@ -73,11 +73,11 @@ const css = `
 .bj-hand.sm { --u: .8cqw; }
 .bj-hand.dealer .bj-card { animation-duration: .26s; }
 .bj-hand.dealer .bj-card.flip { animation-duration: .24s; }
-.bj-card { position: relative; width: calc(11 * var(--u)); height: calc(15.4 * var(--u)); border-radius: calc(1.1 * var(--u)); background: #fbf7ec; border: 1px solid #b9ad8a; box-shadow: 0 1px 3px rgba(0,0,0,.6); font-family: Georgia, serif; animation: bjDeal .42s cubic-bezier(.2,.7,.3,1) both; flex-shrink: 0; }
+.bj-card { position: relative; width: calc(13 * var(--u)); height: calc(18.2 * var(--u)); border-radius: calc(1.1 * var(--u)); background: #fbf7ec; border: 1px solid #b9ad8a; box-shadow: 0 1px 3px rgba(0,0,0,.6); font-family: Georgia, serif; animation: bjDeal .42s cubic-bezier(.2,.7,.3,1) both; flex-shrink: 0; }
 .bj-card.flip { animation: bjFlip .4s ease-out both; }
-.bj-card + .bj-card { margin-left: calc(-6 * var(--u)); }
+.bj-card + .bj-card { margin-left: calc(-7.4 * var(--u)); }
 .bj-back { background: repeating-linear-gradient(45deg, #8c2f2f 0 calc(1.1 * var(--u)), #6a2020 calc(1.1 * var(--u)) calc(2.2 * var(--u))); border: calc(.55 * var(--u)) solid #fbf7ec; box-sizing: border-box; }
-.bj-card.img { background: transparent; border-color: transparent; border-radius: calc(.7 * var(--u)); }
+.bj-card.img { background: transparent; border: 0; box-shadow: none; border-radius: calc(.7 * var(--u)); }
 .bj-card .rk { position: absolute; left: calc(.9 * var(--u)); top: calc(.5 * var(--u)); font-size: calc(3.4 * var(--u)); font-weight: 700; line-height: 1; text-align: center; }
 .bj-card .st { display: block; font-size: calc(2.9 * var(--u)); font-weight: 400; }
 .bj-card .pip { position: absolute; right: calc(1.1 * var(--u)); bottom: calc(.4 * var(--u)); font-size: calc(6.8 * var(--u)); line-height: 1; }
@@ -160,14 +160,6 @@ function ChipStack({
   label,
   cls,
   delay,
-  top,
-  popDelay
-}: {
-  kind: "bet" | "win";
-  amount: number;
-  label?: string;
-  cls: string;
-  delay: number;
     top?: number;
   popDelay?: number;
 }) {
