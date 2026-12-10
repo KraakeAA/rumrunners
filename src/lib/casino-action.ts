@@ -44,6 +44,8 @@ async function openTable(tx: Tx, userId: string, game: string, bet: number) {
   if (!casino.ownerId) throw new Error("NO_OWNER");
 
   // A casino held by the Escrow agent is shut. If its trade has run out of time it is released first.
+  // One held for a live auction stays shut until the auction is over.
+  if (casino.escrowId && (casino.escrowId.startsWith("auction:") || casino.escrowId.startsWith("market:"))) throw new Error("IN_ESCROW");
   if (casino.escrowId) {
     const released = await expireEscrowIfStale(tx, casino.escrowId);
     if (!released) throw new Error("IN_ESCROW");
@@ -211,7 +213,7 @@ export function wagerError(error: unknown, game: string) {
   if (message === "NO_OWNER")
     return NextResponse.json({ error: "Nobody owns this casino. It is shut until someone buys it." }, { status: 400 });
   if (message === "IN_ESCROW")
-    return NextResponse.json({ error: "This casino is being sold through Escrow and is closed until the trade ends." }, { status: 400 });
+    return NextResponse.json({ error: "This casino is held for a trade or an auction and is closed until that ends." }, { status: 400 });
   if (message === "HAND_IN_PLAY")
     return NextResponse.json({ error: "Finish your current hand first." }, { status: 400 });
   if (message === "NO_HAND")
