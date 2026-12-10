@@ -7,6 +7,7 @@ type Prop = { id: string; city: string; game?: string };
 type Target = {
   username: string;
   email: string;
+  emailVerified: boolean;
   isAdmin: boolean;
   staffRole: string;
   banned: boolean;
@@ -257,7 +258,10 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
             </div>
             <div>Gun: {t.gun}</div>
             <div>Protection: {t.protection}</div>
-            <div style={sub}>{t.email}</div>
+            <div style={sub}>
+              {t.email.endsWith("@removed.invalid") ? "No e-mail (removed)" : t.email}
+              {t.email.endsWith("@removed.invalid") ? "" : t.emailVerified ? " · verified" : " · not verified"}
+            </div>
             <div>
               Cash £{n(t.money)} · Bank £{n(t.bank)} · Gold {n(t.gold)} · Bullets {n(t.bullets)}
             </div>
@@ -267,7 +271,23 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
               </div>
             )}
           </div>
-                    <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>Ban</div>
+
+          <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>E-mail</div>
+          <div style={box}>
+            <button
+              type="button"
+              className="button secondary"
+              disabled={busy || t.isAdmin || t.email.endsWith("@removed.invalid")}
+              onClick={() => {
+                if (window.confirm(`Remove the e-mail address from ${t.username}? They will have to add a new one.`)) act({ action: "removeemail" });
+              }}
+              style={btn}
+            >
+              Remove e-mail from {t.username}
+            </button>
+          </div>
+
+          <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>Ban</div>
           <div style={box}>
             {t.banned ? (
               <button type="button" className="button" disabled={busy} onClick={() => act({ action: "unban" })} style={btn}>
