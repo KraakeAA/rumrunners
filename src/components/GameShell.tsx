@@ -1192,7 +1192,7 @@ export default function GameShell({
     setMenuGroup("");
     setMenuOpen((open) => !open);
   }
-    function renderStatistics() {
+      function renderStatistics() {
     const attempts = crimeByType.reduce((n, c) => n + c.attempts, 0);
     const succeeded = crimeByType.reduce((n, c) => n + c.successes, 0);
     const failed = attempts - succeeded;
@@ -1677,6 +1677,52 @@ export default function GameShell({
         >
           <button
             type="button"
+            aria-label={auctionLots > 0 ? `Auction House, ${auctionLots} lots` : "Auction House"}
+            title={auctionLive ? "A lot is on the block" : "Auction House"}
+            onClick={() => navigate("Auction House")}
+            style={{
+              position: "relative",
+              width: 34,
+              height: 38,
+              display: "grid",
+              placeItems: "center",
+              padding: 0,
+              border: 0,
+              background: "transparent",
+              color: auctionLots > 0 ? "#ffd86b" : "#8f866f",
+              fontSize: 19,
+              textShadow: auctionLots > 0 ? "0 0 6px #e4b822, 0 1px 3px #000" : "0 1px 3px #000",
+              opacity: auctionLots > 0 ? 1 : 0.7,
+              cursor: "pointer"
+            }}
+          >
+            <TopIcon src="/images/icons/auction.webp" size={32} lit={auctionLive} fallback={<>🔨</>} />
+            {auctionLots > 0 && (
+              <span
+                style={{
+                  position: "absolute",
+                  top: 1,
+                  right: 0,
+                  minWidth: 15,
+                  height: 15,
+                  padding: "0 3px",
+                  borderRadius: 8,
+                  background: auctionLive ? "#c0392b" : "#8a7038",
+                  color: "#fff",
+                  fontSize: 9,
+                  fontWeight: 700,
+                  lineHeight: "15px",
+                  textAlign: "center",
+                  textShadow: "none"
+                }}
+              >
+                {auctionLots > 99 ? "99+" : auctionLots}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
             className="top-mail"
             aria-label="Messages"
             title="Messages"
@@ -1797,52 +1843,6 @@ export default function GameShell({
                 }}
               >
                 {jailCount > 99 ? "99+" : jailCount}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            aria-label={auctionLots > 0 ? `Auction House, ${auctionLots} lots` : "Auction House"}
-            title={auctionLive ? "A lot is on the block" : "Auction House"}
-            onClick={() => navigate("Auction House")}
-            style={{
-              position: "relative",
-              width: 34,
-              height: 38,
-              display: "grid",
-              placeItems: "center",
-              padding: 0,
-              border: 0,
-              background: "transparent",
-              color: auctionLots > 0 ? "#ffd86b" : "#8f866f",
-              fontSize: 19,
-              textShadow: auctionLots > 0 ? "0 0 6px #e4b822, 0 1px 3px #000" : "0 1px 3px #000",
-              opacity: auctionLots > 0 ? 1 : 0.7,
-              cursor: "pointer"
-            }}
-          >
-            <TopIcon src="/images/icons/auction.webp" size={32} lit={auctionLive} fallback={<>🔨</>} />
-            {auctionLots > 0 && (
-              <span
-                style={{
-                  position: "absolute",
-                  top: 1,
-                  right: 0,
-                  minWidth: 15,
-                  height: 15,
-                  padding: "0 3px",
-                  borderRadius: 8,
-                  background: auctionLive ? "#c0392b" : "#8a7038",
-                  color: "#fff",
-                  fontSize: 9,
-                  fontWeight: 700,
-                  lineHeight: "15px",
-                  textAlign: "center",
-                  textShadow: "none"
-                }}
-              >
-                {auctionLots > 99 ? "99+" : auctionLots}
               </span>
             )}
           </button>
@@ -2190,14 +2190,14 @@ export default function GameShell({
               <small style={{ marginTop: 4 }}>Overcast</small>
             </div>
              <div className="rc-icons">
+              <button type="button" className="rc-ico" title="Auction House" onClick={() => navigate("Auction House")}>
+                🔨{auctionLots > 0 && <b>{auctionLots > 99 ? "99+" : auctionLots}</b>}
+              </button>
               <button type="button" className="rc-ico" title="Messages" onClick={() => navigate("Mailbox")}>
                 ✉{(liveUnread ?? status.unreadMail) > 0 && <b>{(liveUnread ?? status.unreadMail) > 99 ? "99+" : (liveUnread ?? status.unreadMail)}</b>}
               </button>
               <button type="button" className="rc-ico" title="Jail" onClick={() => navigate("Jail")}>
                 ⛓{jailCount > 0 && <b>{jailCount > 99 ? "99+" : jailCount}</b>}
-              </button>
-              <button type="button" className="rc-ico" title="Auction House" onClick={() => navigate("Auction House")}>
-                🔨{auctionLots > 0 && <b>{auctionLots > 99 ? "99+" : auctionLots}</b>}
               </button>
             </div>
           </div>
