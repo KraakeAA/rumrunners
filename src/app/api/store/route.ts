@@ -17,6 +17,7 @@ import {
   findItem,
   itemKey,
   repairCost,
+  sellValue,
   slotOf
 } from "@/lib/store";
 
@@ -40,7 +41,12 @@ async function view(playerId: string) {
     strengthLevel: adminView || TESTER_GEAR ? 30 : levelOf(player?.strengthPts ?? 0),
     protectionCap: PROTECTION_CAP,
     garageCap: GARAGE_CAP,
-    items: CATALOGUE.map((i) => ({ ...i, owned: have.has(itemKey(i)) }))
+    items: CATALOGUE.map((i) => {
+      const row = owned.find((o) => o.itemType === itemKey(i) && o.quantity > 0);
+      const worn = Object.values(cleanEquipped(player?.equipped)).includes(itemKey(i));
+      const back = row ? sellValue(i, row.condition) : { cash: 0, gold: 0 };
+      return { ...i, owned: have.has(itemKey(i)), worn, sellCash: back.cash, sellGold: back.gold };
+    })
   };
 }
 
@@ -123,6 +129,43 @@ export async function POST(req: Request) {
 
   const item = findItem(String(body.kind ?? ""), String(body.key ?? ""));
   if (!item) return NextResponse.json({ error: "That isn't for sale." }, { status: 400 });
+
+  // Sell a gun or protection back to the Store for a fraction of what it cost.
+  if (body.action === "sell") {
+    try {
+      const out = await prisma.$transaction(async (tx) => {
+        await lockPlayer(tx, userId);
+        const me = await tx.player.findUnique({ where: { userId } });
+        if (!me) throw new Error("PLAYER_NOT_FOUND");
+        const admin = await isAdminUser(userId, tx);
+        if (!admin && jailRemaining(me.jailUntil, new Date()) > 0) throw new Error("JAILED");
+        if (item.kind === "garage") throw new Error("NO_GARAGE");
+        const type = itemKey(item);
+        const row = await tx.inventoryItem.findUnique({ where: { playerId_itemType: { playerId: me.id, itemType: type } } });
+        if (!row || row.quantity < 1) throw new Error("NOT_OWNED");
+        if (Object.values(cleanEquipped(me.equipped)).includes(type)) throw new Error("WORN");
+        const back = sellValue(item, row.condition);
+        const taken = await tx.inventoryItem.updateMany({ where: { id: row.id, quantity: { gte: 1 } }, data: { quantity: 0 } });
+        if (taken.count !== 1) throw new Error("NOT_OWNED");
+        await tx.player.update({ where: { id: me.id }, data: { money: { increment: back.cash }, gold: { increment: back.gold } } });
+        return { id: me.id, cash: back.cash, gold: back.gold };
+      });
+      const got = out.gold > 0 ? `${out.gold.toLocaleString("en-GB")} gold` : `£${out.cash.toLocaleString("en-GB")}`;
+      return NextResponse.json({ ok: true, message: `You sold the ${item.name} back to the Store for ${got}.`, ...(await view(out.id)) });
+    } catch (error) {
+      const m = error instanceof Error ? error.message : "";
+      const map: Record<string, [string, number]> = {
+        PLAYER_NOT_FOUND: ["Player not found.", 404],
+        JAILED: ["The shops are closed to men in prison.", 403],
+        NO_GARAGE: ["The Store won't buy a garage back.", 400],
+        NOT_OWNED: ["You don't have that.", 400],
+        WORN: ["You are using that. Put it away in the Character panel first.", 400]
+      };
+      if (map[m]) return NextResponse.json({ error: map[m][0] }, { status: map[m][1] });
+      console.error("Store sale failed:", error);
+      return NextResponse.json({ error: "That could not be completed." }, { status: 500 });
+    }
+  }
 
   try {
     const playerId = await prisma.$transaction(async (tx) => {
