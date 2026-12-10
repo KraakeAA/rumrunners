@@ -171,6 +171,8 @@ model Player {
   friendsOnlyImages  Boolean @default(false)
   // Whether to get an inbox message when another player busts you out of prison.
   bustNotices        Boolean @default(true)
+  // Whether to see the banner when another player puts something up in the Auction House.
+  auctionBanner      Boolean @default(true)
 
   user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   inventory  InventoryItem[]
