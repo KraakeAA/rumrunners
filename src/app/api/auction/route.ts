@@ -326,7 +326,10 @@ export async function GET() {
     const cars = carIds.length > 0 ? await prisma.car.findMany({ where: { id: { in: carIds } } }) : [];
     const carOf = (l: Lot) => cars.find((c) => c.id === l.carId);
 
-    const current = live ? viewOf(live, carOf(live), me.id, now) : null;
+    const liveView = live ? viewOf(live, carOf(live), me.id, now) : null;
+    // Lots are numbered in the order they were put up (taken-down ones don't count).
+    const liveNumber = live ? await prisma.auctionLot.count({ where: { status: { not: "removed" }, createdAt: { lte: live.createdAt } } }) : 0;
+    const current = liveView ? { ...liveView, number: liveNumber } : null;
     const queue = queued.flatMap((l) => {
       const v = viewOf(l, carOf(l), me.id, now);
       return v ? [v] : [];
