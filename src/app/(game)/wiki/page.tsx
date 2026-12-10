@@ -1,5 +1,6 @@
-import InfoPage from "@/components/InfoPage";
+import { redirect } from "next/navigation";
 
+// The Wiki is now called the Guide. Old links still work.
 export default function Page() {
-  return <InfoPage kind="wiki" />;
+  redirect("/guide");
 }
