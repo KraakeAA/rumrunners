@@ -137,37 +137,14 @@ export default function GymnasiumSection({
         : s.blurb;
   const pct = s.maxed ? 100 : Math.min(100, Math.round((s.into / Math.max(1, s.needed)) * 100));
 
+  const LINE = "#6b5d3a";
+
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={bar}>Gymnasium</div>
       <HalfTimerBadge what="gym energy" favour="gym" />
 
-      {/* The three stats, as tabs with their levels */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 4, marginTop: 6 }}>
-        {data.stats.map((x) => {
-          const on = x.key === active;
-          return (
-            <button
-              key={x.key}
-              type="button"
-              onClick={() => setActive(x.key)}
-              style={{
-                padding: "6px 2px",
-                border: on ? "1px solid #f0dfa8" : "1px solid #6b5d3a",
-                background: on ? "linear-gradient(180deg, #8a7038, #4d3d1c)" : "#1a221e",
-                color: on ? "#f7efdb" : "#b7ad93",
-                cursor: "pointer",
-                lineHeight: 1.2
-              }}
-            >
-              <span style={{ display: "block", fontSize: 15 }}>{ICONS[x.key]}</span>
-              <span style={{ display: "block", fontSize: 11 }}>{x.label}</span>
-              <span style={{ display: "block", fontSize: 10, color: on ? "#f7efdb" : GOLD }}>Lv {x.level}</span>
-            </button>
-          );
-        })}
-      </div>
-            {message && (
+      {message && (
         <div
           role="status"
           style={{
@@ -195,10 +172,43 @@ export default function GymnasiumSection({
         </div>
       )}
 
-      <div style={{ marginTop: 6, border: "1px solid #6b5d3a", background: "#1a221e" }}>
-        {/* Picture banner with the level over it */}
-        <div style={{ position: "relative", aspectRatio: "1680 / 276", borderBottom: "1px solid #6b5d3a", overflow: "hidden" }}>
-          <GameImage slot={`gym/${s.key}`} width="100%" ratio={1680 / 276} />
+      {/* One framed card: tabs, picture, progress and sessions all share the same edges */}
+      <div style={{ border: `1px solid ${LINE}`, borderTop: 0, background: "#1a221e", overflow: "hidden" }}>
+        {/* The three stats, as tabs joined to the card */}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", borderBottom: `1px solid ${LINE}` }}>
+          {data.stats.map((x, n) => {
+            const on = x.key === active;
+            return (
+              <button
+                key={x.key}
+                type="button"
+                onClick={() => setActive(x.key)}
+                style={{
+                  padding: "6px 2px 5px",
+                  border: 0,
+                  borderLeft: n === 0 ? 0 : `1px solid ${LINE}`,
+                  borderBottom: on ? "2px solid #e4c04d" : "2px solid transparent",
+                  marginBottom: -1,
+                  background: on ? "linear-gradient(180deg, #6f5b2c, #3f3318)" : "#161d19",
+                  color: on ? "#f7efdb" : "#b7ad93",
+                  cursor: "pointer",
+                  lineHeight: 1.2
+                }}
+              >
+                <span style={{ display: "block", fontSize: 15 }}>{ICONS[x.key]}</span>
+                <span style={{ display: "block", fontSize: 11 }}>{x.label}</span>
+                <span style={{ display: "block", fontSize: 10, color: on ? "#f0dfa8" : GOLD }}>Lv {x.level}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Picture banner, edge to edge, with the level over it */}
+        <div style={{ position: "relative", aspectRatio: "1680 / 276", overflow: "hidden", borderBottom: `1px solid ${LINE}`, background: "#0b0f0d" }}>
+          {/* the picture's own thin frame is pushed outside so it can't show as a second border */}
+          <div style={{ position: "absolute", top: -1, left: -1, right: -1, bottom: -1 }}>
+            <GameImage slot={`gym/${s.key}`} width="100%" ratio={1680 / 276} bare />
+          </div>
           <div
             style={{
               position: "absolute",
@@ -206,8 +216,8 @@ export default function GymnasiumSection({
               display: "flex",
               alignItems: "flex-end",
               justifyContent: "space-between",
-              padding: "6px 8px",
-              background: "linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,0.75))",
+              padding: "6px 10px",
+              background: "linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,0.8))",
               pointerEvents: "none"
             }}
           >
@@ -221,13 +231,13 @@ export default function GymnasiumSection({
         </div>
 
         {/* Progress to next level */}
-        <div style={{ padding: "6px 8px 4px" }}>
+        <div style={{ padding: "7px 10px 5px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#b7ad93", marginBottom: 3 }}>
             <span>{s.maxed ? "Fully trained" : "Next level"}</span>
             <span>{s.maxed ? "MAX" : `${s.into.toLocaleString("en-GB")} / ${s.needed.toLocaleString("en-GB")} xp`}</span>
           </div>
-          <div style={{ height: 12, background: "#0e1411", border: "1px solid #6b5d3a", position: "relative" }}>
-            <div style={{ width: `${pct}%`, height: "100%", background: `linear-gradient(180deg, #d9b55c, ${GOLD})` }} />
+          <div style={{ height: 13, background: "#0e1411", border: `1px solid ${LINE}`, position: "relative", boxSizing: "border-box" }}>
+            <div style={{ width: `${pct}%`, height: "100%", background: `linear-gradient(180deg, #e0be66, ${GOLD})` }} />
             <span
               style={{
                 position: "absolute",
@@ -243,21 +253,21 @@ export default function GymnasiumSection({
               {pct}%
             </span>
           </div>
-          <div style={{ marginTop: 4, fontSize: 11, color: "#b7ad93", textAlign: "center", fontStyle: "italic" }}>{perk}</div>
+          <div style={{ marginTop: 5, fontSize: 11, color: "#b7ad93", textAlign: "center", fontStyle: "italic", lineHeight: 1.35 }}>{perk}</div>
         </div>
 
         {/* The four sessions as cards */}
         {!data.jailed && !s.maxed && (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4, padding: "4px 8px 8px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, padding: "6px 10px 10px", borderTop: `1px solid #2a342d` }}>
             {s.sessions.map((x) => (
               <div
                 key={x.key}
-                style={{ border: "1px solid #3d4a41", background: "#171d1a", padding: "5px 6px", textAlign: "center" }}
+                style={{ border: "1px solid #3d4a41", background: "#141a17", padding: "6px 6px 6px", textAlign: "center", display: "flex", flexDirection: "column", gap: 3 }}
               >
-                <div style={{ fontSize: 12, color: IVORY, marginBottom: 2 }}>{x.name}</div>
-                <div style={{ fontSize: 11, marginBottom: 4 }}>
+                <div style={{ fontSize: 12, color: IVORY }}>{x.name}</div>
+                <div style={{ fontSize: 11, marginBottom: 2 }}>
                   <span style={{ color: "#e3d3a8" }}>+{x.xp} xp</span>
-                  <span style={{ color: "#6b5d3a" }}> · </span>
+                  <span style={{ color: LINE }}> · </span>
                   <span style={{ color: halved ? "#f0c14b" : "#b7ad93" }}>{x.energy} energy</span>
                 </div>
                 <button
@@ -284,7 +294,7 @@ export default function GymnasiumSection({
           </div>
         )}
         {data.jailed && (
-          <p style={{ margin: 0, padding: "4px 8px 8px", fontSize: 11, color: "#b7ad93", textAlign: "center" }}>
+          <p style={{ margin: 0, padding: "6px 10px 10px", fontSize: 11, color: "#b7ad93", textAlign: "center" }}>
             There is no training behind bars.
           </p>
         )}
