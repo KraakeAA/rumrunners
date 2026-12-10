@@ -8,7 +8,7 @@
 
 import { GameImage } from "@/components/GameImage";
 import ItemIcon from "@/components/ItemIcon";
-import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
 const MUTED = "#c9bfa6";
@@ -294,10 +294,12 @@ function Pager({ page, pages, load }: { page: number; pages: number; load: (p: n
   );
 }
 
-// The result of the last action (bought, listed, removed, or why it failed).
 function CashBar({ message, good }: { message: string; good: boolean }) {
-  if (!message) return null;
-  return <div style={{ ...card, textAlign: "center", color: good ? "#7fe08f" : "#f09a8c" }}>{message}</div>;
+  return (
+    <>
+      {message && <div style={{ ...card, textAlign: "center", color: good ? "#7fe08f" : "#f09a8c" }}>{message}</div>}
+    </>
+  );
 }
 
 // Every car for sale is a lot with its picture and its number plate. Cars are put up for sale from
@@ -521,9 +523,13 @@ const LOT_MS = 60_000; // bidding on a fresh lot (the server decides; this only 
 const ONCE_MS = 15_000;
 const TWICE_MS = 7_000;
 const RESULT_MS = 5_000; // how long the result of the last lot is announced
+const INTRO_MS = 9_000; // matches the server: the result is announced, then the next lot is introduced
+const SLIDE_AT = 5_000; // the next lot starts to slide in this long after the introduction begins
+const SLIDE_MS = 4_000; // and takes this long to cross the room
 
 type LiveLot = {
   id: string;
+  number?: number;
   kind: "car" | "item";
   name: string;
   seller: string;
@@ -603,9 +609,9 @@ function auctioneerSays(d: LiveData, t: number): string {
   if (t < start) {
     if (lot.kind === "car") {
       const state = lot.damage === 0 ? "not a scratch on her" : `${lot.damage}% knocked about`;
-      return `Gentlemen, the next lot: a ${lot.year} ${lot.name}, plate ${lot.plate}, ${state}. Consigned by ${lot.seller}. Opening at ${gbp(lot.startPrice)}.`;
+      return `Lot ${lot.number}, gentlemen: a ${lot.year} ${lot.name}, plate ${lot.plate}, ${state}. Consigned by ${lot.seller}. Opening at ${gbp(lot.startPrice)}.`;
     }
-    return `Next, a ${lot.name}, ${lot.condition}% condition, consigned by ${lot.seller}. ${lot.stat}. Opening at ${gbp(lot.startPrice)}.`;
+    return `Lot ${lot.number}: a ${lot.name}, ${lot.condition}% condition, consigned by ${lot.seller}. ${lot.stat}. Opening at ${gbp(lot.startPrice)}.`;
   }
   if (t >= end) return "The hammer is coming down...";
 
@@ -624,17 +630,14 @@ function auctioneerSays(d: LiveData, t: number): string {
   );
 }
 
-// Mr Pennington's portrait: public/images/auction/auctioneer.webp. Until it is there he is a monogram.
+// Mr Pennington's portrait, used only when there is no picture of the room yet.
 function Portrait() {
-  const [missing, setMissing] = useState(false);
   return (
     <div
       style={{
         width: 54,
         height: 54,
-        flexShrink: 0,
         borderRadius: "50%",
-        overflow: "hidden",
         border: "2px solid #b0904a",
         boxShadow: "0 0 10px rgba(228,192,77,0.3), 0 2px 6px rgba(0,0,0,0.6)",
         background: "linear-gradient(180deg, #8a7038, #3d2f14)",
@@ -642,12 +645,122 @@ function Portrait() {
         placeItems: "center"
       }}
     >
-      {missing ? (
-        <span style={{ fontFamily: "Georgia, serif", fontWeight: 700, fontSize: 18, color: "#f7efdb" }}>MP</span>
+      <span style={{ fontFamily: "Georgia, serif", fontWeight: 700, fontSize: 18, color: "#f7efdb" }}>MP</span>
+    </div>
+  );
+}
+
+// A plain showroom, drawn in code, until the picture of the real one is added: panelled walls,
+// a polished floor, a pool of light in the middle and the auctioneer's rostrum.
+function PlainRoom() {
+  return (
+    <>
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          background:
+            "radial-gradient(ellipse at 50% 50%, rgba(255,226,160,0.42), rgba(0,0,0,0) 46%), linear-gradient(180deg, #2b2016 0%, #3b2c1d 38%, #1b130d 39%, #3a2a1b 62%, #120c07 100%)"
+        }}
+      />
+      <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: "38%", background: "repeating-linear-gradient(90deg, rgba(0,0,0,0.0) 0, rgba(0,0,0,0.0) 22px, rgba(0,0,0,0.28) 23px, rgba(0,0,0,0) 25px)" }} />
+      <div style={{ position: "absolute", left: "8%", width: "20%", top: "6%", height: "26%", border: "2px solid #6b4a2a", background: "linear-gradient(180deg, rgba(180,200,210,0.22), rgba(60,70,80,0.1))" }} />
+      <div style={{ position: "absolute", right: "8%", width: "20%", top: "6%", height: "26%", border: "2px solid #6b4a2a", background: "linear-gradient(180deg, rgba(180,200,210,0.22), rgba(60,70,80,0.1))" }} />
+      <div style={{ position: "absolute", left: "42%", width: "16%", top: "30%", height: "11%", borderRadius: 3, background: "linear-gradient(180deg, #7a5a34, #2c1c0e)", border: "1px solid #8a7038" }} />
+      <div style={{ position: "absolute", left: "calc(50% - 27px)", top: "17%" }}>
+        <Portrait />
+      </div>
+      <div style={{ position: "absolute", left: "26%", width: "48%", top: "56%", height: "6%", borderRadius: "50%", background: "radial-gradient(ellipse, rgba(255,226,160,0.55), rgba(255,226,160,0) 72%)" }} />
+    </>
+  );
+}
+
+// The lot glides in from the right while it is being introduced, and stays put once it is there.
+// If you arrive part-way through it is simply already in place.
+function Slide({ enter, children }: { enter: boolean; children: ReactNode }) {
+  const born = useRef(enter);
+  const [on, setOn] = useState(enter);
+  useEffect(() => {
+    if (enter) setOn(true);
+  }, [enter]);
+  return (
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        display: "grid",
+        placeItems: "center",
+        transform: on ? "translateX(0)" : "translateX(140%)",
+        opacity: on ? 1 : 0,
+        transition: born.current ? "none" : `transform ${SLIDE_MS}ms cubic-bezier(0.22, 0.7, 0.25, 1), opacity 1400ms ease-out`
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+// The auction showroom, filling the screen: Mr Pennington at his rostrum, the pool of light in the middle where
+// each lot appears, his patter in a speech bubble at the top, and the controls laid over the bottom.
+// The picture is public/images/auction/room.webp, a tall one (4:5). Nothing on the page needs scrolling.
+const SCENE_OFFSET = 170; // how much of the screen the game's own header, the title and the tabs take up
+
+function Scene({ speech, cur, enter, children }: { speech: string; cur: LiveLot | null; enter: boolean; children: ReactNode }) {
+  const [noRoom, setNoRoom] = useState(false);
+  return (
+    <div
+      style={{
+        position: "relative",
+        width: "100%",
+        height: `clamp(460px, calc(100dvh - ${SCENE_OFFSET}px), 780px)`,
+        minHeight: 460,
+        marginTop: 8,
+        overflow: "hidden",
+        borderRadius: 12,
+        border: "1px solid #b0904a",
+        boxShadow: "0 2px 10px rgba(0,0,0,0.6)",
+        background: "#0b0805"
+      }}
+    >
+      {noRoom ? (
+        <PlainRoom />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src="/images/auction/auctioneer.webp" alt="Mr Pennington" onError={() => setMissing(true)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        <img
+          src="/images/auction/room.webp"
+          alt="The auction room"
+          onError={() => setNoRoom(true)}
+          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 35%" }}
+        />
       )}
+
+      <div style={{ position: "absolute", left: "24%", width: "52%", top: "48%", height: "18%" }}>
+        {cur && (
+          <Slide key={cur.id} enter={enter}>
+            <LotArt lot={cur} size={72} />
+          </Slide>
+        )}
+      </div>
+
+      <div
+        style={{
+          position: "absolute",
+          left: 8,
+          right: 8,
+          top: 8,
+          padding: "5px 9px 6px",
+          borderRadius: 10,
+          border: "1px solid #8a7038",
+          background: "rgba(20,15,8,0.86)",
+          boxShadow: "0 2px 8px rgba(0,0,0,0.6)"
+        }}
+      >
+        <span style={{ position: "absolute", left: "48%", bottom: -6, width: 10, height: 10, transform: "rotate(45deg)", background: "rgba(20,15,8,0.95)", borderRight: "1px solid #8a7038", borderBottom: "1px solid #8a7038" }} />
+        <div style={{ fontSize: 8, letterSpacing: 1.5, textTransform: "uppercase", color: "#b0904a", marginBottom: 1 }}>Mr Pennington, auctioneer</div>
+        <div style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: 12, lineHeight: 1.3, color: "#f1e3b8" }}>“{speech}”</div>
+      </div>
+
+      {children}
     </div>
   );
 }
@@ -672,7 +785,8 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
   const [message, setMessage] = useState("");
   const [good, setGood] = useState(false);
   const [custom, setCustom] = useState("");
-  const [consign, setConsign] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  const [showCustom, setShowCustom] = useState(false);
   const [prices, setPrices] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
@@ -741,207 +855,170 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
   const open = !!cur && t >= start && t < end;
   const left = end - t;
   const phase = !cur ? "" : introducing ? "Next lot" : !open ? "Hammer down" : left <= TWICE_MS ? "Going twice" : left <= ONCE_MS ? "Going once" : "Bidding open";
+  const enter = !!cur && t >= start - INTRO_MS + SLIDE_AT;
   const hot = open && left <= ONCE_MS;
   const bar = open ? Math.max(0, Math.min(1, left / LOT_MS)) : 0;
   const barColour = left <= TWICE_MS ? "#e0584f" : left <= ONCE_MS ? "#e0a24f" : "#6fcf6f";
   const bidNow = (amount: number) => act({ action: "bid", id: cur?.id, amount });
 
+  const details =
+    !cur ? null : cur.kind === "car" ? (
+      <>
+        {cur.year} · {cur.speed} mph · Boot {cur.boot} · {cur.city} ·{" "}
+        <span style={{ color: (cur.damage ?? 0) >= 35 ? "#e0584f" : (cur.damage ?? 0) > 0 ? "#e0a24f" : MUTED }}>{cur.damage}% damage</span> ·{" "}
+        <span style={{ color: heatColour(cur.zone ?? "green") }}>{heatWord(cur.zone ?? "green")}</span>
+      </>
+    ) : (
+      <>
+        {kindLabel(cur.itemKind ?? "gun")} · {cur.stat}
+        {(cur.strength ?? 0) > 0 ? ` · Str ${cur.strength}` : ""} · <span style={{ color: condColour(cur.condition ?? 100) }}>{cur.condition}% condition</span>
+      </>
+    );
+
+  const rowTop = (i: number): CSSProperties => ({ display: "flex", alignItems: "center", gap: 7, padding: "5px 0", borderTop: i ? "1px solid #2a3a30" : 0 });
+  const thumb: CSSProperties = { width: 44, height: 34, flexShrink: 0, borderRadius: 6, display: "grid", placeItems: "center", overflow: "hidden", background: "radial-gradient(circle at 50% 30%, rgba(255,226,150,0.2), #0b100d 75%)", border: "1px solid #2a3a30" };
+  const heading: CSSProperties = { margin: "10px 0 4px", fontFamily: "Georgia, serif", fontSize: 13, color: "#f7efdb" };
+
   return (
-    <div>
-      {/* Mr Pennington */}
-      <div style={{ display: "flex", gap: 10, alignItems: "flex-start", marginTop: 10 }}>
-        <Portrait />
-        <div
-          style={{
-            position: "relative",
-            flex: 1,
-            minWidth: 0,
-            minHeight: 62,
-            boxSizing: "border-box",
-            padding: "6px 10px 8px",
-            borderRadius: 10,
-            border: "1px solid #8a7038",
-            background: "linear-gradient(180deg, #2a2417, #1b170e)",
-            boxShadow: "0 2px 6px rgba(0,0,0,0.45)"
-          }}
-        >
-          <span style={{ position: "absolute", left: -6, top: 18, width: 10, height: 10, transform: "rotate(45deg)", background: "#2a2417", borderLeft: "1px solid #8a7038", borderBottom: "1px solid #8a7038" }} />
-          <div style={{ fontSize: 8, letterSpacing: 1.5, textTransform: "uppercase", color: "#b0904a", marginBottom: 2 }}>Mr Pennington, auctioneer</div>
-          <div style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: 12, lineHeight: 1.35, color: "#f1e3b8" }}>“{auctioneerSays(data, t)}”</div>
-        </div>
-      </div>
+    <Scene speech={auctioneerSays(data, t)} cur={cur} enter={enter}>
+      {/* The controls, laid over the bottom of the room */}
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          padding: "30px 10px 8px",
+          background: "linear-gradient(180deg, rgba(8,6,4,0), rgba(8,6,4,0.86) 30%, rgba(8,6,4,0.97))"
+        }}
+      >
+        {message && <div style={{ marginBottom: 4, textAlign: "center", fontSize: 11, color: good ? "#7fe08f" : "#f09a8c" }}>{message}</div>}
 
-      {message && <div style={{ ...card, textAlign: "center", color: good ? "#7fe08f" : "#f09a8c" }}>{message}</div>}
-
-      {/* The block */}
-      {cur ? (
-        <div
-          style={{
-            marginTop: 8,
-            overflow: "hidden",
-            borderRadius: 12,
-            border: hot ? "1px solid #e0a24f" : "1px solid #b0904a",
-            background: "linear-gradient(180deg, #1f2b25, #121915)",
-            boxShadow: hot ? "0 0 14px rgba(224,162,79,0.4), 0 2px 8px rgba(0,0,0,0.5)" : "0 2px 8px rgba(0,0,0,0.5)"
-          }}
-        >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "4px 8px", background: "linear-gradient(180deg, #8a7038, #4d3d1c)", fontFamily: "Georgia, serif", fontSize: 11, color: "#f7efdb" }}>
-            <span style={{ letterSpacing: 1.5, textTransform: "uppercase", fontSize: 9 }}>On the block</span>
-            <span style={{ fontWeight: 700, color: hot ? "#ffe39a" : "#f7efdb", letterSpacing: 1, textTransform: "uppercase", fontSize: 10 }}>{phase}</span>
-          </div>
-
-          <div
-            style={{
-              position: "relative",
-              height: 128,
-              display: "grid",
-              placeItems: "center",
-              background: "radial-gradient(ellipse at 50% 12%, rgba(255,226,150,0.38), rgba(255,226,150,0) 66%), linear-gradient(180deg, #161d19, #0b100d)"
-            }}
-          >
-            <div style={{ position: "absolute", left: "16%", right: "16%", bottom: 10, height: 10, borderRadius: "50%", background: "radial-gradient(ellipse, rgba(0,0,0,0.7), rgba(0,0,0,0) 70%)" }} />
-            <div style={{ position: "relative", width: "100%", height: "100%", display: "grid", placeItems: "center", paddingTop: 6 }}>
-              <LotArt lot={cur} size={104} />
+        {cur ? (
+          <>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+              <span style={{ minWidth: 0, fontFamily: "Georgia, serif", fontWeight: 700, fontSize: 14, color: "#f7efdb", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                {cur.number ? `Lot ${cur.number} · ` : ""}
+                {cur.name}
+                {cur.mine ? " · yours" : ""}
+              </span>
+              <span style={{ flexShrink: 0, fontSize: 10, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase", color: hot ? "#ffd48a" : MUTED }}>
+                {introducing ? `Opens in ${secs(start - t)}s` : open ? `${phase} · ${clockOf(left)}` : "Hammer down"}
+              </span>
             </div>
-            {cur.mine && (
-              <span style={{ position: "absolute", right: 6, top: 6, padding: "0 7px", borderRadius: 999, background: "linear-gradient(180deg, #e6c460, #a98228)", color: "#1d1606", fontSize: 9, fontWeight: 700, letterSpacing: 1 }}>YOURS</span>
-            )}
-          </div>
-          <div style={{ height: 1, background: "linear-gradient(90deg, transparent, #b0904a, transparent)" }} />
+            <div style={{ marginTop: 1, fontSize: 10, color: MUTED, lineHeight: 1.35, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{details}</div>
 
-          <div style={{ padding: "8px 10px 10px", textAlign: "center" }}>
-            {cur.kind === "car" && (
-              <div style={{ marginBottom: 4 }}>
-                <span style={{ display: "inline-block", transform: "scale(1.25)", transformOrigin: "center" }}>
-                  <Plate text={cur.plate ?? ""} />
-                </span>
+            <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 8, marginTop: 3 }}>
+              <div style={{ minWidth: 0 }}>
+                {cur.kind === "car" && <Plate text={cur.plate ?? ""} />}
+                <div style={{ fontSize: 9, color: "#8f8873", fontStyle: "italic" }}>Consigned by {cur.seller}</div>
               </div>
-            )}
-            <div style={{ fontFamily: "Georgia, serif", fontSize: 15, fontWeight: 700, color: "#f7efdb", marginTop: cur.kind === "car" ? 6 : 0 }}>
-              {cur.name}
-              {cur.kind === "car" && <span style={{ fontWeight: 400, color: MUTED, fontSize: 11 }}> · {cur.year}</span>}
-            </div>
-            <div style={{ fontSize: 10, color: MUTED, lineHeight: 1.4 }}>
-              {cur.kind === "car" ? (
-                <>
-                  {cur.speed} mph · Boot {cur.boot} · {cur.city} · <span style={{ color: (cur.damage ?? 0) >= 35 ? "#e0584f" : (cur.damage ?? 0) > 0 ? "#e0a24f" : MUTED }}>{cur.damage}% damage</span> ·{" "}
-                  <span style={{ color: heatColour(cur.zone ?? "green") }}>{heatWord(cur.zone ?? "green")}</span>
-                </>
-              ) : (
-                <>
-                  {kindLabel(cur.itemKind ?? "gun")} · {cur.stat}
-                  {(cur.strength ?? 0) > 0 ? ` · Str ${cur.strength}` : ""} · <span style={{ color: condColour(cur.condition ?? 100) }}>{cur.condition}% condition</span>
-                </>
-              )}
-            </div>
-            <div style={{ fontSize: 9, color: "#8f8873", fontStyle: "italic", marginTop: 2 }}>Consigned by {cur.seller}</div>
-
-            <div style={{ marginTop: 8, fontSize: 9, letterSpacing: 1.5, textTransform: "uppercase", color: MUTED }}>
-              {cur.bids === 0 ? "Opening bid" : cur.iAmTop ? "Top bid · you" : `Top bid · ${cur.bidder}`}
-            </div>
-            <div style={{ fontFamily: "Georgia, serif", fontSize: 26, fontWeight: 700, color: GOLD, textShadow: "0 1px 3px #000", lineHeight: 1.15 }}>{gbp(cur.bids === 0 ? cur.startPrice : cur.bid)}</div>
-            <div style={{ fontSize: 9, color: "#8f8873" }}>
-              {cur.bids} {cur.bids === 1 ? "bid" : "bids"}
+              <div style={{ textAlign: "right", flexShrink: 0 }}>
+                <div style={{ fontSize: 8, letterSpacing: 1.5, textTransform: "uppercase", color: MUTED }}>
+                  {cur.bids === 0 ? "Opening bid" : cur.iAmTop ? "Top bid · you" : `Top bid · ${cur.bidder}`}
+                  {cur.bids > 0 ? ` · ${cur.bids}` : ""}
+                </div>
+                <div style={{ fontFamily: "Georgia, serif", fontSize: 24, fontWeight: 700, color: GOLD, textShadow: "0 1px 3px #000", lineHeight: 1.05 }}>{gbp(cur.bids === 0 ? cur.startPrice : cur.bid)}</div>
+              </div>
             </div>
 
-            <div style={{ margin: "8px auto 0", maxWidth: 300 }}>
-              <div style={{ height: 6, borderRadius: 3, background: "#0b100d", border: "1px solid #2a3a30", overflow: "hidden" }}>
-                <div style={{ width: `${bar * 100}%`, height: "100%", background: barColour, transition: "width 0.25s linear" }} />
-              </div>
-              <div style={{ marginTop: 2, fontSize: 11, color: hot ? "#ffd48a" : MUTED, fontWeight: hot ? 700 : 400 }}>
-                {introducing ? `Bidding opens in ${secs(start - t)}s` : open ? clockOf(left) : "Sold or passed"}
-              </div>
+            <div style={{ height: 4, marginTop: 5, borderRadius: 2, background: "#0b100d", border: "1px solid #2a3a30", overflow: "hidden" }}>
+              <div style={{ width: `${bar * 100}%`, height: "100%", background: barColour, transition: "width 0.25s linear" }} />
             </div>
 
             {cur.mine ? (
-              <div style={{ marginTop: 8, fontSize: 11, color: MUTED }}>Your lot is on the block. Sit tight.</div>
+              <div style={{ marginTop: 6, textAlign: "center", fontSize: 11, color: MUTED }}>Your lot is on the block. Sit tight.</div>
             ) : (
-              <div style={{ marginTop: 8 }}>
-                <button
-                  type="button"
-                  disabled={busy || !open || cur.iAmTop}
-                  onClick={() => bidNow(cur.minBid)}
-                  style={{ ...(busy || !open || cur.iAmTop ? pillOff : pill), width: "100%", maxWidth: 300, height: 34, fontSize: 14, ...(cur.iAmTop ? { color: "#7fe08f" } : {}) }}
-                >
-                  {cur.iAmTop ? "You are leading" : !open ? "Bidding opens soon" : `Bid ${gbp(cur.minBid)}`}
-                </button>
-                <div style={{ display: "flex", justifyContent: "center", gap: 6, marginTop: 6 }}>
-                  <input
-                    style={{ ...priceBox, width: 120 }}
-                    inputMode="numeric"
-                    placeholder="Your own bid"
-                    aria-label="Your own bid"
-                    value={custom}
-                    onChange={(e) => setCustom(digits(e.target.value))}
-                  />
+              <>
+                <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
                   <button
                     type="button"
-                    disabled={busy || !open || !custom}
-                    style={busy || !open || !custom ? pillOff : pill}
-                    onClick={async () => {
-                      const ok = await bidNow(Number(custom));
-                      if (ok) setCustom("");
-                    }}
+                    disabled={busy || !open || cur.iAmTop}
+                    onClick={() => bidNow(cur.minBid)}
+                    style={{ ...(busy || !open || cur.iAmTop ? pillOff : pill), flex: 1, height: 34, fontSize: 14, ...(cur.iAmTop ? { color: "#7fe08f" } : {}) }}
                   >
-                    Raise
+                    {cur.iAmTop ? "You are leading" : !open ? "Bidding opens soon" : `Bid ${gbp(cur.minBid)}`}
+                  </button>
+                  <button type="button" style={{ ...pillQuiet, height: 34 }} onClick={() => setShowCustom(!showCustom)}>
+                    {showCustom ? "Hide" : "Own bid"}
                   </button>
                 </div>
-              </div>
+                {showCustom && (
+                  <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+                    <input style={{ ...priceBox, flex: 1, width: "auto", height: 28 }} inputMode="numeric" placeholder="Your own bid" aria-label="Your own bid" value={custom} onChange={(e) => setCustom(digits(e.target.value))} />
+                    <button
+                      type="button"
+                      disabled={busy || !open || !custom}
+                      style={{ ...(busy || !open || !custom ? pillOff : pill), height: 28 }}
+                      onClick={async () => {
+                        const ok = await bidNow(Number(custom));
+                        if (ok) setCustom("");
+                      }}
+                    >
+                      Raise
+                    </button>
+                  </div>
+                )}
+              </>
             )}
-          </div>
-        </div>
-      ) : (
-        <div style={{ ...card, textAlign: "center", color: MUTED, padding: 16, marginTop: 8 }}>Nothing is on the block.</div>
-      )}
-
-      {/* Up next */}
-      <div style={{ ...card, marginTop: 8 }}>
-        <div style={{ marginBottom: 4, fontFamily: "Georgia, serif", fontSize: 13, color: "#f7efdb" }}>
-          Up next{data.queueTotal > 0 ? ` (${data.queueTotal})` : ""}
-        </div>
-        {data.queue.length === 0 ? (
-          <div style={{ color: "#7d7663", fontSize: 11 }}>Nothing is waiting. Put a lot in the queue below.</div>
+          </>
         ) : (
-          data.queue.map((q, k) => (
-            <div key={q.id} style={{ display: "flex", alignItems: "center", gap: 7, padding: "4px 0", borderTop: k ? "1px solid #2a3a30" : 0 }}>
-              <div style={{ width: 44, height: 34, flexShrink: 0, borderRadius: 6, display: "grid", placeItems: "center", overflow: "hidden", background: "radial-gradient(circle at 50% 30%, rgba(255,226,150,0.2), #0b100d 75%)", border: "1px solid #2a3a30" }}>
-                <LotArt lot={q} size={28} />
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 11, fontWeight: 600, color: "#f7efdb", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{q.name}</div>
-                <div style={{ fontSize: 9, color: MUTED }}>
-                  Opens {gbp(q.startPrice)} · {q.seller}
-                </div>
-              </div>
-              {q.mine && (
-                <button type="button" style={{ ...(busy ? pillOff : pillQuiet), height: 20, padding: "0 9px", fontSize: 10 }} disabled={busy} onClick={() => act({ action: "remove", id: q.id })}>
-                  Remove
-                </button>
-              )}
-            </div>
-          ))
+          <div style={{ textAlign: "center", fontSize: 12, color: MUTED }}>Nothing is on the block.</div>
         )}
+
+        <button type="button" style={{ ...pillQuiet, width: "100%", height: 24, marginTop: 6, fontSize: 11 }} onClick={() => setSheet(true)}>
+          Queue{data.queueTotal > 0 ? ` (${data.queueTotal})` : ""} · Recent · Sell a lot
+        </button>
       </div>
 
-      {/* Results */}
-      {data.recent.length > 0 && (
-        <div style={card}>
-          <div style={{ marginBottom: 4, fontFamily: "Georgia, serif", fontSize: 13, color: "#f7efdb" }}>Recent lots</div>
-          {data.recent.map((r, k) => (
-            <div key={r.id} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "3px 0", borderTop: k ? "1px solid #2a3a30" : 0, fontSize: 10 }}>
-              <span style={{ color: "#f1e8d3", minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.name}</span>
-              <span style={{ color: r.winner ? GOLD : "#7d7663", flexShrink: 0 }}>{r.winner ? `${gbp(r.price)} · ${r.winner}` : "Passed"}</span>
-            </div>
-          ))}
-        </div>
-      )}
+      {/* The queue, the results and the sell box, in a panel over the room */}
+      {sheet && (
+        <div style={{ position: "absolute", inset: 0, overflowY: "auto", padding: "10px 10px 14px", background: "rgba(10,8,5,0.97)", WebkitOverflowScrolling: "touch" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span style={{ fontFamily: "Georgia, serif", fontSize: 15, color: "#f7efdb" }}>The auction queue</span>
+            <button type="button" style={{ ...pill, height: 26 }} onClick={() => setSheet(false)}>
+              Back to the room
+            </button>
+          </div>
+          {message && <div style={{ ...card, textAlign: "center", color: good ? "#7fe08f" : "#f09a8c" }}>{message}</div>}
 
-      {/* Put a lot in the queue */}
-      <button type="button" style={{ ...pillQuiet, width: "100%", height: 28, marginTop: 8 }} onClick={() => setConsign(!consign)}>
-        {consign ? "Close" : "Put a lot in the queue"}
-      </button>
-      {consign && (
-        <div style={card}>
+          <div style={heading}>Up next{data.queueTotal > 0 ? ` (${data.queueTotal})` : ""}</div>
+          {data.queue.length === 0 ? (
+            <div style={{ color: "#7d7663", fontSize: 11 }}>Nothing is waiting.</div>
+          ) : (
+            data.queue.map((q, k) => (
+              <div key={q.id} style={rowTop(k)}>
+                <div style={thumb}>
+                  <LotArt lot={q} size={28} />
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 11, fontWeight: 600, color: "#f7efdb", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{q.name}</div>
+                  <div style={{ fontSize: 9, color: MUTED }}>
+                    Opens {gbp(q.startPrice)} · {q.seller}
+                  </div>
+                </div>
+                {q.mine && (
+                  <button type="button" style={{ ...(busy ? pillOff : pillQuiet), height: 20, padding: "0 9px", fontSize: 10 }} disabled={busy} onClick={() => act({ action: "remove", id: q.id })}>
+                    Remove
+                  </button>
+                )}
+              </div>
+            ))
+          )}
+
+          {data.recent.length > 0 && (
+            <>
+              <div style={heading}>Recent lots</div>
+              {data.recent.map((r, k) => (
+                <div key={r.id} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "3px 0", borderTop: k ? "1px solid #2a3a30" : 0, fontSize: 10 }}>
+                  <span style={{ color: "#f1e8d3", minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.name}</span>
+                  <span style={{ color: r.winner ? GOLD : "#7d7663", flexShrink: 0 }}>{r.winner ? `${gbp(r.price)} · ${r.winner}` : "Passed"}</span>
+                </div>
+              ))}
+            </>
+          )}
+
+          <div style={heading}>Put a lot up</div>
           {data.sellableCars.length === 0 && data.sellableItems.length === 0 ? (
             <div style={{ color: "#7d7663", fontSize: 11, lineHeight: 1.4 }}>
               You have nothing to sell. Cars in your garage, equipped, starred or carrying booze can&apos;t be sold, and neither can guns and protection you are wearing.
@@ -952,8 +1029,8 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
               {data.sellableCars.map((c, k) => {
                 const id = `car:${c.id}`;
                 return (
-                  <div key={id} style={{ display: "flex", alignItems: "center", gap: 7, padding: "5px 0", borderTop: k ? "1px solid #2a3a30" : 0 }}>
-                    <div style={{ width: 44, height: 34, flexShrink: 0, borderRadius: 6, display: "grid", placeItems: "center", overflow: "hidden", background: "radial-gradient(circle at 50% 30%, rgba(255,226,150,0.2), #0b100d 75%)", border: "1px solid #2a3a30" }}>
+                  <div key={id} style={rowTop(k)}>
+                    <div style={thumb}>
                       <CarArt carKey={c.key} name={c.name} />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
@@ -977,26 +1054,26 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
                   </div>
                 );
               })}
-              {data.sellableItems.map((s, k) => {
-                const id = `item:${s.type}`;
+              {data.sellableItems.map((si, k) => {
+                const id = `item:${si.type}`;
                 return (
-                  <div key={id} style={{ display: "flex", alignItems: "center", gap: 7, padding: "5px 0", borderTop: k || data.sellableCars.length ? "1px solid #2a3a30" : 0 }}>
-                    <div style={{ width: 44, height: 34, flexShrink: 0, borderRadius: 6, display: "grid", placeItems: "center", background: "radial-gradient(circle at 50% 30%, rgba(255,226,150,0.2), #0b100d 75%)", border: "1px solid #2a3a30" }}>
-                      <ItemIcon typeKey={s.type} size={28} />
+                  <div key={id} style={rowTop(k || data.sellableCars.length)}>
+                    <div style={thumb}>
+                      <ItemIcon typeKey={si.type} size={28} />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 11, fontWeight: 600, color: "#f7efdb", lineHeight: 1.2 }}>{s.name}</div>
+                      <div style={{ fontSize: 11, fontWeight: 600, color: "#f7efdb", lineHeight: 1.2 }}>{si.name}</div>
                       <div style={{ fontSize: 9, color: MUTED }}>
-                        {s.stat} · <span style={{ color: condColour(s.condition) }}>{s.condition}%</span>
+                        {si.stat} · <span style={{ color: condColour(si.condition) }}>{si.condition}%</span>
                       </div>
                     </div>
-                    <input style={priceBox} inputMode="numeric" placeholder="Opening £" aria-label={`Opening price for ${s.name}`} value={prices[id] ?? ""} onChange={(e) => setPrices((p) => ({ ...p, [id]: digits(e.target.value) }))} />
+                    <input style={priceBox} inputMode="numeric" placeholder="Opening £" aria-label={`Opening price for ${si.name}`} value={prices[id] ?? ""} onChange={(e) => setPrices((p) => ({ ...p, [id]: digits(e.target.value) }))} />
                     <button
                       type="button"
                       style={busy || !prices[id] ? pillOff : pill}
                       disabled={busy || !prices[id]}
                       onClick={async () => {
-                        const ok = await act({ action: "list", kind: "item", type: s.type, price: Number(prices[id]) });
+                        const ok = await act({ action: "list", kind: "item", type: si.type, price: Number(prices[id]) });
                         if (ok) setPrices((p) => ({ ...p, [id]: "" }));
                       }}
                     >
@@ -1007,13 +1084,13 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
               })}
             </>
           )}
+
+          <p style={footnote}>
+            Lots go up one at a time, in the order they are queued. Each bid has to beat the last by 5%, and a bid in the last 20 seconds adds time. Your cash is held while you lead and comes straight back if you are outbid. {data.feePercent}% of every sale is taken as tax. A lot already on the block can&apos;t be taken back. Up to {data.maxLots} lots at once.
+          </p>
         </div>
       )}
-
-      <p style={footnote}>
-        Lots go up one at a time, in the order they are queued. Each bid has to beat the last by 5%, and a bid in the last 20 seconds adds time. Your cash is held while you lead and comes straight back if you are outbid. {data.feePercent}% of every sale is taken as tax. A lot already on the block can&apos;t be taken back. Up to {data.maxLots} lots at once.
-      </p>
-    </div>
+    </Scene>
   );
 }
 
@@ -1034,6 +1111,8 @@ const tabStyle = (on: boolean): CSSProperties => ({
 
 export default function AuctionHouse({ onCash }: { onCash: (money: number) => void }) {
   const [tab, setTab] = useState<Tab>("Cars");
+  // The Live Auction fills the screen, so the banner is left off it.
+  const live = tab === "Live Auction";
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, color: "#f1e8d3" }}>
@@ -1047,18 +1126,20 @@ export default function AuctionHouse({ onCash }: { onCash: (money: number) => vo
           textShadow: "0 1px 2px #000",
           color: "#f7efdb",
           background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-          borderRadius: "10px 10px 0 0",
+          borderRadius: live ? 10 : "10px 10px 0 0",
           border: "1px solid #b0904a",
-          borderBottom: "none"
+          borderBottom: live ? "1px solid #b0904a" : "none"
         }}
       >
         Auction House
       </div>
-      <div style={{ borderRadius: "0 0 10px 10px", overflow: "hidden", border: "1px solid #3d4a41", borderTop: "none", boxShadow: "0 2px 6px rgba(0,0,0,0.45)" }}>
-        <div style={{ margin: "0 -1px -1px" }}>
-          <GameImage slot="banners/auction-house" width="calc(100% + 2px)" ratio={1150 / 300} bare />
+      {!live && (
+        <div style={{ borderRadius: "0 0 10px 10px", overflow: "hidden", border: "1px solid #3d4a41", borderTop: "none", boxShadow: "0 2px 6px rgba(0,0,0,0.45)" }}>
+          <div style={{ margin: "0 -1px -1px" }}>
+            <GameImage slot="banners/auction-house" width="calc(100% + 2px)" ratio={1150 / 300} bare />
+          </div>
         </div>
-      </div>
+      )}
 
       <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
         {TABS.map((t) => (
