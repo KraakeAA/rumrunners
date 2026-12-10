@@ -12,6 +12,7 @@ import CrewSection from "@/components/CrewSection";
 import EscrowSection from "@/components/EscrowSection";
 import GoldHub, { GoldTabs, type GoldTab } from "@/components/GoldHub";
 import GoldMarketplace from "@/components/GoldMarketplace";
+import CarMarketplace from "@/components/CarMarketplace";
 import GymnasiumSection from "@/components/Gymnasium";
 import JailSection from "@/components/Jail";
 import ChatSection from "@/components/Chat";
@@ -35,6 +36,7 @@ export type GamePage =
   | "Chat"
   | "Mailbox"
   | "Marketplace"
+  | "Car Market"
   | "Organised Crime"
   | "Travel"
   | "Send Letter"
@@ -114,6 +116,7 @@ export default function GameRoute({ page, tab }: { page: GamePage; tab?: GoldTab
       </>
     );
   }
+  if (page === "Car Market") return <CarMarketplace onCash={g.setMoney} />;
   if (page === "Organised Crime") return <OrganisedCrimeSection />;
   if (page === "Travel") return <TravelSection onArrive={g.setCurrentCity} isAdmin={g.isAdmin} onChanged={g.refresh} />;
   return <WhackSection onCash={g.setMoney} isAdmin={g.isAdmin} />;
