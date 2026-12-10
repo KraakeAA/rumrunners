@@ -29,7 +29,7 @@ export const MENU_GROUPS = [
     title: "Resources",
     items: [
       "Bullet Factory", "Store", "Escrow", "Gold",
-      "Marketplace", "Hospital", "Jail", "Local Bank",
+      "Marketplace", "Car Market", "Hospital", "Jail", "Local Bank",
       "Pawn Shop", "Stock Market", "Travel", "Garage", "Brothel"
     ]
   },
