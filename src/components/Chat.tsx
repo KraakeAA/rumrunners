@@ -108,6 +108,7 @@ const CSS = `
   .rr-cv-empty b { display: block; font-family: Georgia, serif; font-weight: 400; font-size: 15px; letter-spacing: 2px; color: #cdbb85; margin: 6px 0 3px; text-transform: uppercase; }
   .rr-cv-foot { border-top: 1px solid rgba(176,144,74,0.45); padding: 8px 9px 6px; }
   .rr-cv-page { height: calc(100dvh - 270px); min-height: 280px; }
+  @supports not (height: 100dvh) { .rr-cv-page { height: calc(100vh - 270px); } }
   @media (display-mode: standalone) and (max-width: 900px) {
     .rr-cv-page { height: calc(100dvh - 345px); }
   }
