@@ -415,9 +415,49 @@ type ItemData = {
   listings: ItemListingRow[];
 };
 
-// The picture for a found item. There is no artwork yet, so it is a scroll on the spotlit stage.
-function ItemArt({ size, kind }: { size: number; kind?: string }) {
-  const icon = kind === "casino" ? "🎰" : kind === "factory" ? "🏭" : "📜";
+// A roulette wheel drawn in code (there is no roulette emoji).
+function RouletteArt({ size }: { size: number }) {
+  const slots = 12;
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" style={{ filter: "drop-shadow(0 4px 4px rgba(0,0,0,0.6))" }}>
+      <circle cx="50" cy="50" r="48" fill="#5a3a1a" stroke="#b0904a" strokeWidth="2" />
+      <circle cx="50" cy="50" r="40" fill="#1b1209" />
+      {Array.from({ length: slots }).map((_, i) => {
+        const a0 = ((i * 360) / slots - 90) * (Math.PI / 180);
+        const a1 = (((i + 1) * 360) / slots - 90) * (Math.PI / 180);
+        const pt = (r: number, a: number) => `${50 + r * Math.cos(a)} ${50 + r * Math.sin(a)}`;
+        return <path key={i} d={`M${pt(18, a0)} L${pt(38, a0)} A38 38 0 0 1 ${pt(38, a1)} L${pt(18, a1)} A18 18 0 0 0 ${pt(18, a0)} Z`} fill={i === 0 ? "#2e8b4a" : i % 2 ? "#b3342a" : "#15110c"} stroke="#d9c58a" strokeWidth="0.6" />;
+      })}
+      <circle cx="50" cy="50" r="16" fill="#8a7038" stroke="#e4c04d" strokeWidth="1" />
+      <circle cx="50" cy="50" r="4" fill="#f1e3b8" />
+      <circle cx="68" cy="30" r="2.6" fill="#f7efdb" />
+    </svg>
+  );
+}
+
+// Which casino game a lot is, worked out from its name, for the picture file public/images/auction/casino-<game>.webp.
+const casinoGameOf = (name: string) => {
+  const n = name.toLowerCase();
+  return n.includes("roulette") ? "roulette" : n.includes("blackjack") ? "blackjack" : n.includes("keno") ? "keno" : n.includes("race") ? "racetrack" : n.includes("poker") || n.includes("jacks") ? "poker" : n.includes("slot") ? "slots" : "";
+};
+
+// The picture for a found item or property. A casino uses its own picture; until it is uploaded, a drawn or emoji stand-in shows.
+function ItemArt({ size, kind, name }: { size: number; kind?: string; name?: string }) {
+  const [bad, setBad] = useState(false);
+  const game = kind === "casino" ? casinoGameOf(name ?? "") : "";
+  if (game && !bad) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={`/images/auction/casino-${game}.webp`}
+        alt={name ?? "Casino"}
+        onError={() => setBad(true)}
+        style={{ display: "block", width: "96%", height: "100%", maxHeight: size * 1.6, objectFit: "contain", filter: "drop-shadow(0 6px 5px rgba(0,0,0,0.6))" }}
+      />
+    );
+  }
+  if (game === "roulette") return <RouletteArt size={size} />;
+  const icon = kind === "casino" ? (game === "blackjack" || game === "poker" ? "🃏" : game === "keno" ? "🎱" : game === "racetrack" ? "🏇" : "🎰") : kind === "factory" ? "🏭" : "📜";
   return <span style={{ fontSize: size, lineHeight: 1, filter: "drop-shadow(0 4px 4px rgba(0,0,0,0.6))" }}>{icon}</span>;
 }
 
@@ -737,7 +777,7 @@ function Scene({ speech, cur, enter, children }: { speech: string; cur: LiveLot 
 // The picture for a lot: the car, or the gun or protection.
 function LotArt({ lot, size }: { lot: LiveLot; size: number }) {
   if (lot.kind === "car") return <CarArt carKey={lot.key ?? ""} name={lot.name} />;
-  return <ItemArt size={size} kind={lot.type} />;
+  return <ItemArt size={size} kind={lot.type} name={lot.name} />;
 }
 
 // Money for a small button: £1.2k, £3.4m.
@@ -796,10 +836,9 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
   const [custom, setCustom] = useState("");
   const [sheet, setSheet] = useState(false);
   const [showCustom, setShowCustom] = useState(false);
-    const [prices, setPrices] = useState<Record<string, string>>({});
+  const [prices, setPrices] = useState<Record<string, string>>({});
   const [lotCur, setLotCur] = useState<"cash" | "gold">("cash");
-
-  const load = useCallback(async () => {
+    const load = useCallback(async () => {
     if (typeof document !== "undefined" && document.hidden) return;
     try {
       const r = await fetch("/api/auction", { cache: "no-store" });
@@ -1084,7 +1123,7 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
                 return (
                   <div key={id} style={rowTop(k)}>
                     <div style={{ ...thumb, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                      <ItemArt size={22} kind={p.kind} />
+                      <ItemArt size={22} kind={p.kind} name={p.name} />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 11, fontWeight: 600, color: "#f7efdb", lineHeight: 1.2 }}>{p.name}</div>
