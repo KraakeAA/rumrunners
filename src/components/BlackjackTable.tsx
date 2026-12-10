@@ -153,14 +153,21 @@ function chipsFor(amount: number) {
 }
 
 const colsHeight = (amount: number) => 2.7 + (Math.max(1, ...chipsFor(amount).map((c) => c.n)) - 1) * 0.55;
-
 function ChipStack({
   kind,
   amount,
   label,
   cls,
   delay,
-    top?: number;
+  top,
+  popDelay
+}: {
+  kind: "bet" | "win";
+  amount: number;
+  label?: string;
+  cls: string;
+  delay: number;
+  top?: number;
   popDelay?: number;
 }) {
   const cols = chipsFor(amount);
