@@ -53,12 +53,12 @@ const css = `
 .pk-board { position: relative; width: 100%; aspect-ratio: ${PW} / ${PH}; }
 .pk-board > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .pk-board > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.pk-cards { position: absolute; left: 17%; right: 17%; top: 32.7%; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2.4%; }
+.pk-cards { position: absolute; left: 13%; right: 13%; top: 32.7%; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2.4%; }
 .pk-slot { position: relative; aspect-ratio: 5 / 7; }
-.pk-keep { position: absolute; left: 0; right: 0; top: -21%; text-align: center; font: 700 3.1cqw/1 system-ui, sans-serif; letter-spacing: .2em; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.8); opacity: 0; transition: opacity .12s; }
+.pk-keep { position: absolute; left: 0; right: 0; top: -15%; text-align: center; font: 700 2.2cqw/1 system-ui, sans-serif; letter-spacing: .16em; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.8); opacity: 0; transition: opacity .12s; }
 .pk-keep.on { opacity: 1; }
 .pk-card { position: absolute; inset: 0; border-radius: 6%; background: #fbf7ec; box-shadow: 0 1px 3px rgba(0,0,0,.6); border: 1px solid #b9ad8a; color: #161616; transition: transform .14s, box-shadow .14s; cursor: pointer; animation: pkdeal .5s cubic-bezier(.2,.8,.3,1) backwards; animation-delay: var(--d, 0ms); }
-.pk-card.img { background: transparent; border-color: transparent; border-radius: 6%; }
+.pk-card.img, .pk-card.img.held { background: transparent; border: 0; box-shadow: none; border-radius: 6%; }
 .pk-card.red { color: #b3202a; }
 .pk-card.held { transform: translateY(9%); box-shadow: 0 1px 3px rgba(0,0,0,.6); }
 .pk-card { --u: 1.03cqw; font-family: Georgia, serif; }
