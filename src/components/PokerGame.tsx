@@ -87,11 +87,11 @@ const css = `
 @keyframes pkChipSweep { 0% { transform: none; opacity: 1; } 100% { transform: translateY(-34cqw) scale(.8); opacity: 0; } }
 @keyframes pkPop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
 @keyframes pkFade { from { opacity: 0; } to { opacity: .96; } }
-.pk-act { position: absolute; left: 63.5%; top: 63.8%; width: 14%; z-index: 5; }
-.pk-bet-row .pk-b { width: 15cqw; flex: none; padding: 1cqw 0; }
+.pk-act { position: absolute; left: 62%; top: 63.4%; width: 18%; z-index: 5; }
+.pk-bet-row .pk-b { width: 20cqw; flex: none; padding: 1.6cqw 0; }
 .pk-bet-row { display: flex; gap: 8px; justify-content: center; align-items: center; padding: 8px 6px 0; }
-.pk-bet-row input { width: 46%; height: 24px; box-sizing: border-box; border: 0; border-radius: 6px; padding: 0 10px; font-size: 16px; background: #fff; color: #111; }
-.pk-b { appearance: none; -webkit-appearance: none; border: 0; border-radius: 1.6cqw; padding: .9cqw 0; width: 100%; font-size: 2.9cqw; font-weight: 700; letter-spacing: .3px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); background: linear-gradient(180deg, #e9937f, #d9532a 55%, #c2431f); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 4px rgba(0,0,0,.5); cursor: pointer; font-family: system-ui, sans-serif; }
+.pk-bet-row input { width: 46%; height: 28px; box-sizing: border-box; border: 0; border-radius: 6px; padding: 0 10px; font-size: 16px; background: #fff; color: #111; }
+.pk-b { appearance: none; -webkit-appearance: none; border: 0; border-radius: 2.2cqw; padding: 1.5cqw 0; width: 100%; font-size: 3.8cqw; font-weight: 700; letter-spacing: .4px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); background: linear-gradient(180deg, #e9937f, #d9532a 55%, #c2431f); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 4px rgba(0,0,0,.5); cursor: pointer; font-family: system-ui, sans-serif; }
 .pk-b:disabled { background: linear-gradient(180deg, #5a5a5a, #3a3a3a); color: #8a8a8a; cursor: default; box-shadow: none; }
 .pk-b:active:not(:disabled) { transform: scale(.97); }
 `;
