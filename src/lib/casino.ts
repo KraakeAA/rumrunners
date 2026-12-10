@@ -39,11 +39,11 @@ export function drawKeno(selected: number[]) {
 
 // Slots work like a real machine: the result is picked first from the table below, then three
 // reels are laid out to show it. That keeps the prizes big and the machine fair to its owner.
-// Chances are out of 1,000,000. Together the prizes pay back 90% of what is staked, so an
-// owner earns about 10% over time. The big prizes are deliberately hard to hit: 777 is
+// Chances are out of 1,000,000. Together the prizes pay back 95% of what is staked, so an
+// owner earns about 5% over time. The big prizes are deliberately hard to hit: 777 is
 // 1 spin in 10,000 and BAR BAR BAR 1 in 5,000.
 //   777 500x (100) · BAR BAR BAR 100x (200) · three oranges 50x (2,500) · three cherries 20x (5,000)
-//   7 7 on the first two reels 10x (8,000) · a 7 on the first reel only 5x (40,000) · two cherries 2x, anywhere (162,500)
+//   7 7 on the first two reels 10x (8,000) · a 7 on the first reel only 5x (30,000) · two cherries 2x, anywhere (212,500)
 const SLOT_TABLE: { upTo: number; multiplier: number; combination: string; make: () => string[] }[] = [];
 {
   const others = ["🍒", "🍊", "BAR"];
@@ -65,8 +65,8 @@ const SLOT_TABLE: { upTo: number; multiplier: number; combination: string; make:
   add(2_500, 50, "Orange Orange Orange", () => ["🍊", "🍊", "🍊"]);
   add(5_000, 20, "Cherry Cherry Cherry", () => ["🍒", "🍒", "🍒"]);
   add(8_000, 10, "77", () => ["7", "7", pickOf(others)]);
-  add(40_000, 5, "A 7", () => ["7", pickOf(others), pickOf(others)]);
-  add(162_500, 2, "Two cherries", () => shuffle(["🍒", "🍒", pickOf(["🍊", "BAR"])]));
+  add(30_000, 5, "A 7", () => ["7", pickOf(others), pickOf(others)]);
+  add(212_500, 2, "Two cherries", () => shuffle(["🍒", "🍒", pickOf(["🍊", "BAR"])]));
 }
 
 // A losing spin: no 7, no three of a kind and at most one cherry.
