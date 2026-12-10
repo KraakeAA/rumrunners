@@ -644,12 +644,14 @@ function OwnerLine({
   owner,
   figure,
   figureNote,
-  wealth
+  wealth,
+  best = false
 }: {
   owner: string | null;
   figure: string;
   figureNote?: string;
   wealth: string | null;
+  best?: boolean;
 }) {
   if (!owner) {
     return (
@@ -673,7 +675,7 @@ function OwnerLine({
           </Link>
         )}
       </div>
-      <div style={{ fontSize: 10, color: "#b7ad93" }}>
+      <div style={best ? { fontSize: 10, color: "#9dff2f", fontWeight: 700 } : { fontSize: 10, color: "#b7ad93" }}>
         {figure}
         {figureNote ? <em> {figureNote}</em> : null}
       </div>
@@ -713,6 +715,14 @@ export function CitiesSection() {
   if (!data) return <p className="flavour">Loading cities...</p>;
 
   const cities = Array.from(new Set(data.casinos.map((c) => c.city)));
+
+  // The highest maximum bet for each type of casino, across every city (owned casinos only).
+  // Anyone sharing the top figure is lit lime green.
+  const topBet: Record<string, number> = {};
+  for (const c of data.casinos) {
+    if (!c.ownerId) continue;
+    if (c.maxBet > (topBet[c.game] ?? 0)) topBet[c.game] = c.maxBet;
+  }
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
@@ -764,6 +774,7 @@ export function CitiesSection() {
                         figure={c.ownerId ? betText(c.maxBet) : `Buy ${gbp(c.price)}`}
                         figureNote={undefined}
                         wealth={c.ownerWealth}
+                        best={!!c.ownerId && c.maxBet === topBet[c.game]}
                       />
                     </CityRow>
                   );
@@ -787,7 +798,7 @@ export function CitiesSection() {
                     {casinoRow("Keno")}
                     {casinoRow("Poker")}
                   </>
-                );
+                                  );
               })()}
 
             </div>
