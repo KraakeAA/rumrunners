@@ -96,6 +96,7 @@ export async function GET(req: Request) {
       return [
         {
           id: l.id,
+          key: m.key,
           name: m.name,
           maker: m.maker,
           year: m.year,
