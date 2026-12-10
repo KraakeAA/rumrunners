@@ -446,7 +446,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
       {marketOpen && chosen.length > 0 && (
         <div style={{ marginTop: 6, padding: 6, border: "1px solid #5a5a54", borderRadius: 3, background: "#1b1b19" }}>
           <div style={{ fontSize: 10, color: "#b7ad93", marginBottom: 4 }}>
-            Set a price for each car. You receive 90% of it when it sells; the car is held on the market until then.
+            Set a price for each car. Only green cars can be listed. You receive 90% of it when it sells; the car is held on the market until then, and the buyer gets it amber and must fit a new plate.
           </div>
           {chosen.map((c) => {
             const p = Number(prices[c.id]) || 0;
