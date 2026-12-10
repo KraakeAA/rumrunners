@@ -337,6 +337,8 @@ model BulletFactory {
   revenue        Float      @default(0)
   // The owner's share of the melt fees paid by people who melt cars here.
   meltEarned     Float      @default(0)
+  // Set while the factory is held for a live auction: it stops making and selling bullets.
+  escrowId       String?
 
   owner Player? @relation("BulletFactoryOwner", fields: [ownerId], references: [id], onDelete: SetNull)
 
@@ -515,7 +517,6 @@ model ChatReport {
   messageId  String
   reporterId String
   createdAt  DateTime @default(now())
-
   message  ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
   reporter Player      @relation(fields: [reporterId], references: [id], onDelete: Cascade)
 
@@ -942,6 +943,7 @@ model BanAppeal {
   @@index([status, createdAt])
   @@index([userId, bannedAt])
 }
+
 // A car for sale on the Car Market. While it is listed the car is held: its escrowId is "market:" and
 // this listing's id, so it can't be driven, sold or traded. status: active, sold, removed.
 model CarListing {
@@ -950,6 +952,7 @@ model CarListing {
   sellerName String
   carId      String
   price      Float
+  currency   String   @default("cash") // cash or gold
   status     String   @default("active")
   createdAt  DateTime @default(now())
 
@@ -958,26 +961,29 @@ model CarListing {
   @@index([carId])
 }
 
-// A gun or piece of protection put up for sale at the Auction House. While it is listed the seller's
-// InventoryItem row is kept at quantity 0 (so the Store and the Character panel see it as not owned),
-// and the condition is kept here until it sells or is taken down.
+// A found item (for now a witness statement) put up for sale at the Auction House. Guns, protection and
+// garage space come from the Store and are never traded. While the item is listed its own row is held by
+// setting escrowId to "market:" and this listing's id, so nothing else can touch it.
 model ItemListing {
   id         String   @id @default(cuid())
   sellerId   String
   sellerName String
-  itemType   String
-  condition  Int      @default(100)
+  itemKind   String   @default("statement")
+  itemId     String
   price      Float
+  currency   String   @default("cash") // cash or gold
   status     String   @default("active")
   createdAt  DateTime @default(now())
 
   @@index([status, price])
   @@index([sellerId, status])
+  @@index([itemId])
 }
+
 // A lot in the live auction. Lots go up one at a time, in the order they were put in the queue: a
 // short introduction, then about a minute of bidding that gets 20 seconds longer whenever someone bids
-// near the end. A car is held while it is here (its escrowId is "auction:" and the lot's id). An item
-// is held by keeping the seller's InventoryItem row at quantity 0. A bidder's cash is taken when they
+// near the end. A car is held while it is here (its escrowId is "auction:" and the lot's id). A found item
+// (a witness statement) is held the same way: its escrowId is "auction:" and the lot's id. A bidder's cash is taken when they
 // bid and handed back when they are outbid. status: queued, live, sold, unsold, removed.
 model AuctionLot {
   id         String    @id @default(cuid())
@@ -985,8 +991,10 @@ model AuctionLot {
   sellerId   String
   sellerName String
   carId      String?
-  itemType   String?
+  itemType   String?   // for kind "item": what sort of item it is ("statement", "casino" or "factory")
+  itemId     String?   // and which one
   condition  Int       @default(100)
+  currency   String    @default("cash") // cash or gold: what the opening price and every bid are in
   startPrice Float
   bid        Float     @default(0)
   bids       Int       @default(0)
