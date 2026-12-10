@@ -10,7 +10,7 @@ import { isAdminUser } from "@/lib/admin-bypass";
 import { TESTER_GEAR } from "@/lib/testing";
 import { levelOf } from "@/lib/training";
 import { cleanEquipped, findByType } from "@/lib/store";
-import { carModel, currentHeat, heatZone, MAX_HELD_CARS } from "@/lib/era";
+import { AMBER_HEAT, carModel, currentHeat, heatZone, MAX_HELD_CARS } from "@/lib/era";
 import { carInJob } from "@/lib/cars-server";
 import { cargoOf, cargoTotal } from "@/lib/booze";
 
@@ -80,6 +80,8 @@ async function blockOf(tx: Pick<typeof prisma, "ocSlot">, car: CarRow, equippedC
   if (car.shipArrivesAt && car.shipArrivesAt.getTime() > Date.now()) return "On a freight train.";
   if (await carInJob(tx, car.id)) return "Lined up for an organised crime.";
   if (boot(car.cargo) > 0) return "Has booze in the boot.";
+  // Only clean cars go on the block.
+  if (heatZone(car.garaged ? 0 : currentHeat(car.heat, car.heatAt)) !== "green") return "Too hot. Only green cars can be sold: fit a new plate first.";
   return "";
 }
 
@@ -108,7 +110,8 @@ async function giveBack(tx: Tx, lot: Lot): Promise<boolean> {
     if (!lot.carId) return false;
     const back = await tx.car.updateMany({
       where: { id: lot.carId, ownerId: lot.sellerId, escrowId: MARK + lot.id },
-      data: { escrowId: null }
+      // It went up green and its heat stood still while it was held, so it comes back green.
+      data: { escrowId: null, heat: 0, heatAt: new Date(), sweptAt: new Date() }
     });
     return back.count === 1;
   }
@@ -160,7 +163,8 @@ async function finish(tx: Tx, lot: Lot) {
     if (lot.kind === "car") {
       const moved = await tx.car.updateMany({
         where: { id: lot.carId ?? "", ownerId: lot.sellerId, escrowId: MARK + lot.id },
-        data: { ownerId: winnerId, escrowId: null, garaged: false, favourite: false }
+        // The seller's plate is known to the police by now: the car arrives amber and needs a new plate.
+        data: { ownerId: winnerId, escrowId: null, garaged: false, favourite: false, heat: AMBER_HEAT, heatAt: new Date(), sweptAt: new Date() }
       });
       if (moved.count !== 1) throw new Refuse("The car could not be handed over.");
     } else {
@@ -199,7 +203,7 @@ async function finish(tx: Tx, lot: Lot) {
       winnerId,
       "You won the auction",
       lot.kind === "car"
-        ? `The ${label} is yours for ${gbp(lot.bid)}. It is in your garage.`
+        ? `The ${label} is yours for ${gbp(lot.bid)}. It arrives amber: fit a new plate to take it back to green.`
         : `The ${label} is yours for ${gbp(lot.bid)}. Put it on in the Character panel.`
     );
     return;
@@ -280,7 +284,7 @@ function viewOf(lot: Lot, car: Car | undefined, meId: string, now: number) {
   if (lot.kind === "car") {
     const m = car ? carModel(car.model) : undefined;
     if (!car || !m) return null;
-    const heat = car.garaged ? 0 : currentHeat(car.heat, car.heatAt, now);
+    const heat = car.garaged || car.escrowId ? 0 : currentHeat(car.heat, car.heatAt, now); // held cars stay green
     return {
       ...common,
       name: m.name,
