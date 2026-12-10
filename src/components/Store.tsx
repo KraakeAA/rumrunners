@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import type { StoreItem } from "@/lib/store";
 import ItemIcon from "@/components/ItemIcon";
 
-type Item = StoreItem & { owned: boolean };
+type Item = StoreItem & { owned: boolean; worn: boolean; sellCash: number; sellGold: number };
 
 type Data = {
   money: number;
@@ -88,6 +88,32 @@ export default function StoreSection({ onCash }: { onCash: (money: number) => vo
         setData(j as Data);
         onCash((j as Data).money);
         setMessage(String(j.message ?? "Bought."));
+      } else {
+        setMessage(String(j.error ?? "That did not work."));
+      }
+    } catch {
+      setGood(false);
+      setMessage("Could not reach the server.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function sellBack(item: Item) {
+    setBusy(true);
+    setMessage("");
+    try {
+      const r = await fetch("/api/store", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "sell", kind: item.kind, key: item.key })
+      });
+      const j = await r.json().catch(() => ({}));
+      setGood(r.ok);
+      if (r.ok) {
+        setData(j as Data);
+        onCash((j as Data).money);
+        setMessage(String(j.message ?? "Sold."));
       } else {
         setMessage(String(j.error ?? "That did not work."));
       }
@@ -230,7 +256,22 @@ export default function StoreSection({ onCash }: { onCash: (money: number) => vo
               <div style={{ fontSize: 11, color: "#8f8873" }}>{i.note}</div>
             </div>
             {i.owned ? (
-              <span style={{ fontSize: 12, color: "#7fe08f", flexShrink: 0 }}>Owned</span>
+              i.kind === "garage" ? (
+                <span style={{ fontSize: 12, color: "#7fe08f", flexShrink: 0 }}>Owned</span>
+              ) : (
+                <div style={{ display: "grid", gap: 3, justifyItems: "end", flexShrink: 0 }}>
+                  <span style={{ fontSize: 12, color: "#7fe08f" }}>Owned</span>
+                  <button
+                    className="button"
+                    style={{ padding: "3px 8px", fontSize: 11, opacity: busy || i.worn ? 0.55 : 1 }}
+                    disabled={busy || i.worn}
+                    title={i.worn ? "Put it away in the Character panel first" : "Sell it back to the Store"}
+                    onClick={() => sellBack(i)}
+                  >
+                    Sell {i.sellGold > 0 ? `${i.sellGold} gold` : gbp(i.sellCash)}
+                  </button>
+                </div>
+              )
             ) : locked ? (
               <span style={{ fontSize: 12, color: "#e4c04d", flexShrink: 0 }}>🔒 Strength {i.strength}</span>
             ) : (
