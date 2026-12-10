@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import Guide from "@/components/Guide";
 
 const bar: CSSProperties = {
   padding: "6px 8px",
@@ -71,66 +72,14 @@ const TERMS: Section[] = [
   }
 ];
 
-const WIKI: Section[] = [
-  {
-    title: "Getting started",
-    lines: [
-      "You begin as a Scum in London with £500. Every new life gets seven days of protection from attack.",
-      "Everything you do costs energy. You have up to 400 energy and gain 10 every 40 seconds. Gym training lowers what jobs cost.",
-      "Money in your hand can be stolen or lost. Keep it safe in the Local Bank, which pays interest."
-    ]
-  },
-  {
-    title: "Making money",
-    lines: [
-      "Crimes: jobs in four tiers that unlock as you rise in rank. Each job has its own wait before you can repeat it.",
-      "Auto Theft: steal cars at four levels. Finer cars are harder to take. A car keeps the number plate of the city where it was stolen.",
-      "Bootlegging: buy booze in one city and sell it in another. You need a car equipped, and the booze goes straight into its boot. You cannot sell crates in the city where you bought them.",
-      "Smuggling: buy cigarettes and cigars in one city and sell them in another. You carry them on you, so they only go by train, never in a car. How many you can carry depends on your Strength from the Gymnasium. You cannot sell cases in the city where you bought them. Border heat: crossing a city with booze (by car) or cigarettes (by train) puts the police on your tail for an hour, and if you take the train while hot they may seize your cigarettes and lock you up for 10 minutes, and nothing can get you out of that cell, not gold and not a break-out.",
-      "Organised Crime: a leader and three crew members, each with a role, pull off bigger jobs together."
-    ]
-  },
-  {
-    title: "Cars and the Garage",
-    lines: [
-      "Equip a car in Character, Cars. It is the car you drive from the Travel page, smuggle booze in (the boot size is your limit) and bring to Organised Crime jobs as the driver. You can also sell cars, melt them down for bullets at the Bullet Factory, or trade them in Escrow.",
-      "From the Garage you can ship a car to another city by rail freight for a fee. The plate does not change.",
-      "A new plate costs a little and cools the car's heat. Damaged cars can be repaired in the workshop on the Auto Theft page."
-    ]
-  },
-  {
-    title: "Crews",
-    lines: [
-      "A crew is a gang with a leader, a colour, a bank and up to 24 members. Only ten crews can exist at once, so starting one is a big deal.",
-      "Apply to a crew from the Crew page. The leader sets the questions and decides.",
-      "Any member can pay into the crew bank. Only the leader can take money out."
-    ]
-  },
-  {
-    title: "Staying alive",
-    lines: [
-      "You can be shot and killed. A dead player must start a new life, but gold survives. You can revive an old name or pick a new one.",
-      "Heal in the Hospital. Jail stops many actions until your sentence ends or you break out."
-    ]
-  },
-  {
-    title: "Money between players",
-    lines: [
-      "Bank transfers between players carry a 10% fee.",
-      "Escrow holds both sides of a trade until both agree. The Marketplace is where gold is bought and sold."
-    ]
-  }
-];
-
-export default function InfoPage({ kind }: { kind: "terms" | "wiki" }) {
-  const sections = kind === "terms" ? TERMS : WIKI;
+export default function InfoPage({ kind }: { kind: "terms" | "guide" }) {
+  if (kind === "guide") return <Guide />;
+  const sections = TERMS;
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-      <div style={bar}>{kind === "terms" ? "Terms of Service" : "Rumrunners Wiki"}</div>
+      <div style={bar}>Terms of Service</div>
       <div style={{ ...box, color: "#b7ad93", fontSize: 12 }}>
-        {kind === "terms"
-          ? "By playing Rumrunners you agree to the rules below."
-          : "A short guide to how the game works. It will grow over time."}
+        By playing Rumrunners you agree to the rules below.
       </div>
       {sections.map((s) => (
         <div key={s.title}>
