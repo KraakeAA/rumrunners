@@ -307,7 +307,7 @@ function StatTable({
 const BANNER_PAGES = new Set([
   "Marketplace", "Garage", "Escrow",
   "Hospital", "Store",
-  "Pawn Shop", "Stock Market", "Find Player"
+  "Stock Market", "Find Player"
 ]);
 
 const JAIL_BLOCKED = new Set([
@@ -321,7 +321,7 @@ const menuGroups = [
     title: "Main",
     items: [
       "Home", "Updates", "Suggestion Box", "Rumrunners Live",
-      "Wiki", "Terms of Service", "Find Player", "Help Desk",
+      "Guide", "Terms of Service", "Find Player", "Help Desk",
       "Profile", "Cities", "Statistics", "Users Online",
       "Full Site", "Logout"
     ]
@@ -346,7 +346,7 @@ const menuGroups = [
     items: [
       "Bullet Factory", "Store", "Escrow", "Gold",
       "Marketplace", "Auction House", "Hospital", "Jail", "Local Bank",
-      "Pawn Shop", "Stock Market", "Travel", "Garage", "Brothel"
+      "Stock Market", "Travel", "Garage", "Brothel"
     ]
   },
   {
@@ -468,13 +468,13 @@ function auctionTimer(l: AuctionNew, clock: number): string {
 function AuctionBannerArt({ lot }: { lot: AuctionNew }) {
   const [bad, setBad] = useState(false);
   if (lot.kind === "car") {
-    if (bad || !lot.key) return null;
+        if (bad || !lot.key) return null;
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img src={`/images/cars/${lot.key}.webp`} alt="" onError={() => setBad(true)} style={{ width: 58, height: 38, objectFit: "contain", flexShrink: 0, filter: "drop-shadow(0 2px 3px rgba(0,0,0,0.7))" }} />
     );
   }
-  return <span style={{ fontSize: 28, lineHeight: 1, flexShrink: 0 }}>{lot.key === "casino" ? "🎰" : lot.key === "factory" ? "🏭" : "📜"}</span>;
+  return <span style={{ fontSize: 28, lineHeight: 1, flexShrink: 0 }}>{lot.key === "casino" ? (/roulette/i.test(lot.name) ? "🎡" : /blackjack|jacks/i.test(lot.name) ? "🃏" : /keno/i.test(lot.name) ? "🎱" : /race/i.test(lot.name) ? "🏇" : "🎰") : lot.key === "factory" ? "🏭" : "📜"}</span>;
 }
 
 // A top-bar icon picture (public/images/icons/<name>.webp). It glows while "lit" (new mail, or
@@ -564,6 +564,7 @@ function setViewport(v: "mobile" | "desktop") {
     v === "desktop" ? "width=1200" : "width=device-width, initial-scale=1"
   );
 }
+
 export default function GameShell({
   player,
   isAdmin = false,
@@ -936,8 +937,7 @@ export default function GameShell({
           hour12: false
         }).format(now)
       );
-
-      setUkDate(
+            setUkDate(
         new Intl.DateTimeFormat("en-GB", {
           timeZone: "Europe/London",
           weekday: "long",
@@ -1137,7 +1137,7 @@ export default function GameShell({
 
       setNotice(
         action === "deposit"
-                  ? `Deposited £${amount.toLocaleString("en-GB")}.`
+          ? `Deposited £${amount.toLocaleString("en-GB")}.`
           : `Withdrew £${amount.toLocaleString("en-GB")}.`
       );
     } catch {
@@ -1417,7 +1417,7 @@ export default function GameShell({
 
               <StatGroup title="Account" />
               <StatRow label="Username" value={player.username} />
-              <StatRow
+                            <StatRow
                 label="Member since"
                 value={
                   stats.joinedAt
@@ -1717,7 +1717,7 @@ export default function GameShell({
                   right: 0,
                   minWidth: 15,
                   height: 15,
-                                    padding: "0 3px",
+                  padding: "0 3px",
                   borderRadius: 8,
                   background: auctionLive ? "#c0392b" : "#8a7038",
                   color: "#fff",
@@ -1857,7 +1857,7 @@ export default function GameShell({
                 {jailCount > 99 ? "99+" : jailCount}
               </span>
             )}
-          </button>
+                      </button>
 
           <button
             type="button"
