@@ -15,6 +15,7 @@ type Data = {
   showProfileViews: boolean;
   showOrganization: boolean;
   bustNotices: boolean;
+  auctionBanner: boolean;
 };
 
 const OPTIONS: { key: keyof Data; label: string }[] = [
@@ -209,14 +210,18 @@ export default function ProfileEditor() {
             </div>
             <label style={{ ...cell, borderTop: 0, display: "flex", gap: 10, alignItems: "center", cursor: "pointer" }}>
               <input type="checkbox" style={{ width: 22, height: 22 }} checked={d.bustNotices} onChange={() => flip("bustNotices")} />
-              <span>Busting</span>
+              <span>Busting (in-game message)</span>
+            </label>
+            <label style={{ ...cell, borderTop: 0, display: "flex", gap: 10, alignItems: "center", cursor: "pointer" }}>
+              <input type="checkbox" style={{ width: 22, height: 22 }} checked={d.auctionBanner} onChange={() => flip("auctionBanner")} />
+              <span>Auction House banner when a new lot is put up</span>
             </label>
             <div style={{ ...cell, borderTop: 0, textAlign: "center" }}>
               <button
                 className="button"
                 style={{ ...blue, opacity: busy ? 0.6 : 1 }}
                 disabled={busy}
-                onClick={() => save({ action: "options", bustNotices: d.bustNotices })}
+                onClick={() => save({ action: "options", bustNotices: d.bustNotices, auctionBanner: d.auctionBanner })}
                               >
                 Update!
               </button>
