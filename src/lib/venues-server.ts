@@ -50,6 +50,11 @@ export async function settleFactory(tx: Tx, city: string, now = new Date()) {
   const factory = await tx.bulletFactory.findUnique({ where: { city } });
   if (!factory || !factory.ownerId) return factory;
 
+  // Held for a live auction: nothing is made and no steel is paid for. The clock just stands still.
+  if (factory.escrowId) {
+    return tx.bulletFactory.update({ where: { city }, data: { lastProducedAt: now } });
+  }
+
   const elapsed = now.getTime() - factory.lastProducedAt.getTime();
   const due = Math.min(
     Math.floor(elapsed / FACTORY.intervalMs),
