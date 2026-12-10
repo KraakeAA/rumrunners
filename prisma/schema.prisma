@@ -955,19 +955,6 @@ model CarListing {
   @@index([sellerId, status])
   @@index([carId])
 }
-model CarListing {
-  id         String   @id @default(cuid())
-  sellerId   String
-  sellerName String
-  carId      String
-  price      Float
-  status     String   @default("active")
-  createdAt  DateTime @default(now())
-
-  @@index([status, price])
-  @@index([sellerId, status])
-  @@index([carId])
-}
 
 // A gun or piece of protection put up for sale at the Auction House. While it is listed the seller's
 // InventoryItem row is kept at quantity 0 (so the Store and the Character panel see it as not owned),
