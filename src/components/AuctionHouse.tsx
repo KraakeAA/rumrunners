@@ -39,7 +39,7 @@ const pill: CSSProperties = {
 };
 const pillQuiet: CSSProperties = { ...pill, border: "1px solid #3d4a41", background: "#1a221e", color: MUTED };
 const pillOff: CSSProperties = { ...pill, border: "1px solid #3d4a41", background: "#1a221e", color: "#7d7663", cursor: "default" };
-const wide: CSSProperties = { width: "100%", height: 28 };
+const wide: CSSProperties = { width: "100%", height: 22, padding: 0, fontSize: 11 };
 
 const priceBox: CSSProperties = {
   height: 24,
@@ -56,7 +56,7 @@ const priceBox: CSSProperties = {
 
 const pagerRow: CSSProperties = { display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 10, fontSize: 12, color: MUTED };
 const footnote: CSSProperties = { margin: "10px 4px 0", fontSize: 10, color: "#7d7663", textAlign: "center", lineHeight: 1.45 };
-const grid: CSSProperties = { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 };
+const grid: CSSProperties = { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6, marginTop: 8 };
 
 // A British number plate: black with raised cream letters and a pale rim.
 function Plate({ text }: { text: string }) {
@@ -66,16 +66,16 @@ function Plate({ text }: { text: string }) {
         display: "inline-block",
         maxWidth: "100%",
         boxSizing: "border-box",
-        padding: "1px 9px 2px",
-        borderRadius: 3,
+        padding: "0 5px 1px",
+        borderRadius: 2,
         background: "linear-gradient(180deg, #1c1c1a, #0b0b0a)",
-        border: "2px solid #d9d3bb",
+        border: "1.5px solid #d9d3bb",
         color: "#f4eed8",
         fontFamily: "Georgia, 'Times New Roman', serif",
         fontWeight: 700,
-        fontSize: 13,
-        letterSpacing: 2,
-        lineHeight: "17px",
+        fontSize: 10,
+        letterSpacing: 1,
+        lineHeight: "13px",
         whiteSpace: "nowrap",
         textShadow: "0 1px 0 #000, 0 -1px 0 rgba(255,255,255,0.18)",
         boxShadow: "0 2px 5px rgba(0,0,0,0.65), inset 0 0 0 1px #000"
@@ -99,7 +99,7 @@ function CarArt({ carKey, name }: { carKey: string; name: string }) {
       src={`/images/cars/${files[attempt]}`}
       alt={name}
       onError={() => setAttempt((a) => a + 1)}
-      style={{ display: "block", width: "92%", height: "100%", objectFit: "contain", filter: "drop-shadow(0 6px 5px rgba(0,0,0,0.6))" }}
+      style={{ display: "block", width: "96%", height: "100%", objectFit: "contain", filter: "drop-shadow(0 6px 5px rgba(0,0,0,0.6))" }}
     />
   );
 }
@@ -139,45 +139,45 @@ function Lot({
       <div
         style={{
           position: "relative",
-          height: 98,
+          height: 66,
           display: "grid",
           placeItems: "center",
           background:
             "radial-gradient(ellipse at 50% 18%, rgba(255,226,150,0.30), rgba(255,226,150,0) 62%), linear-gradient(180deg, #161d19, #0b100d)"
         }}
       >
-        <div style={{ position: "absolute", left: "10%", right: "10%", bottom: 10, height: 8, borderRadius: "50%", background: "radial-gradient(ellipse, rgba(0,0,0,0.65), rgba(0,0,0,0) 70%)" }} />
-        <div style={{ position: "relative", width: "100%", height: "100%", display: "grid", placeItems: "center", paddingTop: 6 }}>{stage}</div>
+        <div style={{ position: "absolute", left: "10%", right: "10%", bottom: 7, height: 6, borderRadius: "50%", background: "radial-gradient(ellipse, rgba(0,0,0,0.65), rgba(0,0,0,0) 70%)" }} />
+        <div style={{ position: "relative", width: "100%", height: "100%", display: "grid", placeItems: "center", paddingTop: 4 }}>{stage}</div>
         <span
           style={{
             position: "absolute",
-            left: 6,
-            top: 6,
-            padding: "1px 7px",
+            left: 4,
+            top: 4,
+            padding: "0 5px",
             borderRadius: 999,
             border: "1px solid #8a7038",
             background: "rgba(10,12,9,0.8)",
             color: "#e8cf86",
             fontFamily: "Georgia, serif",
-            fontSize: 9,
-            letterSpacing: 1.5,
+            fontSize: 8,
+            letterSpacing: 1,
             textTransform: "uppercase"
           }}
         >
           Lot {lot}
         </span>
         {mine && (
-          <span style={{ position: "absolute", right: 6, top: 6, padding: "1px 7px", borderRadius: 999, background: "linear-gradient(180deg, #e6c460, #a98228)", color: "#1d1606", fontSize: 9, fontWeight: 700, letterSpacing: 1 }}>
+          <span style={{ position: "absolute", right: 4, top: 4, padding: "0 5px", borderRadius: 999, background: "linear-gradient(180deg, #e6c460, #a98228)", color: "#1d1606", fontSize: 8, fontWeight: 700, letterSpacing: 1 }}>
             YOURS
           </span>
         )}
         {tag}
       </div>
       <div style={{ height: 1, background: "linear-gradient(90deg, transparent, #b0904a, transparent)" }} />
-      <div style={{ padding: "7px 8px 8px", display: "flex", flexDirection: "column", gap: 4, flex: 1 }}>
+      <div style={{ padding: "5px 5px 6px", display: "flex", flexDirection: "column", gap: 2, flex: 1 }}>
         {children}
-        <div style={{ marginTop: "auto", paddingTop: 4 }}>
-          <div style={{ fontFamily: "Georgia, serif", fontSize: 17, fontWeight: 700, color: GOLD, textAlign: "center", textShadow: "0 1px 2px #000", marginBottom: 5 }}>{gbp(price)}</div>
+        <div style={{ marginTop: "auto", paddingTop: 3 }}>
+          <div style={{ fontFamily: "Georgia, serif", fontSize: 13, fontWeight: 700, color: GOLD, textAlign: "center", textShadow: "0 1px 2px #000", marginBottom: 3 }}>{gbp(price)}</div>
           {action}
         </div>
       </div>
@@ -185,8 +185,9 @@ function Lot({
   );
 }
 
-const lotName: CSSProperties = { fontFamily: "Georgia, serif", fontSize: 13, fontWeight: 700, color: "#f7efdb", lineHeight: 1.2, textAlign: "center" };
-const lotLine: CSSProperties = { fontSize: 10, color: MUTED, lineHeight: 1.4, textAlign: "center" };
+const lotName: CSSProperties = { fontFamily: "Georgia, serif", fontSize: 11, fontWeight: 700, color: "#f7efdb", lineHeight: 1.15, textAlign: "center" };
+const lotLine: CSSProperties = { fontSize: 9, color: MUTED, lineHeight: 1.3, textAlign: "center" };
+const lotBy: CSSProperties = { fontSize: 8, color: "#8f8873", fontStyle: "italic", textAlign: "center", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" };
 
 type CarListingRow = {
   id: string;
@@ -292,16 +293,10 @@ function Pager({ page, pages, load }: { page: number; pages: number; load: (p: n
   );
 }
 
-function CashBar({ money, message, good }: { money: number; message: string; good: boolean }) {
-  return (
-    <>
-      <div style={{ ...card, display: "flex", justifyContent: "space-between", gap: 8 }}>
-        <span style={{ color: MUTED }}>Cash on hand</span>
-        <strong style={{ color: GOLD }}>{gbp(money)}</strong>
-      </div>
-      {message && <div style={{ ...card, textAlign: "center", color: good ? "#7fe08f" : "#f09a8c" }}>{message}</div>}
-    </>
-  );
+// The result of the last action (bought, listed, removed, or why it failed).
+function CashBar({ message, good }: { message: string; good: boolean }) {
+  if (!message) return null;
+  return <div style={{ ...card, textAlign: "center", color: good ? "#7fe08f" : "#f09a8c" }}>{message}</div>;
 }
 
 // Every car for sale is a lot with its picture and its number plate. Cars are put up for sale from
@@ -313,7 +308,7 @@ function CarsTab({ onCash }: { onCash: (money: number) => void }) {
 
   return (
     <div>
-      <CashBar money={data.money} message={message} good={good} />
+      <CashBar message={message} good={good} />
 
       {data.listings.length === 0 ? (
         <div style={{ ...card, textAlign: "center", color: MUTED, padding: 14 }}>No cars are for sale right now.</div>
@@ -326,9 +321,10 @@ function CarsTab({ onCash }: { onCash: (money: number) => void }) {
               mine={l.mine}
               stage={<CarArt carKey={l.key} name={l.name} />}
               tag={
-                <span style={{ position: "absolute", right: l.mine ? 52 : 6, top: 6, padding: "1px 6px", borderRadius: 999, background: "rgba(10,12,9,0.8)", border: `1px solid ${heatColour(l.zone)}`, color: heatColour(l.zone), fontSize: 9, letterSpacing: 1, textTransform: "uppercase" }}>
-                  {heatWord(l.zone)}
-                </span>
+                <span
+                  title={`${heatWord(l.zone)} heat`}
+                  style={{ position: "absolute", right: 5, bottom: 5, width: 7, height: 7, borderRadius: "50%", background: heatColour(l.zone), boxShadow: `0 0 5px ${heatColour(l.zone)}` }}
+                />
               }
               price={l.price}
               action={
@@ -346,16 +342,17 @@ function CarsTab({ onCash }: { onCash: (money: number) => void }) {
               <div style={{ textAlign: "center" }}>
                 <Plate text={l.plate} />
               </div>
-              <div style={lotName}>
-                {l.name}
-                <span style={{ fontWeight: 400, color: MUTED, fontSize: 10 }}> · {l.year}</span>
-              </div>
+              <div style={lotName}>{l.name}</div>
               <div style={lotLine}>
-                {l.speed} mph · Boot {l.boot}
+                {l.year} · {l.speed} mph
                 <br />
-                {l.city} · <span style={{ color: l.damage >= 35 ? "#e0584f" : l.damage > 0 ? "#e0a24f" : MUTED }}>{l.damage}% damage</span>
+                Boot {l.boot} · {l.city}
+                <br />
+                <span style={{ color: l.damage >= 35 ? "#e0584f" : l.damage > 0 ? "#e0a24f" : MUTED }}>{l.damage}% damage</span>
+                <br />
+                <span style={{ color: heatColour(l.zone) }}>{heatWord(l.zone)}</span>
               </div>
-              <div style={{ ...lotLine, color: "#8f8873", fontStyle: "italic" }}>Consigned by {l.seller}</div>
+              <div style={lotBy}>by {l.seller}</div>
             </Lot>
           ))}
         </div>
@@ -401,11 +398,11 @@ const condColour = (c: number) => (c < 40 ? "#e0584f" : c < 80 ? "#e0a24f" : "#6
 
 function Condition({ value }: { value: number }) {
   return (
-    <div title={`${value}% condition`} style={{ margin: "2px auto 0", width: "70%" }}>
-      <div style={{ height: 4, borderRadius: 2, background: "#0b100d", border: "1px solid #2a3a30", overflow: "hidden" }}>
+    <div title={`${value}% condition`} style={{ margin: "1px auto 0", width: "80%" }}>
+      <div style={{ height: 3, borderRadius: 2, background: "#0b100d", border: "1px solid #2a3a30", overflow: "hidden" }}>
         <div style={{ width: `${Math.max(0, Math.min(100, value))}%`, height: "100%", background: condColour(value) }} />
       </div>
-      <div style={{ fontSize: 9, color: MUTED, textAlign: "center", marginTop: 1 }}>{value}% condition</div>
+      <div style={{ fontSize: 8, color: MUTED, textAlign: "center", marginTop: 1 }}>{value}%</div>
     </div>
   );
 }
@@ -419,7 +416,7 @@ function ItemsTab({ onCash }: { onCash: (money: number) => void }) {
 
   return (
     <div>
-      <CashBar money={data.money} message={message} good={good} />
+      <CashBar message={message} good={good} />
 
       <div style={card}>
         <div style={{ marginBottom: 4, fontFamily: "Georgia, serif", fontSize: 13, color: "#f7efdb" }}>Consign an item</div>
@@ -475,7 +472,7 @@ function ItemsTab({ onCash }: { onCash: (money: number) => void }) {
               stage={
                 <ItemIcon
                   typeKey={l.type}
-                  size={84}
+                  size={52}
                   fallback={<div style={{ fontSize: 10, letterSpacing: 1, textTransform: "uppercase", color: "#7d765f", textAlign: "center", padding: "0 6px" }}>{l.name}</div>}
                 />
               }
@@ -494,11 +491,13 @@ function ItemsTab({ onCash }: { onCash: (money: number) => void }) {
             >
               <div style={lotName}>{l.name}</div>
               <div style={lotLine}>
-                {kindLabel(l.kind)} · {l.stat}
+                {kindLabel(l.kind)}
+                <br />
+                {l.stat}
                 {l.strength > 0 ? ` · Str ${l.strength}` : ""}
               </div>
               <Condition value={l.condition} />
-              <div style={{ ...lotLine, color: "#8f8873", fontStyle: "italic" }}>Consigned by {l.seller}</div>
+              <div style={lotBy}>by {l.seller}</div>
             </Lot>
           ))}
         </div>
