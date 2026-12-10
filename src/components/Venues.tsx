@@ -675,7 +675,7 @@ function OwnerLine({
           </Link>
         )}
       </div>
-      <div style={best ? { fontSize: 10, color: "#9dff2f", fontWeight: 700 } : { fontSize: 10, color: "#b7ad93" }}>
+            <div style={best ? { fontSize: 10, color: "#a6f09c" } : { fontSize: 10, color: "#b7ad93" }}>
         {figure}
         {figureNote ? <em> {figureNote}</em> : null}
       </div>
