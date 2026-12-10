@@ -5,11 +5,10 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { denyIfDead } from "@/lib/alive";
 import { denyIfUnverified } from "@/lib/verified";
-import { splitTransfer, TRANSFER_FEE } from "@/lib/fees";
-import { isAdminUser } from "@/lib/admin-bypass";
-import { TESTER_GEAR } from "@/lib/testing";
-import { levelOf } from "@/lib/training";
-import { cleanEquipped, findByType } from "@/lib/store";
+import { amountIn, asCurrency, listingFeeIn, maxPriceIn, saleSplit, TRANSFER_FEE, type Currency } from "@/lib/fees";
+import { credit, debit } from "@/lib/wallet";
+import { AUCTION_KINDS, describeItem, holdItem, isProperty, ownsItem, releaseItem, transferItem, sellableItems, sellableProperties, type ItemInfo } from "@/lib/tradeitems";
+import { dropCasinosOf } from "@/lib/death";
 import { AMBER_HEAT, carModel, currentHeat, heatZone, MAX_HELD_CARS } from "@/lib/era";
 import { carInJob } from "@/lib/cars-server";
 import { cargoOf, cargoTotal } from "@/lib/booze";
@@ -23,7 +22,6 @@ type Tx = Prisma.TransactionClient;
 type Lot = AuctionLot;
 
 const MAX_QUEUED = 5; // lots one player can have waiting or on the block
-const MAX_PRICE = 1_000_000_000;
 const MARK = "auction:";
 const INTRO_MS = 9_000; // the result of the last lot is announced, then the next one is introduced
 const LOT_MS = 60_000; // bidding on a fresh lot
@@ -32,27 +30,11 @@ const RAISE = 0.05; // each bid has to beat the last by at least 5%
 const QUEUE_SHOWN = 12;
 const RECENT_SHOWN = 6;
 
-const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
+// Money in the currency the seller chose for the lot (cash or gold).
+const curOf = (lot: { currency: string }): Currency => asCurrency(lot.currency);
 const taxWord = () => `${Math.round(TRANSFER_FEE * 100)}%`;
 const minBidOf = (lot: { bid: number; startPrice: number }) =>
   lot.bid > 0 ? Math.max(lot.bid + 1, Math.ceil(lot.bid * (1 + RAISE))) : lot.startPrice;
-
-// Only guns and protection are sold, as in the Items tab.
-const tradeable = (typeKey: string) => {
-  const item = findByType(typeKey);
-  return item && (item.kind === "gun" || item.kind === "protection") ? item : undefined;
-};
-
-const describe = (typeKey: string) => {
-  const item = findByType(typeKey);
-  if (!item) return { name: typeKey, itemKind: "gun", stat: "", strength: 0 };
-  return {
-    name: item.name,
-    itemKind: item.kind,
-    stat: item.kind === "gun" ? `Attack ${item.value}` : `Protection ${item.value}`,
-    strength: item.kind === "gun" ? (item.strength ?? 0) : 0
-  };
-};
 
 type CarRow = {
   id: string;
@@ -100,7 +82,8 @@ async function labelOf(tx: Tx, lot: Lot): Promise<string> {
     const model = car ? carModel(car.model) : undefined;
     return car && model ? `${model.name} [${car.plate}]` : "car";
   }
-  return describe(lot.itemType ?? "").name;
+  const info = lot.itemId ? await describeItem(tx, lot.itemType ?? "", lot.itemId) : null;
+  return info ? info.name.toLowerCase() : "item";
 }
 
 // Gives a lot back to its seller. Returns false if it can't be (an item whose seller has bought
@@ -115,15 +98,8 @@ async function giveBack(tx: Tx, lot: Lot): Promise<boolean> {
     });
     return back.count === 1;
   }
-  const type = lot.itemType ?? "";
-  const held = await tx.inventoryItem.findUnique({ where: { playerId_itemType: { playerId: lot.sellerId, itemType: type } } });
-  if (held && held.quantity > 0) return false;
-  await tx.inventoryItem.upsert({
-    where: { playerId_itemType: { playerId: lot.sellerId, itemType: type } },
-    create: { playerId: lot.sellerId, itemType: type, quantity: 1, condition: lot.condition },
-    update: { quantity: 1, condition: lot.condition }
-  });
-  return true;
+  if (!lot.itemId) return false;
+  return releaseItem(tx, lot.itemType ?? "", lot.itemId, lot.sellerId, MARK + lot.id);
 }
 
 // The time is up on a lot: sell it to the top bidder, or give everything back.
@@ -135,6 +111,10 @@ async function finish(tx: Tx, lot: Lot) {
   if (claimed.count !== 1) return;
 
   const label = await labelOf(tx, lot);
+  const lotInfo = lot.kind === "item" && lot.itemId ? await describeItem(tx, lot.itemType ?? "", lot.itemId) : null;
+  const lotPlace = lotInfo ? lotInfo.line : "";
+  const cur = curOf(lot);
+  const gbp = (n: number) => amountIn(cur, n);
   const seller = await tx.player.findUnique({ where: { id: lot.sellerId }, select: { health: true } });
   const sellerAlive = !!seller && seller.health > 0;
 
@@ -144,7 +124,7 @@ async function finish(tx: Tx, lot: Lot) {
     const car = lot.carId ? await tx.car.findUnique({ where: { id: lot.carId } }) : null;
     valid = !!car && !!carModel(car.model) && car.ownerId === lot.sellerId && car.escrowId === MARK + lot.id;
   } else {
-    valid = !!tradeable(lot.itemType ?? "");
+    valid = !!lot.itemId && (await ownsItem(tx, lot.itemType ?? "", lot.itemId, lot.sellerId, MARK + lot.id));
   }
 
   const winnerId = lot.bid > 0 ? lot.bidderId : null;
@@ -152,10 +132,6 @@ async function finish(tx: Tx, lot: Lot) {
   if (winnerId) {
     const w = await tx.player.findUnique({ where: { id: winnerId }, select: { health: true } });
     winnerOk = !!w && w.health > 0;
-    if (winnerOk && lot.kind === "item") {
-      const has = await tx.inventoryItem.findUnique({ where: { playerId_itemType: { playerId: winnerId, itemType: lot.itemType ?? "" } } });
-      if (has && has.quantity > 0) winnerOk = false;
-    }
   }
 
   // ---- Sold ----
@@ -168,35 +144,32 @@ async function finish(tx: Tx, lot: Lot) {
       });
       if (moved.count !== 1) throw new Refuse("The car could not be handed over.");
     } else {
-      const type = lot.itemType ?? "";
-      await tx.inventoryItem.upsert({
-        where: { playerId_itemType: { playerId: winnerId, itemType: type } },
-        create: { playerId: winnerId, itemType: type, quantity: 1, condition: lot.condition },
-        update: { quantity: 1, condition: lot.condition }
-      });
-      await tx.inventoryItem.deleteMany({ where: { playerId: lot.sellerId, itemType: type, quantity: 0 } });
+      const given = lot.itemId ? await transferItem(tx, lot.itemType ?? "", lot.itemId, lot.sellerId, winnerId, MARK + lot.id) : false;
+      if (!given) throw new Refuse("The item could not be handed over.");
     }
 
-    const { received, fee } = splitTransfer(lot.bid);
-    await tx.player.update({ where: { id: lot.sellerId }, data: { money: { increment: received } } });
-    await tx.transfer.create({
-      data: {
-        fromId: winnerId,
-        fromName: lot.bidderName ?? "",
-        toId: lot.sellerId,
-        toName: lot.sellerName,
-        amount: lot.bid,
-        fee,
-        received,
-        reference: label,
-        kind: "marketplace"
-      }
-    });
+    const { received, fee } = saleSplit(cur, lot.bid);
+    await credit(tx, lot.sellerId, cur, received);
+    if (cur === "cash") {
+      await tx.transfer.create({
+        data: {
+          fromId: winnerId,
+          fromName: lot.bidderName ?? "",
+          toId: lot.sellerId,
+          toName: lot.sellerName,
+          amount: lot.bid,
+          fee,
+          received,
+          reference: label,
+          kind: "marketplace"
+        }
+      });
+    }
     await notify(
       tx,
       lot.sellerId,
       "Your lot has sold",
-      `Your ${label} was knocked down to ${lot.bidderName} for ${gbp(lot.bid)}. After the ${taxWord()} tax you received ${gbp(received)}.`
+      `Your ${label} was knocked down to ${lot.bidderName} for ${gbp(lot.bid)}.${cur === "cash" ? ` After the ${taxWord()} tax you received ${gbp(received)}.` : ""}${lot.itemType === "casino" ? " The chips that were inside it have been paid back to your cash." : lot.itemType === "factory" ? " The bullets that were in stock have been added to yours." : ""}`
     );
     await notify(
       tx,
@@ -204,17 +177,23 @@ async function finish(tx: Tx, lot: Lot) {
       "You won the auction",
       lot.kind === "car"
         ? `The ${label} is yours for ${gbp(lot.bid)}. It arrives amber: fit a new plate to take it back to green.`
-        : `The ${label} is yours for ${gbp(lot.bid)}. Put it on in the Character panel.`
+        : lot.itemType === "casino"
+          ? `The ${label} in ${lotPlace} is yours for ${gbp(lot.bid)}. It starts empty and stays shut for a few minutes: deposit chips to stock it.`
+          : lot.itemType === "factory"
+            ? `The ${label} in ${lotPlace} is yours for ${gbp(lot.bid)}. It starts empty and begins making bullets straight away.`
+            : `The ${label} is yours for ${gbp(lot.bid)}. You will find it under Whack, in the Witness Statements tab.`
     );
     return;
   }
 
   // ---- Not sold: any bidder gets their cash back and the seller gets the lot back ----
   if (winnerId) {
-    await tx.player.update({ where: { id: winnerId }, data: { money: { increment: lot.bid } } });
+    await credit(tx, winnerId, cur, lot.bid);
     await notify(tx, winnerId, "Your bid was returned", `The ${label} could not be handed over, so your ${gbp(lot.bid)} has been returned.`);
   }
   const returned = valid ? await giveBack(tx, lot) : false;
+  // A casino that comes back to an owner who has since died goes back on the market, chips paid to their cash.
+  if (returned && !sellerAlive && lot.itemType === "casino") await dropCasinosOf(tx, lot.sellerId);
   if (sellerAlive) {
     await notify(
       tx,
@@ -266,12 +245,13 @@ async function tick() {
 // What the page shows
 // ---------------------------------------------------------------------------------------------
 
-function viewOf(lot: Lot, car: Car | undefined, meId: string, now: number) {
+function viewOf(lot: Lot, car: Car | undefined, item: ItemInfo | undefined, meId: string, now: number) {
   const common = {
     id: lot.id,
     kind: lot.kind,
     seller: lot.sellerName,
     mine: lot.sellerId === meId,
+    currency: curOf(lot),
     startPrice: lot.startPrice,
     bid: lot.bid,
     bids: lot.bids,
@@ -298,8 +278,13 @@ function viewOf(lot: Lot, car: Car | undefined, meId: string, now: number) {
       zone: heatZone(heat)
     };
   }
-  const type = lot.itemType ?? "";
-  return { ...common, type, condition: lot.condition, ...describe(type) };
+  return {
+    ...common,
+    type: lot.itemType ?? "statement",
+    name: item ? item.name : "Witness statement",
+    line: item ? item.line : "",
+    state: item ? item.state : ""
+  };
 }
 
 export async function GET() {
@@ -311,7 +296,7 @@ export async function GET() {
 
     const me = await prisma.player.findUnique({
       where: { userId },
-      select: { id: true, money: true, equipped: true, equippedCarId: true }
+      select: { id: true, money: true, equippedCarId: true }
     });
     if (!me) return NextResponse.json({ error: "Player not found." }, { status: 404 });
     const now = Date.now();
@@ -330,28 +315,37 @@ export async function GET() {
     const cars = carIds.length > 0 ? await prisma.car.findMany({ where: { id: { in: carIds } } }) : [];
     const carOf = (l: Lot) => cars.find((c) => c.id === l.carId);
 
-    const liveView = live ? viewOf(live, carOf(live), me.id, now) : null;
+    const itemIds = shown.flatMap((l) => (l.kind === "item" && l.itemId ? [l] : []));
+    const infos = new Map<string, ItemInfo>();
+    for (const l of itemIds) {
+      const info = await describeItem(prisma, l.itemType ?? "", l.itemId ?? "");
+      if (info) infos.set(l.id, info);
+    }
+    const itemOf = (l: Lot) => infos.get(l.id);
+
+    const liveView = live ? viewOf(live, carOf(live), itemOf(live), me.id, now) : null;
     // Lots are numbered in the order they were put up (taken-down ones don't count).
     const liveNumber = live ? await prisma.auctionLot.count({ where: { status: { not: "removed" }, createdAt: { lte: live.createdAt } } }) : 0;
     const current = liveView ? { ...liveView, number: liveNumber } : null;
     const queue = queued.flatMap((l) => {
-      const v = viewOf(l, carOf(l), me.id, now);
+      const v = viewOf(l, carOf(l), itemOf(l), me.id, now);
       return v ? [v] : [];
     });
     const results = recent.map((l) => {
-      const v = viewOf(l, carOf(l), me.id, now);
+      const v = viewOf(l, carOf(l), itemOf(l), me.id, now);
       return {
         id: l.id,
         kind: l.kind,
-        name: v ? v.name : l.kind === "car" ? "A car" : describe(l.itemType ?? "").name,
+        name: v ? v.name : l.kind === "car" ? "A car" : "Witness statement",
         price: l.status === "sold" ? l.bid : 0,
+        currency: curOf(l),
         winner: l.status === "sold" ? l.bidderName : null,
         seller: l.sellerName,
         at: l.finishedAt ? l.finishedAt.getTime() : now
       };
     });
 
-    // What this player could put up: cars on the street that are free to go, and guns and protection they aren't using.
+    // What this player could put up: cars on the street that are free to go, and found items.
     const mine = await prisma.car.findMany({ where: { ownerId: me.id, escrowId: null, garaged: false }, orderBy: { createdAt: "asc" } });
     const sellableCars: Array<{ id: string; key: string; name: string; plate: string; damage: number; city: string }> = [];
     for (const c of mine) {
@@ -360,12 +354,6 @@ export async function GET() {
       if (await blockOf(prisma, c, me.equippedCarId)) continue;
       sellableCars.push({ id: c.id, key: m.key, name: m.name, plate: c.plate, damage: c.damage, city: c.city });
     }
-    const worn = new Set(Object.values(cleanEquipped(me.equipped)));
-    const owned = await prisma.inventoryItem.findMany({ where: { playerId: me.id, quantity: { gt: 0 } } });
-    const sellableItems = owned
-      .filter((o) => tradeable(o.itemType) && !worn.has(o.itemType))
-      .map((o) => ({ type: o.itemType, ...describe(o.itemType), condition: o.condition }));
-
     return NextResponse.json({
       money: me.money,
       now,
@@ -376,7 +364,8 @@ export async function GET() {
       queueTotal,
       recent: results,
       sellableCars,
-      sellableItems
+      sellableItems: await sellableItems(prisma, me.id),
+      sellableProperties: await sellableProperties(prisma, me.id)
     });
   } catch (error) {
     console.error("Live auction failed:", error);
@@ -408,50 +397,50 @@ export async function POST(req: Request) {
       const me = await tx.player.findUnique({ where: { userId } });
       if (!me) throw new Refuse("Player not found.");
 
-      // ---- Put a car or an item in the queue ----
+      // ---- Put a car or a found item in the queue ----
       if (action === "list") {
-        const kind = body.kind === "car" ? "car" : "item";
+        const cur = asCurrency(body.currency);
+        const gbp = (n: number) => amountIn(cur, n);
         const price = Math.floor(Number(body.price));
-        if (!Number.isSafeInteger(price) || price < 1 || price > MAX_PRICE) {
-          throw new Refuse(`Enter an opening price between £1 and £${MAX_PRICE.toLocaleString("en-GB")}.`);
+        if (!Number.isSafeInteger(price) || price < 1 || price > maxPriceIn(cur)) {
+          throw new Refuse(`Enter an opening price between ${gbp(1)} and ${gbp(maxPriceIn(cur))}.`);
         }
         const open = await tx.auctionLot.count({ where: { sellerId: me.id, status: { in: ["queued", "live"] } } });
         if (open >= MAX_QUEUED) throw new Refuse(`You can have at most ${MAX_QUEUED} lots in the auction at once.`);
+        const fee = listingFeeIn(cur, price);
+        if (!(await debit(tx, me.id, cur, fee))) throw new Refuse(`You need ${gbp(fee)} for the listing fee (1%).`);
 
-        if (kind === "car") {
-          const carId = String(body.carId ?? "");
-          const car = await tx.car.findFirst({ where: { id: carId, ownerId: me.id, escrowId: null } });
-          const model = car ? carModel(car.model) : undefined;
-          if (!car || !model) throw new Refuse("That car isn't available to sell.");
-          const why = await blockOf(tx, car, me.equippedCarId);
-          if (why) throw new Refuse(`You can't sell that car yet. ${why}`);
-
+        // Found items (witness statements) go up as well as cars. Guns, protection and garage space are Store goods and can't be traded.
+        if (body.kind === "item") {
+          const itemKind = String(body.itemKind ?? "statement");
+          const itemId = String(body.itemId ?? "");
+          if (!(AUCTION_KINDS as readonly string[]).includes(itemKind)) throw new Refuse("That can't be sold here.");
+          const info = await describeItem(tx, itemKind, itemId);
+          if (!info) throw new Refuse("You don't have that.");
           const lot = await tx.auctionLot.create({
-            data: { kind: "car", sellerId: me.id, sellerName: me.username, carId: car.id, startPrice: price }
+            data: { kind: "item", sellerId: me.id, sellerName: me.username, itemType: itemKind, itemId, startPrice: price, currency: cur }
           });
-          const held = await tx.car.updateMany({
-            where: { id: car.id, ownerId: me.id, escrowId: null },
-            data: { escrowId: MARK + lot.id, garaged: false }
-          });
-          if (held.count !== 1) throw new Refuse("That car isn't available to sell.");
-          return { message: `Your ${model.name} [${car.plate}] is in the queue, opening at ${gbp(price)}. It is held here until it is sold or comes back to you.` };
+          if (!(await holdItem(tx, itemKind, itemId, me.id, MARK + lot.id))) throw new Refuse("That isn't available to sell. It may be in an Escrow trade.");
+          const shut = isProperty(itemKind) ? " It is shut while it is held: nobody can use it, and when it sells the cash or bullets inside come back to you." : "";
+          return { money: cur === "cash" ? me.money - fee : me.money, message: `Your ${info.name.toLowerCase()} is in the queue, opening at ${gbp(price)}. The listing fee was ${gbp(fee)}. It is held here until it is sold or comes back to you.${shut}` };
         }
 
-        const type = String(body.type ?? "");
-        const item = tradeable(type);
-        if (!item) throw new Refuse("That can't be sold here.");
-        if (Object.values(cleanEquipped(me.equipped)).includes(type)) {
-          throw new Refuse("You are using that. Take it off in the Character panel first.");
-        }
-        const row = await tx.inventoryItem.findUnique({ where: { playerId_itemType: { playerId: me.id, itemType: type } } });
-        if (!row || row.quantity < 1) throw new Refuse("You don't have that.");
+        const carId = String(body.carId ?? "");
+        const car = await tx.car.findFirst({ where: { id: carId, ownerId: me.id, escrowId: null } });
+        const model = car ? carModel(car.model) : undefined;
+        if (!car || !model) throw new Refuse("That car isn't available to sell.");
+        const why = await blockOf(tx, car, me.equippedCarId);
+        if (why) throw new Refuse(`You can't sell that car yet. ${why}`);
 
-        const held = await tx.inventoryItem.updateMany({ where: { id: row.id, quantity: { gte: 1 } }, data: { quantity: 0 } });
-        if (held.count !== 1) throw new Refuse("You don't have that.");
-        await tx.auctionLot.create({
-          data: { kind: "item", sellerId: me.id, sellerName: me.username, itemType: type, condition: row.condition, startPrice: price }
+        const lot = await tx.auctionLot.create({
+          data: { kind: "car", sellerId: me.id, sellerName: me.username, carId: car.id, startPrice: price, currency: cur }
         });
-        return { message: `Your ${item.name} is in the queue, opening at ${gbp(price)}. It is held here until it is sold or comes back to you.` };
+        const held = await tx.car.updateMany({
+          where: { id: car.id, ownerId: me.id, escrowId: null },
+          data: { escrowId: MARK + lot.id, garaged: false }
+        });
+        if (held.count !== 1) throw new Refuse("That car isn't available to sell.");
+        return { money: cur === "cash" ? me.money - fee : me.money, message: `Your ${model.name} [${car.plate}] is in the queue, opening at ${gbp(price)}. The listing fee was ${gbp(fee)}. It is held here until it is sold or comes back to you.` };
       }
 
       // ---- Take a waiting lot back out of the queue ----
@@ -462,10 +451,6 @@ export async function POST(req: Request) {
         if (lot.status === "live") throw new Refuse("It is already on the block. It can't be taken back now.");
         if (lot.status !== "queued") throw new Refuse("That lot has already closed.");
 
-        if (lot.kind === "item") {
-          const back = await tx.inventoryItem.findUnique({ where: { playerId_itemType: { playerId: me.id, itemType: lot.itemType ?? "" } } });
-          if (back && back.quantity > 0) throw new Refuse("You have bought another one of these since. You can't hold two.");
-        }
         const closed = await tx.auctionLot.updateMany({ where: { id, status: "queued" }, data: { status: "removed", finishedAt: new Date() } });
         if (closed.count !== 1) throw new Refuse("It has just gone on the block. It can't be taken back now.");
         if (!(await giveBack(tx, lot))) throw new Refuse("That could not be returned to you.");
@@ -482,7 +467,9 @@ export async function POST(req: Request) {
         if (now < lot.startsAt.getTime()) throw new Refuse("Bidding has not opened yet.");
         if (now >= lot.endsAt.getTime()) throw new Refuse("Too late. The hammer has fallen.");
         if (lot.sellerId === me.id) throw new Refuse("You can't bid on your own lot.");
-        if (!Number.isSafeInteger(amount) || amount > MAX_PRICE) throw new Refuse("Enter a bid.");
+        const cur = curOf(lot);
+        const gbp = (n: number) => amountIn(cur, n);
+        if (!Number.isSafeInteger(amount) || amount > maxPriceIn(cur)) throw new Refuse("Enter a bid.");
         const need = minBidOf(lot);
         if (amount < need) throw new Refuse(`The next bid has to be at least ${gbp(need)}.`);
 
@@ -497,22 +484,13 @@ export async function POST(req: Request) {
             throw new Refuse(`You can only hold ${MAX_HELD_CARS} cars outside the garage. Sell, melt or garage one first.`);
           }
         } else {
-          const type = lot.itemType ?? "";
-          const item = tradeable(type);
-          if (!item) throw new Refuse("That lot has been withdrawn.");
-          const have = await tx.inventoryItem.findUnique({ where: { playerId_itemType: { playerId: me.id, itemType: type } } });
-          if (have && have.quantity > 0) throw new Refuse("You already have that.");
-          const admin = await isAdminUser(userId, tx);
-          if (!admin && !TESTER_GEAR && item.kind === "gun" && levelOf(me.strengthPts) < (item.strength ?? 0)) {
-            throw new Refuse(`You need Strength ${item.strength ?? 0} to carry that. Train at the Gymnasium.`);
-          }
+          if (!lot.itemId || !(await ownsItem(tx, lot.itemType ?? "", lot.itemId, lot.sellerId, MARK + lot.id))) throw new Refuse("That lot has been withdrawn.");
         }
 
         // The cash is held while you lead. If you are already the top bidder only the difference is taken.
         const iAmTop = lot.bidderId === me.id;
         const cost = iAmTop ? amount - lot.bid : amount;
-        const paid = await tx.player.updateMany({ where: { id: me.id, money: { gte: cost } }, data: { money: { decrement: cost } } });
-        if (paid.count !== 1) throw new Refuse("You do not have enough cash on hand.");
+        if (!(await debit(tx, me.id, cur, cost))) throw new Refuse(cur === "gold" ? "You do not have enough gold." : "You do not have enough cash on hand.");
 
         const remaining = lot.endsAt.getTime() - now;
         const endsAt = remaining < EXTEND_MS ? new Date(now + EXTEND_MS) : lot.endsAt;
@@ -524,7 +502,7 @@ export async function POST(req: Request) {
 
         // Whoever was leading gets their cash straight back.
         if (lot.bidderId && !iAmTop && lot.bid > 0) {
-          await tx.player.update({ where: { id: lot.bidderId }, data: { money: { increment: lot.bid } } });
+          await credit(tx, lot.bidderId, cur, lot.bid);
         }
 
         const left = await tx.player.findUnique({ where: { id: me.id }, select: { money: true } });
