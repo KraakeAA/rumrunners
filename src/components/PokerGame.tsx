@@ -53,9 +53,9 @@ const css = `
 .pk-board { position: relative; width: 100%; aspect-ratio: ${PW} / ${PH}; }
 .pk-board > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .pk-board > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.pk-cards { position: absolute; left: 13%; right: 13%; top: 32.7%; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2.4%; }
+.pk-cards { position: absolute; left: 17%; right: 17%; top: 32.7%; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2.4%; }
 .pk-slot { position: relative; aspect-ratio: 5 / 7; }
-.pk-keep { position: absolute; left: 0; right: 0; top: -15%; text-align: center; font: 700 2.2cqw/1 system-ui, sans-serif; letter-spacing: .16em; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.8); opacity: 0; transition: opacity .12s; }
+.pk-keep { position: absolute; left: 0; right: 0; top: -21%; text-align: center; font: 700 2.2cqw/1 system-ui, sans-serif; letter-spacing: .16em; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.8); opacity: 0; transition: opacity .12s; }
 .pk-keep.on { opacity: 1; }
 .pk-card { position: absolute; inset: 0; border-radius: 6%; background: #fbf7ec; box-shadow: 0 1px 3px rgba(0,0,0,.6); border: 1px solid #b9ad8a; color: #161616; transition: transform .14s, box-shadow .14s; cursor: pointer; animation: pkdeal .5s cubic-bezier(.2,.8,.3,1) backwards; animation-delay: var(--d, 0ms); }
 .pk-card.img, .pk-card.img.held { background: transparent; border: 0; box-shadow: none; border-radius: 6%; }
@@ -87,15 +87,14 @@ const css = `
 @keyframes pkChipSweep { 0% { transform: none; opacity: 1; } 100% { transform: translateY(-34cqw) scale(.8); opacity: 0; } }
 @keyframes pkPop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
 @keyframes pkFade { from { opacity: 0; } to { opacity: .96; } }
-.pk-act { position: absolute; left: 62%; top: 63.4%; width: 18%; z-index: 5; }
-.pk-bet-row .pk-b { width: 20cqw; flex: none; padding: 1.6cqw 0; }
+.pk-act { position: absolute; left: 63.5%; top: 63.8%; width: 14%; z-index: 5; }
+.pk-bet-row .pk-b { width: 15cqw; flex: none; padding: 1cqw 0; }
 .pk-bet-row { display: flex; gap: 8px; justify-content: center; align-items: center; padding: 8px 6px 0; }
-.pk-bet-row input { width: 46%; height: 28px; box-sizing: border-box; border: 0; border-radius: 6px; padding: 0 10px; font-size: 16px; background: #fff; color: #111; }
-.pk-b { appearance: none; -webkit-appearance: none; border: 0; border-radius: 2.2cqw; padding: 1.5cqw 0; width: 100%; font-size: 3.8cqw; font-weight: 700; letter-spacing: .4px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); background: linear-gradient(180deg, #e9937f, #d9532a 55%, #c2431f); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 4px rgba(0,0,0,.5); cursor: pointer; font-family: system-ui, sans-serif; }
+.pk-bet-row input { width: 46%; height: 24px; box-sizing: border-box; border: 0; border-radius: 6px; padding: 0 10px; font-size: 16px; background: #fff; color: #111; }
+.pk-b { appearance: none; -webkit-appearance: none; border: 0; border-radius: 1.6cqw; padding: .9cqw 0; width: 100%; font-size: 2.9cqw; font-weight: 700; letter-spacing: .3px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); background: linear-gradient(180deg, #e9937f, #d9532a 55%, #c2431f); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 4px rgba(0,0,0,.5); cursor: pointer; font-family: system-ui, sans-serif; }
 .pk-b:disabled { background: linear-gradient(180deg, #5a5a5a, #3a3a3a); color: #8a8a8a; cursor: default; box-shadow: none; }
 .pk-b:active:not(:disabled) { transform: scale(.97); }
 `;
-
 function Face({ card }: { card: Card }) {
   return (
     <>
@@ -138,7 +137,7 @@ function Chips({ amount, label, win, popDelay }: { amount: number; label?: strin
   return (
     <>
       <div className="pk-cols">
-                {chipsFor(amount).map((col, ci) => (
+        {chipsFor(amount).map((col, ci) => (
           <div key={ci} className="pk-col" style={{ "--n": col.n } as CSSProperties}>
             {Array.from({ length: col.n }).map((_, i) => (
               <i key={i} className="pk-chip" style={{ "--c": col.c, "--cd": col.d, "--i": i } as CSSProperties} />
@@ -288,7 +287,7 @@ export default function PokerGame({
       return;
     }
     const res = d as Result;
-        setFresh(held.map((h) => !h));
+    setFresh(held.map((h) => !h));
     setHand(res.hand);
     setDeal((n) => n + 1);
     // Let the new cards fall in before the result appears.
