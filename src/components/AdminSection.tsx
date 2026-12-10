@@ -97,6 +97,27 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
   const [subject, setSubject] = useState("");
   const [text, setText] = useState("");
   const [wipeWord, setWipeWord] = useState("");
+  const [incognito, setIncognito] = useState<boolean | null>(null);
+
+  // Admins only: whether they are hidden from Users Online.
+  useEffect(() => {
+    if (staff < 3) return;
+    fetch("/api/admin/incognito", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setIncognito(d ? Boolean(d.incognito) : null))
+      .catch(() => {});
+  }, [staff]);
+
+  async function toggleIncognito() {
+    if (incognito === null) return;
+    const res = await fetch("/api/admin/incognito", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ on: !incognito })
+    });
+    const d = await res.json().catch(() => ({}));
+    if (res.ok) setIncognito(Boolean(d.incognito));
+  }
 
   useEffect(() => {
     fetch("/api/admin", { cache: "no-store" })
@@ -211,6 +232,18 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
         {msg && <div style={{ color: "#9be39f" }}>{msg}</div>}
       </div>
 
+      {staff >= 3 && (
+        <div style={{ ...box, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <span style={{ minWidth: 0 }}>
+            Incognito:{" "}
+            {incognito === null ? "..." : incognito ? "ON (hidden from Users Online, profile shows offline)" : "off"}
+          </span>
+          <button type="button" className="button" disabled={incognito === null} onClick={toggleIncognito} style={{ ...btn, flexShrink: 0 }}>
+            {incognito ? "Turn off" : "Turn on"}
+          </button>
+        </div>
+      )}
+
       {t && (
         <>
           <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>
@@ -234,8 +267,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
               </div>
             )}
           </div>
-
-          <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>Ban</div>
+                    <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>Ban</div>
           <div style={box}>
             {t.banned ? (
               <button type="button" className="button" disabled={busy} onClick={() => act({ action: "unban" })} style={btn}>
@@ -283,7 +315,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                 Set
               </button>
             </div>
-                      </div>
+          </div>
 
           <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>Give</div>
           <div style={box}>
