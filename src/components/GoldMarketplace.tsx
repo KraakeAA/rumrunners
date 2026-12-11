@@ -3,6 +3,7 @@
 import { GoldIcon } from "@/components/CurrencyIcons";
 import { bar, cell, field, GOLD_MUTED, rowBg, table, th } from "@/components/goldStyles";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { commas } from "@/lib/commas";
 
 type Listing = {
   id: string;
@@ -245,7 +246,7 @@ export default function GoldMarketplace({
           <tr>
             <td style={lab}>Price each</td>
             <td style={cell}>
-              <input inputMode="numeric" placeholder="£ per gold coin" value={price} onChange={(e) => setPrice(digits(e.target.value))} style={input} />
+              <input inputMode="numeric" placeholder="£ per gold coin" value={commas(price)} onChange={(e) => setPrice(digits(e.target.value))} style={input} />
             </td>
           </tr>
         </tbody>
