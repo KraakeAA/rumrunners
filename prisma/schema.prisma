@@ -57,6 +57,7 @@ model Update {
 }
 
 model Player {
+  titleHeld    Title[]  @relation("TitleHolder")
   id           String   @id @default(cuid())
   userId       String   @unique
   username     String   @unique
@@ -532,6 +533,7 @@ model MailBlock {
   @@unique([blockerId, blockedId])
   @@index([blockedId])
 }
+
 // A line in the global chat.
 model ChatMessage {
   id        String   @id @default(cuid())
@@ -1072,4 +1074,26 @@ model AdminLog {
   @@index([adminId, kind, createdAt])
   @@index([adminName, createdAt])
   @@index([targetName, createdAt])
+}
+
+// Guv'nor of a city (kind "city") or Boss of Britain (kind "nation"). One row per seat, made on first use.
+// A seat is either held, offered to someone for 24 hours, or empty.
+model Title {
+  id         String    @id @default(cuid())
+  kind       String
+  city       String    @default("")
+  holderId   String?
+  heldSince  DateTime?
+  offeredToId String?
+  offerEndsAt DateTime?
+  earned     Float     @default(0)
+  holder     Player?   @relation("TitleHolder", fields: [holderId], references: [id], onDelete: SetNull)
+
+  @@unique([kind, city])
+}
+
+// Someone who turned a title down is never offered one again.
+model TitleDecline {
+  playerId  String   @id
+  createdAt DateTime @default(now())
 }
