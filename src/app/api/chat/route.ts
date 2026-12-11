@@ -63,7 +63,7 @@ export async function GET() {
       body: true,
       reports: true,
       createdAt: true,
-      author: { select: { id: true, username: true, rank: true, crew: { select: { name: true, color: true } }, user: { select: { isAdmin: true, staffRole: true } } } }
+      author: { select: { id: true, username: true, rank: true, health: true, crew: { select: { name: true, color: true } }, user: { select: { isAdmin: true, staffRole: true } } } }
     }
   });
 
@@ -83,6 +83,7 @@ export async function GET() {
         role: staffLevel(m.author.user) >= 3 ? "Admin" : staffLevel(m.author.user) === 2 ? "Mod" : "",
         body: m.body,
         mine: m.author.id === me.id,
+        alive: m.author.health > 0,
         reports: staff >= 2 ? m.reports : 0,
         at: m.createdAt.toISOString()
       }))
@@ -92,7 +93,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-    const __dead = await denyIfDead();
+  const __dead = await denyIfDead();
   if (__dead) return __dead;
 
   const userId = await getSessionUserId();
