@@ -14,7 +14,7 @@ export const MENU_GROUPS = [
     title: "Messaging",
     items: [
       "Forums", "Crew", "Game", "Classifieds",
-      "Off Topic", "Chat", "Mailbox", "Saved Mail", "Send Letter", "Discord"
+      "Off Topic", "Chat", "Polls", "Mailbox", "Saved Mail", "Send Letter", "Discord"
     ]
   },
   {
