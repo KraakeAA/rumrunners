@@ -13,6 +13,7 @@ const EVERY_MS = 15_000;
 let count = 0;
 let mentions = 0;
 let crewMentions = 0;
+let crewCount = 0;
 let chatOpen = false;
 let users = 0;
 let running = false;
@@ -20,6 +21,7 @@ let timer: number | undefined;
 const subs = new Set<(n: number) => void>();
 const msubs = new Set<(n: number) => void>();
 const csubs = new Set<(n: number) => void>();
+const ccsubs = new Set<(n: number) => void>();
 
 function emit(n: number) {
   if (n === count) return;
@@ -37,6 +39,12 @@ function emitCrew(n: number) {
   if (n === crewMentions) return;
   crewMentions = n;
   csubs.forEach((f) => f(n));
+}
+
+function emitCrewCount(n: number) {
+  if (n === crewCount) return;
+  crewCount = n;
+  ccsubs.forEach((f) => f(n));
 }
 
 function readSeen() {
@@ -71,6 +79,7 @@ export function markCrewSeen(iso?: string) {
     localStorage.setItem(CREW_KEY, iso ?? new Date().toISOString());
   } catch {}
   emitCrew(0);
+  emitCrewCount(0);
 }
 
 // Called by the chat when it opens and shuts.
@@ -80,6 +89,7 @@ export function setChatOpen(open: boolean) {
     emit(0);
     emitMentions(0);
     emitCrew(0);
+    emitCrewCount(0);
   }
 }
 
@@ -106,6 +116,7 @@ async function check() {
       emit(Math.max(0, Number(d.count) || 0));
       emitMentions(Math.max(0, Number(d.mentions) || 0));
       emitCrew(Math.max(0, Number(d.crewMentions) || 0));
+      emitCrewCount(Math.max(0, Number(d.crewCount) || 0));
     }
   } catch {
     // Try again next time.
@@ -178,6 +189,22 @@ export function useCrewMentions(enabled: boolean) {
     setN(crewMentions);
     return () => {
       csubs.delete(setN);
+    };
+  }, [enabled]);
+
+  return enabled ? n : 0;
+}
+
+// How many unseen lines there are in your crew's private room (any line, not just tags). Also runs through useChatUnread.
+export function useCrewUnread(enabled: boolean) {
+  const [n, setN] = useState(crewCount);
+
+  useEffect(() => {
+    if (!enabled) return;
+    ccsubs.add(setN);
+    setN(crewCount);
+    return () => {
+      ccsubs.delete(setN);
     };
   }, [enabled]);
 
