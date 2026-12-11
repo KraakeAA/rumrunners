@@ -29,6 +29,7 @@ type Data = {
   maxCrews: number;
   maxMembers: number;
   crewCount: number;
+  staff?: boolean;
   crews: CrewRow[];
   mine: Mine | null;
 };
@@ -311,7 +312,7 @@ export default function CrewSection({
 
   // ------------------------------------------------------------- not in a crew
   if (!data.mine) {
-    const full = data.crewCount >= data.maxCrews;
+    const full = !data.staff && data.crewCount >= data.maxCrews;
 
     if (applyInfo) {
       const open = !applyInfo.alreadyApplied && applyInfo.members < applyInfo.maxMembers;
@@ -457,8 +458,7 @@ export default function CrewSection({
             </>
           )}
         </Card>
-
-        {/* Start */}
+                {/* Start */}
         <Card title="Start a crew">
           <p style={{ margin: "0 0 6px" }}>Become leader of a crew with up to {data.maxMembers} members.</p>
           <p style={{ ...sub, margin: 0 }}>
