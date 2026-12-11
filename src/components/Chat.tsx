@@ -265,10 +265,19 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     let live = true;
     const peek = async () => {
       if (document.visibilityState !== "visible") return;
-      const { since, crewSince } = seenMoments();
-      if (!since) return;
+      let { since, crewSince } = seenMoments();
+      // Never looked at one of the rooms yet: count from now on, and remember that moment.
+      if (!since) {
+        markChatSeen();
+        since = seenMoments().since;
+      }
+      if (!crewSince) {
+        markCrewSeen();
+        crewSince = seenMoments().crewSince;
+      }
+      if (!since || !crewSince) return;
       try {
-        const r = await fetch(`/api/chat/peek?since=${encodeURIComponent(since)}&crewSince=${encodeURIComponent(crewSince || new Date().toISOString())}`, { cache: "no-store" });
+        const r = await fetch(`/api/chat/peek?since=${encodeURIComponent(since)}&crewSince=${encodeURIComponent(crewSince)}`, { cache: "no-store" });
         if (!r.ok || !live) return;
         const d = await r.json();
         setWaiting({ g: Number(d.count) || 0, gTag: Number(d.mentions) || 0, c: Number(d.crewCount) || 0, cTag: Number(d.crewMentions) || 0 });
