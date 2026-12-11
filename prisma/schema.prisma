@@ -195,6 +195,7 @@ model Player {
   ocSlots  OcSlot[]  @relation("OcMember")
   ocRecords OcRecord[]
   inbox    Message[] @relation("MailTo")
+  pollVotes PollVote[]
   mailBlocksMade     MailBlock[] @relation("MailBlocker")
   mailBlocksReceived MailBlock[] @relation("MailBlocked")
   chatMessages       ChatMessage[]
@@ -357,6 +358,7 @@ model InventoryItem {
   condition Int   @default(100)
 
   player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
   @@unique([playerId, itemType])
 }
 
@@ -484,6 +486,39 @@ model Message {
   @@index([toId, createdAt])
 }
 
+// A yes or no question put to every player by an admin.
+model Poll {
+  id         String    @id @default(cuid())
+  question   String
+  details    String    @default("") @db.Text
+  authorName String
+  // When voting stops by itself. Empty means it stays open until an admin closes it.
+  closesAt   DateTime?
+  // Set when an admin closes it early.
+  closedAt   DateTime?
+  createdAt  DateTime  @default(now())
+
+  votes PollVote[]
+
+  @@index([createdAt])
+}
+
+// One player's vote on one poll. A player has one vote per poll, which they can change until it closes.
+model PollVote {
+  id        String   @id @default(cuid())
+  pollId    String
+  playerId  String
+  yes       Boolean
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  poll   Poll   @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@unique([pollId, playerId])
+  @@index([playerId])
+}
+
 // A player who has stopped another player from sending them letters.
 model MailBlock {
   id        String   @id @default(cuid())
@@ -497,7 +532,6 @@ model MailBlock {
   @@unique([blockerId, blockedId])
   @@index([blockedId])
 }
-
 // A line in the global chat.
 model ChatMessage {
   id        String   @id @default(cuid())
@@ -904,6 +938,7 @@ model BrothelVisit {
 
   @@unique([playerId, key])
 }
+
 // A friend one player invited. The referrer can claim the gold once the friend has met the requirements and claims are open.
 // status: pending (still earning it), earned (not used), paid (claimed), rejected, blocked (looks like a duplicate account).
 model Referral {
