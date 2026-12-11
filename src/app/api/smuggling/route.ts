@@ -1,13 +1,14 @@
 import { denyIfDead } from "@/lib/alive";
 import { lockPlayer } from "@/lib/lock";
+import { rankFor } from "@/lib/titles";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { jailRemaining } from "@/lib/jail";
 import { levelFromXp } from "@/lib/game";
-import { rankForLevel } from "@/lib/ranks";
 import { notifyPromotion } from "@/lib/promotion";
 import { shelfAfterBuy, shelfNow } from "@/lib/booze";
+import { levelOf } from "@/lib/training";
 import {
   SMOKES,
   smokeByKey,
@@ -18,12 +19,13 @@ import {
   smokeStockOf,
   smokeTotal,
   smokesCapacity,
+  smokesCarry,
   activeSmokeSpike,
   type SmokeCargo
 } from "@/lib/smokes";
 
-// Cigarettes and cigars are carried on the person, so they go with you on the train or in the car.
-// The limit (and the size of each shelf) grows with rank.
+// Cigarettes and cigars are carried on the person, so they only go by train.
+// What you can carry comes from Gymnasium Strength. The size of each shelf grows with rank.
 export async function GET() {
   const userId = await getSessionUserId();
 
@@ -41,6 +43,7 @@ export async function GET() {
   const cargo = smokeCargoOf(me.smokes);
   const from = smokeFromOf(me.smokesFrom);
   const capacity = smokesCapacity(me.rankLevel);
+  const carry = smokesCarry(levelOf(me.strengthPts));
   const stock = smokeStockOf(me.smokesStock);
   const spike = activeSmokeSpike(now);
 
@@ -65,7 +68,7 @@ export async function GET() {
     city: me.currentCity,
     money: me.money,
     jailed: jailRemaining(me.jailUntil, new Date()) > 0,
-    capacity,
+    capacity: carry,
     used: smokeTotal(cargo),
     market,
     spike:
@@ -112,11 +115,12 @@ export async function POST(req: Request) {
       const from = smokeFromOf(me.smokesFrom);
       const price = smokePrice(smoke, me.currentCity);
       const capacity = smokesCapacity(me.rankLevel);
+      const carry = smokesCarry(levelOf(me.strengthPts));
 
       if (!smokeSoldIn(smoke.key, me.currentCity)) throw new Error("NOT_SOLD");
 
       if (action === "buy") {
-        if (smokeTotal(cargo) + qty > capacity) throw new Error("TOO_MUCH");
+        if (smokeTotal(cargo) + qty > carry) throw new Error("TOO_MUCH");
 
         // Your own shelf: you can only buy what is on it.
         const stock = smokeStockOf(me.smokesStock);
@@ -174,7 +178,7 @@ export async function POST(req: Request) {
           money: { increment: earned },
           experience: newXp,
           rankLevel: newLevel,
-          rank: rankForLevel(newLevel)
+          rank: await rankFor(tx, me.id, newLevel)
         }
       });
       await notifyPromotion(tx, me.id, me.rankLevel, newLevel);
@@ -188,7 +192,7 @@ export async function POST(req: Request) {
     const map: Record<string, [string, number]> = {
       PLAYER_NOT_FOUND: ["Player not found.", 404],
       JAILED: ["There is no smuggling from a prison cell.", 403],
-      TOO_MUCH: ["You can't carry that many cases. Rank up to carry more.", 400],
+      TOO_MUCH: ["You can't carry that many cases. Train Strength in the Gymnasium to carry more.", 400],
       INSUFFICIENT_FUNDS: ["You do not have enough cash.", 400],
       NOT_SOLD: ["That is not sold in this city.", 400],
       NOT_ENOUGH: ["You don't have that many cases of that.", 400],
