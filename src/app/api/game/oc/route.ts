@@ -14,6 +14,7 @@ import { notifyPromotion } from "@/lib/promotion";
 import { carModel, currentHeat } from "@/lib/era";
 import { driverCost, driverOdds, driverVaultBonus, driverVaultMultiplier, policeBackedOdds } from "@/lib/cars";
 import { equippedCar } from "@/lib/cars-server";
+import { ocCut } from "@/lib/titles";
 import {
   OC_CHOICES,
   OC_ITEMS,
@@ -428,7 +429,7 @@ export async function POST(req: Request) {
         }
         return "You have walked away from the job.";
       }
-                  // Everything below belongs to the leader.
+            // Everything below belongs to the leader.
       if (!led) throw new Error("NOT_LEADER");
 
       // ---------- COMMIT ----------
@@ -457,8 +458,7 @@ export async function POST(req: Request) {
         // back in the team's city when the job is committed.
         const away = crewmen.filter((c) => c.currentCity !== led.city);
         if (away.length > 0) throw new Error("MEMBER_ELSEWHERE:" + away.map((c) => c.username).join(", "));
-
-        // The leader chooses who does what. Anything other than one of each and the job falls apart.
+                // The leader chooses who does what. Anything other than one of each and the job falls apart.
         const wrongCombo = !ROLE_KEYS.every((k) => all.filter((s) => posOf(s) === k).length === 1);
         const weapons = all.find((s) => posOf(s) === "weapons");
         const explosives = all.find((s) => posOf(s) === "explosives");
@@ -575,8 +575,10 @@ export async function POST(req: Request) {
           return `The job fell apart. ${names.join(" and ")} lost their nerve, the Flying Squad closed in, and the whole team was nicked. The vault stays shut.`;
         }
 
+        // The Guv'nor of the city and the Boss of Britain take a small cut of the vault, out of the leader's share.
+        const titlesTook = await ocCut(tx, me.id, led.city, take.vault, leaderAmount);
         const payouts = [
-          { playerId: me.id, role: "leader", percent: leaderPercent, amount: leaderAmount, cost: 0 },
+          { playerId: me.id, role: "leader", percent: leaderPercent, amount: leaderAmount - titlesTook, cost: 0 },
           ...members.map((m) => ({ ...m, cost: costOf(m) }))
         ];
 
@@ -637,7 +639,8 @@ export async function POST(req: Request) {
         }
 
         await tx.organisedCrime.delete({ where: { id: led.id } });
-                return `Clean job. The vault held £${take.vault.toLocaleString("en-GB")}. You were on ${leaderPercent}% and walked away with £${leaderAmount.toLocaleString("en-GB")}.${take.boostNote ? " " + take.boostNote : ""}`;
+
+        return `Clean job. The vault held £${take.vault.toLocaleString("en-GB")}. You were on ${leaderPercent}% and walked away with £${(leaderAmount - titlesTook).toLocaleString("en-GB")}.${take.boostNote ? " " + take.boostNote : ""}`;
       }
 
       // ---------- DISBAND ----------
