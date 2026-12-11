@@ -418,7 +418,7 @@ export function CasinoSection({
                 type="button"
                 style={mBtn}
                 disabled={busy}
-                onClick={() =>
+                                onClick={() =>
                   act({ action: "setMaxBet", city: casino.city, game, maxBet: Number(maxBetInput), unlimited: noLimit })
                 }
               >
@@ -629,6 +629,7 @@ export function CasinoSection({
     </div>
   );
 }
+
 /* ----------------------------- Cities page ---------------------------- */
 
 const cityRegions: Record<string, string> = {
@@ -793,8 +794,8 @@ export function CitiesSection() {
                     color: "#e8e8e2"
                   }}
                 >
-                  <span style={{ fontSize: 9, letterSpacing: 1.5, textTransform: "uppercase", color: "#b9bdb8" }}>Guv&apos;nor of {city}</span>{" "}
-                  <b>{data.guvnors[city]}</b>
+                  <span style={{ fontSize: 9, letterSpacing: 1.5, textTransform: "uppercase", color: "#b9bdb8" }}>Guv&apos;nor of {city}</span>
+                  <div><b>{data.guvnors[city]}</b></div>
                 </div>
               )}
               {(() => {
@@ -837,7 +838,7 @@ export function CitiesSection() {
 
             </div>
           );
-        })}
+              })}
       </div>
 
     </div>
