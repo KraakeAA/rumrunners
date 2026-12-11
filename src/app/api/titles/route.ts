@@ -77,11 +77,19 @@ export async function POST(req: Request) {
         where: { id: seat.id },
         data: { holderId: me.id, heldSince: new Date(), offeredToId: null, offerEndsAt: null, earned: 0 }
       });
-      // Taking the Nation Don seat gives up the City Don seat, which then goes to the next player in line.
+      // Taking the Boss seat gives up the Guv'nor seat, which then goes to the next player in line.
       if (offer.kind === "nation") {
         await tx.title.updateMany({ where: { kind: "city", holderId: me.id }, data: { holderId: null, heldSince: null } });
         await processTitles(tx);
       }
+      await tx.message.create({
+        data: {
+          toId: me.id,
+          fromName: "The Underworld",
+          subject: "You were promoted",
+          body: `You were promoted to ${seat.kind === "nation" ? "Nation Don" : "City Don"}. ${seat.kind === "nation" ? "All of Britain answers to you now" : `${seat.city} answers to you now`}, and you earn a cut of the crimes, transfers and organised crimes of those under you.`
+        }
+      });
       return `You are now ${nameOf(seat)}.`;
     });
     const me = await prisma.player.findUnique({ where: { userId }, select: { id: true } });
