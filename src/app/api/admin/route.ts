@@ -7,7 +7,7 @@ import { levelFromXp, xpForLevel, MAX_LEVEL } from "@/lib/game";
 import { presenceState } from "@/lib/presence";
 import { cleanCrewName } from "@/lib/crew";
 import { getAdminCaps, givenInLastDay, logAdmin, LOG_GROUPS, saveAdminCaps } from "@/lib/adminlog";
-import { levelsOf } from "@/lib/training";
+import { levelsOf, MAX_LEVEL as GYM_MAX_LEVEL, pointsKey, xpForLevel as gymPointsFor, type StatKey } from "@/lib/training";
 import { CARS, carModel, makePlate, SHIP_CITIES } from "@/lib/era";
 import { HEAD_ADMIN_USERNAME, isHeadAdmin, staffLevel } from "@/lib/staff";
 import { MIN_OWNER_MAX_BET, OPENING_WINDOW_MS } from "@/lib/venues";
@@ -651,6 +651,16 @@ export async function POST(req: Request) {
         });
       }
       message = `${target.username} now has ${xp.toLocaleString("en-GB")} XP and is ${rankForLevel(level)} (level ${level}).`;
+    } else if (action === "setgym") {
+      const stat = String(body.stat ?? "");
+      const stats: StatKey[] = stat === "all" ? ["strength", "stamina", "agility"] : ["strength", "stamina", "agility"].filter((k) => k === stat) as StatKey[];
+      if (stats.length === 0) throw new Refuse("Pick strength, stamina, agility or all three.");
+      const lvl = Number(body.level);
+      if (!Number.isInteger(lvl) || lvl < 0 || lvl > GYM_MAX_LEVEL) throw new Refuse(`Enter a gym level from 0 to ${GYM_MAX_LEVEL}.`);
+      const data: Record<string, number> = {};
+      for (const k of stats) data[pointsKey(k)] = gymPointsFor(lvl);
+      await prisma.player.update({ where: { id: target.id }, data });
+      message = `${target.username}'s ${stat === "all" ? "strength, stamina and agility are" : `${stat} is`} now gym level ${lvl}.`;
     } else if (action === "refillenergy") {
       const row = await prisma.player.findUnique({ where: { id: target.id }, select: { maxEnergy: true } });
       await prisma.player.update({ where: { id: target.id }, data: { energy: row?.maxEnergy ?? 400, lastEnergyAt: new Date() } });
