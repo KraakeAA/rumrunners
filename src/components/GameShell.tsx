@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Fragment,
   useCallback,
   useRef,
   useEffect,
@@ -395,7 +396,6 @@ const SKY_POINTS: [number, string, string, string, number][] = [
   [1200, "#0b0f1c", "#141a2c", "#222a3e", 1],
   [1440, "#070a14", "#0e1424", "#1a2236", 1]
 ];
-
 function mixHex(a: string, b: string, t: number) {
   const n = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
   const c = (i: number) => Math.round(n(a, i) + (n(b, i) - n(a, i)) * t);
@@ -468,7 +468,7 @@ function auctionTimer(l: AuctionNew, clock: number): string {
 function AuctionBannerArt({ lot }: { lot: AuctionNew }) {
   const [bad, setBad] = useState(false);
   if (lot.kind === "car") {
-        if (bad || !lot.key) return null;
+    if (bad || !lot.key) return null;
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img src={`/images/cars/${lot.key}.webp`} alt="" onError={() => setBad(true)} style={{ width: 58, height: 38, objectFit: "contain", flexShrink: 0, filter: "drop-shadow(0 2px 3px rgba(0,0,0,0.7))" }} />
@@ -600,6 +600,8 @@ export default function GameShell({
   const [menuOpen, setMenuOpen] = useState(false);
   const [characterOpen, setCharacterOpen] = useState(false);
   const [menuGroup, setMenuGroup] = useState("");
+  // Tapping a header icon for the page you are already on reloads that page.
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Whenever the web address changes (a real page opened, or the back button),
   // show the page that matches it.
@@ -786,7 +788,7 @@ export default function GameShell({
     const t = window.setTimeout(() => setAuctionNew(null), 12000);
     return () => window.clearTimeout(t);
   }, [auctionNew]);
-  // When each current sentence ends, so the jail glow can go out the second the last one finishes.
+    // When each current sentence ends, so the jail glow can go out the second the last one finishes.
   const jailEndsRef = useRef<number[]>([]);
   useEffect(() => {
     const t = window.setInterval(() => {
@@ -937,7 +939,8 @@ export default function GameShell({
           hour12: false
         }).format(now)
       );
-            setUkDate(
+
+      setUkDate(
         new Intl.DateTimeFormat("en-GB", {
           timeZone: "Europe/London",
           weekday: "long",
@@ -1183,11 +1186,20 @@ export default function GameShell({
       return;
     }
 
+    if (item === section && !menuOpen) {
+      setReloadKey((k) => k + 1);
+      try {
+        window.scrollTo({ top: 0 });
+      } catch {
+        /* no scrolling here */
+      }
+      router.refresh();
+      return;
+    }
     setSection(item);
     router.push("/" + slugOf(item));
   }
-
-  // The gavel and the new-lot banner go straight to the Live Auction tab.
+    // The gavel and the new-lot banner go straight to the Live Auction tab.
   function openLiveAuction() {
     try {
       sessionStorage.setItem("rr-auction-live", "1");
@@ -1195,6 +1207,11 @@ export default function GameShell({
       /* storage unavailable */
     }
     window.dispatchEvent(new Event("rr-auction-live"));
+    // Already in the auction house: the event above has switched the tab, so don't reload the page over it.
+    if (section === "Auction House") {
+      setMenuOpen(false);
+      return;
+    }
     navigate("Auction House");
   }
 
@@ -1417,7 +1434,7 @@ export default function GameShell({
 
               <StatGroup title="Account" />
               <StatRow label="Username" value={player.username} />
-                            <StatRow
+              <StatRow
                 label="Member since"
                 value={
                   stats.joinedAt
@@ -1436,7 +1453,7 @@ export default function GameShell({
       </div>
     );
   }
-    const sky = skyFor(ukClock);
+      const sky = skyFor(ukClock);
   // Shown under the energy bar only while it is not full: the next 10 points and when they arrive.
   const energyGain = Math.min(10, status.maxEnergy - energy);
   const energyWait = status.nextEnergyIn + Math.max(0, energyGain - 1) * 4;
@@ -1857,7 +1874,7 @@ export default function GameShell({
                 {jailCount > 99 ? "99+" : jailCount}
               </span>
             )}
-                      </button>
+          </button>
 
           <button
             type="button"
@@ -1886,7 +1903,7 @@ export default function GameShell({
       {/* Shown over whatever page you are on, so a failed job that sends you to
           jail still tells you what happened, and never turns up late. */}
       {outcome && <CrimePopup outcome={outcome} onClose={() => setOutcome(null)} />}
-      {manage && <CasinoManage casino={manage} cash={money} onClose={() => setManage(null)} onChanged={() => setSideTick((n) => n + 1)} />}
+            {manage && <CasinoManage casino={manage} cash={money} onClose={() => setManage(null)} onChanged={() => setSideTick((n) => n + 1)} />}
       {!outcome && !promotion && auctionNew && section !== "Auction House" && (
         <button
           type="button"
@@ -2101,7 +2118,7 @@ export default function GameShell({
           {section === "Home" && renderStatistics()}
 
           {section !== "Home" &&
-            (OWN_ROUTE.test(pathname) || GOLD_SUBPAGE.test(pathname) || slugOf(pathname) === slugOf(section) ? children : <p className="flavour">Loading...</p>)}
+            (OWN_ROUTE.test(pathname) || GOLD_SUBPAGE.test(pathname) || slugOf(pathname) === slugOf(section) ? <Fragment key={reloadKey}>{children}</Fragment> : <p className="flavour">Loading...</p>)}
 
           {section !== "Home" &&
             section !== "Crimes" &&
