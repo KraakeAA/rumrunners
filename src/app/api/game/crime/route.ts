@@ -8,7 +8,7 @@ import { settleHunts } from "@/lib/whack";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
-import { crimeCut } from "@/lib/titles";
+import { crimeCut, rankFor } from "@/lib/titles";
 import {
   CRIMES,
   ENERGY_REGEN_MS,
@@ -21,7 +21,6 @@ import {
   playCrime,
   streakFromLogs
 } from "@/lib/game";
-import { rankForLevel } from "@/lib/ranks";
 import { THEFT_COOLDOWNS } from "@/lib/era";
 import { crimeForCity } from "@/lib/city-crimes";
 import { jailRemaining, sendToJail, sentenceFor } from "@/lib/jail";
@@ -217,7 +216,7 @@ export async function POST(req: Request) {
       const newXp = player.experience + roll.xp;
       // Never demote: a player keeps the rank they already hold.
       const newLevel = Math.max(player.rankLevel, levelFromXp(newXp));
-      const newRank = rankForLevel(newLevel);
+      const newRank = await rankFor(tx, player.id, newLevel);
 
       const updated = await tx.player.update({
         where: { id: player.id },
