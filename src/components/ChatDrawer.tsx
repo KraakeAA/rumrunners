@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
 import ChatSection from "@/components/Chat";
-import { setChatOpen, useChatUnread } from "@/components/useChatUnread";
+import { setChatOpen, useChatMentions, useChatUnread } from "@/components/useChatUnread";
 
 // Pages that are not part of the game itself (and the chat's own page), so no tab there.
 const NO_TAB = /^\/(login|register|lost-password|logout|contact|privacy|terms|reviews|screenshots|chat)(\/|$)/;
@@ -24,6 +24,7 @@ export default function ChatDrawer() {
   const swipe = useRef({ x: 0, y: 0 });
   const [tabTop, setTabTop] = useState<number | null>(null);
   const fresh = useChatUnread(signedIn);
+  const at = useChatMentions(signedIn);
   const drag = useRef({ startY: 0, startTop: 0, moved: false });
   const openedAt = useRef(0); // when the chat last opened, so the tap that opened it cannot also close it
 
@@ -177,8 +178,7 @@ export default function ChatDrawer() {
       } catch {}
     }
   };
-
-  return (
+    return (
     <>
       <style>{`
         /* Phone browser: tab on the right edge, chat slides across the whole screen. */
@@ -199,6 +199,17 @@ export default function ChatDrawer() {
           background: linear-gradient(180deg, #e6c460, #a98228);
           color: #1d1606;
           animation: rr-chat-glow 1.5s ease-in-out infinite;
+        }
+        .rr-chat-tab.glow.at {
+          border-color: #ff9d8e;
+          background: linear-gradient(180deg, #ec5a48, #a8281b);
+          color: #fff;
+          animation: rr-chat-glow-at 1.1s ease-in-out infinite;
+        }
+        .rr-tab-count.at { background: #e5483a; color: #fff; border-color: #ff9d8e; box-shadow: 0 0 8px rgba(255, 110, 90, 0.9); }
+        @keyframes rr-chat-glow-at {
+          0%, 100% { box-shadow: 0 0 4px 1px rgba(255, 110, 90, 0.45); }
+          50% { box-shadow: 0 0 16px 5px rgba(255, 110, 90, 0.95); }
         }
         .rr-tab-count {
           position: absolute; right: 100%; top: 50%; margin-right: 3px; transform: translateY(-50%);
@@ -255,8 +266,8 @@ export default function ChatDrawer() {
       {!open && (
         <button
           type="button"
-          className={fresh > 0 ? "rr-chat-tab glow" : "rr-chat-tab"}
-          aria-label={fresh > 0 ? `Open chat, ${fresh} new` : "Open chat"}
+          className={at > 0 ? "rr-chat-tab glow at" : fresh > 0 ? "rr-chat-tab glow" : "rr-chat-tab"}
+          aria-label={at > 0 ? "Open chat, someone mentioned you" : fresh > 0 ? `Open chat, ${fresh} new` : "Open chat"}
           title="Chat"
           style={tabTop !== null ? ({ "--rr-tab-top": `${tabTop}px` } as CSSProperties) : undefined}
           onPointerDown={onDown}
@@ -272,7 +283,7 @@ export default function ChatDrawer() {
         >
           <span className="rr-tab-arrow" aria-hidden="true">‹</span>
           <span className="rr-tab-word">CHAT</span>
-          {fresh > 0 && <span className="rr-tab-count" aria-hidden="true">{fresh > 9 ? "9+" : fresh}</span>}
+          {(fresh > 0 || at > 0) && <span className={at > 0 ? "rr-tab-count at" : "rr-tab-count"} aria-hidden="true">{at > 0 ? "@" : fresh > 9 ? "9+" : fresh}</span>}
         </button>
       )}
 
