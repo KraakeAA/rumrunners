@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import CasinoInfoBox from "@/components/CasinoInfoBox";
+import { commas } from "@/lib/commas";
 
 type Props = {
   cash: number;
@@ -299,7 +300,7 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
               autoFocus
               inputMode="numeric"
               aria-label="Bet"
-              value={draft}
+              value={commas(draft)}
               onChange={(e) => setDraft(e.target.value.replace(/\D/g, ""))}
               onBlur={commitDraft}
               onKeyDown={(e) => {
