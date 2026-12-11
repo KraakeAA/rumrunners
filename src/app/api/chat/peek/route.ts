@@ -38,8 +38,13 @@ export async function GET(req: Request) {
 
   // The same for your own crew's private room: lines that point at you, newer than the last time you looked at it.
   let crewMentions = 0;
+  let crewCount = 0;
   const crewSince = new Date(new URL(req.url).searchParams.get("crewSince") ?? "");
   if (me.crewId && !Number.isNaN(crewSince.getTime())) {
+    crewCount = await prisma.chatMessage.count({
+      where: { createdAt: { gt: crewSince }, authorId: { notIn: skip }, crewId: me.crewId },
+      take: 20
+    });
     const crewRows = await prisma.chatMessage.findMany({
       where: {
         createdAt: { gt: crewSince },
@@ -54,5 +59,5 @@ export async function GET(req: Request) {
     crewMentions = crewRows.filter((c) => c.replyTo?.authorId === me.id || tag.test(c.body)).length;
   }
 
-  return NextResponse.json({ count: Math.min(count, 20), mentions, crewMentions }, { headers: { "Cache-Control": "no-store, max-age=0" } });
+  return NextResponse.json({ count: Math.min(count, 20), mentions, crewMentions, crewCount: Math.min(crewCount, 20) }, { headers: { "Cache-Control": "no-store, max-age=0" } });
 }
