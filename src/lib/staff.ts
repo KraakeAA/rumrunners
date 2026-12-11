@@ -7,6 +7,15 @@ export function staffLevel(user: { isAdmin: boolean; staffRole?: string | null }
   return 0;
 }
 
+// The head administrator is an admin (level 3) with staffRole "HEAD_ADMIN". Only they can hand out gold,
+// make other head administrators, or change one, and only their crew uses the separate Staff slot.
+// Only this player can ever be the head administrator.
+export const HEAD_ADMIN_USERNAME = "Ben";
+
+export function isHeadAdmin(user: { isAdmin: boolean; staffRole?: string | null } | null | undefined): boolean {
+  return !!user && user.isAdmin && user.staffRole === "HEAD_ADMIN";
+}
+
 export const STAFF_NAMES = ["", "Helper", "Moderator", "Admin"];
 
 // Help ticket categories. minLevel is the lowest staff level that can see tickets in it.
