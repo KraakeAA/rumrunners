@@ -399,7 +399,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
             const showOptions = open === m.id;
             const tappable = !m.mine || staff >= 2;
             const staffLine = m.role !== "";
-            const pointsAtMe = !m.mine && meLower !== "" && (m.body.toLowerCase().match(/@[a-z0-9_]+/g) ?? []).includes(`@${meLower}`);
+            const pointsAtMe = !m.mine && meLower !== "" && (m.body.toLowerCase().match(/@[a-z0-9_]+/g) ?? ([] as string[])).includes(`@${meLower}`);
                       return (
               <Fragment key={m.id}>
                 {newDay && <div className="rr-cv-day">{dayLabel(m.at)}</div>}
