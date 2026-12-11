@@ -708,24 +708,32 @@ function CityRow({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-// A title row in the casino grid, on one line: the name sits dead centre, the label just to its left.
+// A title banner in the casino grid: just the holder's name, centred, on a gold (Nation Don) or silver (City Don) band.
 function TitleRow({ label, name, tone }: { label: string; name: string | null; tone: "gold" | "silver" }) {
   const t =
     tone === "gold"
-      ? { bg: "linear-gradient(180deg, #3b3015, #221a0a)", line: "#b0904a", label: "#b0904a", name: "#e4c04d", empty: "#8a7a4a", glow: "0 1px 2px #000" }
-      : { bg: "linear-gradient(180deg, #2c3134, #191d1f)", line: "#8a9398", label: "#8f989d", name: "#d6dce0", empty: "#737c81", glow: "0 1px 2px #000" };
+      ? { bg: "linear-gradient(180deg, #c2a04a, #7a5f22)", line: "#e4c04d", text: "#fff3c4", empty: "#d9c07a" }
+      : { bg: "linear-gradient(180deg, #a3acb1, #5f686d)", line: "#d3d9dc", text: "#f6f9fa", empty: "#cfd5d9" };
   return (
-    <div style={{ padding: "4px 6px", background: t.bg, borderTop: `1px solid ${t.line}`, fontSize: 12, lineHeight: 1.3 }}>
+    <div
+      style={{
+        padding: "4px 6px",
+        textAlign: "center",
+        background: t.bg,
+        borderTop: `1px solid ${t.line}`,
+        borderBottom: `1px solid ${t.line}`,
+        fontFamily: "Georgia, serif",
+        fontSize: 13,
+        lineHeight: 1.3,
+        textShadow: "0 1px 2px rgba(0,0,0,0.75)"
+      }}
+    >
       {name ? (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "baseline" }}>
-          <span style={{ textAlign: "right", paddingRight: 6, color: t.label, whiteSpace: "nowrap" }}>{label}:</span>
-          <Link href={`/profile/${encodeURIComponent(name)}`} style={{ color: t.name, fontWeight: 700, textDecoration: "none", textShadow: t.glow }}>
-            {name}
-          </Link>
-          <span />
-        </div>
+        <Link href={`/profile/${encodeURIComponent(name)}`} style={{ color: t.text, fontWeight: 700, letterSpacing: 0.5, textDecoration: "none" }}>
+          {name}
+        </Link>
       ) : (
-        <div style={{ textAlign: "center", color: t.empty, fontStyle: "italic" }}>No {label}</div>
+        <span style={{ color: t.empty, fontStyle: "italic" }}>No {label}</span>
       )}
     </div>
   );
