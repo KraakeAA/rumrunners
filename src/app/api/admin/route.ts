@@ -5,7 +5,7 @@ import { getSessionUserId } from "@/lib/session";
 import { rankForLevel } from "@/lib/ranks";
 import { xpForLevel } from "@/lib/game";
 import { CARS, carModel, makePlate, SHIP_CITIES } from "@/lib/era";
-import { staffLevel } from "@/lib/staff";
+import { HEAD_ADMIN_USERNAME, isHeadAdmin, staffLevel } from "@/lib/staff";
 import { MIN_OWNER_MAX_BET, OPENING_WINDOW_MS } from "@/lib/venues";
 import { cleanEquipped, findByType, PROTECTION_CAP } from "@/lib/store";
 
@@ -25,12 +25,13 @@ async function requireStaff(min: number) {
     select: { isAdmin: true, staffRole: true, player: { select: { id: true, username: true } } }
   });
   if (!user?.player || staffLevel(user) < min) return null;
-  return user.player;
+  // headAdmin: only the head administrator can hand out or change gold.
+  return { ...user.player, headAdmin: isHeadAdmin(user) };
 }
 
 const MOD_ACTIONS = ["ban", "unban", "revive", "release", "letter", "removeemail"];
 
-async function profile(username: string) {
+async function profile(username: string, viewerHeadAdmin = false) {
   const p = await prisma.player.findFirst({
     where: { username: { equals: username, mode: "insensitive" } },
     select: {
@@ -69,6 +70,7 @@ async function profile(username: string) {
     email: p.user.email,
     emailVerified: Boolean(p.user.emailVerifiedAt),
     isAdmin: p.user.isAdmin,
+    viewerHeadAdmin,
     staffRole: p.user.staffRole ?? "",
     banned: p.user.banned,
     banReason: p.user.banReason ?? "",
@@ -109,7 +111,7 @@ export async function GET(req: Request) {
     const username = url.searchParams.get("username");
 
     if (username !== null) {
-      const found = await profile(username.trim());
+      const found = await profile(username.trim(), admin.headAdmin);
       if (!found) return NextResponse.json({ error: "No player with that name." }, { status: 404 });
       return NextResponse.json({ player: found });
     }
@@ -231,19 +233,32 @@ export async function POST(req: Request) {
       message = `${target.username} is unbanned.`;
     } else if (action === "setstaff") {
       const role = String(body.role ?? "");
-      if (!["none", "helper", "moderator", "admin"].includes(role)) throw new Refuse("Pick a role.");
-      if (target.id === admin.id) throw new Refuse("You can't change your own role.");
+      if (!["none", "helper", "moderator", "admin", "headadmin"].includes(role)) throw new Refuse("Pick a role.");
+      const targetUser = await prisma.user.findUnique({ where: { id: target.userId }, select: { isAdmin: true, staffRole: true } });
+      const noHeadYet = (await prisma.user.count({ where: { isAdmin: true, staffRole: "HEAD_ADMIN" } })) === 0;
+      const isBen = (name: string) => name.toLowerCase() === HEAD_ADMIN_USERNAME.toLowerCase();
+      if (role === "headadmin" && !isBen(target.username)) throw new Refuse(`Only ${HEAD_ADMIN_USERNAME} can be head administrator.`);
+      // The first head administrator is made by ${HEAD_ADMIN_USERNAME} himself, from his own admin account.
+      const firstHead = role === "headadmin" && noHeadYet && isBen(admin.username) && isBen(target.username);
+      if (target.id === admin.id && !firstHead) throw new Refuse("You can't change your own role.");
+      if ((role === "headadmin" || isHeadAdmin(targetUser)) && !admin.headAdmin && !firstHead) {
+        throw new Refuse("Only the head administrator can do that.");
+      }
       await prisma.user.update({
         where: { id: target.userId },
         data: {
-          isAdmin: role === "admin",
-          staffRole: role === "helper" ? "HELPER" : role === "moderator" ? "MODERATOR" : null
+          isAdmin: role === "admin" || role === "headadmin",
+          staffRole: role === "headadmin" ? "HEAD_ADMIN" : role === "helper" ? "HELPER" : role === "moderator" ? "MODERATOR" : null
         }
       });
-      message = role === "none" ? `${target.username} is now an ordinary player.` : `${target.username} is now ${role === "admin" ? "an admin" : `a ${role}`}.`;
+      message =
+        role === "none"
+          ? `${target.username} is now an ordinary player.`
+          : `${target.username} is now ${role === "headadmin" ? "the head administrator" : role === "admin" ? "an admin" : `a ${role}`}.`;
     } else if (action === "adjust") {
       const field = String(body.field ?? "");
       if (!(FIELDS as readonly string[]).includes(field)) throw new Refuse("Pick money, bank, gold or bullets.");
+      if (field === "gold" && !admin.headAdmin) throw new Refuse("Only the head administrator can give or change gold.");
       const amount = Number(body.amount);
       if (!Number.isSafeInteger(amount)) throw new Refuse("Enter a whole number.");
       const mode = body.mode === "set" ? "set" : "add";
@@ -348,7 +363,7 @@ export async function POST(req: Request) {
       throw new Refuse("Unknown action.");
     }
 
-    return NextResponse.json({ ok: true, message, player: await profile(target.username) });
+    return NextResponse.json({ ok: true, message, player: await profile(target.username, admin.headAdmin) });
   } catch (error) {
     if (error instanceof Refuse) {
       return NextResponse.json({ error: error.message }, { status: 400 });
