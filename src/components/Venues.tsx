@@ -712,19 +712,19 @@ function CityRow({ label, children }: { label: string; children: ReactNode }) {
 function TitleRow({ label, name, tone }: { label: string; name: string | null; tone: "gold" | "silver" }) {
   const t =
     tone === "gold"
-      ? { bg: "linear-gradient(180deg, #c2a04a, #7a5f22)", line: "#e4c04d", text: "#fff3c4", empty: "#d9c07a" }
-      : { bg: "linear-gradient(180deg, #a3acb1, #5f686d)", line: "#d3d9dc", text: "#f6f9fa", empty: "#cfd5d9" };
+      ? { bg: "linear-gradient(180deg, #a08340, #5a4720)", line: "#c9a95a", text: "#f6e7b4", empty: "#cdb77a" }
+      : { bg: "linear-gradient(180deg, #7c868a, #424a4d)", line: "#a9b2b6", text: "#eef2f3", empty: "#b9c1c5" };
   return (
     <div
       style={{
-        padding: "4px 6px",
+        padding: "1px 6px",
         textAlign: "center",
         background: t.bg,
         borderTop: `1px solid ${t.line}`,
         borderBottom: `1px solid ${t.line}`,
         fontFamily: "Georgia, serif",
-        fontSize: 13,
-        lineHeight: 1.3,
+        fontSize: 12,
+        lineHeight: 1.25,
         textShadow: "0 1px 2px rgba(0,0,0,0.75)"
       }}
     >
