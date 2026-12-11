@@ -197,9 +197,9 @@ export function spinRouletteTable(stakes: RouletteStake[]) {
 
 export type Card = { r: number; s: number }; // r: 1 (ace) to 13 (king), s: 0-3
 
-export function freshDeck(): Card[] {
+export function freshDeck(decks = 1): Card[] {
   const deck: Card[] = [];
-  for (let s = 0; s < 4; s++) for (let r = 1; r <= 13; r++) deck.push({ r, s });
+  for (let d = 0; d < decks; d++) for (let s = 0; s < 4; s++) for (let r = 1; r <= 13; r++) deck.push({ r, s });
   for (let i = deck.length - 1; i > 0; i--) {
     const j = randomInt(i + 1);
     [deck[i], deck[j]] = [deck[j], deck[i]];
@@ -311,15 +311,18 @@ export function blackjackResult(player: Card[], dealer: Card[]) {
 
 /* -------------------------------- Racetrack ------------------------------- */
 
-// The colour you back wins exactly 1 time in its payout (2x = 1 in 2 ... 11x = 1 in 11), so every
-// colour pays back 100% on average. When you lose, another colour is shown winning (27720 is the
-// lowest number every payout from 2 to 11 divides into).
+// The colour you back wins a little under 1 time in its payout (2x = just under 1 in 2 ... 11x = just under
+// 1 in 11), so every colour pays back 94% on average. When you lose, another colour is shown winning
+// (27720 is the lowest number every payout from 2 to 11 divides into).
+const RACE_DENOM = 27720 * 50; // chances are out of this
+const RACE_RETURN = 47; // 47 out of 50 = pays back 94%
+
 export function runRace(pick: string) {
   const colours = RACE_COLOURS;
   const picked = colours.find((c) => c.key === pick);
   if (!picked) throw new Error("Choose a colour.");
-  // Your colour wins exactly 1 time in its payout: pays 2x wins 1 in 2, pays 11x wins 1 in 11.
-  const win = randomInt(picked.mult) === 0;
+  // Your colour wins 94% of 1 time in its payout: pays 2x wins just under 1 in 2, pays 11x just under 1 in 11.
+  const win = randomInt(RACE_DENOM) < (27720 * RACE_RETURN) / picked.mult;
   let winner = picked;
   if (!win) {
     // Someone else takes the race; the shorter-priced colours take it more often.
