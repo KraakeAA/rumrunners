@@ -89,6 +89,16 @@ export default function ChatDrawer() {
           lastT = -1;
           el.style.removeProperty("--rr-vh");
           el.style.removeProperty("--rr-vt");
+          // Safari can leave the view shifted after the keyboard goes, so taps land in the wrong place and
+          // nothing responds (the chat could not be closed and the box could not be tapped). Put the view back.
+          if (phone) {
+            const reset = () => window.scrollTo(0, 0);
+            reset();
+            window.setTimeout(reset, 120);
+            window.setTimeout(reset, 400);
+          }
+        } else if (phone && vv && Math.abs(vv.offsetTop) > 1) {
+          window.scrollTo(0, 0);
         }
         return;
       }
