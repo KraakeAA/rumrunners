@@ -498,7 +498,7 @@ function TopIcon({ src, lit, size, fallback }: { src: string; lit: boolean; size
         height={size}
         onError={() => setBad(true)}
         style={{
-          display: "block",
+                    display: "block",
           width: size,
           height: size,
           objectFit: "contain",
@@ -565,6 +565,7 @@ function setViewport(v: "mobile" | "desktop") {
     v === "desktop" ? "width=1200" : "width=device-width, initial-scale=1"
   );
 }
+
 export default function GameShell({
   player,
   isAdmin = false,
@@ -584,8 +585,11 @@ export default function GameShell({
   training?: { strength: number; stamina: number; agility: number };
   children?: ReactNode;
 }) {
-  const groups = staffLevel >= 2
-    ? menuGroups.map((g) => (g.title === "Main" ? { ...g, items: [...g.items.filter((i) => i !== "Logout"), "Admin", "Logout"] } : g))
+  // Guv'nor / Boss of Britain: the Office page shows only to a title holder or someone with an offer.
+  const [office, setOffice] = useState<{ on: boolean; offer: string | null }>({ on: false, offer: null });
+  const extra = [...(staffLevel >= 2 ? ["Admin"] : []), ...(office.on ? ["Office"] : [])];
+  const groups = extra.length > 0
+    ? menuGroups.map((g) => (g.title === "Main" ? { ...g, items: [...g.items.filter((i) => i !== "Logout"), ...extra, "Logout"] } : g))
     : menuGroups;
   const router = useRouter();
   const pathname = usePathname() ?? "/";
@@ -786,6 +790,27 @@ export default function GameShell({
       document.removeEventListener("visibilitychange", load);
     };
   }, [section]);
+  useEffect(() => {
+    let alive = true;
+    const load = () => {
+      if (document.hidden) return;
+      fetch("/api/titles", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (!alive || !d) return;
+          setOffice({ on: Boolean(d.offer || d.held), offer: d.offer ? String(d.offer.title) : null });
+        })
+        .catch(() => {});
+    };
+    load();
+    const t = window.setInterval(load, 60000);
+    document.addEventListener("visibilitychange", load);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+      document.removeEventListener("visibilitychange", load);
+    };
+  }, [section]);
   const pollBanner = pollsOpen.find((p) => !pollsDismissed.includes(p.id)) ?? null;
   function dismissPoll(id: string) {
     const next = [...pollsDismissed, id].slice(-100);
@@ -973,7 +998,7 @@ export default function GameShell({
   const [statsCategory, setStatsCategory] = useState("Current");
 
   useEffect(() => {
-    const updateClock = () => {
+        const updateClock = () => {
       const now = new Date();
 
       setUkClock(
@@ -1154,7 +1179,7 @@ export default function GameShell({
       setBusy(false);
     }
   }
-      async function bankAction(action: "deposit" | "withdraw") {
+    async function bankAction(action: "deposit" | "withdraw") {
     const amount = Number(bankAmount);
 
     if (!Number.isSafeInteger(amount) || amount < 1) {
@@ -1472,8 +1497,7 @@ export default function GameShell({
               )}
             </>
           )}
-
-          {statsCategory === "Social" && (
+                    {statsCategory === "Social" && (
             <>
               <StatGroup title="Forums" />
               <StatRow label="Topics started" value={stats.forumTopics.toLocaleString("en-GB")} />
@@ -1500,7 +1524,7 @@ export default function GameShell({
       </div>
     );
   }
-      const sky = skyFor(ukClock);
+    const sky = skyFor(ukClock);
   // Shown under the energy bar only while it is not full: the next 10 points and when they arrive.
   const energyGain = Math.min(10, status.maxEnergy - energy);
   const energyWait = status.nextEnergyIn + Math.max(0, energyGain - 1) * 4;
@@ -1945,7 +1969,7 @@ export default function GameShell({
           </button>
         </nav>
       </header>
-                  {characterOpen && <CharacterPanel onClose={() => setCharacterOpen(false)} />}
+            {characterOpen && <CharacterPanel onClose={() => setCharacterOpen(false)} />}
 
       {/* Shown over whatever page you are on, so a failed job that sends you to
           jail still tells you what happened, and never turns up late. */}
@@ -1973,7 +1997,7 @@ export default function GameShell({
               fontSize: 12,
               lineHeight: 1.35,
               textAlign: "left",
-              cursor: "pointer"
+                            cursor: "pointer"
             }}
           >
             <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -2009,6 +2033,33 @@ export default function GameShell({
             }}
           >
             ✕
+          </button>
+        </div>
+      )}
+      {!outcome && !promotion && !auctionNew && office.offer && section !== "Office" && (
+        <div style={{ position: "fixed", left: 8, right: 8, top: pollBanner && section !== "Polls" ? 62 : 8, zIndex: 60, margin: "0 auto", maxWidth: 420 }}>
+          <button
+            type="button"
+            onClick={() => navigate("Office")}
+            style={{
+              display: "block",
+              width: "100%",
+              boxSizing: "border-box",
+              padding: "6px 10px",
+              borderRadius: 10,
+              border: "1px solid #d9b84a",
+              background: "rgba(40,28,6,0.95)",
+              boxShadow: "0 4px 14px rgba(0,0,0,0.6)",
+              color: "#fff1b8",
+              fontFamily: "Georgia, serif",
+              fontSize: 12,
+              lineHeight: 1.35,
+              textAlign: "left",
+              cursor: "pointer"
+            }}
+          >
+            <span style={{ display: "block", fontSize: 8, letterSpacing: 1.5, textTransform: "uppercase", color: "#d9b84a" }}>An offer</span>
+            You are invited to become {office.offer}. Tap to answer.
           </button>
         </div>
       )}
