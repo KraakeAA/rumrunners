@@ -18,6 +18,7 @@ type Stats = {
 };
 
 const MAX_CREWS = 10;
+const MAX_STAFF_CREWS = 1;
 
 const bar: CSSProperties = {
   padding: "6px 8px",
@@ -90,6 +91,22 @@ export default function GameStatistics() {
   const m = s.money;
   const perPlayer = s.players.alive > 0 ? m.total / s.players.alive : 0;
   const bu = s.bullets;
+  // The head administrator's crew sits in its own Staff slot and does not use up one of the 10.
+  const staffCrews = s.crews.filter((c) => c.counted === false);
+  const playerCrews = s.crews.filter((c) => c.counted !== false);
+  const crewRow = (c: Stats["crews"][number]) => (
+    <a
+      key={c.id}
+      href={`/crew/${c.id}`}
+      style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 12px", background: "#2a3630", border: "1px solid #3a4a40", textDecoration: "none", color: "#f7efdb" }}
+    >
+      <span aria-hidden="true" style={{ width: 22, height: 22, borderRadius: "50%", background: c.color, border: "2px solid #0e1411", flexShrink: 0 }} />
+      <span style={{ minWidth: 0 }}>
+        <span style={{ display: "block", fontWeight: 700, fontSize: 15, overflowWrap: "anywhere" }}>{c.name}</span>
+        <span style={{ display: "block", fontSize: 13, color: "#d4cab2", overflowWrap: "anywhere" }}>{c.leader}</span>
+      </span>
+    </a>
+  );
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
@@ -106,29 +123,28 @@ export default function GameStatistics() {
         </tbody>
       </table>
 
+      <Block title="Staff">
+        <div style={{ border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25", padding: 8 }}>
+          <div style={{ textAlign: "center", fontSize: 14, marginBottom: 8 }}>
+            <strong>Staff</strong> ({staffCrews.length}/{MAX_STAFF_CREWS} total)
+          </div>
+          {staffCrews.length === 0 ? (
+            <div style={{ textAlign: "center", color: "#b7ad93", fontStyle: "italic", fontSize: 13 }}>No staff crew yet.</div>
+          ) : (
+            <div style={{ display: "grid", gap: 4 }}>{staffCrews.map(crewRow)}</div>
+          )}
+        </div>
+      </Block>
+
       <Block title="Crews">
         <div style={{ border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25", padding: 8 }}>
           <div style={{ textAlign: "center", fontSize: 14, marginBottom: 8 }}>
-            <strong>Crews</strong> ({s.crews.filter((c) => c.counted !== false).length}/{MAX_CREWS} total)
+            <strong>Crews</strong> ({playerCrews.length}/{MAX_CREWS} total)
           </div>
-          {s.crews.length === 0 ? (
+          {playerCrews.length === 0 ? (
             <div style={{ textAlign: "center", color: "#b7ad93", fontStyle: "italic", fontSize: 13 }}>There are no crews yet.</div>
           ) : (
-            <div style={{ display: "grid", gap: 4 }}>
-              {s.crews.map((c) => (
-                <a
-                  key={c.id}
-                  href={`/crew/${c.id}`}
-                  style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 12px", background: "#2a3630", border: "1px solid #3a4a40", textDecoration: "none", color: "#f7efdb" }}
-                >
-                  <span aria-hidden="true" style={{ width: 22, height: 22, borderRadius: "50%", background: c.color, border: "2px solid #0e1411", flexShrink: 0 }} />
-                  <span style={{ minWidth: 0 }}>
-                    <span style={{ display: "block", fontWeight: 700, fontSize: 15, overflowWrap: "anywhere" }}>{c.name}</span>
-                    <span style={{ display: "block", fontSize: 13, color: "#d4cab2", overflowWrap: "anywhere" }}>{c.leader}</span>
-                  </span>
-                </a>
-              ))}
-            </div>
+            <div style={{ display: "grid", gap: 4 }}>{playerCrews.map(crewRow)}</div>
           )}
         </div>
       </Block>
