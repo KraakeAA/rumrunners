@@ -47,6 +47,15 @@ function readSeen() {
   }
 }
 
+// The "last seen" moments for both rooms, for the chat's own room tabs.
+export function seenMoments() {
+  try {
+    return { since: localStorage.getItem(KEY) ?? "", crewSince: localStorage.getItem(CREW_KEY) ?? "" };
+  } catch {
+    return { since: "", crewSince: "" };
+  }
+}
+
 // Called by the chat itself: everything up to this moment has been seen.
 export function markChatSeen(iso?: string) {
   try {
