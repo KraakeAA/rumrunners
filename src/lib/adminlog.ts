@@ -22,7 +22,7 @@ export async function logAdmin(
 // How the log is grouped in the head administrator's filter.
 export const LOG_GROUPS: Record<string, string[]> = {
   money: ["adjust", "wipemoney", "givecar", "removecar", "giveproperty", "removeproperty", "referral-pay"],
-  player: ["addxp", "setrank", "refillenergy", "removeshield", "clearheat", "resetoc", "setstaff", "setcaps", "renameplayer", "renamecrew"],
+  player: ["addxp", "setrank", "setgym", "refillenergy", "removeshield", "clearheat", "resetoc", "setstaff", "setcaps", "renameplayer", "renamecrew"],
   moderation: ["deleteplayer", "disbandcrew", "crewremove", "ban", "unban", "removeemail", "revive", "release", "letter", "referral-reject", "referral-claims"]
 };
 
