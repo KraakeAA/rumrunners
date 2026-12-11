@@ -306,12 +306,12 @@ export default function SearchSection({
           {data && data.detectives.length > 1 && (
             <button
               type="button"
-              className="button secondary"
-              style={{ width: "100%", marginTop: 6, padding: "4px 10px", fontSize: 12, opacity: busy || !target.trim() || data.money < allCost ? 0.55 : 1 }}
+              className="button"
+              style={{ width: "100%", marginTop: 6, padding: "4px 16px", fontSize: 13, opacity: busy || !target.trim() || data.money < allCost ? 0.55 : 1 }}
               disabled={busy || !target.trim() || data.money < allCost}
               onClick={() => act({ action: "hireall", target: target.trim() })}
             >
-              Hire all three ({gbp(allCost)})
+              {data.money < allCost ? "Can't afford all three" : `Hire all three · ${gbp(allCost)}`}
             </button>
           )}
         </div>
@@ -336,7 +336,7 @@ export default function SearchSection({
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <strong style={{ color: "#f7efdb", fontSize: 12, overflowWrap: "anywhere", minWidth: 0 }}>{h.targetName}</strong>
                 <span style={{ fontSize: 10, color: "#b7ad93", flex: 1, minWidth: 0 }}>{h.tier}</span>
-                <span style={{ ...badge(stateColor), fontSize: 9, padding: "0 6px" }}>{state}</span>
+                <span style={{ ...badge(stateColor), fontSize: 10, padding: "1px 9px", minWidth: 54, textAlign: "center", boxSizing: "border-box" }}>{state}</span>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 3 }}>
                 <span style={{ flex: 1, minWidth: 0, fontSize: 10, color: live ? "#e4c04d" : "#b7ad93", lineHeight: 1.25 }}>
@@ -344,12 +344,11 @@ export default function SearchSection({
                 </span>
                 <button
                   type="button"
-                  className="button secondary"
                   disabled={busy}
                   onClick={() => {
                     if (window.confirm(`Call off the search for ${h.targetName}? You will not get your money back.`)) act({ action: "cancel", id: h.id });
                   }}
-                  style={{ flexShrink: 0, padding: "1px 8px", fontSize: 10, lineHeight: 1.4 }}
+                  style={{ ...badge("#e0a39a"), fontSize: 10, padding: "1px 9px", minWidth: 54, textAlign: "center", boxSizing: "border-box", cursor: "pointer", background: "transparent", opacity: busy ? 0.55 : 1 }}
                 >
                   Cancel
                 </button>
