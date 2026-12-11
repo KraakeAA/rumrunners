@@ -5,6 +5,7 @@ import { feltImage, type FeltKey } from "@/components/FeltPicker";
 import PlayingCard, { cardSrc } from "@/components/PlayingCard";
 import { holdBalance, releaseBalance } from "@/lib/balance-hold";
 import CasinoInfoBox from "@/components/CasinoInfoBox";
+import { commas } from "@/lib/commas";
 
 type Played = { takeover: boolean; previousOwner: string | null; payout: number };
 type Card = { r: number; s: number };
@@ -95,6 +96,7 @@ const css = `
 .pk-b:disabled { background: linear-gradient(180deg, #5a5a5a, #3a3a3a); color: #8a8a8a; cursor: default; box-shadow: none; }
 .pk-b:active:not(:disabled) { transform: scale(.97); }
 `;
+
 function Face({ card }: { card: Card }) {
   return (
     <>
@@ -402,7 +404,7 @@ export default function PokerGame({
             aria-label="Bet"
             inputMode="numeric"
             placeholder="Bet"
-            value={bet}
+            value={commas(bet)}
             disabled={busy || phase === "hold"}
             onChange={(e) => setBet(e.target.value.replace(/\D/g, ""))}
           />
