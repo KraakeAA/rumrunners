@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { staffLevel } from "@/lib/staff";
 import { rankForLevel } from "@/lib/ranks";
+import { logAdmin } from "@/lib/adminlog";
 import { claimsOpen, monthStart, progressOf, REFERRAL_GOLD, REFERRAL_MONTHLY_CAP } from "@/lib/referral";
 
 // Referral rewards are reviewed and paid by admins only.
@@ -103,6 +104,7 @@ export async function POST(req: Request) {
   if (action === "claims") {
     const value = data?.open ? "open" : "closed";
     await prisma.setting.upsert({ where: { key: "referralClaims" }, update: { value }, create: { key: "referralClaims", value } });
+    await logAdmin(admin.id, admin.username, "referral-claims", "", value === "open" ? "Opened referral claims." : "Closed referral claims.");
     return NextResponse.json({ ok: true, message: value === "open" ? "Claims are now open." : "Claims are now closed." });
   }
   if (!id || (action !== "pay" && action !== "reject")) {
@@ -120,6 +122,7 @@ export async function POST(req: Request) {
       data: { status: "rejected", reviewedBy: admin.username, paidAt: new Date() }
     });
     if (done.count !== 1) return NextResponse.json({ error: "That referral has already been dealt with." }, { status: 409 });
+    await logAdmin(admin.id, admin.username, "referral-reject", r.referrerName, `Rejected the referral of ${r.friendName}.`);
     return NextResponse.json({ ok: true, message: "Rejected." });
   }
 
@@ -168,5 +171,6 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ error: "That referral has already been dealt with." }, { status: 409 });
   }
+  await logAdmin(admin.id, admin.username, "referral-pay", r.referrerName, `Recorded ${REFERRAL_GOLD} gold for the referral of ${r.friendName}.`);
   return NextResponse.json({ ok: true, message: `Recorded ${REFERRAL_GOLD} gold for ${r.referrerName} to claim later.` });
 }
