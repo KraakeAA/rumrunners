@@ -152,6 +152,7 @@ const ACTION_NAMES: Record<string, string> = {
   "referral-claims": "Referral claims",
   addxp: "XP",
   setrank: "Set rank",
+  setgym: "Set gym stats",
   refillenergy: "Filled energy",
   removeshield: "Removed protection",
   clearheat: "Cleared border heat",
@@ -160,6 +161,10 @@ const ACTION_NAMES: Record<string, string> = {
   setcaps: "Changed admin limits",
   renameplayer: "Renamed a player",
   renamecrew: "Renamed a crew",
+  pollcreate: "Started a poll",
+  pollclose: "Closed a poll",
+  pollreopen: "Reopened a poll",
+  polldelete: "Deleted a poll",
   disbandcrew: "Disbanded a crew",
   crewremove: "Removed from a crew",
   deleteplayer: "Removed a player",
@@ -250,7 +255,6 @@ function Section({ title, open, onToggle, children }: { title: string; open: boo
     </>
   );
 }
-
 export default function AdminSection({ staff = 3 }: { staff?: number }) {
   const full = staff >= 3;
   const [lists, setLists] = useState<Lists | null>(null);
@@ -294,6 +298,8 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
   const [level, setLevel] = useState("");
   const [xpAmount, setXpAmount] = useState("");
   const [xpMode, setXpMode] = useState("add");
+  const [gymStat, setGymStat] = useState("strength");
+  const [gymLevel, setGymLevel] = useState("");
   const [carKey, setCarKey] = useState("");
   const [carCity, setCarCity] = useState("London");
   const [propKey, setPropKey] = useState("");
@@ -375,7 +381,8 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
     if (open.log && lists?.headAdmin && logRows === null) loadLog();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open.log, lists?.headAdmin]);
-    async function loadTransfers() {
+
+  async function loadTransfers() {
     setTransBusy(true);
     try {
       const r = await fetch("/api/admin?transfers=1", { cache: "no-store" });
@@ -594,8 +601,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
     if (listKey === "rich") return `£${n(r.money)} cash`;
     return r.city;
   }
-
-  return (
+    return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={bar}>Admin</div>
       <div style={box}>
@@ -704,7 +710,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
               >
                 {f.label}
               </button>
-                      ))}
+            ))}
           </div>
           <div style={{ display: "flex", gap: 6 }}>
             <input
@@ -962,8 +968,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
             ))}
         </Section>
       )}
-
-      {t && (
+            {t && (
         <>
           <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>
             {t.username}
@@ -1034,7 +1039,8 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
               <Stat label="Bullet factories" value={n(t.factories.length)} />
             </Grid>
           </Section>
-                    <Section title="Record and training" open={Boolean(open.record)} onToggle={() => toggle("record")}>
+
+          <Section title="Record and training" open={Boolean(open.record)} onToggle={() => toggle("record")}>
             <Grid>
               <Stat label="Strength" value={`level ${t.training.strength}`} />
               <Stat label="Stamina" value={`level ${t.training.stamina}`} />
@@ -1111,6 +1117,30 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                   <input value={level} placeholder="Rank level (1-13)" onChange={(e) => setLevel(e.target.value.replace(/\D/g, ""))} style={{ ...field, flex: 1, minWidth: 0 }} />
                   <button type="button" className="button" disabled={busy || !level} onClick={() => act({ action: "setrank", level: Number(level) }, () => setLevel(""))} style={{ ...btn, flexShrink: 0 }}>
                     Set rank
+                  </button>
+                </div>
+                <div style={{ display: "flex", gap: 6 }}>
+                  <select value={gymStat} onChange={(e) => setGymStat(e.target.value)} style={{ ...field, flex: 1, minWidth: 0 }}>
+                    <option value="strength">Strength</option>
+                    <option value="stamina">Stamina</option>
+                    <option value="agility">Agility</option>
+                    <option value="all">All three</option>
+                  </select>
+                  <input
+                    value={gymLevel}
+                    inputMode="numeric"
+                    placeholder="Gym level (0-30)"
+                    onChange={(e) => setGymLevel(e.target.value.replace(/\D/g, ""))}
+                    style={{ ...field, flex: 1, minWidth: 0 }}
+                  />
+                  <button
+                    type="button"
+                    className="button"
+                    disabled={busy || !gymLevel}
+                    onClick={() => act({ action: "setgym", stat: gymStat, level: Number(gymLevel) }, () => setGymLevel(""))}
+                    style={{ ...btn, flexShrink: 0 }}
+                  >
+                    Set gym
                   </button>
                 </div>
               </>
@@ -1201,8 +1231,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
               <div style={sub}>Removing deletes the whole account for good: character, cars, everything. It cannot be undone.</div>
             </Section>
           )}
-
-          <Section title="E-mail" open={Boolean(open.email)} onToggle={() => toggle("email")}>
+                    <Section title="E-mail" open={Boolean(open.email)} onToggle={() => toggle("email")}>
             <button
               type="button"
               className="button secondary"
@@ -1263,7 +1292,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                     <option value="headadmin">Head administrator (everything, and gold)</option>
                   </select>
                   <button type="button" className="button" disabled={busy} onClick={() => act({ action: "setstaff", role: staffPick })} style={{ ...btn, flexShrink: 0 }}>
-                                        Set
+                    Set
                   </button>
                 </div>
               </Section>
