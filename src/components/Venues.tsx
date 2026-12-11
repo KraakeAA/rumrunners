@@ -418,7 +418,30 @@ export function CasinoSection({
                 type="button"
                 style={mBtn}
                 disabled={busy}
-                                                onClick={() =>
+                                onClick={() =>
+                  act({ action: "setMaxBet", city: casino.city, game, maxBet: Number(maxBetInput), unlimited: noLimit })
+                }
+              >
+                Update!
+              </button>
+              <label style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12 }}>
+                <input type="checkbox" checked={noLimit} onChange={(e) => setNoLimit(e.target.checked)} />
+                No limit
+              </label>
+            </div>
+          </MRow>
+          <div style={{ padding: "8px 10px", fontSize: 11, lineHeight: 1.5, color: "#cfe3d4", background: "rgba(0,0,0,.22)" }}>
+            Players bet with their own cash, against your chips. If a player wins more than the chips you hold, they only
+            get what is left. Top prize here is {casino.topMultiplier.toLocaleString("en-GB")}x the bet, so keep enough
+            chips in the casino. When the casino is sold, its chips are returned to you as cash.
+          </div>
+          {msg && <div style={{ padding: "6px 10px", color: "#ddc18d", fontSize: 13, textAlign: "center" }}>{msg}</div>}
+          <div style={{ padding: "8px 10px", textAlign: "center", borderTop: "1px solid rgba(185,163,106,.35)" }}>
+            <button
+              type="button"
+              style={{ ...mBtn, background: "#e8b4ac", borderColor: "#b3584c", color: "#3a0f0a" }}
+              disabled={busy}
+                              onClick={() =>
                   act({ action: "setMaxBet", city: casino.city, game, maxBet: Number(maxBetInput), unlimited: noLimit })
                 }
               >
@@ -708,6 +731,39 @@ function CityRow({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+// A title bar: the title in small capitals, the holder's name centred underneath.
+function TitleRow({ label, name, tone }: { label: string; name: string | null; tone: "gold" | "emerald" }) {
+  const t =
+    tone === "gold"
+      ? { bg: "#7d5f14", edge: "#d9b84a", label: "#f2d98a", name: "#fff1b8" }
+      : { bg: "#10905f", edge: "#34c88c", label: "#c9f7e0", name: "#ffffff" };
+  const empty = !name;
+  return (
+    <div
+      style={{
+        padding: "3px 8px",
+        textAlign: "center",
+        lineHeight: 1.25,
+        background: empty ? "#17201c" : t.bg,
+        borderBottom: `1px solid ${empty ? "#6b5d3a" : t.edge}`,
+        borderTop: tone === "gold" ? `1px solid ${empty ? "#6b5d3a" : t.edge}` : undefined
+      }}
+    >
+      <span style={{ display: "block", fontSize: 9, letterSpacing: 1.5, textTransform: "uppercase", color: empty ? "#8a8470" : t.label }}>{label}</span>
+      {name ? (
+        <Link
+          href={`/profile/${encodeURIComponent(name)}`}
+          style={{ fontSize: 12, fontWeight: 700, color: t.name, textDecoration: "underline", textDecorationColor: t.label, textUnderlineOffset: 3 }}
+        >
+          {name}
+        </Link>
+      ) : (
+        <span style={{ color: "#8a8470", fontStyle: "italic", fontSize: 11 }}>{tone === "gold" ? "No Boss" : "No Guv’nor"}</span>
+      )}
+    </div>
+  );
+}
+
 export function CitiesSection() {
   const { data, error } = useVenues();
 
@@ -728,48 +784,9 @@ export function CitiesSection() {
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={{ ...barStyle, padding: "3px 8px", fontSize: 13, borderBottom: 0, border: "1px solid #b0904a" }}>Cities</div>
 
-      <style>{`
-        @keyframes rrSheen { 0% { transform: translateX(-120%); } 55%, 100% { transform: translateX(120%); } }
-        .rr-gold, .rr-emerald { position: relative; overflow: hidden; }
-        .rr-gold::after, .rr-emerald::after {
-          content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%;
-          background: linear-gradient(100deg, transparent, rgba(255,255,255,0.45), transparent);
-          animation: rrSheen 4.5s ease-in-out infinite; pointer-events: none;
-        }
-        .rr-emerald::after { animation-delay: 1.2s; background: linear-gradient(100deg, transparent, rgba(220,255,235,0.38), transparent); }
-      `}</style>
-
-      {data.boss ? (
-        <div
-          className="rr-gold"
-          style={{
-            marginTop: 3,
-            padding: "6px 8px",
-            textAlign: "center",
-            border: "1px solid #ffe08a",
-            background: "linear-gradient(180deg, #fff0a8 0%, #f2c63a 22%, #c8920e 50%, #f7d65a 74%, #a87408 100%)",
-            boxShadow: "0 0 10px rgba(255,204,60,0.5), inset 0 1px 0 rgba(255,255,255,0.8), inset 0 -1px 0 rgba(90,55,0,0.6)",
-            fontFamily: "Georgia, serif",
-            fontSize: 14,
-            fontWeight: 700,
-            color: "#3a2500",
-            textShadow: "0 1px 0 rgba(255,244,190,0.8)"
-          }}
-        >
-          <span style={{ display: "block", fontSize: 9, letterSpacing: 2, textTransform: "uppercase", color: "#5a3a00", fontWeight: 700 }}>Boss of Britain</span>
-          <Link
-            href={`/profile/${encodeURIComponent(data.boss)}`}
-            style={{ color: "#3a2500", textDecoration: "underline", textDecorationColor: "rgba(90,58,0,0.7)", textUnderlineOffset: 3 }}
-          >
-            {data.boss}
-          </Link>
-        </div>
-      ) : (
-        <div style={{ marginTop: 3, padding: "6px 8px", textAlign: "center", border: "1px solid #6b5d3a", background: "#1f2a25" }}>
-          <span style={{ display: "block", fontSize: 9, letterSpacing: 2, textTransform: "uppercase", color: "#b0904a" }}>Boss of Britain</span>
-          <span style={{ color: "#8a8470", fontStyle: "italic", fontSize: 11 }}>No Boss</span>
-        </div>
-      )}
+      <div style={{ marginTop: 3 }}>
+        <TitleRow label="Boss of Britain" name={data.boss} tone="gold" />
+      </div>
 
       <div style={{ display: "grid", gap: 3, marginTop: 3 }}>
         {cities.map((city) => {
@@ -806,38 +823,7 @@ export function CitiesSection() {
                 </div>
                 <div style={{ fontSize: 11, lineHeight: 1.2, color: "#b7ad93" }}>{cityRegions[city] ?? "Britain"}</div>
               </div>
-              {data.guvnors[city] ? (
-                <div
-                  className="rr-emerald"
-                  style={{
-                    padding: "3px 8px",
-                    textAlign: "center",
-                    background: "linear-gradient(180deg, #5ff0b0 0%, #1fbf7f 26%, #0a7a4c 56%, #17a56b 80%, #064d30 100%)",
-                    borderTop: "1px solid #9cffd0",
-                    borderBottom: "1px solid #0a4a2e",
-                    boxShadow: "0 0 8px rgba(40,220,140,0.45), inset 0 1px 0 rgba(255,255,255,0.55), inset 0 -1px 0 rgba(0,40,20,0.6)",
-                    fontSize: 12,
-                    lineHeight: 1.25,
-                    color: "#f2fff8",
-                    textShadow: "0 1px 2px rgba(0,50,25,0.9)"
-                  }}
-                >
-                  <span style={{ fontSize: 9, letterSpacing: 1.5, textTransform: "uppercase", color: "#d4ffe8", fontWeight: 700 }}>Guv&apos;nor of {city}</span>
-                  <div>
-                    <Link
-                      href={`/profile/${encodeURIComponent(data.guvnors[city])}`}
-                      style={{ fontWeight: 700, color: "#ffffff", textDecoration: "underline", textDecorationColor: "#b6ffd9", textUnderlineOffset: 3 }}
-                    >
-                      {data.guvnors[city]}
-                    </Link>
-                  </div>
-                </div>
-              ) : (
-                <div style={{ padding: "3px 8px", textAlign: "center", background: "#17201c", borderBottom: "1px solid #6b5d3a", lineHeight: 1.25 }}>
-                  <span style={{ display: "block", fontSize: 9, letterSpacing: 1.5, textTransform: "uppercase", color: "#8a8470" }}>Guv&apos;nor of {city}</span>
-                  <span style={{ color: "#8a8470", fontStyle: "italic", fontSize: 11 }}>No Guv&apos;nor</span>
-                </div>
-              )}
+              <TitleRow label={`Guv’nor of ${city}`} name={data.guvnors[city] ?? null} tone="emerald" />
               {(() => {
                 const casinoRow = (game: string) => {
                   const c = rows.find((r) => r.game === game);
