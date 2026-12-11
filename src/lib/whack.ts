@@ -18,7 +18,7 @@ export const DETECTIVES: {
   windowMinutes: number;
 }[] = [
   { key: "slow", name: "Back-street Gumshoe", note: "Cheap and patient. Could take most of a day.", price: 100_000, minMinutes: 360, maxMinutes: 480, windowMinutes: 60 },
-  { key: "medium", name: "Private Enquiry Agent", note: "A proper agency with a proper office.", price: 1_000_000, minMinutes: 60, maxMinutes: 120, windowMinutes: 30 },
+  { key: "medium", name: "Private Enquiry Agent", note: "A proper agency with a proper office.", price: 1_000_000, minMinutes: 120, maxMinutes: 180, windowMinutes: 30 },
   { key: "fast", name: "Yard Man, Off the Books", note: "A Scotland Yard inspector who moonlights. Finds anyone, fast, but you must move at once.", price: 15_000_000, minMinutes: 10, maxMinutes: 20, windowMinutes: 5 }
 ];
 
