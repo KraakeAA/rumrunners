@@ -10,16 +10,24 @@ const KEY = "rr-chat-seen";
 const EVERY_MS = 15_000;
 
 let count = 0;
+let mentions = 0;
 let chatOpen = false;
 let users = 0;
 let running = false;
 let timer: number | undefined;
 const subs = new Set<(n: number) => void>();
+const msubs = new Set<(n: number) => void>();
 
 function emit(n: number) {
   if (n === count) return;
   count = n;
   subs.forEach((f) => f(n));
+}
+
+function emitMentions(n: number) {
+  if (n === mentions) return;
+  mentions = n;
+  msubs.forEach((f) => f(n));
 }
 
 function readSeen() {
@@ -36,12 +44,16 @@ export function markChatSeen(iso?: string) {
     localStorage.setItem(KEY, iso ?? new Date().toISOString());
   } catch {}
   emit(0);
+  emitMentions(0);
 }
 
 // Called by the chat when it opens and shuts.
 export function setChatOpen(open: boolean) {
   chatOpen = open;
-  if (open) emit(0);
+  if (open) {
+    emit(0);
+    emitMentions(0);
+  }
 }
 
 async function check() {
@@ -55,7 +67,10 @@ async function check() {
     const r = await fetch(`/api/chat/peek?since=${encodeURIComponent(since)}`, { cache: "no-store" });
     if (!r.ok) return;
     const d = await r.json();
-    if (!chatOpen) emit(Math.max(0, Number(d.count) || 0));
+    if (!chatOpen) {
+      emit(Math.max(0, Number(d.count) || 0));
+      emitMentions(Math.max(0, Number(d.mentions) || 0));
+    }
   } catch {
     // Try again next time.
   }
@@ -94,6 +109,23 @@ export function useChatUnread(enabled: boolean) {
         users = 0;
         stop();
       }
+    };
+  }, [enabled]);
+
+  return enabled ? n : 0;
+}
+
+// How many unseen lines point at you: an @ with your name, or a reply to one of your lines.
+// The check itself runs through useChatUnread, so use both hooks together.
+export function useChatMentions(enabled: boolean) {
+  const [n, setN] = useState(mentions);
+
+  useEffect(() => {
+    if (!enabled) return;
+    msubs.add(setN);
+    setN(mentions);
+    return () => {
+      msubs.delete(setN);
     };
   }, [enabled]);
 
