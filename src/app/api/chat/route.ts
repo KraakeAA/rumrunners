@@ -63,6 +63,7 @@ export async function GET() {
       body: true,
       reports: true,
       createdAt: true,
+      replyTo: { select: { id: true, body: true, author: { select: { id: true, username: true } } } },
       author: { select: { id: true, username: true, rank: true, health: true, crew: { select: { name: true, color: true } }, user: { select: { isAdmin: true, staffRole: true } } } }
     }
   });
@@ -84,6 +85,16 @@ export async function GET() {
         body: m.body,
         mine: m.author.id === me.id,
         alive: m.author.health > 0,
+        reply: m.replyTo
+          ? blockedIds.includes(m.replyTo.author.id)
+            ? { id: m.replyTo.id, name: "Blocked player", body: "", mine: false }
+            : {
+                id: m.replyTo.id,
+                name: m.replyTo.author.username,
+                body: m.replyTo.body.length > 90 ? `${m.replyTo.body.slice(0, 90)}…` : m.replyTo.body,
+                mine: m.replyTo.author.id === me.id
+              }
+          : null,
         reports: staff >= 2 ? m.reports : 0,
         at: m.createdAt.toISOString()
       }))
@@ -158,7 +169,11 @@ export async function POST(req: Request) {
       }
     }
 
-    await prisma.chatMessage.create({ data: { authorId: me.id, body: text } });
+    // A reply points at an earlier line. If that line has gone, it is simply sent as a normal line.
+    const replyId = String(body.replyTo ?? "");
+    const replyTo = replyId ? await prisma.chatMessage.findUnique({ where: { id: replyId }, select: { id: true } }) : null;
+
+    await prisma.chatMessage.create({ data: { authorId: me.id, body: text, ...(replyTo ? { replyToId: replyTo.id } : {}) } });
 
     // Now and then, clear out old lines so the table stays small.
     if (Math.random() < 0.02) {
