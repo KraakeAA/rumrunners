@@ -12,10 +12,9 @@ type Stats = {
   booze: { bought: number; sold: number };
   messages: number;
   bullets: { onHand: number; factories: number; total: number };
-  crews: { id: string; name: string; color: string; leader: string }[];
+  crews: { id: string; name: string; color: string; leader: string; counted?: boolean }[];
   ranks: { rank: string; players: number }[];
   topBusters: { username: string; busts: number; success: number; picture: string | null }[];
-  items: { name: string; total: number; mostCarried: number }[];
 };
 
 const MAX_CREWS = 10;
@@ -107,10 +106,10 @@ export default function GameStatistics() {
         </tbody>
       </table>
 
-      <Block title="Organizations">
+      <Block title="Crews">
         <div style={{ border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25", padding: 8 }}>
           <div style={{ textAlign: "center", fontSize: 14, marginBottom: 8 }}>
-            <strong>Crews</strong> ({s.crews.length}/{MAX_CREWS} total)
+            <strong>Crews</strong> ({s.crews.filter((c) => c.counted !== false).length}/{MAX_CREWS} total)
           </div>
           {s.crews.length === 0 ? (
             <div style={{ textAlign: "center", color: "#b7ad93", fontStyle: "italic", fontSize: 13 }}>There are no crews yet.</div>
@@ -221,29 +220,6 @@ export default function GameStatistics() {
                   </td>
                   <td style={cell}>{n(b.busts)}</td>
                   <td style={cell}>{b.success.toFixed(2)}%</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Block>
-      )}
-
-      {s.items.length > 0 && (
-        <Block title="Items">
-          <table style={table}>
-            <thead>
-              <tr>
-                <th style={{ ...head, width: "50%" }}>Name</th>
-                <th style={head}>Total</th>
-                <th style={head}>Most Carried</th>
-              </tr>
-            </thead>
-            <tbody>
-              {s.items.map((i) => (
-                <tr key={i.name}>
-                  <td style={cell}>{i.name}</td>
-                  <td style={cell}>{n(i.total)}</td>
-                  <td style={cell}>{n(i.mostCarried)}</td>
                 </tr>
               ))}
             </tbody>
