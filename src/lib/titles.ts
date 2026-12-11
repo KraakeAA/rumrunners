@@ -45,6 +45,15 @@ export async function processTitles(tx: Tx, now = new Date()) {
     }
   }
 
+  // Boss of Britain is only for a sitting Guv'nor: drop an offer whose invitee no longer holds a city seat.
+  const first = await tx.title.findMany();
+  const guvnorIds = new Set(first.filter((t) => t.kind === "city" && t.holderId).map((t) => t.holderId as string));
+  for (const t of first) {
+    if (t.kind === "nation" && t.offeredToId && !guvnorIds.has(t.offeredToId)) {
+      await tx.title.update({ where: { id: t.id }, data: { offeredToId: null, offerEndsAt: null } });
+    }
+  }
+
   const fresh = await tx.title.findMany();
   const busy = new Set<string>();
   for (const t of fresh) {
@@ -52,29 +61,53 @@ export async function processTitles(tx: Tx, now = new Date()) {
     if (t.offeredToId) busy.add(t.offeredToId);
   }
   const declined = new Set((await tx.titleDecline.findMany({ select: { playerId: true } })).map((d) => d.playerId));
-  const empty = SEATS.map((s) => fresh.find((t) => t.kind === s.kind && t.city === s.city)!).filter((t) => t && !t.holderId && !t.offeredToId);
-  if (empty.length === 0) return;
+  const emptyOf = (kind: Seat["kind"]) => fresh.filter((t) => t.kind === kind && !t.holderId && !t.offeredToId);
 
-  const candidates = await tx.player.findMany({
-    where: { rankLevel: { gte: TOP_RANK_LEVEL }, health: { gt: 0 } },
-    orderBy: [{ experience: "desc" }, { createdAt: "asc" }],
-    select: { id: true },
-    take: 50
-  });
-  const pool = candidates.map((c) => c.id).filter((id) => !busy.has(id) && !declined.has(id));
-
-  for (const t of empty) {
-    const next = pool.shift();
-    if (!next) break;
+  async function invite(t: (typeof fresh)[number], next: string) {
+    const name = seatName({ kind: t.kind as Seat["kind"], city: t.city });
     await tx.title.update({ where: { id: t.id }, data: { offeredToId: next, offerEndsAt: new Date(now.getTime() + OFFER_MS) } });
     await tx.message.create({
       data: {
         toId: next,
         fromName: "The Underworld",
-        subject: `You are invited to become ${seatName({ kind: t.kind as Seat["kind"], city: t.city })}`,
-        body: `You have reached the top. ${seatName({ kind: t.kind as Seat["kind"], city: t.city })} is free and the underworld wants you in it.\n\nOpen **Office** in the menu within 24 hours to accept or decline. If you decline, you will never be offered a title again.`
+        subject: `You are invited to become ${name}`,
+        body: `You have reached the top. ${name} is free and the underworld wants you in it.\n\nOpen **Office** in the menu within 24 hours to accept or decline. If you decline, you will never be offered a title again.`
       }
     });
+  }
+
+  // Cities first, to the highest-XP top-rank players who hold nothing yet.
+  const emptyCities = emptyOf("city");
+  if (emptyCities.length > 0) {
+    const candidates = await tx.player.findMany({
+      where: { rankLevel: { gte: TOP_RANK_LEVEL }, health: { gt: 0 } },
+      orderBy: [{ experience: "desc" }, { createdAt: "asc" }],
+      select: { id: true },
+      take: 50
+    });
+    const pool = candidates.map((c) => c.id).filter((id) => !busy.has(id) && !declined.has(id));
+    for (const t of emptyCities) {
+      const next = pool.shift();
+      if (!next) break;
+      await invite(t, next);
+      busy.add(next);
+    }
+  }
+
+  // Boss of Britain: only a sitting Guv'nor, highest XP first, who doesn't already hold or have been offered it.
+  const emptyBoss = emptyOf("nation");
+  if (emptyBoss.length > 0) {
+    const holdsBoss = new Set(fresh.filter((t) => t.kind === "nation").flatMap((t) => [t.holderId, t.offeredToId]).filter(Boolean) as string[]);
+    const eligible = [...guvnorIds].filter((id) => !holdsBoss.has(id) && !declined.has(id));
+    if (eligible.length > 0) {
+      const best = await tx.player.findMany({
+        where: { id: { in: eligible }, rankLevel: { gte: TOP_RANK_LEVEL }, health: { gt: 0 } },
+        orderBy: [{ experience: "desc" }, { createdAt: "asc" }],
+        select: { id: true },
+        take: 1
+      });
+      if (best[0]) await invite(emptyBoss[0], best[0].id);
+    }
   }
 }
 
