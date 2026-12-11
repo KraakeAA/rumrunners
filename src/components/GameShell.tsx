@@ -331,7 +331,7 @@ const menuGroups = [
     title: "Messaging",
     items: [
       "Forums", "Crew", "Game", "Classifieds",
-      "Off Topic", "Chat", "Mailbox", "Saved Mail", "Send Letter", "Discord"
+      "Off Topic", "Chat", "Polls", "Mailbox", "Saved Mail", "Send Letter", "Discord"
     ]
   },
   {
@@ -396,6 +396,7 @@ const SKY_POINTS: [number, string, string, string, number][] = [
   [1200, "#0b0f1c", "#141a2c", "#222a3e", 1],
   [1440, "#070a14", "#0e1424", "#1a2236", 1]
 ];
+
 function mixHex(a: string, b: string, t: number) {
   const n = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
   const c = (i: number) => Math.round(n(a, i) + (n(b, i) - n(a, i)) * t);
@@ -564,7 +565,6 @@ function setViewport(v: "mobile" | "desktop") {
     v === "desktop" ? "width=1200" : "width=device-width, initial-scale=1"
   );
 }
-
 export default function GameShell({
   player,
   isAdmin = false,
@@ -790,7 +790,7 @@ export default function GameShell({
     const t = window.setTimeout(() => setAuctionNew(null), 12000);
     return () => window.clearTimeout(t);
   }, [auctionNewId]);
-    // When each current sentence ends, so the jail glow can go out the second the last one finishes.
+  // When each current sentence ends, so the jail glow can go out the second the last one finishes.
   const jailEndsRef = useRef<number[]>([]);
   useEffect(() => {
     const t = window.setInterval(() => {
@@ -1110,7 +1110,7 @@ export default function GameShell({
       setBusy(false);
     }
   }
-    async function bankAction(action: "deposit" | "withdraw") {
+      async function bankAction(action: "deposit" | "withdraw") {
     const amount = Number(bankAmount);
 
     if (!Number.isSafeInteger(amount) || amount < 1) {
@@ -1201,7 +1201,8 @@ export default function GameShell({
     setSection(item);
     router.push("/" + slugOf(item));
   }
-    // The gavel and the new-lot banner go straight to the Live Auction tab.
+
+  // The gavel and the new-lot banner go straight to the Live Auction tab.
   function openLiveAuction() {
     try {
       sessionStorage.setItem("rr-auction-live", "1");
@@ -1455,7 +1456,7 @@ export default function GameShell({
       </div>
     );
   }
-    const sky = skyFor(ukClock);
+      const sky = skyFor(ukClock);
   // Shown under the energy bar only while it is not full: the next 10 points and when they arrive.
   const energyGain = Math.min(10, status.maxEnergy - energy);
   const energyWait = status.nextEnergyIn + Math.max(0, energyGain - 1) * 4;
@@ -1593,7 +1594,8 @@ export default function GameShell({
               </span>
             </span>
           </button>
-                    <div style={{ position: "relative", minWidth: 0, flex: 1, maxWidth: 150 }}>
+
+          <div style={{ position: "relative", minWidth: 0, flex: 1, maxWidth: 150 }}>
             <div
               aria-label="Player money"
               style={{
@@ -1899,7 +1901,7 @@ export default function GameShell({
           </button>
         </nav>
       </header>
-            {characterOpen && <CharacterPanel onClose={() => setCharacterOpen(false)} />}
+                  {characterOpen && <CharacterPanel onClose={() => setCharacterOpen(false)} />}
 
       {/* Shown over whatever page you are on, so a failed job that sends you to
           jail still tells you what happened, and never turns up late. */}
@@ -1968,7 +1970,8 @@ export default function GameShell({
       )}
       {!outcome && promotion && <PromotionPopup rank={promotion} onClose={() => setPromotion(null)} />}
       {!outcome && !promotion && brokeOut && <BreakoutPopup onClose={() => setBrokeOut(false)} />}
-            {/* LOCATION AND TIME — ONLY WHILE THE MENU IS OPEN */}
+
+      {/* LOCATION AND TIME — ONLY WHILE THE MENU IS OPEN */}
       {menuOpen && (
         <>
         <div
