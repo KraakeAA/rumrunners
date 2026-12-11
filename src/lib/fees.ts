@@ -21,7 +21,7 @@ export function listingFee(price: number): number {
 // Gold has no 10% sale tax (it is scarce enough), only the 1% listing fee, which is at least 1 gold.
 export type Currency = "cash" | "gold";
 export const asCurrency = (v: unknown): Currency => (v === "gold" ? "gold" : "cash");
-export const maxPriceIn = (c: Currency) => (c === "gold" ? 1_000_000 : 1_000_000_000);
+export const maxPriceIn = (c: Currency) => (c === "gold" ? 1_000_000 : 1_000_000_000_000_000);
 export const listingFeeIn = (c: Currency, price: number) => (c === "gold" ? Math.max(1, Math.ceil(price * LISTING_FEE)) : listingFee(price));
 export const saleSplit = (c: Currency, price: number) => (c === "gold" ? { received: price, fee: 0 } : splitTransfer(price));
 export const amountIn = (c: Currency, n: number) => (c === "gold" ? `${n.toLocaleString("en-GB")} gold` : `£${n.toLocaleString("en-GB")}`);
