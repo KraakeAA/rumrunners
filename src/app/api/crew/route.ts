@@ -5,7 +5,9 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { splitTransfer } from "@/lib/fees";
 import { getSessionUserId } from "@/lib/session";
+import { staffLevel } from "@/lib/staff";
 import {
+  COUNTED_CREWS,
   CREW_COST,
   MAX_ANSWER_LENGTH,
   MAX_CREWS,
@@ -35,10 +37,11 @@ async function mail(toId: string, fromName: string, subject: string, body: strin
 async function view(playerId: string) {
   const me = await prisma.player.findUnique({
     where: { id: playerId },
-    select: { id: true, username: true, money: true, crewId: true, crewRole: true }
+    select: { id: true, username: true, money: true, crewId: true, crewRole: true, user: { select: { isAdmin: true, staffRole: true } } }
   });
   if (!me) return null;
 
+  const counted = await prisma.crew.count({ where: COUNTED_CREWS });
   const crews = await prisma.crew.findMany({
     orderBy: { createdAt: "asc" },
     select: { id: true, name: true, color: true, _count: { select: { members: true } } }
@@ -130,7 +133,8 @@ async function view(playerId: string) {
     cost: CREW_COST,
     maxCrews: MAX_CREWS,
     maxMembers: MAX_MEMBERS,
-    crewCount: crews.length,
+    crewCount: counted,
+    staff: staffLevel(me.user) >= 1,
     crews: crews.map((c) => ({ id: c.id, name: c.name, color: c.color, members: c._count.members })),
     mine
   };
@@ -187,7 +191,7 @@ export async function POST(req: Request) {
 
     const me = await prisma.player.findUnique({
       where: { userId },
-      select: { id: true, username: true, money: true, crewId: true, crewRole: true }
+      select: { id: true, username: true, money: true, crewId: true, crewRole: true, user: { select: { isAdmin: true, staffRole: true } } }
     });
     if (!me) return NextResponse.json({ error: "Player not found." }, { status: 404 });
 
@@ -220,7 +224,8 @@ export async function POST(req: Request) {
         const player = await tx.player.findUnique({ where: { id: me.id } });
         if (!player) throw new Refuse("Player not found.");
         if (player.crewId) throw new Refuse("You are already in a crew.");
-        if ((await tx.crew.count()) >= MAX_CREWS) {
+        // Staff crews don't use up a place, and staff can always start one.
+        if (staffLevel(me.user) < 1 && (await tx.crew.count({ where: COUNTED_CREWS })) >= MAX_CREWS) {
           throw new Refuse(`There are already ${MAX_CREWS} crews. No more can be started.`);
         }
         const taken = await tx.crew.findFirst({
@@ -322,7 +327,7 @@ export async function POST(req: Request) {
         message = `${app.player.username} has joined the crew.`;
       }
     }
-    // --------------------------------------------------------------- donate
+        // --------------------------------------------------------------- donate
     else if (action === "donate") {
       const amount = Number(body.amount);
       if (!Number.isSafeInteger(amount) || amount < 1) {
