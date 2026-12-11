@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { markChatSeen, markCrewSeen, setChatOpen } from "@/components/useChatUnread";
+import { markChatSeen, markCrewSeen, seenMoments, setChatOpen } from "@/components/useChatUnread";
 
 type Line = { id: string; name: string; rank: string; crew?: string; crewColor?: string; role: string; body: string; mine: boolean; alive?: boolean; reply?: { id: string; name: string; body: string; mine: boolean } | null; reports: number; at: string };
 
@@ -116,6 +116,10 @@ const CSS = `
   .rr-cv-orn { color: #b0904a; font-size: 10px; }
   .rr-cv-tabs { display: flex; border-left: 1px solid #b0904a; border-right: 1px solid #b0904a; background: #15130c; }
   .rr-cv-tabs button { flex: 1; padding: 5px 0 4px; font-family: Georgia, serif; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: #a89a6d; background: transparent; border: 0; border-bottom: 2px solid transparent; cursor: pointer; }
+  .rr-cv-tabs button.glow { color: #ffe9a6; animation: rr-cv-pulse 1.6s ease-in-out infinite; --g: 228, 192, 77; }
+  .rr-cv-tabs button.glow.tag { color: #ffb4a8; --g: 224, 80, 60; }
+  .rr-cv-tabs button.glow.crewtag { color: #bfe0ff; --g: 100, 175, 255; }
+  @keyframes rr-cv-pulse { 0%, 100% { box-shadow: inset 0 -10px 12px -8px rgba(var(--g), 0.15); } 50% { box-shadow: inset 0 -12px 14px -6px rgba(var(--g), 0.75), 0 0 8px rgba(var(--g), 0.5); } }
   .rr-cv-tabs button.on { color: #f3e6bd; background: linear-gradient(180deg, #4a3d1c, #2a2314); border-bottom-color: #e4c04d; }
   .rr-cv-body { position: relative; border: 1px solid #b0904a; border-top: 0; border-radius: 0 0 12px 12px; overflow: hidden; color: #f1e8d3; }
   .rr-cv-body.solid {
@@ -168,7 +172,7 @@ const CSS = `
   .rr-cv-close { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 0; background: transparent; color: #f3e6bd; font-size: 14px; cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
   .rr-cv-close span { width: 22px; height: 22px; border-radius: 50%; border: 1px solid #b0904a; background: rgba(0,0,0,0.35); display: grid; place-items: center; font-size: 11px; }
 `;
-// The chat: a global room for everyone and a private room for your own crew. Lines are fetched every few seconds while the page is open.
+// The global chat: everyone in the game, one room. Lines are fetched every few seconds while the page is open.
 export default function ChatSection({ height, onClose, glass = false }: { height?: string; onClose?: () => void; glass?: boolean } = {}) {
   const [lines, setLines] = useState<Line[]>([]);
   const [canPost, setCanPost] = useState(true);
@@ -188,6 +192,8 @@ export default function ChatSection({ height, onClose, glass = false }: { height
   const [crewName, setCrewName] = useState("");
   const channelRef = useRef<"global" | "crew">("global");
   channelRef.current = channel;
+  // What is waiting in each room since you last looked: new lines, and lines that tag you.
+  const [waiting, setWaiting] = useState({ g: 0, gTag: 0, c: 0, cTag: 0 });
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const autoUntil = useRef(0);
@@ -249,6 +255,28 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     setText("");
     setChannel(next);
   };
+
+  // Makes the Global and Crew tabs glow when the room you are not looking at has something new.
+  useEffect(() => {
+    let live = true;
+    const peek = async () => {
+      if (document.visibilityState !== "visible") return;
+      const { since, crewSince } = seenMoments();
+      if (!since) return;
+      try {
+        const r = await fetch(`/api/chat/peek?since=${encodeURIComponent(since)}&crewSince=${encodeURIComponent(crewSince || new Date().toISOString())}`, { cache: "no-store" });
+        if (!r.ok || !live) return;
+        const d = await r.json();
+        setWaiting({ g: Number(d.count) || 0, gTag: Number(d.mentions) || 0, c: Number(d.crewCount) || 0, cTag: Number(d.crewMentions) || 0 });
+      } catch {}
+    };
+    peek();
+    const t = window.setInterval(peek, 4000);
+    return () => {
+      live = false;
+      window.clearInterval(t);
+    };
+  }, [channel]);
 
   // Tell the rest of the page the chat is showing, so the tab stops glowing.
   useEffect(() => {
@@ -430,7 +458,8 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       window.clearTimeout(timeout);
     }
   };
-    const send = async () => {
+
+  const send = async () => {
     const t = text.trim();
     if (!t) return;
     const tmp = `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -457,8 +486,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
   };
 
   const panel = glass ? "rgba(6, 14, 9, 0.55)" : "rgba(10, 15, 12, 0.85)";
-
-  return (
+    return (
     <div className="rr-cv">
       <style>{CSS}</style>
 
@@ -480,10 +508,18 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       </div>
 
       <div className="rr-cv-tabs">
-        <button type="button" className={channel === "global" ? "on" : ""} onClick={() => switchTo("global")}>
+        <button
+          type="button"
+          className={channel === "global" ? "on" : waiting.gTag > 0 ? "glow tag" : waiting.g > 0 ? "glow" : ""}
+          onClick={() => switchTo("global")}
+        >
           Global
         </button>
-        <button type="button" className={channel === "crew" ? "on" : ""} onClick={() => switchTo("crew")}>
+        <button
+          type="button"
+          className={channel === "crew" ? "on" : waiting.cTag > 0 ? "glow crewtag" : waiting.c > 0 ? "glow" : ""}
+          onClick={() => switchTo("crew")}
+        >
           Crew
         </button>
       </div>
