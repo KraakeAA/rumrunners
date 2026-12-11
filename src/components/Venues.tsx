@@ -366,7 +366,7 @@ export function CasinoSection({
           <MRow label="Games played:">{(casino.plays ?? 0).toLocaleString("en-GB")}</MRow>
           <MRow label="Total wagered:">{gbp(casino.wagered ?? 0)}</MRow>
           <MRow label="Wealth:">{casino.ownerWealth ?? "Bankrupt"}</MRow>
-          <MRow label="Update chip supply:">
+                    <MRow label="Update chip supply:">
             <div style={{ display: "flex", alignItems: "center", gap: 4, marginBottom: 6 }}>
               <span>£</span>
               <input
@@ -378,7 +378,7 @@ export function CasinoSection({
             </div>
             <div style={{ display: "flex", gap: 6 }}>
               <button
-                                type="button"
+                type="button"
                 style={mBtn}
                 disabled={busy}
                 onClick={async () => {
@@ -418,30 +418,7 @@ export function CasinoSection({
                 type="button"
                 style={mBtn}
                 disabled={busy}
-                                onClick={() =>
-                  act({ action: "setMaxBet", city: casino.city, game, maxBet: Number(maxBetInput), unlimited: noLimit })
-                }
-              >
-                Update!
-              </button>
-              <label style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12 }}>
-                <input type="checkbox" checked={noLimit} onChange={(e) => setNoLimit(e.target.checked)} />
-                No limit
-              </label>
-            </div>
-          </MRow>
-          <div style={{ padding: "8px 10px", fontSize: 11, lineHeight: 1.5, color: "#cfe3d4", background: "rgba(0,0,0,.22)" }}>
-            Players bet with their own cash, against your chips. If a player wins more than the chips you hold, they only
-            get what is left. Top prize here is {casino.topMultiplier.toLocaleString("en-GB")}x the bet, so keep enough
-            chips in the casino. When the casino is sold, its chips are returned to you as cash.
-          </div>
-          {msg && <div style={{ padding: "6px 10px", color: "#ddc18d", fontSize: 13, textAlign: "center" }}>{msg}</div>}
-          <div style={{ padding: "8px 10px", textAlign: "center", borderTop: "1px solid rgba(185,163,106,.35)" }}>
-            <button
-              type="button"
-              style={{ ...mBtn, background: "#e8b4ac", borderColor: "#b3584c", color: "#3a0f0a" }}
-              disabled={busy}
-                              onClick={() =>
+                onClick={() =>
                   act({ action: "setMaxBet", city: casino.city, game, maxBet: Number(maxBetInput), unlimited: noLimit })
                 }
               >
@@ -652,7 +629,6 @@ export function CasinoSection({
     </div>
   );
 }
-
 /* ----------------------------- Cities page ---------------------------- */
 
 const cityRegions: Record<string, string> = {
