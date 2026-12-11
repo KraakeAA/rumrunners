@@ -4,11 +4,11 @@ import { FREE_ENERGY } from "@/lib/testing";
 import { isAdminUser } from "@/lib/admin-bypass";
 import { lockPlayer } from "@/lib/lock";
 import { denyIfDead } from "@/lib/alive";
+import { rankFor } from "@/lib/titles";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { energyAfterRegen, levelFromXp, maxEnergyFor } from "@/lib/game";
-import { rankForLevel } from "@/lib/ranks";
 import { jailRemaining, sendToJail, sentenceFor } from "@/lib/jail";
 import { notifyPromotion } from "@/lib/promotion";
 import { policeSweep } from "@/lib/police";
@@ -168,7 +168,7 @@ export async function POST(req: Request) {
             regen.energy >= maxEnergy ? now : regen.lastEnergyAt,
           experience: newXp,
           rankLevel: newLevel,
-          rank: rankForLevel(newLevel),
+          rank: await rankFor(tx, player.id, newLevel),
           lastTheftAt: now,
           ...(success ? { theftWins: { increment: 1 } } : { theftFails: { increment: 1 } }),
           theftTimes: { ...times, [String(level.level)]: now.toISOString() },
