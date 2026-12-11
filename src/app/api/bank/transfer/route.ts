@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { denyIfDead } from "@/lib/alive";
 import { denyIfUnverified } from "@/lib/verified";
+import { transferCut } from "@/lib/titles";
 import { splitTransfer, TRANSFER_FEE } from "@/lib/fees";
 import { INTEREST_MS, INTEREST_RATE, interestOn, settleInterest } from "@/lib/interest";
 
@@ -111,6 +112,8 @@ export async function POST(req: Request) {
       if (paid.count !== 1) throw new Refuse("You do not have that much cash on hand.");
 
       await tx.player.update({ where: { id: to.id }, data: { money: { increment: received } } });
+
+      await transferCut(tx, me.id, me.currentCity, amount, fee);
 
       await tx.transfer.create({
         data: {
