@@ -178,7 +178,7 @@ const CHAPTERS: Chapter[] = [
       { p: "A very rare chance on any job turns up the police car (about 1 in 2,000). It never fails as an Organised Crime driver and is covered in the Organised Crime chapter." }
     ]
   },
-  {
+    {
     id: "cars",
     title: "Cars, Heat and the Garage",
     blocks: [
@@ -296,7 +296,7 @@ const CHAPTERS: Chapter[] = [
       ] }
     ]
   },
-    {
+  {
     id: "gym",
     title: "The Gymnasium",
     blocks: [
@@ -358,7 +358,7 @@ const CHAPTERS: Chapter[] = [
         "You choose your chance of killing. A higher chance costs more bullets (75% costs 1.5 times as much as a 50% shot, 90% costs 1.8 times, and the top chance costs twice).",
         "A volley that does not kill still hurts. Protection takes the hit first, then health.",
         "Results are never exact: a volley can be up to 15% weaker or stronger."
-      ] },
+              ] },
       { p: "To shoot someone you must first know where they are. Hire a detective, who reports back after a delay. Then you have a short window to reach the city and take the one shot." },
       { rows: [
         ["Back-street Gumshoe", "£100,000 · reports in 6 to 8 hours · 60 minute window"],
@@ -445,15 +445,15 @@ const CHAPTERS: Chapter[] = [
     blocks: [
       { p: "Every city has six games. The minimum bet is £100, and the house table limit is £2,500 unless a player owns the casino and changes it." },
       { rows: [
-        ["Slot Machines", "Pays back 95% over time. Three sevens pays 500 times your bet, and bars 100 times. Smaller prizes are far more common."],
+        ["Slot Machines", "Three sevens pays 500 times your bet, and three bars 100 times. Smaller prizes are far more common: two cherries come about once in 5 spins."],
         ["Keno", "Pick your numbers and see how many come up. The top prize is 10,000 times your bet."],
         ["Blackjack", "Beat the dealer without going over 21. The dealer stands on all 17s. A win pays 1 to 1 and blackjack pays 3 to 2. You can split, double and take insurance."],
         ["Roulette", "A single-zero wheel from 0 to 36. A single number pays 36 times."],
         ["Jacks or Better", "Video poker. Five cards are dealt, you keep any and the rest are replaced once. The top prize is 800 times."],
-        ["Racetrack", "Back a colour. Each colour wins with a chance in proportion to its payout. The top payout is 11 times."]
+        ["Racetrack", "Back a colour. A colour that pays N times wins 1 race in N, so yellow wins about 1 in 2 and green about 1 in 11. The top payout is 11 times."]
       ] },
       { p: "Gambling does not earn XP. It is for money only." },
-      { tip: "The house always has an edge over time. Only bet money you can afford to lose." }
+      { tip: "Luck runs in streaks. Only bet money you can afford to lose." }
     ]
   },
   {
@@ -510,7 +510,7 @@ const CHAPTERS: Chapter[] = [
       { p: "Casinos and bullet factories are sold at the live auction only. Lots go up one at a time. There is a short introduction, then about a minute of bidding that gets 20 seconds longer whenever someone bids near the end. A bidder's money is held when they bid and returned if they are outbid. The auction only moves on while someone has the Live Auction tab open, and a lot on the block cannot be taken back." }
     ]
   },
-    {
+  {
     id: "brothel",
     title: "The Brothel and Gold Perks",
     blocks: [
@@ -538,7 +538,7 @@ const CHAPTERS: Chapter[] = [
       ] },
       { p: "Staff come in three kinds. Help Desk Operators answer tickets. Moderators also handle bans and reports. Admins can do everything." }
     ]
-  },
+      },
   {
     id: "help",
     title: "Help, Safety and Referrals",
