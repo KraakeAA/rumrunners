@@ -408,3 +408,406 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "That could not be loaded." }, { status: 500 });
   }
 }
+export async function POST(req: Request) {
+  try {
+    const body = await req.json().catch(() => ({}));
+    const action = String(body.action ?? "");
+
+    const admin = await requireStaff(MOD_ACTIONS.includes(action) ? 2 : 3);
+    if (!admin) return NextResponse.json({ error: "You don't have access to that." }, { status: 403 });
+
+    // The head administrator sets how much other admins can hand out in a day.
+    if (action === "setcaps") {
+      if (!admin.headAdmin) throw new Refuse("Only the head administrator can change the limits.");
+      const caps = await saveAdminCaps({ cash: body.cash, bullets: body.bullets, cars: body.cars, properties: body.properties });
+      const text = `Admin daily limits: £${caps.cash.toLocaleString("en-GB")} cash, ${caps.bullets.toLocaleString("en-GB")} bullets, ${caps.cars} cars, ${caps.properties} casinos or factories.`;
+      await logAdmin(admin.id, admin.username, "setcaps", "", text);
+      return NextResponse.json({ ok: true, message: text, caps });
+    }
+
+    // Crew tools: they act on a crew, not on a player.
+    if (action === "renamecrew" || action === "disbandcrew") {
+      const crew = await prisma.crew.findFirst({
+        where: { name: { equals: String(body.crewName ?? "").trim(), mode: "insensitive" } },
+        select: { id: true, name: true, bank: true, leaderId: true, members: { select: { id: true } } }
+      });
+      if (!crew) throw new Refuse("No crew with that name.");
+
+      if (action === "renamecrew") {
+        const newName = cleanCrewName(body.newName);
+        if (!newName) throw new Refuse("Pick a name of 3 to 24 characters: letters, numbers, spaces and . ' & -");
+        const taken = await prisma.crew.findFirst({ where: { name: { equals: newName, mode: "insensitive" }, NOT: { id: crew.id } }, select: { id: true } });
+        if (taken) throw new Refuse("There is already a crew with that name.");
+        await prisma.crew.update({ where: { id: crew.id }, data: { name: newName } });
+        const text = `Renamed the crew ${crew.name} to ${newName}.`;
+        await logAdmin(admin.id, admin.username, "renamecrew", crew.name, text);
+        return NextResponse.json({ ok: true, message: text });
+      }
+
+      // Disbanding: what is left in the crew bank goes to its leader, the crew's private forum goes, and every member is told.
+      if (String(body.confirm ?? "").trim().toLowerCase() !== crew.name.toLowerCase()) throw new Refuse("Type the crew's name to confirm.");
+      await prisma.$transaction(async (tx) => {
+        const fresh = await tx.crew.findUnique({ where: { id: crew.id }, select: { bank: true } });
+        if (fresh && fresh.bank > 0) {
+          await tx.player.update({ where: { id: crew.leaderId }, data: { money: { increment: fresh.bank } } });
+        }
+        await tx.player.updateMany({ where: { crewId: crew.id }, data: { crewId: null, crewRole: "member" } });
+        await tx.forumTopic.deleteMany({ where: { category: `CREW:${crew.id}` } });
+        await tx.crew.delete({ where: { id: crew.id } });
+        for (const m of crew.members) {
+          await tx.message.create({
+            data: { toId: m.id, fromName: crew.name, subject: `${crew.name} has been disbanded`, body: `${crew.name} was disbanded by the staff.` }
+          });
+        }
+      });
+      const text = `Disbanded ${crew.name} (${crew.members.length} member${crew.members.length === 1 ? "" : "s"}, £${crew.bank.toLocaleString("en-GB")} in the bank went to its leader).`;
+      await logAdmin(admin.id, admin.username, "disbandcrew", crew.name, text);
+      return NextResponse.json({ ok: true, message: text });
+    }
+
+    // Empties every pocket, bank and casino in the game. Admins only, and it has to be confirmed by typing.
+    if (action === "wipemoney") {
+      if (String(body.confirm ?? "") !== "WIPE") throw new Refuse("Type WIPE to confirm.");
+      const now = new Date();
+      const counts = await prisma.$transaction(async (tx) => {
+        const players = await tx.player.updateMany({ data: { money: 0, bank: 0 } });
+        const crews = await tx.crew.updateMany({ data: { bank: 0 } });
+        // The bankroll in chips, and the profit the owner could still take out.
+        const casinos = await tx.casino.updateMany({ data: { chips: 0, profit: 0, wagered: 0 } });
+        // Money that is only being held for something else would come back out later, so it goes too.
+        await tx.blackjackHand.deleteMany({});
+        await tx.pokerHand.deleteMany({});
+        await tx.bounty.updateMany({ where: { status: "active" }, data: { status: "cancelled", resolvedAt: now } });
+        const openTrades = await tx.escrow.findMany({ where: { completedAt: null }, select: { id: true } });
+        if (openTrades.length > 0) {
+          await tx.escrowItem.updateMany({
+            where: { kind: "cash", escrowId: { in: openTrades.map((e) => e.id) } },
+            data: { amount: 0 }
+          });
+        }
+        // Racket takings that have built up but not been collected start again from now.
+        await tx.playerRacket.updateMany({ data: { lastCollectAt: now } });
+        return { players: players.count, crews: crews.count, casinos: casinos.count };
+      });
+      await logAdmin(admin.id, admin.username, "wipemoney", "", `Wiped all money: ${counts.players} players, ${counts.crews} crews, ${counts.casinos} casinos.`);
+      return NextResponse.json({
+        ok: true,
+        message: `All money is gone: ${counts.players} players' cash and bank, ${counts.crews} crew banks and ${counts.casinos} casinos (chips and profit).`
+      });
+    }
+
+    const username = String(body.username ?? "").trim();
+
+    const target = await prisma.player.findFirst({
+      where: { username: { equals: username, mode: "insensitive" } },
+      select: { id: true, username: true, userId: true, rankLevel: true, user: { select: { isAdmin: true, staffRole: true } } }
+    });
+    if (!target) return NextResponse.json({ error: "No player with that name." }, { status: 404 });
+
+    let message = "";
+    // What goes in the staff log. Left empty, the message shown to the admin is used.
+    let detail = "";
+    // For the daily limits: what kind of value this action handed out, and how much.
+    let logKind = "";
+    let logAmount = 0;
+
+    if (action === "ban") {
+      if (target.id === admin.id) throw new Refuse("You can't ban yourself.");
+      if (target.user.isAdmin) throw new Refuse("You can't ban another admin.");
+      if (target.user.staffRole === "MODERATOR" && !(await requireStaff(3))) throw new Refuse("Only an admin can ban a moderator.");
+      const reason = String(body.reason ?? "").trim().slice(0, 200);
+      const category = BAN_CATEGORIES.includes(String(body.category ?? "")) ? String(body.category) : "Other";
+      const days = Number(body.days ?? 0);
+      if (!BAN_DAYS.includes(days)) throw new Refuse("Pick how long the ban lasts.");
+      const now = new Date();
+      await prisma.user.update({
+        where: { id: target.userId },
+        data: {
+          banned: true,
+          banReason: reason || null,
+          bannedAt: now,
+          banUntil: days > 0 ? new Date(now.getTime() + days * 86400000) : null,
+          banCategory: category,
+          bannedBy: admin.username
+        }
+      });
+      message = days > 0 ? `${target.username} is banned for ${days} day${days === 1 ? "" : "s"}.` : `${target.username} is banned permanently.`;
+    } else if (action === "removeemail") {
+      // Takes the address off the account. The player can sign in with their username, and because the account
+      // is now unverified they can enter a new e-mail themselves. Until then they can't list or buy on the markets.
+      if (target.user.isAdmin) throw new Refuse("You can't do that to an admin.");
+      if (target.user.staffRole === "MODERATOR" && !(await requireStaff(3))) throw new Refuse("Only an admin can do that to a moderator.");
+      await prisma.user.update({
+        where: { id: target.userId },
+        data: {
+          email: `removed-${target.userId}@removed.invalid`,
+          emailKey: null,
+          emailVerifiedAt: null,
+          emailVerifyToken: null,
+          emailVerifySentAt: null
+        }
+      });
+      message = `${target.username}'s e-mail address has been removed. They must add a new one before they can list or buy on the markets.`;
+    } else if (action === "unban") {
+      await prisma.user.update({
+        where: { id: target.userId },
+        data: { banned: false, banReason: null, bannedAt: null, banUntil: null, banCategory: null, bannedBy: null }
+      });
+      message = `${target.username} is unbanned.`;
+    } else if (action === "setstaff") {
+      const role = String(body.role ?? "");
+      if (!["none", "helper", "moderator", "admin", "headadmin"].includes(role)) throw new Refuse("Pick a role.");
+      const targetUser = await prisma.user.findUnique({ where: { id: target.userId }, select: { isAdmin: true, staffRole: true } });
+      const noHeadYet = (await prisma.user.count({ where: { isAdmin: true, staffRole: "HEAD_ADMIN" } })) === 0;
+      const isBen = (name: string) => name.toLowerCase() === HEAD_ADMIN_USERNAME.toLowerCase();
+      if (role === "headadmin" && !isBen(target.username)) throw new Refuse(`Only ${HEAD_ADMIN_USERNAME} can be head administrator.`);
+      // The first head administrator is made by ${HEAD_ADMIN_USERNAME} himself, from his own admin account.
+      const firstHead = role === "headadmin" && noHeadYet && isBen(admin.username) && isBen(target.username);
+      if (target.id === admin.id && !firstHead) {
+        if (role === "headadmin" && !isBen(admin.username)) throw new Refuse(`Your player name is ${admin.username}, not ${HEAD_ADMIN_USERNAME}, so you can't be head administrator.`);
+        if (role === "headadmin" && !noHeadYet) throw new Refuse("There is already a head administrator.");
+        if (role === "headadmin") throw new Refuse("Couldn't make you head administrator.");
+        throw new Refuse("You can't change your own role. Pick Head administrator to make yourself the head.");
+      }
+      if ((role === "headadmin" || isHeadAdmin(targetUser)) && !admin.headAdmin && !firstHead) {
+        throw new Refuse("Only the head administrator can do that.");
+      }
+      await prisma.user.update({
+        where: { id: target.userId },
+        data: {
+          isAdmin: role === "admin" || role === "headadmin",
+          staffRole: role === "headadmin" ? "HEAD_ADMIN" : role === "helper" ? "HELPER" : role === "moderator" ? "MODERATOR" : null
+        }
+      });
+      message =
+        role === "none"
+          ? `${target.username} is now an ordinary player.`
+          : `${target.username} is now ${role === "headadmin" ? "the head administrator" : role === "admin" ? "an admin" : `a ${role}`}.`;
+    } else if (action === "adjust") {
+      const field = String(body.field ?? "");
+      if (!(FIELDS as readonly string[]).includes(field)) throw new Refuse("Pick money, bank, gold or bullets.");
+      if (field === "gold" && !admin.headAdmin) throw new Refuse("Only the head administrator can give or change gold.");
+      const amount = Number(body.amount);
+      if (!Number.isSafeInteger(amount)) throw new Refuse("Enter a whole number.");
+      const mode = body.mode === "set" ? "set" : "add";
+      await prisma.$transaction(async (tx) => {
+        const row = await tx.player.findUnique({ where: { id: target.id }, select: { [field]: true } });
+        if (!row) throw new Refuse("No player with that name.");
+        const current = (row as unknown as Record<string, number>)[field];
+        const next = Math.max(0, Math.min(field === "gold" ? MAX_GOLD : MAX_VALUE, mode === "set" ? amount : current + amount));
+        // Admins below the head administrator can only hand out so much a day.
+        const handed = next - current;
+        if (handed > 0 && (field === "money" || field === "bank" || field === "bullets")) {
+          logKind = field === "bullets" ? "bullets" : "cash";
+          logAmount = handed;
+          if (!admin.headAdmin) {
+            const caps = await getAdminCaps();
+            const cap = logKind === "bullets" ? caps.bullets : caps.cash;
+            const used = await givenInLastDay(admin.id, logKind);
+            if (used + handed > cap) {
+              const left = Math.max(0, cap - used);
+              throw new Refuse(`That is over your daily limit. You can still hand out ${logKind === "bullets" ? "" : "£"}${left.toLocaleString("en-GB")}${logKind === "bullets" ? " bullets" : ""} in the next 24 hours.`);
+            }
+          }
+        }
+        await tx.player.update({ where: { id: target.id }, data: { [field]: next } });
+        message = `${target.username}'s ${field} is now ${next.toLocaleString("en-GB")}.`;
+        detail = `${field}: ${mode === "set" ? "set to" : "added"} ${amount.toLocaleString("en-GB")} (was ${current.toLocaleString("en-GB")}, now ${next.toLocaleString("en-GB")})`;
+      });
+    } else if (action === "setrank") {
+      const level = Number(body.level);
+      if (!Number.isSafeInteger(level) || level < 1 || level > 13) throw new Refuse("Enter a rank level from 1 to 13.");
+      await prisma.player.update({
+        where: { id: target.id },
+        data: { rankLevel: level, rank: rankForLevel(level), experience: xpForLevel(level) }
+      });
+      if (level > target.rankLevel) {
+        await prisma.message.create({
+          data: {
+            toId: target.id,
+            fromName: "The Underworld",
+            subject: "You were promoted",
+            body: `You were promoted to ${rankForLevel(level)}. Harder jobs and bigger rewards are open to you now, and your energy tank has grown.`
+          }
+        });
+      }
+      message = `${target.username} is now ${rankForLevel(level)} (level ${level}).`;
+    } else if (action === "addxp") {
+      const amount = Number(body.amount);
+      if (!Number.isSafeInteger(amount)) throw new Refuse("Enter a whole number.");
+      const before = await prisma.player.findUnique({ where: { id: target.id }, select: { experience: true, rankLevel: true } });
+      if (!before) throw new Refuse("No player with that name.");
+      const xp = Math.max(0, Math.min(2_000_000_000, body.mode === "set" ? amount : before.experience + amount));
+      const level = Math.min(MAX_LEVEL, Math.max(1, levelFromXp(xp)));
+      await prisma.player.update({ where: { id: target.id }, data: { experience: xp, rankLevel: level, rank: rankForLevel(level) } });
+      if (level > before.rankLevel) {
+        await prisma.message.create({
+          data: {
+            toId: target.id,
+            fromName: "The Underworld",
+            subject: "You were promoted",
+            body: `You were promoted to ${rankForLevel(level)}. Harder jobs and bigger rewards are open to you now, and your energy tank has grown.`
+          }
+        });
+      }
+      message = `${target.username} now has ${xp.toLocaleString("en-GB")} XP and is ${rankForLevel(level)} (level ${level}).`;
+    } else if (action === "refillenergy") {
+      const row = await prisma.player.findUnique({ where: { id: target.id }, select: { maxEnergy: true } });
+      await prisma.player.update({ where: { id: target.id }, data: { energy: row?.maxEnergy ?? 400, lastEnergyAt: new Date() } });
+      message = `${target.username}'s energy is full.`;
+    } else if (action === "removeshield") {
+      await prisma.player.update({ where: { id: target.id }, data: { shieldUntil: null } });
+      message = `${target.username}'s new-player protection is gone.`;
+    } else if (action === "clearheat") {
+      await prisma.player.update({ where: { id: target.id }, data: { borderHeat: 0, borderHeatAt: null } });
+      message = `${target.username}'s border heat is cleared.`;
+    } else if (action === "renameplayer") {
+      const newName = String(body.newName ?? "").trim();
+      if (!/^[a-zA-Z0-9_]{3,18}$/.test(newName)) throw new Refuse("A name is 3 to 18 letters, numbers or underscores.");
+      if (target.user.isAdmin && !admin.headAdmin && target.id !== admin.id) throw new Refuse("Only the head administrator can rename an admin.");
+      if (target.username.toLowerCase() === HEAD_ADMIN_USERNAME.toLowerCase()) throw new Refuse(`${HEAD_ADMIN_USERNAME} can't be renamed.`);
+      if (newName.toLowerCase() === HEAD_ADMIN_USERNAME.toLowerCase()) throw new Refuse(`The name ${HEAD_ADMIN_USERNAME} is kept for the head administrator.`);
+      const clash = await prisma.player.findFirst({ where: { username: { equals: newName, mode: "insensitive" }, NOT: { id: target.id } }, select: { id: true } });
+      const ghost = await prisma.pastLife.findFirst({ where: { username: { equals: newName, mode: "insensitive" }, NOT: { userId: target.userId } }, select: { id: true } });
+      if (clash || ghost) throw new Refuse("That name is already taken.");
+      const oldName = target.username;
+      await prisma.$transaction(async (tx) => {
+        await tx.player.update({ where: { id: target.id }, data: { username: newName } });
+        // Names that were copied onto searches and bounties against him.
+        await tx.hunt.updateMany({ where: { targetId: target.id }, data: { targetName: newName } });
+        await tx.bounty.updateMany({ where: { targetId: target.id }, data: { targetName: newName } });
+      });
+      message = `${oldName} is now called ${newName}.`;
+      detail = `Renamed ${oldName} to ${newName}.`;
+      target.username = newName;
+    } else if (action === "crewremove") {
+      const row = await prisma.player.findUnique({ where: { id: target.id }, select: { crewId: true, crew: { select: { name: true, leaderId: true } } } });
+      if (!row?.crewId || !row.crew) throw new Refuse("They are not in a crew.");
+      if (row.crew.leaderId === target.id) throw new Refuse("They lead the crew. Disband it, or hand it on, instead.");
+      await prisma.player.update({ where: { id: target.id }, data: { crewId: null, crewRole: "member" } });
+      await prisma.message.create({
+        data: { toId: target.id, fromName: row.crew.name, subject: `You were removed from ${row.crew.name}`, body: `The staff removed you from ${row.crew.name}.` }
+      });
+      message = `${target.username} was removed from ${row.crew.name}.`;
+    } else if (action === "deleteplayer") {
+      if (target.id === admin.id) throw new Refuse("You can't remove yourself.");
+      if (target.username.toLowerCase() === HEAD_ADMIN_USERNAME.toLowerCase()) throw new Refuse(`${HEAD_ADMIN_USERNAME} can't be removed.`);
+      if (target.user.isAdmin && !admin.headAdmin) throw new Refuse("Only the head administrator can remove an admin.");
+      if (String(body.confirm ?? "").trim().toLowerCase() !== target.username.toLowerCase()) throw new Refuse("Type the player's name to confirm.");
+      const snap = await prisma.player.findUnique({
+        where: { id: target.id },
+        select: { rank: true, money: true, bank: true, gold: true, user: { select: { email: true } } }
+      });
+      try {
+        await prisma.$transaction(async (tx) => {
+          // Searches and bounties on him stop. If he leads a crew it goes with him (its members are freed).
+          await tx.hunt.updateMany({ where: { targetId: target.id, status: { in: ["searching", "found"] } }, data: { status: "lost" } });
+          await tx.bounty.updateMany({ where: { targetId: target.id, status: "active" }, data: { status: "cancelled", resolvedAt: new Date() } });
+          await tx.user.delete({ where: { id: target.userId } });
+        });
+      } catch (error) {
+        console.error("Admin remove player failed:", error);
+        throw new Refuse("That account could not be removed. Something still depends on it.");
+      }
+      detail = `Removed ${target.username} (${snap?.rank ?? "?"}, cash £${(snap?.money ?? 0).toLocaleString("en-GB")}, bank £${(snap?.bank ?? 0).toLocaleString("en-GB")}, ${snap?.gold ?? 0} gold, ${snap?.user.email ?? "no e-mail"}).`;
+      await logAdmin(admin.id, admin.username, "deleteplayer", target.username, detail);
+      return NextResponse.json({ ok: true, message: `${target.username} has been removed.`, removed: true });
+    } else if (action === "revive") {
+      await prisma.player.update({
+        where: { id: target.id },
+        data: { health: 100, healthAt: null, diedAt: null, killedBy: null }
+      });
+      message = `${target.username} is back on their feet.`;
+    } else if (action === "resetoc") {
+      await prisma.player.update({ where: { id: target.id }, data: { ocResetAt: new Date() } });
+      message = `${target.username}'s organised crime wait is cleared.`;
+    } else if (action === "release") {
+      await prisma.player.update({ where: { id: target.id }, data: { jailUntil: null, jailReason: null } });
+      message = `${target.username} is out of jail.`;
+    } else if (action === "givecar") {
+      const model = carModel(String(body.model ?? ""));
+      if (!model) throw new Refuse("Pick a car.");
+      if (!admin.headAdmin) {
+        const used = await givenInLastDay(admin.id, "cars");
+        const limit = (await getAdminCaps()).cars;
+        if (used + 1 > limit) throw new Refuse(`You can only give ${limit} car${limit === 1 ? "" : "s"} in 24 hours.`);
+      }
+      logKind = "cars";
+      logAmount = 1;
+      const city = SHIP_CITIES.includes(String(body.city)) ? String(body.city) : "London";
+      await prisma.car.create({
+        data: { ownerId: target.id, model: model.key, originCity: city, city, plate: makePlate(city), plateChanged: true, hasShipped: true, sweptAt: new Date() }
+      });
+      message = `${target.username} was given a ${model.name}.`;
+    } else if (action === "removecar") {
+      const removed = await prisma.car.deleteMany({ where: { id: String(body.carId ?? ""), ownerId: target.id } });
+      if (removed.count !== 1) throw new Refuse("That car isn't theirs.");
+      await prisma.player.updateMany({
+        where: { id: target.id, equippedCarId: String(body.carId ?? "") },
+        data: { equippedCarId: null, cargo: {}, cargoFrom: {} },
+      });
+      message = `The car was taken from ${target.username}.`;
+    } else if (action === "giveproperty") {
+      const id = String(body.propertyId ?? "");
+      if (!admin.headAdmin) {
+        const used = await givenInLastDay(admin.id, "properties");
+        const limit = (await getAdminCaps()).properties;
+        if (used + 1 > limit) throw new Refuse(`You can only give ${limit} casino${limit === 1 ? "" : "s"} or factor${limit === 1 ? "y" : "ies"} in 24 hours.`);
+      }
+      logKind = "properties";
+      logAmount = 1;
+      if (body.kind === "casino") {
+        const before = await prisma.casino.findUnique({ where: { id }, select: { ownerId: true, chips: true } });
+        const done = await prisma.casino.updateMany({
+          where: { id },
+          data: { ownerId: target.id, ownedSince: new Date(), chips: 0, maxBet: MIN_OWNER_MAX_BET, openAt: new Date(Date.now() + OPENING_WINDOW_MS) }
+        });
+        if (done.count !== 1) throw new Refuse("That casino no longer exists.");
+        // Chips left by the previous owner go back to them as cash.
+        if (before?.ownerId && before.chips > 0) {
+          await prisma.player.update({ where: { id: before.ownerId }, data: { money: { increment: before.chips } } });
+        }
+      } else if (body.kind === "factory") {
+        const done = await prisma.bulletFactory.updateMany({ where: { id }, data: { ownerId: target.id } });
+        if (done.count !== 1) throw new Refuse("That factory no longer exists.");
+      } else {
+        throw new Refuse("Pick a casino or a factory.");
+      }
+      message = `${target.username} now owns it.`;
+    } else if (action === "removeproperty") {
+      const id = String(body.propertyId ?? "");
+      if (body.kind === "casino") {
+        const held = await prisma.casino.findUnique({ where: { id }, select: { chips: true, ownerId: true } });
+        const freed = await prisma.casino.updateMany({
+          where: { id, ownerId: target.id },
+          data: { ownerId: null, ownedSince: null, chips: 0, openAt: null }
+        });
+        if (freed.count === 1 && held && held.chips > 0) {
+          await prisma.player.update({ where: { id: target.id }, data: { money: { increment: held.chips } } });
+        }
+      } else if (body.kind === "factory") {
+        await prisma.bulletFactory.updateMany({ where: { id, ownerId: target.id }, data: { ownerId: null } });
+      } else {
+        throw new Refuse("Pick a casino or a factory.");
+      }
+      message = `It was taken from ${target.username} and handed back to the house.`;
+    } else if (action === "letter") {
+      const subject = String(body.subject ?? "").trim().slice(0, 100);
+      const text = String(body.text ?? "").trim().slice(0, 5000);
+      if (!subject || !text) throw new Refuse("Write a subject and a message.");
+      await prisma.message.create({ data: { toId: target.id, fromName: admin.username, subject, body: text } });
+      message = `Letter sent to ${target.username}.`;
+    } else {
+      throw new Refuse("Unknown action.");
+    }
+
+    await logAdmin(admin.id, admin.username, action, target.username, detail || message, logKind, logAmount);
+    return NextResponse.json({ ok: true, message, player: await profile(target.username, admin.headAdmin, admin.level >= 3) });
+  } catch (error) {
+    if (error instanceof Refuse) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    console.error("Admin action failed:", error);
+    return NextResponse.json({ error: "That could not be completed." }, { status: 500 });
+  }
+}
