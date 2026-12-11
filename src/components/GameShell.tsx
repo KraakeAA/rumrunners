@@ -752,9 +752,53 @@ export default function GameShell({
     }
   }, [section, latestUpdate]);
   const hasNewUpdate = latestUpdate !== "" && latestUpdate !== seenUpdate;
+  // Open polls this player has not voted on yet: a banner once per poll, and "Polls" in the menu turns yellow.
+  const [pollsOpen, setPollsOpen] = useState<{ id: string; question: string }[]>([]);
+  const [pollsDismissed, setPollsDismissed] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem("rr-polls-seen") ?? "[]");
+      if (Array.isArray(raw)) setPollsDismissed(raw.map(String).slice(-100));
+    } catch {}
+  }, []);
+  useEffect(() => {
+    let alive = true;
+    const load = () => {
+      if (document.hidden) return;
+      fetch("/api/polls", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (!alive || !d || !Array.isArray(d.polls)) return;
+          setPollsOpen(
+            d.polls
+              .filter((p: { closed: boolean; myVote: string | null }) => !p.closed && !p.myVote)
+              .map((p: { id: string; question: string }) => ({ id: String(p.id), question: String(p.question) }))
+          );
+        })
+        .catch(() => {});
+    };
+    load();
+    const t = window.setInterval(load, 60000);
+    document.addEventListener("visibilitychange", load);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+      document.removeEventListener("visibilitychange", load);
+    };
+  }, [section]);
+  const pollBanner = pollsOpen.find((p) => !pollsDismissed.includes(p.id)) ?? null;
+  function dismissPoll(id: string) {
+    const next = [...pollsDismissed, id].slice(-100);
+    setPollsDismissed(next);
+    try {
+      localStorage.setItem("rr-polls-seen", JSON.stringify(next));
+    } catch {}
+  }
   const itemLabel = (item: string) =>
     item === "Full Site" ? (
       view === "desktop" ? "Mobile view" : "Desktop view"
+    ) : item === "Polls" && pollsOpen.length > 0 && section !== "Polls" ? (
+      <span style={{ color: "#f2cf5a", fontWeight: 700 }}>Polls</span>
     ) : item === "Updates" && hasNewUpdate && section !== "Updates" ? (
       <span style={{ color: "#f2cf5a", fontWeight: 700 }}>Updates</span>
     ) : (
@@ -1947,6 +1991,61 @@ export default function GameShell({
             type="button"
             aria-label="Close"
             onClick={() => setAuctionNew(null)}
+            style={{
+              position: "absolute",
+              top: 3,
+              right: 4,
+              width: 22,
+              height: 22,
+              padding: 0,
+              border: 0,
+              borderRadius: "50%",
+              background: "transparent",
+              color: "#d9c48f",
+              fontSize: 12,
+              lineHeight: "22px",
+              textAlign: "center",
+              cursor: "pointer"
+            }}
+          >
+            ✕
+          </button>
+        </div>
+      )}
+      {!outcome && !promotion && !auctionNew && pollBanner && section !== "Polls" && (
+        <div style={{ position: "fixed", left: 8, right: 8, top: 8, zIndex: 60, margin: "0 auto", maxWidth: 420 }}>
+          <button
+            type="button"
+            onClick={() => {
+              dismissPoll(pollBanner.id);
+              navigate("Polls");
+            }}
+            style={{
+              display: "block",
+              width: "100%",
+              boxSizing: "border-box",
+              padding: "6px 30px 6px 10px",
+              borderRadius: 10,
+              border: "1px solid #b0904a",
+              background: "rgba(20,15,8,0.95)",
+              boxShadow: "0 4px 14px rgba(0,0,0,0.6)",
+              color: "#f1e3b8",
+              fontFamily: "Georgia, serif",
+              fontSize: 12,
+              lineHeight: 1.35,
+              textAlign: "left",
+              cursor: "pointer"
+            }}
+          >
+            <span style={{ display: "block", fontSize: 8, letterSpacing: 1.5, textTransform: "uppercase", color: "#b0904a" }}>
+              New poll
+            </span>
+            A new poll has been created. Head on over to vote. Tap to open.
+          </button>
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={() => dismissPoll(pollBanner.id)}
             style={{
               position: "absolute",
               top: 3,
