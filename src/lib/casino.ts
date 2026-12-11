@@ -38,12 +38,11 @@ export function drawKeno(selected: number[]) {
 }
 
 // Slots work like a real machine: the result is picked first from the table below, then three
-// reels are laid out to show it. That keeps the prizes big and the machine fair to its owner.
-// Chances are out of 1,000,000. Together the prizes pay back 95% of what is staked, so an
-// owner earns about 5% over time. The big prizes are deliberately hard to hit: 777 is
-// 1 spin in 10,000 and BAR BAR BAR 1 in 5,000.
-//   777 500x (100) · BAR BAR BAR 100x (200) · three oranges 50x (2,500) · three cherries 20x (5,000)
-//   7 7 on the first two reels 10x (8,000) · a 7 on the first reel only 5x (30,000) · two cherries 2x, anywhere (212,500)
+// reels are laid out to show it. Chances are out of 1,000,000 and are set the way players expect:
+// 777 1 spin in 2,500 · BAR BAR BAR 1 in 1,000 · three oranges 1 in 500 · three cherries 1 in 100
+// 7 7 1 in 60 · a 7 on the first reel 1 in 17 · two cherries 1 in 5.
+//   777 500x (400) · BAR BAR BAR 100x (1,000) · three oranges 50x (2,000) · three cherries 20x (10,000)
+//   7 7 on the first two reels 10x (16,667) · a 7 on the first reel only 5x (58,824) · two cherries 2x, anywhere (200,000)
 const SLOT_TABLE: { upTo: number; multiplier: number; combination: string; make: () => string[] }[] = [];
 {
   const others = ["🍒", "🍊", "BAR"];
@@ -60,13 +59,13 @@ const SLOT_TABLE: { upTo: number; multiplier: number; combination: string; make:
     total += chance;
     SLOT_TABLE.push({ upTo: total, multiplier, combination, make });
   };
-  add(100, 500, "777", () => ["7", "7", "7"]);
-  add(200, 100, "BAR BAR BAR", () => ["BAR", "BAR", "BAR"]);
-  add(2_500, 50, "Orange Orange Orange", () => ["🍊", "🍊", "🍊"]);
-  add(5_000, 20, "Cherry Cherry Cherry", () => ["🍒", "🍒", "🍒"]);
-  add(8_000, 10, "77", () => ["7", "7", pickOf(others)]);
-  add(30_000, 5, "A 7", () => ["7", pickOf(others), pickOf(others)]);
-  add(212_500, 2, "Two cherries", () => shuffle(["🍒", "🍒", pickOf(["🍊", "BAR"])]));
+  add(400, 500, "777", () => ["7", "7", "7"]);
+  add(1_000, 100, "BAR BAR BAR", () => ["BAR", "BAR", "BAR"]);
+  add(2_000, 50, "Orange Orange Orange", () => ["🍊", "🍊", "🍊"]);
+  add(10_000, 20, "Cherry Cherry Cherry", () => ["🍒", "🍒", "🍒"]);
+  add(16_667, 10, "77", () => ["7", "7", pickOf(others)]);
+  add(58_824, 5, "A 7", () => ["7", pickOf(others), pickOf(others)]);
+  add(200_000, 2, "Two cherries", () => shuffle(["🍒", "🍒", pickOf(["🍊", "BAR"])]));
 }
 
 // A losing spin: no 7, no three of a kind and at most one cherry.
@@ -95,7 +94,6 @@ export function spinSlots() {
   }
   return { reels: hit.make(), multiplier: hit.multiplier, combination: hit.combination };
 }
-
 /* ------------------------------- Roulette ------------------------------- */
 // European single-zero wheel: 0-36.
 
@@ -311,26 +309,34 @@ export function blackjackResult(player: Card[], dealer: Card[]) {
 
 /* -------------------------------- Racetrack ------------------------------- */
 
-// Each colour wins with a chance in inverse proportion to its payout (27720 is the
+// The colour you back wins exactly 1 time in its payout (2x = 1 in 2 ... 11x = 1 in 11), so every
+// colour pays back 100% on average. When you lose, another colour is shown winning (27720 is the
 // lowest number every payout from 2 to 11 divides into).
 export function runRace(pick: string) {
   const colours = RACE_COLOURS;
-  if (!colours.some((c) => c.key === pick)) throw new Error("Choose a colour.");
-  const weights = colours.map((c) => 27720 / c.mult);
-  const total = weights.reduce((a, b) => a + b, 0);
-  let roll = randomInt(total);
-  let winner = colours[colours.length - 1];
-  for (let i = 0; i < colours.length; i++) {
-    if (roll < weights[i]) {
-      winner = colours[i];
-      break;
+  const picked = colours.find((c) => c.key === pick);
+  if (!picked) throw new Error("Choose a colour.");
+  // Your colour wins exactly 1 time in its payout: pays 2x wins 1 in 2, pays 11x wins 1 in 11.
+  const win = randomInt(picked.mult) === 0;
+  let winner = picked;
+  if (!win) {
+    // Someone else takes the race; the shorter-priced colours take it more often.
+    const others = colours.filter((c) => c.key !== picked.key);
+    const weights = others.map((c) => 27720 / c.mult);
+    const total = weights.reduce((a, b) => a + b, 0);
+    let roll = randomInt(total);
+    winner = others[others.length - 1];
+    for (let i = 0; i < others.length; i++) {
+      if (roll < weights[i]) {
+        winner = others[i];
+        break;
+      }
+      roll -= weights[i];
     }
-    roll -= weights[i];
   }
-  const picked = colours.find((c) => c.key === pick)!;
   return {
     pick: picked.key,
     winner: winner.key,
-    multiplier: winner.key === picked.key ? picked.mult : 0
+    multiplier: win ? picked.mult : 0
   };
 }
