@@ -116,6 +116,10 @@ const CSS = `
   .rr-cv-orn { color: #b0904a; font-size: 10px; }
   .rr-cv-tabs { display: flex; border-left: 1px solid #b0904a; border-right: 1px solid #b0904a; background: #15130c; }
   .rr-cv-tabs button { flex: 1; padding: 5px 0 4px; font-family: Georgia, serif; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: #a89a6d; background: transparent; border: 0; border-bottom: 2px solid transparent; cursor: pointer; }
+  .rr-cv-tabs button { display: flex; align-items: center; justify-content: center; gap: 5px; }
+  .rr-cv-tabs button + button { border-left: 1px solid rgba(176,144,74,0.55); }
+  .rr-cv-badge { min-width: 15px; height: 15px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: #c0392b; color: #fff; font-family: system-ui, sans-serif; font-size: 9px; font-weight: 700; letter-spacing: 0; line-height: 15px; text-align: center; box-shadow: 0 0 6px rgba(192,57,43,0.7); }
+  .rr-cv-badge.crew { background: #2f7fd1; box-shadow: 0 0 6px rgba(47,127,209,0.7); }
   .rr-cv-tabs button.glow { color: #ffe9a6; animation: rr-cv-pulse 1.6s ease-in-out infinite; --g: 228, 192, 77; }
   .rr-cv-tabs button.glow.tag { color: #ffb4a8; --g: 224, 80, 60; }
   .rr-cv-tabs button.glow.crewtag { color: #bfe0ff; --g: 100, 175, 255; }
@@ -514,6 +518,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
           onClick={() => switchTo("global")}
         >
           Global
+          {channel !== "global" && waiting.g > 0 && <span className="rr-cv-badge">{waiting.g > 9 ? "9+" : waiting.g}</span>}
         </button>
         <button
           type="button"
@@ -521,6 +526,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
           onClick={() => switchTo("crew")}
         >
           Crew
+          {channel !== "crew" && waiting.c > 0 && <span className="rr-cv-badge crew">{waiting.c > 9 ? "9+" : waiting.c}</span>}
         </button>
       </div>
 
