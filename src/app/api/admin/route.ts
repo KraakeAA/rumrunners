@@ -3,7 +3,11 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { rankForLevel } from "@/lib/ranks";
-import { xpForLevel } from "@/lib/game";
+import { levelFromXp, xpForLevel, MAX_LEVEL } from "@/lib/game";
+import { presenceState } from "@/lib/presence";
+import { cleanCrewName } from "@/lib/crew";
+import { getAdminCaps, givenInLastDay, logAdmin, LOG_GROUPS, saveAdminCaps } from "@/lib/adminlog";
+import { levelsOf } from "@/lib/training";
 import { CARS, carModel, makePlate, SHIP_CITIES } from "@/lib/era";
 import { HEAD_ADMIN_USERNAME, isHeadAdmin, staffLevel } from "@/lib/staff";
 import { MIN_OWNER_MAX_BET, OPENING_WINDOW_MS } from "@/lib/venues";
@@ -26,16 +30,17 @@ async function requireStaff(min: number) {
   });
   if (!user?.player || staffLevel(user) < min) return null;
   // headAdmin: only the head administrator can hand out or change gold.
-  return { ...user.player, headAdmin: isHeadAdmin(user) };
+  return { ...user.player, headAdmin: isHeadAdmin(user), level: staffLevel(user) };
 }
 
 const MOD_ACTIONS = ["ban", "unban", "revive", "release", "letter", "removeemail"];
 
-async function profile(username: string, viewerHeadAdmin = false) {
+async function profile(username: string, viewerHeadAdmin = false, viewerFull = false) {
   const p = await prisma.player.findFirst({
     where: { username: { equals: username, mode: "insensitive" } },
     select: {
       id: true,
+      userId: true,
       username: true,
       rank: true,
       rankLevel: true,
@@ -47,8 +52,37 @@ async function profile(username: string, viewerHeadAdmin = false) {
       equipped: true,
       jailUntil: true,
       currentCity: true,
-      crew: { select: { name: true } },
-      user: { select: { email: true, emailVerifiedAt: true, isAdmin: true, staffRole: true, banned: true, banReason: true, banUntil: true, banCategory: true } },
+      experience: true,
+      kills: true,
+      energy: true,
+      maxEnergy: true,
+      strengthPts: true,
+      staminaPts: true,
+      agilityPts: true,
+      createdAt: true,
+      updatedAt: true,
+      lastActive: true,
+      diedAt: true,
+      killedBy: true,
+      jailReason: true,
+      borderHeat: true,
+      shieldUntil: true,
+      isNpc: true,
+      incognito: true,
+      crewRole: true,
+      theftWins: true,
+      theftFails: true,
+      bustWins: true,
+      bustFails: true,
+      ocsDone: true,
+      ocsLed: true,
+      ocEarned: true,
+      boozeBought: true,
+      boozeSold: true,
+      garageSlots: true,
+      profileViews: true,
+      crew: { select: { name: true, leaderId: true } },
+      user: { select: { email: true, createdAt: true, signupIp: true, bannedBy: true, emailVerifiedAt: true, isAdmin: true, staffRole: true, banned: true, banReason: true, banUntil: true, banCategory: true } },
       cars: { select: { id: true, model: true, plate: true, city: true, escrowId: true }, orderBy: { createdAt: "asc" } },
       ownedCasinos: { select: { id: true, city: true, game: true } },
       ownedBulletFactories: { select: { id: true, city: true } }
@@ -64,9 +98,68 @@ async function profile(username: string, viewerHeadAdmin = false) {
     ? await prisma.inventoryItem.findUnique({ where: { playerId_itemType: { playerId: p.id, itemType: worn.protection } } })
     : null;
 
+  const [bountyAgg, huntsOnHim] = await Promise.all([
+    prisma.bounty.aggregate({ where: { targetId: p.id, status: "active" }, _sum: { amount: true }, _count: true }),
+    prisma.hunt.count({ where: { targetId: p.id, status: { in: ["searching", "found"] } } })
+  ]);
+  const sameIpRows =
+    viewerFull && p.user.signupIp
+      ? await prisma.user.findMany({
+          where: { signupIp: p.user.signupIp, NOT: { id: p.userId } },
+          select: { player: { select: { username: true } } },
+          take: 12
+        })
+      : [];
+  const xpFloor = xpForLevel(p.rankLevel);
+  const xpNext = p.rankLevel < MAX_LEVEL ? xpForLevel(p.rankLevel + 1) : null;
+  const training = levelsOf(p);
+  const nowMs = Date.now();
+
   return {
     id: p.id,
     username: p.username,
+    xp: p.experience,
+    xpFloor,
+    xpNext,
+    xpPct: xpNext === null ? 100 : Math.max(0, Math.min(100, Math.round(((p.experience - xpFloor) / Math.max(1, xpNext - xpFloor)) * 100))),
+    kills: p.kills,
+    energy: p.energy,
+    maxEnergy: p.maxEnergy,
+    training: { strength: training.strength, stamina: training.stamina, agility: training.agility },
+    presence: presenceState(p.updatedAt, p.lastActive, nowMs),
+    lastActive: p.lastActive ? p.lastActive.toISOString() : "",
+    joined: p.createdAt.toISOString(),
+    accountCreated: p.user.createdAt.toISOString(),
+    signupIp: viewerFull ? (p.user.signupIp ?? "") : "",
+    sameIp: sameIpRows.map((u) => u.player?.username ?? "").filter(Boolean),
+    bannedBy: p.user.bannedBy ?? "",
+    dead: p.health <= 0,
+    diedAt: p.diedAt ? p.diedAt.toISOString() : "",
+    killedBy: p.killedBy ?? "",
+    jailUntil: p.jailUntil && p.jailUntil.getTime() > nowMs ? p.jailUntil.toISOString() : "",
+    jailReason: p.jailReason ?? "",
+    borderHeat: p.borderHeat,
+    shieldUntil: p.shieldUntil && p.shieldUntil.getTime() > nowMs ? p.shieldUntil.toISOString() : "",
+    isNpc: p.isNpc,
+    incognito: p.incognito,
+    crewRole: p.crewRole,
+    crewLeader: p.crew ? p.crew.leaderId === p.id : false,
+    record: {
+      theftWins: p.theftWins,
+      theftFails: p.theftFails,
+      bustWins: p.bustWins,
+      bustFails: p.bustFails,
+      ocsDone: p.ocsDone,
+      ocsLed: p.ocsLed,
+      ocEarned: p.ocEarned,
+      boozeBought: p.boozeBought,
+      boozeSold: p.boozeSold,
+      garageSlots: p.garageSlots,
+      profileViews: p.profileViews
+    },
+    bountyTotal: bountyAgg._sum.amount ?? 0,
+    bountyCount: bountyAgg._count,
+    huntsOnHim,
     email: p.user.email,
     emailVerified: Boolean(p.user.emailVerifiedAt),
     isAdmin: p.user.isAdmin,
@@ -109,15 +202,190 @@ export async function GET(req: Request) {
 
     const url = new URL(req.url);
     const username = url.searchParams.get("username");
+    const list = url.searchParams.get("list");
+
+    // The staff activity log: the head administrator only.
+    if (url.searchParams.get("log") !== null) {
+      if (!admin.headAdmin) return NextResponse.json({ error: "Only the head administrator can see this." }, { status: 403 });
+      const group = url.searchParams.get("group") ?? "";
+      const q = (url.searchParams.get("q") ?? "").trim();
+      const entries = await prisma.adminLog.findMany({
+        where: {
+          ...(LOG_GROUPS[group] ? { action: { in: LOG_GROUPS[group] } } : {}),
+          ...(q
+            ? { OR: [{ adminName: { contains: q, mode: "insensitive" as const } }, { targetName: { contains: q, mode: "insensitive" as const } }] }
+            : {})
+        },
+        orderBy: { createdAt: "desc" },
+        take: 150
+      });
+      return NextResponse.json({
+        entries: entries.map((e) => ({
+          id: e.id,
+          admin: e.adminName,
+          action: e.action,
+          target: e.targetName,
+          detail: e.detail,
+          at: e.createdAt.toISOString()
+        }))
+      });
+    }
+
+    // Every crew, for the Crews tools: admins only.
+    if (url.searchParams.get("crews") !== null) {
+      if (admin.level < 3) return NextResponse.json({ error: "Admins only." }, { status: 403 });
+      const crews = await prisma.crew.findMany({
+        orderBy: { name: "asc" },
+        select: { id: true, name: true, bank: true, createdAt: true, leader: { select: { username: true } }, _count: { select: { members: true } } }
+      });
+      return NextResponse.json({
+        crews: crews.map((c) => ({ id: c.id, name: c.name, leader: c.leader.username, members: c._count.members, bank: c.bank }))
+      });
+    }
+
+    // The daily limits for admins below the head administrator.
+    if (url.searchParams.get("caps") !== null) {
+      if (admin.level < 3) return NextResponse.json({ error: "Admins only." }, { status: 403 });
+      return NextResponse.json({ caps: await getAdminCaps(), canEdit: admin.headAdmin });
+    }
+
+    // Accounts that signed up from the same address: admins only.
+    if (url.searchParams.get("dupes") !== null) {
+      if (admin.level < 3) return NextResponse.json({ error: "Admins only." }, { status: 403 });
+      const users = await prisma.user.findMany({
+        where: { signupIp: { not: null }, player: { isNot: null } },
+        select: { signupIp: true, banned: true, player: { select: { username: true, isNpc: true } } },
+        orderBy: { createdAt: "desc" },
+        take: 20000
+      });
+      const byIp = new Map<string, { username: string; banned: boolean }[]>();
+      for (const u of users) {
+        if (!u.signupIp || !u.player || u.player.isNpc) continue;
+        const list = byIp.get(u.signupIp) ?? [];
+        list.push({ username: u.player.username, banned: u.banned });
+        byIp.set(u.signupIp, list);
+      }
+      const groups = [...byIp.entries()]
+        .filter(([, list]) => list.length > 1)
+        .sort((a, b) => b[1].length - a[1].length)
+        .slice(0, 40)
+        .map(([ip, list]) => ({ ip, players: list.slice(0, 12) }));
+      return NextResponse.json({ groups });
+    }
+
+    // Trades and gold sales between players, with the ones worth a look marked: head administrator only.
+    if (url.searchParams.get("transfers") !== null) {
+      if (!admin.headAdmin) return NextResponse.json({ error: "Only the head administrator can see this." }, { status: 403 });
+      const since = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
+      const [escrows, sales] = await Promise.all([
+        prisma.escrow.findMany({
+          where: { status: "completed", completedAt: { gte: since } },
+          orderBy: { completedAt: "desc" },
+          take: 100,
+          include: { items: true }
+        }),
+        prisma.goldSale.findMany({ where: { createdAt: { gte: since } }, orderBy: { createdAt: "desc" }, take: 100 })
+      ]);
+      const ids = new Set<string>();
+      for (const e of escrows) {
+        ids.add(e.aId);
+        ids.add(e.bId);
+      }
+      for (const g of sales) {
+        ids.add(g.sellerId);
+        ids.add(g.buyerId);
+      }
+      const people = await prisma.player.findMany({
+        where: { id: { in: [...ids] } },
+        select: { id: true, username: true, user: { select: { signupIp: true } } }
+      });
+      const info = new Map(people.map((x) => [x.id, { name: x.username, ip: x.user.signupIp ?? "" }]));
+      const sameIp = (a: string, b: string) => {
+        const x = info.get(a)?.ip;
+        return Boolean(x) && x === info.get(b)?.ip;
+      };
+      const gives = (items: { ownerId: string; kind: string; amount: number; carName: string }[], ownerId: string) => {
+        const mine = items.filter((i) => i.ownerId === ownerId);
+        const parts: string[] = [];
+        const cash = mine.filter((i) => i.kind === "cash").reduce((t, i) => t + i.amount, 0);
+        const gold = mine.filter((i) => i.kind === "gold").reduce((t, i) => t + i.amount, 0);
+        if (cash > 0) parts.push(`£${cash.toLocaleString("en-GB")}`);
+        if (gold > 0) parts.push(`${gold.toLocaleString("en-GB")} gold`);
+        for (const i of mine) if (i.kind !== "cash" && i.kind !== "gold") parts.push(i.carName || i.kind);
+        return parts.length > 0 ? parts.join(", ") : "nothing";
+      };
+      return NextResponse.json({
+        trades: escrows.map((e) => {
+          const aGives = gives(e.items, e.aId);
+          const bGives = gives(e.items, e.bId);
+          return {
+            id: e.id,
+            at: (e.completedAt ?? e.createdAt).toISOString(),
+            a: e.aName,
+            b: e.bName,
+            aGives,
+            bGives,
+            oneSided: aGives === "nothing" || bGives === "nothing",
+            sameIp: sameIp(e.aId, e.bId)
+          };
+        }),
+        gold: sales.map((g) => ({
+          id: g.id,
+          at: g.createdAt.toISOString(),
+          seller: info.get(g.sellerId)?.name ?? "Unknown",
+          buyer: info.get(g.buyerId)?.name ?? "Unknown",
+          quantity: g.quantity,
+          price: g.price,
+          total: g.quantity * g.price,
+          sameIp: sameIp(g.sellerId, g.buyerId)
+        }))
+      });
+    }
+
+    // Quick lists of players, to open with a tap.
+    if (list !== null) {
+      const pick = { username: true, rank: true, rankLevel: true, money: true, bank: true, lastActive: true, updatedAt: true, createdAt: true, currentCity: true };
+      const real = { isNpc: false };
+      let rows;
+      if (list === "online") {
+        rows = await prisma.player.findMany({ where: { ...real, updatedAt: { gte: new Date(Date.now() - 5 * 60 * 1000) } }, orderBy: { updatedAt: "desc" }, take: 30, select: pick });
+      } else if (list === "new") {
+        rows = await prisma.player.findMany({ where: real, orderBy: { createdAt: "desc" }, take: 30, select: pick });
+      } else if (list === "rich") {
+        rows = await prisma.player.findMany({ where: real, orderBy: { money: "desc" }, take: 30, select: pick });
+      } else if (list === "banned") {
+        rows = await prisma.player.findMany({ where: { user: { banned: true } }, orderBy: { updatedAt: "desc" }, take: 30, select: pick });
+      } else if (list === "staff") {
+        rows = await prisma.player.findMany({ where: { user: { OR: [{ isAdmin: true }, { staffRole: { not: null } }] } }, orderBy: { username: "asc" }, take: 30, select: pick });
+      } else if (list === "dead") {
+        rows = await prisma.player.findMany({ where: { ...real, health: { lte: 0 } }, orderBy: { diedAt: "desc" }, take: 30, select: pick });
+      } else if (list === "jail") {
+        rows = await prisma.player.findMany({ where: { ...real, jailUntil: { gt: new Date() } }, orderBy: { jailUntil: "desc" }, take: 30, select: pick });
+      } else {
+        return NextResponse.json({ error: "Unknown list." }, { status: 400 });
+      }
+      return NextResponse.json({
+        players: rows.map((r) => ({
+          username: r.username,
+          rank: r.rank,
+          rankLevel: r.rankLevel,
+          money: r.money,
+          bank: r.bank,
+          city: r.currentCity,
+          seen: r.updatedAt.toISOString(),
+          joined: r.createdAt.toISOString()
+        }))
+      });
+    }
 
     if (username !== null) {
-      const found = await profile(username.trim(), admin.headAdmin);
+      const found = await profile(username.trim(), admin.headAdmin, admin.level >= 3);
       if (!found) return NextResponse.json({ error: "No player with that name." }, { status: 404 });
       return NextResponse.json({ player: found });
     }
 
     // Everything that can be handed out: admins only.
-    if (!(await requireStaff(3))) return NextResponse.json({ cars: [], cities: [], casinos: [], factories: [] });
+    if (!(await requireStaff(3))) return NextResponse.json({ cars: [], cities: [], casinos: [], factories: [], headAdmin: false });
     const [casinos, factories] = await Promise.all([
       prisma.casino.findMany({
         orderBy: [{ city: "asc" }, { game: "asc" }],
@@ -129,6 +397,7 @@ export async function GET(req: Request) {
       })
     ]);
     return NextResponse.json({
+      headAdmin: admin.headAdmin,
       cars: CARS.map((c) => ({ key: c.key, name: c.name })),
       cities: SHIP_CITIES,
       casinos: casinos.map((c) => ({ id: c.id, label: `${c.game} in ${c.city}`, owner: c.owner?.username ?? "" })),
@@ -137,243 +406,5 @@ export async function GET(req: Request) {
   } catch (error) {
     console.error("Admin load failed:", error);
     return NextResponse.json({ error: "That could not be loaded." }, { status: 500 });
-  }
-}
-
-export async function POST(req: Request) {
-  try {
-    const body = await req.json().catch(() => ({}));
-    const action = String(body.action ?? "");
-
-    const admin = await requireStaff(MOD_ACTIONS.includes(action) ? 2 : 3);
-    if (!admin) return NextResponse.json({ error: "You don't have access to that." }, { status: 403 });
-
-    // Empties every pocket, bank and casino in the game. Admins only, and it has to be confirmed by typing.
-    if (action === "wipemoney") {
-      if (String(body.confirm ?? "") !== "WIPE") throw new Refuse("Type WIPE to confirm.");
-      const now = new Date();
-      const counts = await prisma.$transaction(async (tx) => {
-        const players = await tx.player.updateMany({ data: { money: 0, bank: 0 } });
-        const crews = await tx.crew.updateMany({ data: { bank: 0 } });
-        // The bankroll in chips, and the profit the owner could still take out.
-        const casinos = await tx.casino.updateMany({ data: { chips: 0, profit: 0, wagered: 0 } });
-        // Money that is only being held for something else would come back out later, so it goes too.
-        await tx.blackjackHand.deleteMany({});
-        await tx.pokerHand.deleteMany({});
-        await tx.bounty.updateMany({ where: { status: "active" }, data: { status: "cancelled", resolvedAt: now } });
-        const openTrades = await tx.escrow.findMany({ where: { completedAt: null }, select: { id: true } });
-        if (openTrades.length > 0) {
-          await tx.escrowItem.updateMany({
-            where: { kind: "cash", escrowId: { in: openTrades.map((e) => e.id) } },
-            data: { amount: 0 }
-          });
-        }
-        // Racket takings that have built up but not been collected start again from now.
-        await tx.playerRacket.updateMany({ data: { lastCollectAt: now } });
-        return { players: players.count, crews: crews.count, casinos: casinos.count };
-      });
-      return NextResponse.json({
-        ok: true,
-        message: `All money is gone: ${counts.players} players' cash and bank, ${counts.crews} crew banks and ${counts.casinos} casinos (chips and profit).`
-      });
-    }
-
-    const username = String(body.username ?? "").trim();
-
-    const target = await prisma.player.findFirst({
-      where: { username: { equals: username, mode: "insensitive" } },
-      select: { id: true, username: true, userId: true, rankLevel: true, user: { select: { isAdmin: true, staffRole: true } } }
-    });
-    if (!target) return NextResponse.json({ error: "No player with that name." }, { status: 404 });
-
-    let message = "";
-
-    if (action === "ban") {
-      if (target.id === admin.id) throw new Refuse("You can't ban yourself.");
-      if (target.user.isAdmin) throw new Refuse("You can't ban another admin.");
-      if (target.user.staffRole === "MODERATOR" && !(await requireStaff(3))) throw new Refuse("Only an admin can ban a moderator.");
-      const reason = String(body.reason ?? "").trim().slice(0, 200);
-      const category = BAN_CATEGORIES.includes(String(body.category ?? "")) ? String(body.category) : "Other";
-      const days = Number(body.days ?? 0);
-      if (!BAN_DAYS.includes(days)) throw new Refuse("Pick how long the ban lasts.");
-      const now = new Date();
-      await prisma.user.update({
-        where: { id: target.userId },
-        data: {
-          banned: true,
-          banReason: reason || null,
-          bannedAt: now,
-          banUntil: days > 0 ? new Date(now.getTime() + days * 86400000) : null,
-          banCategory: category,
-          bannedBy: admin.username
-        }
-      });
-      message = days > 0 ? `${target.username} is banned for ${days} day${days === 1 ? "" : "s"}.` : `${target.username} is banned permanently.`;
-    } else if (action === "removeemail") {
-      // Takes the address off the account. The player can sign in with their username, and because the account
-      // is now unverified they can enter a new e-mail themselves. Until then they can't list or buy on the markets.
-      if (target.user.isAdmin) throw new Refuse("You can't do that to an admin.");
-      if (target.user.staffRole === "MODERATOR" && !(await requireStaff(3))) throw new Refuse("Only an admin can do that to a moderator.");
-      await prisma.user.update({
-        where: { id: target.userId },
-        data: {
-          email: `removed-${target.userId}@removed.invalid`,
-          emailKey: null,
-          emailVerifiedAt: null,
-          emailVerifyToken: null,
-          emailVerifySentAt: null
-        }
-      });
-      message = `${target.username}'s e-mail address has been removed. They must add a new one before they can list or buy on the markets.`;
-    } else if (action === "unban") {
-      await prisma.user.update({
-        where: { id: target.userId },
-        data: { banned: false, banReason: null, bannedAt: null, banUntil: null, banCategory: null, bannedBy: null }
-      });
-      message = `${target.username} is unbanned.`;
-    } else if (action === "setstaff") {
-      const role = String(body.role ?? "");
-      if (!["none", "helper", "moderator", "admin", "headadmin"].includes(role)) throw new Refuse("Pick a role.");
-      const targetUser = await prisma.user.findUnique({ where: { id: target.userId }, select: { isAdmin: true, staffRole: true } });
-      const noHeadYet = (await prisma.user.count({ where: { isAdmin: true, staffRole: "HEAD_ADMIN" } })) === 0;
-      const isBen = (name: string) => name.toLowerCase() === HEAD_ADMIN_USERNAME.toLowerCase();
-      if (role === "headadmin" && !isBen(target.username)) throw new Refuse(`Only ${HEAD_ADMIN_USERNAME} can be head administrator.`);
-      // The first head administrator is made by ${HEAD_ADMIN_USERNAME} himself, from his own admin account.
-      const firstHead = role === "headadmin" && noHeadYet && isBen(admin.username) && isBen(target.username);
-      if (target.id === admin.id && !firstHead) {
-        if (role === "headadmin" && !isBen(admin.username)) throw new Refuse(`Your player name is ${admin.username}, not ${HEAD_ADMIN_USERNAME}, so you can't be head administrator.`);
-        if (role === "headadmin" && !noHeadYet) throw new Refuse("There is already a head administrator.");
-        if (role === "headadmin") throw new Refuse("Couldn't make you head administrator.");
-        throw new Refuse("You can't change your own role. Pick Head administrator to make yourself the head.");
-      }
-      if ((role === "headadmin" || isHeadAdmin(targetUser)) && !admin.headAdmin && !firstHead) {
-        throw new Refuse("Only the head administrator can do that.");
-      }
-      await prisma.user.update({
-        where: { id: target.userId },
-        data: {
-          isAdmin: role === "admin" || role === "headadmin",
-          staffRole: role === "headadmin" ? "HEAD_ADMIN" : role === "helper" ? "HELPER" : role === "moderator" ? "MODERATOR" : null
-        }
-      });
-      message =
-        role === "none"
-          ? `${target.username} is now an ordinary player.`
-          : `${target.username} is now ${role === "headadmin" ? "the head administrator" : role === "admin" ? "an admin" : `a ${role}`}.`;
-    } else if (action === "adjust") {
-      const field = String(body.field ?? "");
-      if (!(FIELDS as readonly string[]).includes(field)) throw new Refuse("Pick money, bank, gold or bullets.");
-      if (field === "gold" && !admin.headAdmin) throw new Refuse("Only the head administrator can give or change gold.");
-      const amount = Number(body.amount);
-      if (!Number.isSafeInteger(amount)) throw new Refuse("Enter a whole number.");
-      const mode = body.mode === "set" ? "set" : "add";
-      await prisma.$transaction(async (tx) => {
-        const row = await tx.player.findUnique({ where: { id: target.id }, select: { [field]: true } });
-        if (!row) throw new Refuse("No player with that name.");
-        const current = (row as unknown as Record<string, number>)[field];
-        const next = Math.max(0, Math.min(field === "gold" ? MAX_GOLD : MAX_VALUE, mode === "set" ? amount : current + amount));
-        await tx.player.update({ where: { id: target.id }, data: { [field]: next } });
-        message = `${target.username}'s ${field} is now ${next.toLocaleString("en-GB")}.`;
-      });
-    } else if (action === "setrank") {
-      const level = Number(body.level);
-      if (!Number.isSafeInteger(level) || level < 1 || level > 13) throw new Refuse("Enter a rank level from 1 to 13.");
-      await prisma.player.update({
-        where: { id: target.id },
-        data: { rankLevel: level, rank: rankForLevel(level), experience: xpForLevel(level) }
-      });
-      if (level > target.rankLevel) {
-        await prisma.message.create({
-          data: {
-            toId: target.id,
-            fromName: "The Underworld",
-            subject: "You were promoted",
-            body: `You were promoted to ${rankForLevel(level)}. Harder jobs and bigger rewards are open to you now, and your energy tank has grown.`
-          }
-        });
-      }
-      message = `${target.username} is now ${rankForLevel(level)} (level ${level}).`;
-    } else if (action === "revive") {
-      await prisma.player.update({
-        where: { id: target.id },
-        data: { health: 100, healthAt: null, diedAt: null, killedBy: null }
-      });
-      message = `${target.username} is back on their feet.`;
-    } else if (action === "resetoc") {
-      await prisma.player.update({ where: { id: target.id }, data: { ocResetAt: new Date() } });
-      message = `${target.username}'s organised crime wait is cleared.`;
-    } else if (action === "release") {
-      await prisma.player.update({ where: { id: target.id }, data: { jailUntil: null, jailReason: null } });
-      message = `${target.username} is out of jail.`;
-    } else if (action === "givecar") {
-      const model = carModel(String(body.model ?? ""));
-      if (!model) throw new Refuse("Pick a car.");
-      const city = SHIP_CITIES.includes(String(body.city)) ? String(body.city) : "London";
-      await prisma.car.create({
-        data: { ownerId: target.id, model: model.key, originCity: city, city, plate: makePlate(city), plateChanged: true, hasShipped: true, sweptAt: new Date() }
-      });
-      message = `${target.username} was given a ${model.name}.`;
-    } else if (action === "removecar") {
-      const removed = await prisma.car.deleteMany({ where: { id: String(body.carId ?? ""), ownerId: target.id } });
-      if (removed.count !== 1) throw new Refuse("That car isn't theirs.");
-      await prisma.player.updateMany({
-        where: { id: target.id, equippedCarId: String(body.carId ?? "") },
-        data: { equippedCarId: null, cargo: {}, cargoFrom: {} },
-      });
-      message = `The car was taken from ${target.username}.`;
-    } else if (action === "giveproperty") {
-      const id = String(body.propertyId ?? "");
-      if (body.kind === "casino") {
-        const before = await prisma.casino.findUnique({ where: { id }, select: { ownerId: true, chips: true } });
-        const done = await prisma.casino.updateMany({
-          where: { id },
-          data: { ownerId: target.id, ownedSince: new Date(), chips: 0, maxBet: MIN_OWNER_MAX_BET, openAt: new Date(Date.now() + OPENING_WINDOW_MS) }
-        });
-        if (done.count !== 1) throw new Refuse("That casino no longer exists.");
-        // Chips left by the previous owner go back to them as cash.
-        if (before?.ownerId && before.chips > 0) {
-          await prisma.player.update({ where: { id: before.ownerId }, data: { money: { increment: before.chips } } });
-        }
-      } else if (body.kind === "factory") {
-        const done = await prisma.bulletFactory.updateMany({ where: { id }, data: { ownerId: target.id } });
-        if (done.count !== 1) throw new Refuse("That factory no longer exists.");
-      } else {
-        throw new Refuse("Pick a casino or a factory.");
-      }
-      message = `${target.username} now owns it.`;
-    } else if (action === "removeproperty") {
-      const id = String(body.propertyId ?? "");
-      if (body.kind === "casino") {
-        const held = await prisma.casino.findUnique({ where: { id }, select: { chips: true, ownerId: true } });
-        const freed = await prisma.casino.updateMany({
-          where: { id, ownerId: target.id },
-          data: { ownerId: null, ownedSince: null, chips: 0, openAt: null }
-        });
-        if (freed.count === 1 && held && held.chips > 0) {
-          await prisma.player.update({ where: { id: target.id }, data: { money: { increment: held.chips } } });
-        }
-      } else if (body.kind === "factory") {
-        await prisma.bulletFactory.updateMany({ where: { id, ownerId: target.id }, data: { ownerId: null } });
-      } else {
-        throw new Refuse("Pick a casino or a factory.");
-      }
-      message = `It was taken from ${target.username} and handed back to the house.`;
-    } else if (action === "letter") {
-      const subject = String(body.subject ?? "").trim().slice(0, 100);
-      const text = String(body.text ?? "").trim().slice(0, 5000);
-      if (!subject || !text) throw new Refuse("Write a subject and a message.");
-      await prisma.message.create({ data: { toId: target.id, fromName: admin.username, subject, body: text } });
-      message = `Letter sent to ${target.username}.`;
-    } else {
-      throw new Refuse("Unknown action.");
-    }
-
-    return NextResponse.json({ ok: true, message, player: await profile(target.username, admin.headAdmin) });
-  } catch (error) {
-    if (error instanceof Refuse) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
-    }
-    console.error("Admin action failed:", error);
-    return NextResponse.json({ error: "That could not be completed." }, { status: 500 });
   }
 }
