@@ -807,7 +807,7 @@ export function CitiesSection() {
     </div>
   );
 }
-/* --------------------------- Bullet factory --------------------------- */
+//* --------------------------- Bullet factory --------------------------- */
 
 function countdown(iso: string | null, now: number): string {
   if (!iso) return "";
@@ -835,7 +835,9 @@ export function BulletFactorySection({
   const [win, setWin] = useState<{ limit: number; left: number; resetAt: number; windowMs: number } | null>(null);
   const noteWindow = useCallback((w: { limit?: number; left?: number; resetsIn?: number; windowMs?: number } | undefined) => {
     if (!w || typeof w.left !== "number") return;
-    setWin({ limit: w.limit ?? 100, left: w.left, resetAt: Date.now() + (w.resetsIn ?? 0), windowMs: w.windowMs ?? 30000 });
+    const t = Date.now();
+    setNow(t);
+    setWin({ limit: w.limit ?? 100, left: w.left, resetAt: t + (w.resetsIn ?? 0), windowMs: w.windowMs ?? 30000 });
   }, []);
   useEffect(() => {
     fetch("/api/venues/bullets", { cache: "no-store" })
