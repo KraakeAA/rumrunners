@@ -1,11 +1,11 @@
 import { denyIfDead } from "@/lib/alive";
 import { lockPlayer } from "@/lib/lock";
+import { rankFor } from "@/lib/titles";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { jailRemaining } from "@/lib/jail";
 import { levelFromXp } from "@/lib/game";
-import { rankForLevel } from "@/lib/ranks";
 import { notifyPromotion } from "@/lib/promotion";
 import {
   BOOZES,
@@ -217,7 +217,7 @@ export async function POST(req: Request) {
           boozeEarned: { increment: earned },
           experience: newXp,
           rankLevel: newLevel,
-          rank: rankForLevel(newLevel)
+          rank: await rankFor(tx, me.id, newLevel)
         }
       });
       await notifyPromotion(tx, me.id, me.rankLevel, newLevel);
