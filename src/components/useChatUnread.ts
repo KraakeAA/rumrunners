@@ -109,7 +109,15 @@ async function check() {
       markCrewSeen(); // first time: start counting from now
       crewSince = new Date().toISOString();
     }
-    const r = await fetch(`/api/chat/peek?since=${encodeURIComponent(since)}&crewSince=${encodeURIComponent(crewSince)}`, { cache: "no-store" });
+    // A reply that never comes must not stall the checks for good, so give up after 8 seconds.
+    const ctl = new AbortController();
+    const cut = window.setTimeout(() => ctl.abort(), 8000);
+    let r: Response;
+    try {
+      r = await fetch(`/api/chat/peek?since=${encodeURIComponent(since)}&crewSince=${encodeURIComponent(crewSince)}`, { cache: "no-store", signal: ctl.signal });
+    } finally {
+      window.clearTimeout(cut);
+    }
     if (!r.ok) return;
     const d = await r.json();
     if (!chatOpen) {
