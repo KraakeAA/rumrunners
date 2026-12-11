@@ -9,6 +9,7 @@ type Target = {
   email: string;
   emailVerified: boolean;
   isAdmin: boolean;
+  viewerHeadAdmin?: boolean;
   staffRole: string;
   banned: boolean;
   banReason: string;
@@ -249,7 +250,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
         <>
           <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>
             {t.username}
-            {t.isAdmin ? " (admin)" : t.staffRole === "MODERATOR" ? " (moderator)" : t.staffRole === "HELPER" ? " (helper)" : ""}
+            {t.isAdmin ? (t.staffRole === "HEAD_ADMIN" ? " (head administrator)" : " (admin)") : t.staffRole === "MODERATOR" ? " (moderator)" : t.staffRole === "HELPER" ? " (helper)" : ""}
           </div>
           <div style={box}>
             <div>
@@ -319,8 +320,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
               </>
             )}
           </div>
-
-          {full && (
+                    {full && (
             <>
           <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>Staff role</div>
           <div style={box}>
@@ -329,7 +329,8 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                 <option value="none">Ordinary player</option>
                 <option value="helper">Helper (answers tickets)</option>
                 <option value="moderator">Moderator (tickets, bans, reports)</option>
-                <option value="admin">Admin (everything)</option>
+                <option value="admin">Admin (everything except gold)</option>
+                <option value="headadmin">Head administrator (everything, and gold)</option>
               </select>
               <button type="button" className="button" disabled={busy} onClick={() => act({ action: "setstaff", role: staffPick })} style={{ ...btn, flexShrink: 0 }}>
                 Set
@@ -344,7 +345,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
               <optgroup label="Money and supplies">
                 <option value="stat:money">Cash</option>
                 <option value="stat:bank">Bank</option>
-                <option value="stat:gold">Gold</option>
+                {t.viewerHeadAdmin && <option value="stat:gold">Gold</option>}
                 <option value="stat:bullets">Bullets</option>
               </optgroup>
               {lists && (
@@ -408,7 +409,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
               <select value={field1} onChange={(e) => setField1(e.target.value)} style={{ ...field, flex: 1 }}>
                 <option value="money">Cash</option>
                 <option value="bank">Bank</option>
-                <option value="gold">Gold</option>
+                {t.viewerHeadAdmin && <option value="gold">Gold</option>}
                 <option value="bullets">Bullets</option>
               </select>
               <select value={mode} onChange={(e) => setMode(e.target.value)} style={{ ...field, flex: 1 }}>
