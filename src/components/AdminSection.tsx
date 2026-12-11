@@ -72,6 +72,7 @@ const field: CSSProperties = {
 };
 const sub: CSSProperties = { fontSize: 11, color: "#b7ad93" };
 const btn: CSSProperties = { padding: "6px 12px", fontSize: 13 };
+const ROLE_NAMES: Record<string, string> = { none: "Ordinary player", helper: "Helper", moderator: "Moderator", admin: "Admin", headadmin: "Head administrator" };
 
 export default function AdminSection({ staff = 3 }: { staff?: number }) {
   const full = staff >= 3;
@@ -330,7 +331,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
           <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>Staff role</div>
           <div style={box}>
             <div style={{ marginBottom: 6, fontSize: 12 }}>
-              Current role: <strong>{{ none: "Ordinary player", helper: "Helper", moderator: "Moderator", admin: "Admin", headadmin: "Head administrator" }[roleKey] ?? "Ordinary player"}</strong>
+              Current role: <strong>{ROLE_NAMES[roleKey] ?? "Ordinary player"}</strong>
             </div>
             <div style={{ display: "flex", gap: 6 }}>
               <select value={staffPick} onChange={(e) => setStaffPick(e.target.value)} style={{ ...field, flex: 1, minWidth: 0 }}>
