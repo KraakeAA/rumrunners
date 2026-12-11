@@ -347,6 +347,7 @@ model BulletFactory {
 
   @@index([ownerId])
 }
+
 model InventoryItem {
   id       String @id @default(cuid())
   playerId String
@@ -356,7 +357,6 @@ model InventoryItem {
   condition Int   @default(100)
 
   player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
-
   @@unique([playerId, itemType])
 }
 
@@ -686,6 +686,7 @@ model Transfer {
   @@index([fromId, createdAt])
   @@index([toId, createdAt])
 }
+
 // Gold put up for sale on the Marketplace. The gold is taken from the seller when listed and held here.
 // remaining = gold still unsold. Buyers take whole batches (batchSize 1 = sold individually,
 // batchSize = the full amount = sold all together). status: active, sold, removed.
@@ -903,7 +904,6 @@ model BrothelVisit {
 
   @@unique([playerId, key])
 }
-
 // A friend one player invited. The referrer can claim the gold once the friend has met the requirements and claims are open.
 // status: pending (still earning it), earned (not used), paid (claimed), rejected, blocked (looks like a duplicate account).
 model Referral {
@@ -1018,4 +1018,23 @@ model AuctionLot {
   @@index([status, createdAt])
   @@index([sellerId, status])
   @@index([finishedAt])
+}
+
+// Everything staff do in the Admin tools, so the head administrator can check it. Never shown to anyone else.
+model AdminLog {
+  id         String   @id @default(cuid())
+  adminId    String
+  adminName  String
+  action     String
+  targetName String   @default("")
+  detail     String   @default("") @db.Text
+  // For limits: what kind of value was handed out ("cash" or "bullets") and how much.
+  kind       String   @default("")
+  amount     Float    @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([adminId, kind, createdAt])
+  @@index([adminName, createdAt])
+  @@index([targetName, createdAt])
 }
