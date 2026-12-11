@@ -138,7 +138,8 @@ export default function GymnasiumSection({
   const pct = s.maxed ? 100 : Math.min(100, Math.round((s.into / Math.max(1, s.needed)) * 100));
 
   const LINE = "#6b5d3a";
-    return (
+
+  return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={bar}>Gymnasium</div>
       <HalfTimerBadge what="gym energy" favour="gym" />
@@ -183,19 +184,20 @@ export default function GymnasiumSection({
                 type="button"
                 onClick={() => setActive(x.key)}
                 style={{
-                  padding: "6px 2px 5px",
+                  padding: "3px 2px 2px",
                   border: 0,
                   borderLeft: n === 0 ? 0 : `1px solid ${LINE}`,
                   borderBottom: on ? "2px solid #e4c04d" : "2px solid transparent",
-                  marginBottom: -1,
                   background: on ? "linear-gradient(180deg, #6f5b2c, #3f3318)" : "#161d19",
                   color: on ? "#f7efdb" : "#b7ad93",
                   cursor: "pointer",
                   lineHeight: 1.2
                 }}
               >
-                <span style={{ display: "block", fontSize: 15 }}>{ICONS[x.key]}</span>
-                <span style={{ display: "block", fontSize: 11 }}>{x.label}</span>
+                <span style={{ display: "block", fontSize: 11 }}>
+                  <span style={{ fontSize: 12, marginRight: 3 }}>{ICONS[x.key]}</span>
+                  {x.label}
+                </span>
                 <span style={{ display: "block", fontSize: 10, color: on ? "#f0dfa8" : GOLD }}>Lv {x.level}</span>
               </button>
             );
@@ -203,9 +205,9 @@ export default function GymnasiumSection({
         </div>
 
         {/* Picture banner, edge to edge, with the level over it */}
-        <div style={{ position: "relative", aspectRatio: "1680 / 276", overflow: "hidden", borderBottom: `1px solid ${LINE}`, background: "#0b0f0d" }}>
-          {/* only the picture's 1px frame is pushed outside, so none of the art is cut off */}
-          <div style={{ position: "absolute", top: -1, left: -1, right: -1, bottom: -1 }}>
+        <div style={{ position: "relative", aspectRatio: "1680 / 276", overflow: "hidden", background: "#0b0f0d" }}>
+          {/* the picture starts right under the tabs, so the top of the art is never covered */}
+          <div style={{ position: "absolute", top: 0, left: -1, right: -1, bottom: 0 }}>
             <GameImage slot={`gym/${s.key}`} width="100%" ratio={1680 / 276} bare />
           </div>
           <div
