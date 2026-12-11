@@ -222,7 +222,6 @@ model Player {
 
   @@index([crewId])
 }
-
 // A crew (gang). Only ten can exist at once. Members pay into the crew bank; only the leader can take money out.
 model Crew {
   id        String   @id @default(cuid())
@@ -507,13 +506,16 @@ model ChatMessage {
   // How many players have reported it, so staff can spot the ones that need a look.
   reports   Int      @default(0)
   createdAt DateTime @default(now())
+  // The line this one is answering, if it was sent with Reply. Cleared if that line is removed.
+  replyToId String?
 
-  author     Player       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  author     Player        @relation(fields: [authorId], references: [id], onDelete: Cascade)
   reportRows ChatReport[]
+  replyTo    ChatMessage?  @relation("ChatReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies    ChatMessage[] @relation("ChatReply")
 
   @@index([createdAt])
 }
-
 // One player's report of one chat line (a player can report a line once).
 model ChatReport {
   id         String   @id @default(cuid())
