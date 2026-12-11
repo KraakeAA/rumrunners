@@ -46,18 +46,6 @@ const card: CSSProperties = {
   boxShadow: "0 2px 6px rgba(0,0,0,0.45)",
   fontSize: 13
 };
-const chip: CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  gap: 4,
-  padding: "1px 6px",
-  borderRadius: 999,
-  background: "#101612",
-  border: "1px solid #3d4a41",
-  fontSize: 10,
-  color: "#c9bfa6",
-  whiteSpace: "nowrap"
-};
 function badge(color: string): CSSProperties {
   return {
     flexShrink: 0,
@@ -70,19 +58,6 @@ function badge(color: string): CSSProperties {
     border: `1px solid ${color}`
   };
 }
-const avatar: CSSProperties = {
-  width: 34,
-  height: 34,
-  flexShrink: 0,
-  display: "grid",
-  placeItems: "center",
-  borderRadius: "50%",
-  fontFamily: "Georgia, serif",
-  fontSize: 17,
-  color: "#d2b783",
-  background: "#0e1411",
-  border: "1px solid #6b5d3a"
-};
 const input: CSSProperties = {
   height: 30,
   width: "100%",
@@ -357,34 +332,28 @@ export default function SearchSection({
           const state = h.status === "searching" ? "Searching" : live ? "Found" : h.status === "done" ? "Finished" : "Cold";
           const stateColor = h.status === "searching" ? "#8ec9e8" : live ? "#7fe08f" : "#b7ad93";
           return (
-            <div key={h.id} style={{ ...card, borderColor: live ? "#5d7a4a" : "#3d4a41" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={avatar}>{h.targetName.slice(0, 1).toUpperCase()}</span>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <strong style={{ color: "#f7efdb", fontSize: 14, overflowWrap: "anywhere" }}>{h.targetName}</strong>
-                  <div style={{ fontSize: 11, color: "#b7ad93" }}>{h.tier}</div>
-                </div>
-                <span style={badge(stateColor)}>{state}</span>
+            <div key={h.id} style={{ ...card, marginTop: 4, padding: "5px 8px", borderRadius: 8, borderColor: live ? "#5d7a4a" : "#3d4a41" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <strong style={{ color: "#f7efdb", fontSize: 12, overflowWrap: "anywhere", minWidth: 0 }}>{h.targetName}</strong>
+                <span style={{ fontSize: 10, color: "#b7ad93", flex: 1, minWidth: 0 }}>{h.tier}</span>
+                <span style={{ ...badge(stateColor), fontSize: 9, padding: "0 6px" }}>{state}</span>
               </div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
-                <span style={{ ...chip, color: live ? "#e4c04d" : "#b7ad93" }}>⏱ {huntLine(h)}</span>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 3 }}>
+                <span style={{ flex: 1, minWidth: 0, fontSize: 10, color: live ? "#e4c04d" : "#b7ad93", lineHeight: 1.25 }}>
+                  ⏱ {huntLine(h)}
+                </span>
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={busy}
+                  onClick={() => {
+                    if (window.confirm(`Call off the search for ${h.targetName}? You will not get your money back.`)) act({ action: "cancel", id: h.id });
+                  }}
+                  style={{ flexShrink: 0, padding: "1px 8px", fontSize: 10, lineHeight: 1.4 }}
+                >
+                  Cancel
+                </button>
               </div>
-              {live && (
-                <div style={{ fontSize: 12, color: "#9be39f", marginTop: 8 }}>
-                  Found. Go to Whack to take the shot.
-                </div>
-              )}
-              <button
-                type="button"
-                className="button secondary"
-                disabled={busy}
-                onClick={() => {
-                  if (window.confirm(`Call off the search for ${h.targetName}? You will not get your money back.`)) act({ action: "cancel", id: h.id });
-                }}
-                style={{ marginTop: 8, padding: "3px 12px", fontSize: 11 }}
-              >
-                Cancel search
-              </button>
             </div>
           );
         })
