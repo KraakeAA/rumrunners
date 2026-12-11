@@ -6,7 +6,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { setChatOpen, useChatUnread } from "@/components/useChatUnread";
+import { setChatOpen, useChatMentions, useChatUnread } from "@/components/useChatUnread";
 
 const icon = (d: ReactNode) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -75,6 +75,8 @@ export default function AppTabBar() {
   const show = signedIn && !NO_BAR.test(pathname);
   const chatCount = useChatUnread(show);
   const chatNew = pathname === "/chat" ? 0 : chatCount;
+  const chatMention = useChatMentions(show);
+  const chatAt = pathname === "/chat" ? 0 : chatMention;
 
   // Mail count, and whether the player is signed in at all.
   useEffect(() => {
@@ -153,6 +155,11 @@ export default function AppTabBar() {
           50% { filter: drop-shadow(0 0 7px rgba(255, 224, 138, 1)); }
         }
         .rr-tab-chat-new svg { animation: rr-tab-glow 1.5s ease-in-out infinite; }
+        @keyframes rr-tab-glow-at {
+          0%, 100% { filter: drop-shadow(0 0 1px rgba(255, 110, 90, 0.5)); }
+          50% { filter: drop-shadow(0 0 8px rgba(255, 110, 90, 1)); }
+        }
+        .rr-tab-chat-at svg { animation: rr-tab-glow-at 1.1s ease-in-out infinite; }
         @media (display-mode: standalone) and (max-width: 900px) {
           body.rr-app-bar-on .rr-app-bar { display: block; }
           body.rr-app-bar-on .game { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
@@ -203,7 +210,7 @@ export default function AppTabBar() {
                 type="button"
                 aria-label={t.label}
                 aria-current={active ? "page" : undefined}
-                className={t.key === "chat" && chatNew > 0 ? "rr-tab-chat-new" : undefined}
+                className={t.key === "chat" && chatAt > 0 ? "rr-tab-chat-new rr-tab-chat-at" : t.key === "chat" && chatNew > 0 ? "rr-tab-chat-new" : undefined}
                 onClick={() => tap(t.key, t.href)}
                 style={{
                   position: "relative",
@@ -215,7 +222,7 @@ export default function AppTabBar() {
                   padding: 0,
                   border: 0,
                   background: "transparent",
-                  color: t.key === "chat" && chatNew > 0 ? "#ffe08a" : active ? "#f4d77a" : "#b7ad93",
+                  color: t.key === "chat" && chatAt > 0 ? "#ff8a78" : t.key === "chat" && chatNew > 0 ? "#ffe08a" : active ? "#f4d77a" : "#b7ad93",
                   fontSize: 9.5,
                   lineHeight: 1.1,
                   cursor: "pointer"
@@ -223,7 +230,7 @@ export default function AppTabBar() {
               >
                 {t.icon}
                 <span>{t.label}</span>
-                {t.key === "chat" && chatNew > 0 && (
+                {t.key === "chat" && (chatNew > 0 || chatAt > 0) && (
                   <span
                     aria-hidden="true"
                     style={{
@@ -235,16 +242,16 @@ export default function AppTabBar() {
                       padding: "0 3px",
                       boxSizing: "border-box",
                       borderRadius: 8,
-                      background: "#e6c460",
-                      color: "#1d1606",
+                      background: chatAt > 0 ? "#e5483a" : "#e6c460",
+                      color: chatAt > 0 ? "#fff" : "#1d1606",
                       fontSize: 9,
                       lineHeight: "15px",
                       fontWeight: 700,
                       textAlign: "center",
-                      boxShadow: "0 0 7px rgba(255, 224, 138, 0.9)"
+                      boxShadow: chatAt > 0 ? "0 0 7px rgba(255, 110, 90, 0.95)" : "0 0 7px rgba(255, 224, 138, 0.9)"
                     }}
                   >
-                    {chatNew > 9 ? "9+" : chatNew}
+                    {chatAt > 0 ? "@" : chatNew > 9 ? "9+" : chatNew}
                   </span>
                 )}
                 {t.key === "mailbox" && unread > 0 && (
