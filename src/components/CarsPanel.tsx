@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { heatZone, PLATE_COST, SHIP_CITIES, SHIP_MINUTES } from "@/lib/era";
 import { clock } from "@/components/EnergyBar";
+import { commas } from "@/lib/commas";
 
 type WorkshopCar = {
   id: string;
@@ -313,7 +314,8 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
     }
     await loadCars();
   }
-    // Equips the one ticked car (or puts it away if it is already equipped).
+
+  // Equips the one ticked car (or puts it away if it is already equipped).
   async function equipPicked() {
     if (busy) return;
     if (picked.length !== 1) {
@@ -469,7 +471,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
                   aria-label={`Price for ${c.name}`}
                   inputMode="numeric"
                   placeholder={cur === "gold" ? "Gold" : `£ (worth ${c.sell.toLocaleString("en-GB")})`}
-                  value={prices[c.id] ?? ""}
+                  value={commas(prices[c.id] ?? "")}
                   onChange={(e) => setPrices({ ...prices, [c.id]: digitsOnly(e.target.value) })}
                   style={{ ...pickStyle, flex: "none", width: 118, fontSize: 16 }}
                 />
