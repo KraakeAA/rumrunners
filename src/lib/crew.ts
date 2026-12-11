@@ -3,10 +3,10 @@ import type { Prisma } from "@prisma/client";
 // Crews (gangs). Only a few can exist at once, so a place in one is worth having.
 export const MAX_CREWS = 10;
 
-// A crew run by an admin or staff member does not use up one of the places, so there can be
-// 10 player crews plus any staff ones. Use this when counting crews against MAX_CREWS.
+// A crew run by the head administrator uses the separate Staff slot, so there can be
+// 10 other crews plus that one. Use this when counting crews against MAX_CREWS.
 export const COUNTED_CREWS: Prisma.CrewWhereInput = {
-  leader: { is: { user: { is: { isAdmin: false, OR: [{ staffRole: null }, { staffRole: { notIn: ["MODERATOR", "HELPER"] } }] } } } }
+  NOT: { leader: { is: { user: { is: { isAdmin: true, staffRole: "HEAD_ADMIN" } } } } }
 };
 export const MAX_MEMBERS = 24;
 export const CREW_COST = 50000;
