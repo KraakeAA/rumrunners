@@ -533,7 +533,15 @@ export default function ChatSection({ height, onClose, glass = false }: { height
         </div>
         <span className="rr-cv-orn" aria-hidden="true">◆</span>
         {onClose && (
-          <button type="button" className="rr-cv-close" onClick={onClose} aria-label="Close chat">
+          <button
+            type="button"
+            className="rr-cv-close"
+            // Close on lift, not on the click that follows. With the keyboard up, the click can be lost when the screen
+            // jumps as the keyboard goes, which is why the chat sometimes would not close after sending.
+            onPointerUp={onClose}
+            onClick={onClose}
+            aria-label="Close chat"
+          >
             <span>✕</span>
           </button>
         )}
