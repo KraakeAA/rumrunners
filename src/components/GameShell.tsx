@@ -435,7 +435,7 @@ const SKYLINE = (() => {
     if (w >= 3 && rnd() < 0.4) windows.push([x + 1, top + 2 + Math.floor(rnd() * 2)]);
     x += w;
   }
-  d += " V20 Z";
+    d += " V20 Z";
   return { d, windows };
 })();
 
@@ -498,7 +498,7 @@ function TopIcon({ src, lit, size, fallback }: { src: string; lit: boolean; size
         height={size}
         onError={() => setBad(true)}
         style={{
-                    display: "block",
+          display: "block",
           width: size,
           height: size,
           objectFit: "contain",
@@ -723,7 +723,7 @@ export default function GameShell({
       window.clearInterval(t);
     };
   }, [view, section, menuOpen, sideTick]);
-  // "Updates" in the menu turns yellow until the newest update has been opened.
+    // "Updates" in the menu turns yellow until the newest update has been opened.
   const [latestUpdate, setLatestUpdate] = useState("");
   const [seenUpdate, setSeenUpdate] = useState("");
   useEffect(() => {
@@ -986,7 +986,7 @@ export default function GameShell({
       document.removeEventListener("visibilitychange", check);
     };
   }, []);
-  const [busy, setBusy] = useState(false);
+    const [busy, setBusy] = useState(false);
   const [currentCity, setCurrentCity] = useState(player.currentCity || "London");
   const [ukClock, setUkClock] = useState("--:--:--");
   const [ukDate, setUkDate] = useState("Loading UK time");
@@ -998,7 +998,7 @@ export default function GameShell({
   const [statsCategory, setStatsCategory] = useState("Current");
 
   useEffect(() => {
-        const updateClock = () => {
+    const updateClock = () => {
       const now = new Date();
 
       setUkClock(
@@ -1371,8 +1371,7 @@ export default function GameShell({
               <StatRow label="Crimes failed" value={failed.toLocaleString("en-GB")} />
               <StatRow label="Total crimes" value={attempts.toLocaleString("en-GB")} />
               <StatRow label="Cash earned" value={gbp(cashEarned)} />
-
-              <StatGroup title="Auto theft" />
+                            <StatGroup title="Auto theft" />
               <StatRow label="Cars stolen" value={stats.theftWins.toLocaleString("en-GB")} />
               <StatRow label="Thefts failed" value={stats.theftFails.toLocaleString("en-GB")} />
               <StatRow label="Success percentage" value={pct(stats.theftWins, theftTotal)} />
@@ -1497,7 +1496,8 @@ export default function GameShell({
               )}
             </>
           )}
-                    {statsCategory === "Social" && (
+
+          {statsCategory === "Social" && (
             <>
               <StatGroup title="Forums" />
               <StatRow label="Topics started" value={stats.forumTopics.toLocaleString("en-GB")} />
@@ -1662,8 +1662,7 @@ export default function GameShell({
               </span>
             </span>
           </button>
-
-          <div style={{ position: "relative", minWidth: 0, flex: 1, maxWidth: 150 }}>
+                    <div style={{ position: "relative", minWidth: 0, flex: 1, maxWidth: 150 }}>
             <div
               aria-label="Player money"
               style={{
@@ -1676,8 +1675,10 @@ export default function GameShell({
               }}
             >
               <span
+                role="button"
+                onClick={() => navigate("Local Bank")}
                 aria-label={`Cash £${money.toLocaleString("en-GB")}`}
-                style={{ display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", minWidth: 0 }}
+                style={{ display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", minWidth: 0, cursor: "pointer" }}
               >
                 <CashIcon width={14} />
                 <strong
@@ -1694,16 +1695,23 @@ export default function GameShell({
                 </strong>
               </span>
 
-              <span style={{ display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", fontSize: 10, lineHeight: 1.15 }}>
+              <span
+                role="button"
+                onClick={() => navigate("Gold")}
+                style={{ display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", fontSize: 10, lineHeight: 1.15, cursor: "pointer" }}
+              >
                 <GoldIcon size={11} />
                 <strong style={{ fontWeight: 400, color: "#f7efdb" }}>{gold.toLocaleString("en-GB")}</strong>
               </span>
             </div>
 
             <div
+              role="button"
+              onClick={() => navigate("Crimes")}
               aria-label={`Energy ${energy} of ${status.maxEnergy}`}
               title={status.nextEnergyIn > 0 ? "Energy: +10 every 40 seconds" : "Energy is full"}
               style={{
+                cursor: "pointer",
                 position: "relative",
                 height: 13,
                 marginTop: 3,
@@ -1970,8 +1978,7 @@ export default function GameShell({
         </nav>
       </header>
             {characterOpen && <CharacterPanel onClose={() => setCharacterOpen(false)} />}
-
-      {/* Shown over whatever page you are on, so a failed job that sends you to
+            {/* Shown over whatever page you are on, so a failed job that sends you to
           jail still tells you what happened, and never turns up late. */}
       {outcome && <CrimePopup outcome={outcome} onClose={() => setOutcome(null)} />}
       {manage && <CasinoManage casino={manage} cash={money} onClose={() => setManage(null)} onChanged={() => setSideTick((n) => n + 1)} />}
@@ -1997,7 +2004,7 @@ export default function GameShell({
               fontSize: 12,
               lineHeight: 1.35,
               textAlign: "left",
-                            cursor: "pointer"
+              cursor: "pointer"
             }}
           >
             <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -2276,8 +2283,7 @@ export default function GameShell({
                   </div>
                 </div>
               )}
-
-            </div>
+                          </div>
           )}
 
           {!menuOpen && (
