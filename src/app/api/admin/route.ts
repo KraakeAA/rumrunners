@@ -240,7 +240,12 @@ export async function POST(req: Request) {
       if (role === "headadmin" && !isBen(target.username)) throw new Refuse(`Only ${HEAD_ADMIN_USERNAME} can be head administrator.`);
       // The first head administrator is made by ${HEAD_ADMIN_USERNAME} himself, from his own admin account.
       const firstHead = role === "headadmin" && noHeadYet && isBen(admin.username) && isBen(target.username);
-      if (target.id === admin.id && !firstHead) throw new Refuse("You can't change your own role.");
+      if (target.id === admin.id && !firstHead) {
+        if (role === "headadmin" && !isBen(admin.username)) throw new Refuse(`Your player name is ${admin.username}, not ${HEAD_ADMIN_USERNAME}, so you can't be head administrator.`);
+        if (role === "headadmin" && !noHeadYet) throw new Refuse("There is already a head administrator.");
+        if (role === "headadmin") throw new Refuse("Couldn't make you head administrator.");
+        throw new Refuse("You can't change your own role. Pick Head administrator to make yourself the head.");
+      }
       if ((role === "headadmin" || isHeadAdmin(targetUser)) && !admin.headAdmin && !firstHead) {
         throw new Refuse("Only the head administrator can do that.");
       }
