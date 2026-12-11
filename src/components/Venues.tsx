@@ -8,6 +8,7 @@ import RaceGame from "@/components/RaceGame";
 import TableGames from "@/components/TableGames";
 import SlotsMachine from "@/components/SlotsMachine";
 import { betText, FACTORY, isHouseOnly, UNLIMITED_BET, type CasinoGameKey, type CasinoView, type FactoryView, type VenueData } from "@/lib/venues";
+import { commas } from "@/lib/commas";
 
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
 
@@ -372,7 +373,7 @@ export function CasinoSection({
               <input
                 style={mInput}
                 inputMode="numeric"
-                value={chipInput}
+                value={commas(chipInput)}
                 onChange={(e) => setChipInput(e.target.value.replace(/[^0-9]/g, ""))}
               />
             </div>
@@ -407,7 +408,7 @@ export function CasinoSection({
               <input
                 style={mInput}
                 inputMode="numeric"
-                value={noLimit ? "" : maxBetInput}
+                value={noLimit ? "" : commas(maxBetInput)}
                 placeholder={noLimit ? "No limit" : "Min 2,500"}
                 disabled={noLimit}
                 onChange={(e) => setMaxBetInput(e.target.value.replace(/[^0-9]/g, ""))}
@@ -707,39 +708,24 @@ function CityRow({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-// A title row in the casino grid: the title on the left, the holder's name centred, all on one line.
-function TitleRow({ label, name, tone }: { label: string; name: string | null; tone: "gold" | "emerald" }) {
+// A title row in the casino grid, on one line: "City Don: Ben", centred.
+function TitleRow({ label, name, tone }: { label: string; name: string | null; tone: "gold" | "silver" }) {
   const t =
     tone === "gold"
-      ? { labelBg: "#241f10", valueBg: "#1d1a0f", edge: "#6b5d3a", label: "#c9ad5f", name: "#f0d57a" }
-      : { labelBg: "#11241b", valueBg: "#15271f", edge: "#6b5d3a", label: "#6fcf9f", name: "#7fe3ae" };
+      ? { bg: "#241f10", label: "#c9ad5f", name: "#f3dc8a", empty: "#8a7a4a" }
+      : { bg: "#1c2124", label: "#a9b0b5", name: "#e8ebed", empty: "#7d858a" };
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "36% 1fr", borderTop: `1px solid ${t.edge}` }}>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "flex-end",
-          padding: "3px 6px",
-          textAlign: "right",
-          background: t.labelBg,
-          borderRight: `1px solid ${t.edge}`,
-          color: name ? t.label : "#8a8470",
-          fontSize: 10,
-          lineHeight: 1.2
-        }}
-      >
-        {label}:
-      </div>
-      <div style={{ padding: "3px 6px", minWidth: 0, background: t.valueBg, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
-        {name ? (
-          <Link href={`/profile/${encodeURIComponent(name)}`} style={{ fontSize: 12, fontWeight: 700, color: t.name, textDecoration: "none" }}>
+    <div style={{ padding: "4px 6px", textAlign: "center", background: t.bg, borderTop: "1px solid #6b5d3a", fontSize: 12, lineHeight: 1.3 }}>
+      {name ? (
+        <>
+          <span style={{ color: t.label }}>{label}: </span>
+          <Link href={`/profile/${encodeURIComponent(name)}`} style={{ color: t.name, fontWeight: 700, textDecoration: "none" }}>
             {name}
           </Link>
-        ) : (
-          <span style={{ color: "#8a8470", fontStyle: "italic", fontSize: 10 }}>{tone === "gold" ? "No Boss" : "No Guv’nor"}</span>
-        )}
-      </div>
+        </>
+      ) : (
+        <span style={{ color: t.empty, fontStyle: "italic" }}>No {label}</span>
+      )}
     </div>
   );
 }
@@ -754,10 +740,12 @@ export function CitiesSection() {
 
   // The highest maximum bet for each type of casino, across every city (owned casinos only).
   // Anyone sharing the top figure is lit lime green.
+  // Anything at or above the "No limit" figure counts as the same bet, so equal limits are all green.
+  const effBet = (n: number) => Math.min(n, UNLIMITED_BET);
   const topBet: Record<string, number> = {};
   for (const c of data.casinos) {
     if (!c.ownerId) continue;
-    if (c.maxBet > (topBet[c.game] ?? 0)) topBet[c.game] = c.maxBet;
+    if (effBet(c.maxBet) > (topBet[c.game] ?? 0)) topBet[c.game] = effBet(c.maxBet);
   }
 
   return (
@@ -765,7 +753,7 @@ export function CitiesSection() {
       <div style={{ ...barStyle, padding: "3px 8px", fontSize: 13, borderBottom: 0, border: "1px solid #b0904a" }}>Cities</div>
 
       <div style={{ marginTop: 3, border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25" }}>
-        <TitleRow label="Boss of Britain" name={data.boss} tone="gold" />
+        <TitleRow label="Nation Don" name={data.boss} tone="gold" />
       </div>
 
       <div style={{ display: "grid", gap: 3, marginTop: 3 }}>
@@ -803,7 +791,7 @@ export function CitiesSection() {
                 </div>
                 <div style={{ fontSize: 11, lineHeight: 1.2, color: "#b7ad93" }}>{cityRegions[city] ?? "Britain"}</div>
               </div>
-              <TitleRow label={`Guv’nor of ${city}`} name={data.guvnors[city] ?? null} tone="emerald" />
+              <TitleRow label="City Don" name={data.guvnors[city] ?? null} tone="silver" />
               {(() => {
                 const casinoRow = (game: string) => {
                   const c = rows.find((r) => r.game === game);
@@ -815,7 +803,7 @@ export function CitiesSection() {
                         figure={c.ownerId ? betText(c.maxBet) : `Buy ${gbp(c.price)}`}
                         figureNote={undefined}
                         wealth={c.ownerWealth}
-                        best={!!c.ownerId && c.maxBet === topBet[c.game]}
+                        best={!!c.ownerId && effBet(c.maxBet) === topBet[c.game]}
                       />
                     </CityRow>
                   );
@@ -1130,7 +1118,7 @@ export function BulletFactorySection({
           <div style={card}>
             <div style={{ marginBottom: 6, color: "#c9bfa6" }}>Price per bullet</div>
             <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-              <input style={small} inputMode="numeric" value={priceInput} onChange={(e) => setPriceInput(e.target.value.replace(/[^0-9]/g, ""))} />
+              <input style={small} inputMode="numeric" value={commas(priceInput)} onChange={(e) => setPriceInput(e.target.value.replace(/[^0-9]/g, ""))} />
               <button
                 type="button"
                 style={busy ? pillOff : pill}
