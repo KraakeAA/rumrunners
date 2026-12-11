@@ -5,19 +5,18 @@ import { userTag } from "@/lib/mailtext";
 
 type Tx = Prisma.TransactionClient;
 
-// Guv'nor of a city and Boss of Britain. The top-ranked players are invited to fill each seat.
-export const NATION_TITLE = "Boss of Britain";
-export const cityTitle = (city: string) => `Guv'nor of ${city}`;
+// City Don of a city and Nation Don. The top-ranked players are invited to fill each seat.
+export const NATION_TITLE = "Nation Don";
+export const cityTitle = (city: string) => `City Don of ${city}`;
 export const OFFER_MS = 24 * 60 * 60 * 1000;
 
 // Shares of what other players earn, paid to the title holders.
-export const CRIME_CUT = 0.05; // of a successful crime's cash, taken from the criminal (the Guv'nor of the city and the Boss each)
+export const CRIME_CUT = 0.05; // of a successful crime's cash, taken from the criminal (the City Don and the Nation Don each)
 export const TRANSFER_CUT = 0.01; // of a transfer, each, out of the existing 10% fee
 export const OC_CUT = 0.02; // of an organised crime vault, each, out of the leader's share
 
 type Seat = { kind: "nation" | "city"; city: string };
 const SEATS: Seat[] = [{ kind: "nation", city: "" }, ...CITIES.map((c) => ({ kind: "city" as const, city: c }))];
-const seatName = (s: Seat) => (s.kind === "nation" ? NATION_TITLE : cityTitle(s.city));
 
 async function ensureSeats(tx: Tx) {
   for (const s of SEATS) {
@@ -45,13 +44,13 @@ export async function processTitles(tx: Tx, now = new Date()) {
     }
   }
 
-  // The Boss gives up their Guv'nor seat, so it can go to the next player in line.
+  // The Nation Don gives up their City Don seat, so it can go to the next player in line.
   const boss = titles.find((t) => t.kind === "nation" && t.holderId);
   if (boss) {
     await tx.title.updateMany({ where: { kind: "city", holderId: boss.holderId }, data: { holderId: null, heldSince: null } });
   }
 
-  // Boss of Britain is only for a sitting Guv'nor: drop an offer whose invitee no longer holds a city seat.
+  // Nation Don is only for a sitting City Don: drop an offer whose invitee no longer holds a city seat.
   const first = await tx.title.findMany();
   const guvnorIds = new Set(first.filter((t) => t.kind === "city" && t.holderId).map((t) => t.holderId as string));
   for (const t of first) {
@@ -70,14 +69,15 @@ export async function processTitles(tx: Tx, now = new Date()) {
   const emptyOf = (kind: Seat["kind"]) => fresh.filter((t) => t.kind === kind && !t.holderId && !t.offeredToId);
 
   async function invite(t: (typeof fresh)[number], next: string) {
-    const name = seatName({ kind: t.kind as Seat["kind"], city: t.city });
+    // A city offer is for any free city: the player picks which one when they accept.
+    const name = t.kind === "nation" ? NATION_TITLE : "a City Don";
     await tx.title.update({ where: { id: t.id }, data: { offeredToId: next, offerEndsAt: new Date(now.getTime() + OFFER_MS) } });
     await tx.message.create({
       data: {
         toId: next,
         fromName: "The Underworld",
         subject: `You are invited to become ${name}`,
-        body: `You have reached the top. ${name} is free and the underworld wants you in it.\n\nOpen **Office** in the menu within 24 hours to accept or decline. If you decline, you will never be offered a title again.`
+        body: `You have reached the top. The underworld wants you as ${name}${t.kind === "nation" ? "" : ", and you choose the city"}.\n\nOpen **Office** in the menu within 24 hours to accept or decline. If you decline, you will never be offered a title again.`
       }
     });
   }
@@ -100,7 +100,7 @@ export async function processTitles(tx: Tx, now = new Date()) {
     }
   }
 
-  // Boss of Britain: only a sitting Guv'nor, highest XP first, who doesn't already hold or have been offered it.
+  // Nation Don: only a sitting City Don, highest XP first, who doesn't already hold or have been offered it.
   const emptyBoss = emptyOf("nation");
   if (emptyBoss.length > 0) {
     const holdsBoss = new Set(fresh.filter((t) => t.kind === "nation").flatMap((t) => [t.holderId, t.offeredToId]).filter(Boolean) as string[]);
@@ -131,7 +131,7 @@ async function holders(tx: Tx, city: string) {
   return rows as (typeof rows[number] & { holderId: string })[];
 }
 
-// A cut of a successful crime in `city`, to the Guv'nor and the Boss, taken from the criminal. Returns what was taken.
+// A cut of a successful crime in `city`, to the City Don and the Nation Don, taken from the criminal. Returns what was taken.
 export async function crimeCut(tx: Tx, criminalId: string, city: string, cash: number): Promise<number> {
   if (cash <= 0) return 0;
   let taken = 0;
