@@ -8,6 +8,7 @@ import { settleHunts } from "@/lib/whack";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
+import { crimeCut } from "@/lib/titles";
 import {
   CRIMES,
   ENERGY_REGEN_MS,
@@ -211,6 +212,8 @@ export async function POST(req: Request) {
         player.money,
         attempts
       );
+      // Guv'nor of the city and the Boss of Britain take a cut of a successful crime, out of the criminal's cash.
+      const cutTaken = roll.cash > 0 ? await crimeCut(tx, player.id, player.currentCity, roll.cash) : 0;
       const newXp = player.experience + roll.xp;
       // Never demote: a player keeps the rank they already hold.
       const newLevel = Math.max(player.rankLevel, levelFromXp(newXp));
@@ -224,7 +227,7 @@ export async function POST(req: Request) {
           // A full tank has no running clock, so start one when energy is spent.
           lastEnergyAt:
             regen.energy >= maxEnergy ? now : regen.lastEnergyAt,
-          money: { increment: roll.cash }, // negative when caught and fined
+          money: { increment: roll.cash - cutTaken }, // negative when caught and fined; the titles' cut comes off a win
           experience: newXp,
           rankLevel: newLevel,
           rank: newRank,
@@ -253,7 +256,7 @@ export async function POST(req: Request) {
           playerId: player.id,
           crimeType: crime.name,
           success: roll.success,
-          cashChange: roll.cash
+          cashChange: roll.cash - cutTaken
         }
       });
 
@@ -261,7 +264,7 @@ export async function POST(req: Request) {
 
       return {
         success: roll.success,
-        cashChange: roll.cash,
+        cashChange: roll.cash - cutTaken,
         energy: updated.energy,
         maxEnergy: updated.maxEnergy,
         money: updated.money,
