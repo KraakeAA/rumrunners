@@ -7,6 +7,7 @@ import { dropCasinosOf, sendWitnessStatements } from "@/lib/death";
 import { levelFromXp } from "@/lib/game";
 import { notifyPromotion } from "@/lib/promotion";
 import { rankFor } from "@/lib/titles";
+import { WHACK_OFF } from "@/lib/testing";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
@@ -113,11 +114,14 @@ export async function GET() {
     return NextResponse.json({ error: "The detectives could not be reached." }, { status: 500 });
   }
 }
-
 export async function POST(req: Request) {
   try {
     const userId = await getSessionUserId();
     if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
+    // Testing switch: Whack is closed while NEXT_PUBLIC_WHACK_OFF=true. Opening a witness statement still works.
+    if (WHACK_OFF && String((await req.clone().json().catch(() => ({}))).action ?? "") !== "openStatement") {
+      return NextResponse.json({ error: "Whack is closed for testing." }, { status: 400 });
+    }
 
     const body = await req.json().catch(() => ({}));
     const action = String(body.action ?? "");
