@@ -136,7 +136,7 @@ const CSS = `
   .rr-cv-list::-webkit-scrollbar-thumb { background: #4d5a50; border-radius: 4px; }
   .rr-cv-row { display: flex; gap: 7px; align-items: flex-start; }
   .rr-cv-bubble { padding: 6px 11px; word-break: break-word; box-shadow: 0 1px 3px rgba(0,0,0,0.35); transition: filter 0.15s; }
-  .rr-cv-bubble.tap { cursor: pointer; }
+  .rr-cv-bubble.tap { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   .rr-cv-bubble.tap:active { filter: brightness(1.2); }
   .rr-cv-day { display: flex; align-items: center; gap: 8px; margin: 12px 4px 4px; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: #a89a6d; }
   .rr-cv-day::before, .rr-cv-day::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(176,144,74,0.5)); }
@@ -176,6 +176,7 @@ const CSS = `
   .rr-cv-close { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 0; background: transparent; color: #f3e6bd; font-size: 14px; cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
   .rr-cv-close span { width: 22px; height: 22px; border-radius: 50%; border: 1px solid #b0904a; background: rgba(0,0,0,0.35); display: grid; place-items: center; font-size: 11px; }
 `;
+
 // The global chat: everyone in the game, one room. Lines are fetched every few seconds while the page is open.
 export default function ChatSection({ height, onClose, glass = false }: { height?: string; onClose?: () => void; glass?: boolean } = {}) {
   const [lines, setLines] = useState<Line[]>([]);
@@ -206,7 +207,11 @@ export default function ChatSection({ height, onClose, glass = false }: { height
   const lastCount = useRef(0);
   const lastSig = useRef("");
 
+  const loading = useRef(false);
   const load = useCallback(async () => {
+    // Never run two at once: waking the page fires several events together, and slow replies used to pile up.
+    if (loading.current) return;
+    loading.current = true;
     const ctl = new AbortController();
     const timeout = window.setTimeout(() => ctl.abort(), 8000);
     try {
@@ -238,6 +243,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       // Try again on the next tick.
     } finally {
       window.clearTimeout(timeout);
+      loading.current = false;
     }
   }, [channel]);
 
@@ -259,10 +265,10 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     setText("");
     setChannel(next);
   };
-
-  // Makes the Global and Crew tabs glow when the room you are not looking at has something new.
+    // Makes the Global and Crew tabs glow when the room you are not looking at has something new.
   useEffect(() => {
     let live = true;
+    let timer: number | undefined;
     const peek = async () => {
       if (document.visibilityState !== "visible") return;
       let { since, crewSince } = seenMoments();
@@ -276,18 +282,27 @@ export default function ChatSection({ height, onClose, glass = false }: { height
         crewSince = seenMoments().crewSince;
       }
       if (!since || !crewSince) return;
+      const ctl = new AbortController();
+      const cut = window.setTimeout(() => ctl.abort(), 8000);
       try {
-        const r = await fetch(`/api/chat/peek?since=${encodeURIComponent(since)}&crewSince=${encodeURIComponent(crewSince)}`, { cache: "no-store" });
+        const r = await fetch(`/api/chat/peek?since=${encodeURIComponent(since)}&crewSince=${encodeURIComponent(crewSince)}`, { cache: "no-store", signal: ctl.signal });
         if (!r.ok || !live) return;
         const d = await r.json();
         setWaiting({ g: Number(d.count) || 0, gTag: Number(d.mentions) || 0, c: Number(d.crewCount) || 0, cTag: Number(d.crewMentions) || 0 });
-      } catch {}
+      } catch {
+      } finally {
+        window.clearTimeout(cut);
+      }
     };
-    peek();
-    const t = window.setInterval(peek, 4000);
+    // The next check only starts once the last one has finished, so a slow server never gets a queue of them.
+    const loop = async () => {
+      await peek();
+      if (live) timer = window.setTimeout(loop, 6000);
+    };
+    loop();
     return () => {
       live = false;
-      window.clearInterval(t);
+      window.clearTimeout(timer);
     };
   }, [channel]);
 
@@ -497,9 +512,9 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       setReplying((cur) => cur ?? quoted);
     }
   };
+    const panel = glass ? "rgba(6, 14, 9, 0.55)" : "rgba(10, 15, 12, 0.85)";
 
-  const panel = glass ? "rgba(6, 14, 9, 0.55)" : "rgba(10, 15, 12, 0.85)";
-    return (
+  return (
     <div className="rr-cv">
       <style>{CSS}</style>
 
@@ -624,7 +639,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
 
                     <div
                       className={tappable ? "rr-cv-bubble tap" : "rr-cv-bubble"}
-                      onClick={() => (tappable ? setOpen(showOptions ? "" : m.id) : undefined)}
+                      onClick={() => (tappable ? setOpen((cur) => (cur === m.id ? "" : m.id)) : undefined)}
                       style={{
                         borderRadius: m.mine ? (grouped ? "15px 6px 6px 15px" : "15px 15px 4px 15px") : grouped ? "6px 15px 15px 6px" : "15px 15px 15px 4px",
                         background: glass
