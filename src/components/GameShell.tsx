@@ -783,11 +783,13 @@ export default function GameShell({
     const i = window.setInterval(() => setAuctionClock(Date.now()), 500);
     return () => window.clearInterval(i);
   }, [auctionNew]);
+  // Goes by the lot's id, not the object: the timer refresh swaps the object every few seconds, which kept restarting the 12 seconds.
+  const auctionNewId = auctionNew ? auctionNew.id : "";
   useEffect(() => {
-    if (!auctionNew) return;
+    if (!auctionNewId) return;
     const t = window.setTimeout(() => setAuctionNew(null), 12000);
     return () => window.clearTimeout(t);
-  }, [auctionNew]);
+  }, [auctionNewId]);
     // When each current sentence ends, so the jail glow can go out the second the last one finishes.
   const jailEndsRef = useRef<number[]>([]);
   useEffect(() => {
@@ -1453,7 +1455,7 @@ export default function GameShell({
       </div>
     );
   }
-      const sky = skyFor(ukClock);
+    const sky = skyFor(ukClock);
   // Shown under the energy bar only while it is not full: the next 10 points and when they arrive.
   const energyGain = Math.min(10, status.maxEnergy - energy);
   const energyWait = status.nextEnergyIn + Math.max(0, energyGain - 1) * 4;
@@ -1591,8 +1593,7 @@ export default function GameShell({
               </span>
             </span>
           </button>
-
-          <div style={{ position: "relative", minWidth: 0, flex: 1, maxWidth: 150 }}>
+                    <div style={{ position: "relative", minWidth: 0, flex: 1, maxWidth: 150 }}>
             <div
               aria-label="Player money"
               style={{
@@ -1903,51 +1904,71 @@ export default function GameShell({
       {/* Shown over whatever page you are on, so a failed job that sends you to
           jail still tells you what happened, and never turns up late. */}
       {outcome && <CrimePopup outcome={outcome} onClose={() => setOutcome(null)} />}
-            {manage && <CasinoManage casino={manage} cash={money} onClose={() => setManage(null)} onChanged={() => setSideTick((n) => n + 1)} />}
+      {manage && <CasinoManage casino={manage} cash={money} onClose={() => setManage(null)} onChanged={() => setSideTick((n) => n + 1)} />}
       {!outcome && !promotion && auctionNew && section !== "Auction House" && (
-        <button
-          type="button"
-          onClick={() => {
-            setAuctionNew(null);
-            openLiveAuction();
-          }}
-          style={{
-            position: "fixed",
-            left: 8,
-            right: 8,
-            top: 8,
-            zIndex: 60,
-            margin: "0 auto",
-            maxWidth: 420,
-            padding: "6px 10px",
-            borderRadius: 10,
-            border: "1px solid #b0904a",
-            background: "rgba(20,15,8,0.95)",
-            boxShadow: "0 4px 14px rgba(0,0,0,0.6)",
-            color: "#f1e3b8",
-            fontFamily: "Georgia, serif",
-            fontSize: 12,
-            lineHeight: 1.35,
-            textAlign: "left",
-            cursor: "pointer"
-          }}
-        >
-          <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <AuctionBannerArt lot={auctionNew} />
-            <span style={{ minWidth: 0 }}>
-              <span style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 8, letterSpacing: 1.5, textTransform: "uppercase", color: "#b0904a" }}>
-                <span>New at the Auction House</span>
-                <span style={{ color: "#ffd48a", fontWeight: 700 }}>{auctionTimer(auctionNew, auctionClock)}</span>
+        <div style={{ position: "fixed", left: 8, right: 8, top: 8, zIndex: 60, margin: "0 auto", maxWidth: 420 }}>
+          <button
+            type="button"
+            onClick={() => {
+              setAuctionNew(null);
+              openLiveAuction();
+            }}
+            style={{
+              display: "block",
+              width: "100%",
+              boxSizing: "border-box",
+              padding: "6px 30px 6px 10px",
+              borderRadius: 10,
+              border: "1px solid #b0904a",
+              background: "rgba(20,15,8,0.95)",
+              boxShadow: "0 4px 14px rgba(0,0,0,0.6)",
+              color: "#f1e3b8",
+              fontFamily: "Georgia, serif",
+              fontSize: 12,
+              lineHeight: 1.35,
+              textAlign: "left",
+              cursor: "pointer"
+            }}
+          >
+            <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <AuctionBannerArt lot={auctionNew} />
+              <span style={{ minWidth: 0 }}>
+                <span style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 8, letterSpacing: 1.5, textTransform: "uppercase", color: "#b0904a" }}>
+                  <span>New at the Auction House</span>
+                  <span style={{ color: "#ffd48a", fontWeight: 700 }}>{auctionTimer(auctionNew, auctionClock)}</span>
+                </span>
+                {auctionNew.name} · opening {auctionNew.currency === "gold" ? `${auctionNew.price.toLocaleString("en-GB")} gold` : `£${auctionNew.price.toLocaleString("en-GB")}`} · {auctionNew.seller}. Tap to view.
               </span>
-              {auctionNew.name} · opening {auctionNew.currency === "gold" ? `${auctionNew.price.toLocaleString("en-GB")} gold` : `£${auctionNew.price.toLocaleString("en-GB")}`} · {auctionNew.seller}. Tap to view.
             </span>
-          </span>
-        </button>
+          </button>
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={() => setAuctionNew(null)}
+            style={{
+              position: "absolute",
+              top: 3,
+              right: 4,
+              width: 22,
+              height: 22,
+              padding: 0,
+              border: 0,
+              borderRadius: "50%",
+              background: "transparent",
+              color: "#d9c48f",
+              fontSize: 12,
+              lineHeight: "22px",
+              textAlign: "center",
+              cursor: "pointer"
+            }}
+          >
+            ✕
+          </button>
+        </div>
       )}
       {!outcome && promotion && <PromotionPopup rank={promotion} onClose={() => setPromotion(null)} />}
       {!outcome && !promotion && brokeOut && <BreakoutPopup onClose={() => setBrokeOut(false)} />}
-
-      {/* LOCATION AND TIME — ONLY WHILE THE MENU IS OPEN */}
+            {/* LOCATION AND TIME — ONLY WHILE THE MENU IS OPEN */}
       {menuOpen && (
         <>
         <div
