@@ -1,6 +1,6 @@
 // Racetrack colours. Shared by the server (to draw a winner) and the browser (to show them).
 // `mult` is the total returned for a winning bet, stake included: bet 100 on yellow and win, get 200 back.
-// Chances are in inverse proportion to the payout, so every colour pays back the same on average.
+// Back a colour that pays N and it wins exactly 1 time in N: yellow 1 in 2, orange 1 in 3 ... green 1 in 11.
 
 export type RaceColour = { key: string; label: string; mult: number; hex: string; text: string };
 
