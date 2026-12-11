@@ -159,7 +159,20 @@ export default function SearchSection({
     setBusy(false);
   }
 
-  const allCost = (data?.detectives ?? []).reduce((sum, d) => sum + d.price, 0);
+  // Which detectives are already working on the man typed in, so the buttons only offer what is left.
+  const typed = target.trim().toLowerCase();
+  const busyTiers = new Set(
+    (data?.hunts ?? [])
+      .filter(
+        (h) =>
+          typed !== "" &&
+          h.targetName.toLowerCase() === typed &&
+          (h.status === "searching" || (h.status === "found" && h.windowEndsAt !== null && new Date(h.windowEndsAt).getTime() > now))
+      )
+      .map((h) => h.tier)
+  );
+  const remaining = (data?.detectives ?? []).filter((d) => !busyTiers.has(d.key));
+  const allCost = remaining.reduce((sum, d) => sum + d.price, 0);
   const chosen = data?.detectives.find((d) => d.key === tier) ?? data?.detectives[0];
 
   // Only searches still under way: waiting for the report, or found with the shooting window open.
@@ -297,21 +310,27 @@ export default function SearchSection({
               type="button"
               className="button"
               style={{ flexShrink: 0, padding: "4px 16px", fontSize: 13, opacity: busy || !target.trim() ? 0.55 : 1 }}
-              disabled={busy || !target.trim() || (data ? data.money < chosen.price : true)}
+              disabled={busy || !target.trim() || busyTiers.has(chosen.key) || (data ? data.money < chosen.price : true)}
               onClick={() => act({ action: "hire", tier: chosen.key, target: target.trim() })}
             >
-              {data && data.money < chosen.price ? "Can't afford" : "Hire!"}
+              {busyTiers.has(chosen.key) ? "On him" : data && data.money < chosen.price ? "Can't afford" : "Hire!"}
             </button>
           </div>
           {data && data.detectives.length > 1 && (
             <button
               type="button"
               className="button"
-              style={{ width: "100%", marginTop: 6, padding: "4px 16px", fontSize: 13, opacity: busy || !target.trim() || data.money < allCost ? 0.55 : 1 }}
-              disabled={busy || !target.trim() || data.money < allCost}
+              style={{ width: "100%", marginTop: 6, padding: "4px 16px", fontSize: 13, opacity: busy || !target.trim() || remaining.length === 0 || data.money < allCost ? 0.55 : 1 }}
+              disabled={busy || !target.trim() || remaining.length === 0 || data.money < allCost}
               onClick={() => act({ action: "hireall", target: target.trim() })}
             >
-              {data.money < allCost ? "Can't afford all three" : `Hire all three · ${gbp(allCost)}`}
+              {remaining.length === 0
+                ? "All three are already on him"
+                : data.money < allCost
+                  ? "Can't afford them"
+                  : remaining.length === data.detectives.length
+                    ? `Hire all three · ${gbp(allCost)}`
+                    : `Hire the other ${remaining.length === 1 ? "one" : remaining.length} · ${gbp(allCost)}`}
             </button>
           )}
         </div>
