@@ -1,4 +1,3 @@
-
 export const RANKS = [
   "Scum",
   "Mug",
@@ -20,3 +19,5 @@ export function rankForLevel(level: number) {
     Math.max(0, Math.min(RANKS.length - 1, level - 1))
   ];
 }
+
+export const TOP_RANK_LEVEL = RANKS.length;
