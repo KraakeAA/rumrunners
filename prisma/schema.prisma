@@ -222,6 +222,7 @@ model Player {
 
   @@index([crewId])
 }
+
 // A crew (gang). Only ten can exist at once. Members pay into the crew bank; only the leader can take money out.
 model Crew {
   id        String   @id @default(cuid())
@@ -346,7 +347,6 @@ model BulletFactory {
 
   @@index([ownerId])
 }
-
 model InventoryItem {
   id       String @id @default(cuid())
   playerId String
@@ -508,6 +508,8 @@ model ChatMessage {
   createdAt DateTime @default(now())
   // The line this one is answering, if it was sent with Reply. Cleared if that line is removed.
   replyToId String?
+  // Empty for the global chat. Otherwise the crew whose private chat this line belongs to: only that crew's members can ever see it.
+  crewId    String?
 
   author     Player        @relation(fields: [authorId], references: [id], onDelete: Cascade)
   reportRows ChatReport[]
@@ -515,7 +517,9 @@ model ChatMessage {
   replies    ChatMessage[] @relation("ChatReply")
 
   @@index([createdAt])
+  @@index([crewId, createdAt])
 }
+
 // One player's report of one chat line (a player can report a line once).
 model ChatReport {
   id         String   @id @default(cuid())
@@ -682,7 +686,6 @@ model Transfer {
   @@index([fromId, createdAt])
   @@index([toId, createdAt])
 }
-
 // Gold put up for sale on the Marketplace. The gold is taken from the seller when listed and held here.
 // remaining = gold still unsold. Buyers take whole batches (batchSize 1 = sold individually,
 // batchSize = the full amount = sold all together). status: active, sold, removed.
