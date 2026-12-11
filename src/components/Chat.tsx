@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSPr
 import Link from "next/link";
 import { markChatSeen, setChatOpen } from "@/components/useChatUnread";
 
-type Line = { id: string; name: string; rank: string; crew?: string; crewColor?: string; role: string; body: string; mine: boolean; alive?: boolean; reports: number; at: string };
+type Line = { id: string; name: string; rank: string; crew?: string; crewColor?: string; role: string; body: string; mine: boolean; alive?: boolean; reply?: { id: string; name: string; body: string; mine: boolean } | null; reports: number; at: string };
 
 const BORDER = "#3d4a41";
 const GOLD = "#d9c48f";
@@ -131,6 +131,16 @@ const CSS = `
   .rr-cv-day::before, .rr-cv-day::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(176,144,74,0.5)); }
   .rr-cv-day::after { transform: scaleX(-1); }
   .rr-cv-opts { display: flex; gap: 5px; margin: 4px 2px 0; }
+  .rr-cv-quote { display: block; margin: -2px -5px 5px; padding: 3px 8px; border-left: 3px solid #d9b95f; border-radius: 6px; background: rgba(0,0,0,0.28); font-size: 11px; line-height: 1.3; cursor: pointer; }
+  .rr-cv-quote b { display: block; color: #e4c76f; font-size: 10.5px; }
+  .rr-cv-quote span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #cfc6ad; }
+  .rr-cv-replying { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; padding: 4px 4px 4px 8px; border-left: 3px solid #d9b95f; border-radius: 8px; background: rgba(0,0,0,0.3); font-size: 11px; line-height: 1.3; }
+  .rr-cv-replying div { flex: 1; min-width: 0; }
+  .rr-cv-replying b { display: block; color: #e4c76f; font-size: 10.5px; }
+  .rr-cv-replying span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #cfc6ad; }
+  .rr-cv-replying button { flex-shrink: 0; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #cfc6ad; font-size: 13px; cursor: pointer; }
+  .rr-cv-row.flash .rr-cv-bubble { animation: rr-flash 0.9s ease-out; }
+  @keyframes rr-flash { 0% { filter: brightness(1.9); } 100% { filter: none; } }
   .rr-cv-row.pop { animation: rr-pop 0.16s ease-out; }
   @keyframes rr-pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   .rr-cv-ment { position: absolute; left: 0; right: 0; bottom: 42px; z-index: 5; border: 1px solid #b0904a; border-radius: 10px; overflow: hidden; background: #141b17; box-shadow: 0 4px 14px rgba(0,0,0,0.6); }
@@ -166,6 +176,9 @@ export default function ChatSection({ height, onClose, glass = false }: { height
   const [me, setMe] = useState("");
   const [pending, setPending] = useState<Line[]>([]);
   const [fresh, setFresh] = useState(0);
+  const [found, setFound] = useState<string[]>([]);
+  const [replying, setReplying] = useState<{ id: string; name: string; body: string } | null>(null);
+  const [extra, setExtra] = useState<string[]>([]);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const autoUntil = useRef(0);
@@ -270,21 +283,72 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     }
     return out;
   }, [lines]);
-  const known = useMemo(() => new Set(lines.filter((l) => l.alive !== false).map((l) => l.name.toLowerCase())), [lines]);
+  const known = useMemo(
+    () => new Set([...lines.filter((l) => l.alive !== false).map((l) => l.name.toLowerCase()), ...extra.map((n) => n.toLowerCase())]),
+    [lines, extra]
+  );
   const meLower = me.toLowerCase();
 
   const mention = MENTION_END.exec(text);
-  const suggestions = mention ? names.filter((n) => n.toLowerCase().startsWith(mention[2].toLowerCase())).slice(0, 5) : [];
+  const query = mention ? mention[2] : null;
+
+  // Any living player, not just the ones in the last 60 lines: ask the server once a few letters are typed.
+  useEffect(() => {
+    if (!query) {
+      setFound([]);
+      return;
+    }
+    const ctl = new AbortController();
+    const t = window.setTimeout(async () => {
+      try {
+        const r = await fetch(`/api/chat/mentions?q=${encodeURIComponent(query)}`, { cache: "no-store", signal: ctl.signal });
+        if (!r.ok) return;
+        const d = await r.json();
+        if (Array.isArray(d.names)) setFound(d.names.filter((n: unknown): n is string => typeof n === "string"));
+      } catch {
+        // Keep whatever is already shown.
+      }
+    }, 150);
+    return () => {
+      window.clearTimeout(t);
+      ctl.abort();
+    };
+  }, [query]);
+
+  const suggestions = useMemo(() => {
+    if (query === null) return [];
+    const q = query.toLowerCase();
+    const out: string[] = [];
+    const seen = new Set<string>();
+    for (const n of [...names.filter((x) => x.toLowerCase().startsWith(q)), ...(q ? found : [])]) {
+      const k = n.toLowerCase();
+      if (k === meLower || seen.has(k)) continue;
+      seen.add(k);
+      out.push(n);
+    }
+    return out.slice(0, 6);
+  }, [query, names, found, meLower]);
 
   const pick = (name: string) => {
+    setExtra((x) => (x.includes(name) ? x : [...x, name]));
     setText((t) => t.replace(MENTION_END, `$1@${name} `));
     inputRef.current?.focus();
   };
 
-  const replyTo = (name: string) => {
-    setText((t) => (t && !/\s$/.test(t) ? `${t} ` : t) + `@${name} `);
+  // Reply works like a messaging app: the line being answered shows in a small box above the input.
+  const startReply = (m: Line) => {
+    setReplying({ id: m.id, name: m.name, body: m.body.length > 90 ? `${m.body.slice(0, 90)}…` : m.body });
     setOpen("");
     inputRef.current?.focus();
+  };
+
+  // Tapping a quoted line scrolls back to the original, if it is still in the list.
+  const jumpTo = (id: string) => {
+    const row = listRef.current?.querySelector<HTMLElement>(`[data-mid="${id}"]`);
+    if (!row) return;
+    row.scrollIntoView({ block: "center", behavior: "smooth" });
+    row.classList.add("flash");
+    window.setTimeout(() => row.classList.remove("flash"), 900);
   };
 
   // When the box changes size (the keyboard opening, the window moving), stay at the newest line too.
@@ -336,22 +400,29 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     if (!t) return;
     const tmp = `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     const myName = me || lines.find((l) => l.mine)?.name || "";
+    const quoted = replying;
     // Show it straight away and clear the box, so Enter feels instant. The keyboard stays up.
-    setPending((p) => [...p, { id: tmp, name: myName, rank: "", role: "", body: t, mine: true, reports: 0, at: new Date().toISOString() }]);
+    setPending((p) => [
+      ...p,
+      { id: tmp, name: myName, rank: "", role: "", body: t, mine: true, reports: 0, at: new Date().toISOString(), reply: quoted ? { ...quoted, mine: false } : null }
+    ]);
     setText("");
+    setReplying(null);
     setNote("");
     stick.current = true;
     setFresh(0);
     inputRef.current?.focus();
-    const ok = await act({ action: "send", body: t }, "");
+    const ok = await act(quoted ? { action: "send", body: t, replyTo: quoted.id } : { action: "send", body: t }, "");
     setPending((p) => p.filter((x) => x.id !== tmp));
     // If it didn't go, put the words back so nothing is lost.
-    if (!ok) setText((cur) => (cur ? cur : t));
+    if (!ok) {
+      setText((cur) => (cur ? cur : t));
+      setReplying((cur) => cur ?? quoted);
+    }
   };
 
   const panel = glass ? "rgba(6, 14, 9, 0.55)" : "rgba(10, 15, 12, 0.85)";
-
-  return (
+    return (
     <div className="rr-cv">
       <style>{CSS}</style>
 
@@ -399,12 +470,14 @@ export default function ChatSection({ height, onClose, glass = false }: { height
             const showOptions = open === m.id;
             const tappable = !m.mine || staff >= 2;
             const staffLine = m.role !== "";
-            const pointsAtMe = !m.mine && meLower !== "" && (m.body.toLowerCase().match(/@[a-z0-9_]+/g) ?? ([] as string[])).includes(`@${meLower}`);
-                      return (
+            const pointsAtMe =
+              !m.mine && (Boolean(m.reply?.mine) || (meLower !== "" && (m.body.toLowerCase().match(/@[a-z0-9_]+/g) ?? ([] as string[])).includes(`@${meLower}`)));
+
+            return (
               <Fragment key={m.id}>
                 {newDay && <div className="rr-cv-day">{dayLabel(m.at)}</div>}
 
-                <div className={m.id.startsWith("tmp-") ? "rr-cv-row pop" : "rr-cv-row"} style={{ flexDirection: m.mine ? "row-reverse" : "row", marginTop: grouped ? 2 : newDay ? 4 : 10 }}>
+                <div data-mid={m.id} className={m.id.startsWith("tmp-") ? "rr-cv-row pop" : "rr-cv-row"} style={{ flexDirection: m.mine ? "row-reverse" : "row", marginTop: grouped ? 2 : newDay ? 4 : 10 }}>
                   <div style={{ width: 28, flexShrink: 0 }}>{!grouped && !m.mine && <Avatar name={m.name} role={m.role} />}</div>
 
                   <div style={{ maxWidth: "80%", minWidth: 0, display: "flex", flexDirection: "column", alignItems: m.mine ? "flex-end" : "flex-start" }}>
@@ -462,6 +535,19 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                         color: "#f6eedb"
                       }}
                     >
+                      {m.reply && (
+                        <span
+                          className="rr-cv-quote"
+                          role="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (m.reply) jumpTo(m.reply.id);
+                          }}
+                        >
+                          <b>{m.reply.mine ? "You" : m.reply.name}</b>
+                          <span>{m.reply.body || "Message not shown"}</span>
+                        </span>
+                      )}
                       {renderBody(m.body, meLower, known)}
                       {staff >= 2 && m.reports > 0 && <span style={{ color: "#f0988a", fontSize: 11 }}> ⚑{m.reports}</span>}
                     </div>
@@ -470,11 +556,9 @@ export default function ChatSection({ height, onClose, glass = false }: { height
 
                     {showOptions && (
                       <div className="rr-cv-opts">
-                        {!m.mine && m.alive !== false && (
-                          <button type="button" style={tiny} onClick={() => replyTo(m.name)}>
-                            @ Reply
-                          </button>
-                        )}
+                        <button type="button" style={tiny} onClick={() => startReply(m)}>
+                          Reply
+                        </button>
                         {!m.mine && (
                           <button type="button" style={tiny} onClick={() => act({ action: "report", id: m.id }, "Reported. A moderator will look.")}>
                             Report
@@ -516,6 +600,17 @@ export default function ChatSection({ height, onClose, glass = false }: { height
         )}
 
         <div className="rr-cv-foot" style={{ background: panel }}>
+          {canPost && replying && (
+            <div className="rr-cv-replying">
+              <div>
+                <b>Replying to {replying.name}</b>
+                <span>{replying.body}</span>
+              </div>
+              <button type="button" aria-label="Cancel reply" onClick={() => setReplying(null)}>
+                ✕
+              </button>
+            </div>
+          )}
           {canPost ? (
             <form
               onSubmit={(e) => {
