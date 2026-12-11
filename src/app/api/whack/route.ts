@@ -3,10 +3,10 @@ import { userTag } from "@/lib/mailtext";
 import { lockPlayerId } from "@/lib/lock";
 import { cancelLedOc } from "@/lib/oc";
 import { isAdminUser, strengthFor } from "@/lib/admin-bypass";
-import { rankForLevel } from "@/lib/ranks";
 import { dropCasinosOf, sendWitnessStatements } from "@/lib/death";
 import { levelFromXp } from "@/lib/game";
 import { notifyPromotion } from "@/lib/promotion";
+import { rankFor } from "@/lib/titles";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
@@ -345,7 +345,7 @@ export async function POST(req: Request) {
               kills: { increment: 1 },
               experience: newXp,
               rankLevel: newLevel,
-              rank: rankForLevel(newLevel)
+              rank: await rankFor(tx, me.id, newLevel)
             }
           });
           await notifyPromotion(tx, me.id, me.rankLevel, newLevel);
