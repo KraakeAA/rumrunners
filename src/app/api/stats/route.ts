@@ -2,8 +2,20 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { getGameStats } from "@/lib/gamestats";
-import { staffLevel } from "@/lib/staff";
+import { isHeadAdmin } from "@/lib/staff";
 import { rankForLevel } from "@/lib/ranks";
+
+// Levels above the top rank all count as the top rank, so groups with the same name are added together.
+function mergedRanks(groups: { rankLevel: number; _count: { _all: number } }[]) {
+  const out: { rank: string; players: number }[] = [];
+  for (const g of groups) {
+    const rank = rankForLevel(g.rankLevel);
+    const row = out.find((r) => r.rank === rank);
+    if (row) row.players += g._count._all;
+    else out.push({ rank, players: g._count._all });
+  }
+  return out;
+}
 
 export async function GET() {
   const userId = await getSessionUserId();
@@ -35,10 +47,10 @@ export async function GET() {
 
   return NextResponse.json({
     ...stats,
-    // Crews run by staff are listed but don't use up one of the 10 places.
-    crews: crews.map((c) => ({ id: c.id, name: c.name, color: c.color, leader: c.leader.username, counted: staffLevel(c.leader.user) < 1 })),
+    // The head administrator's crew is listed too, but has its own Staff slot and doesn't use up one of the 10 places.
+    crews: crews.map((c) => ({ id: c.id, name: c.name, color: c.color, leader: c.leader.username, counted: !isHeadAdmin(c.leader.user) })),
     // The name comes from the level, so an old saved rank name can never show up twice.
-    ranks: rankGroups.map((g) => ({ rank: rankForLevel(g.rankLevel), players: g._count._all })),
+    ranks: mergedRanks(rankGroups),
     topBusters: busters.map((b) => ({
       username: b.username,
       busts: b.bustWins,
