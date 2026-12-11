@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import ItemIcon from "@/components/ItemIcon";
 import CarsPanel from "@/components/CarsPanel";
 import GaragePanel from "@/components/GaragePanel";
+import { commas } from "@/lib/commas";
 
 type SlotItem = { type: string; name: string; kind: string; value: number };
 type Slot = { key: string; label: string; side: "left" | "right"; item: SlotItem | null };
@@ -412,6 +413,7 @@ function CharacterArt({
     </div>
   );
 }
+
 function LegacyArt({ worn }: { worn: Record<string, string | undefined> }) {
   const paths = artPaths(worn.primary);
   const key = paths[0];
@@ -614,8 +616,7 @@ export default function CharacterPanel({
   const foundItem = found.find((f) => f.id === foundPick) ?? null;
   const slotCol = (side: "left" | "right") =>
     (data?.slots ?? []).filter((s) => s.side === side);
-
-  return (
+    return (
     <div
       role="dialog"
       aria-modal="true"
@@ -803,7 +804,8 @@ export default function CharacterPanel({
                 <span>No car equipped</span>
               )}
             </div>
-                          {/* ATTRIBUTES, FIREPOWER AND DEFENCE */}
+
+            {/* ATTRIBUTES, FIREPOWER AND DEFENCE */}
             <div style={{ display: "flex", gap: 6, padding: 8, background: "#262624", borderBottom: "1px solid #3a372f" }}>
               <div
                 aria-hidden="true"
@@ -1089,7 +1091,7 @@ export default function CharacterPanel({
                       inputMode="numeric"
                       placeholder={sellCur === "gold" ? "Gold" : "Price"}
                       aria-label="Price to sell for"
-                      value={sellPrice}
+                      value={commas(sellPrice)}
                       onChange={(e) => setSellPrice(e.target.value.replace(/\D/g, ""))}
                       style={{ width: 90, height: 28, boxSizing: "border-box", padding: "0 8px", border: "1px solid #4a3a28", borderRadius: 3, background: "#161614", color: "#f1e8d3", fontSize: 16 }}
                     />
