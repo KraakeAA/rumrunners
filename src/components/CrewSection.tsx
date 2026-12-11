@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } 
 import Link from "next/link";
 import ForumBoard from "@/components/ForumBoard";
 import { CREW_COLOURS, MAX_ANSWER_LENGTH, MAX_MOTTO_LENGTH, MAX_QUESTIONS, MAX_QUESTION_LENGTH } from "@/lib/crew";
+import { commas } from "@/lib/commas";
 
 type CrewRow = { id: string; name: string; color: string; members: number };
 type Member = { username: string; rank: string; isLeader: boolean; role: "leader" | "council" | "member"; donated: number };
@@ -458,7 +459,8 @@ export default function CrewSection({
             </>
           )}
         </Card>
-                {/* Start */}
+
+        {/* Start */}
         <Card title="Start a crew">
           <p style={{ margin: "0 0 6px" }}>Become leader of a crew with up to {data.maxMembers} members.</p>
           <p style={{ ...sub, margin: 0 }}>
@@ -708,7 +710,7 @@ export default function CrewSection({
             <input
               inputMode="numeric"
               placeholder="Amount (£)"
-              value={amount}
+              value={commas(amount)}
               onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
               style={field}
             />
