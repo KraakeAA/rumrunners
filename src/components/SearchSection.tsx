@@ -176,7 +176,7 @@ export default function SearchSection({
         setData(d);
         setMessage(String(d.message ?? ""));
         if (typeof d.money === "number") onCash?.(d.money);
-        if (body.action === "hire") setTarget("");
+        if (body.action === "hire" || body.action === "hireall") setTarget("");
       }
     } catch {
       setError("Unable to connect. Please try again.");
@@ -184,6 +184,7 @@ export default function SearchSection({
     setBusy(false);
   }
 
+  const allCost = (data?.detectives ?? []).reduce((sum, d) => sum + d.price, 0);
   const chosen = data?.detectives.find((d) => d.key === tier) ?? data?.detectives[0];
 
   // Only searches still under way: waiting for the report, or found with the shooting window open.
@@ -200,9 +201,11 @@ export default function SearchSection({
     if (h.status === "done") return "Finished.";
     if (h.status === "failed") return "You took your shot and missed. The detective has gone.";
     if (h.status === "lost") return "The trail was lost.";
+    if (h.status === "cancelled") return "You called off the search.";
     return "The trail went cold.";
   }
-    return (
+
+  return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={bar}>Search</div>
       <div style={{ ...card, marginTop: 6, padding: "6px 10px", color: "#c9bfa6", fontSize: 11, lineHeight: 1.35 }}>
@@ -325,6 +328,17 @@ export default function SearchSection({
               {data && data.money < chosen.price ? "Can't afford" : "Hire!"}
             </button>
           </div>
+          {data && data.detectives.length > 1 && (
+            <button
+              type="button"
+              className="button secondary"
+              style={{ width: "100%", marginTop: 6, padding: "4px 10px", fontSize: 12, opacity: busy || !target.trim() || data.money < allCost ? 0.55 : 1 }}
+              disabled={busy || !target.trim() || data.money < allCost}
+              onClick={() => act({ action: "hireall", target: target.trim() })}
+            >
+              Hire all three ({gbp(allCost)})
+            </button>
+          )}
         </div>
       )}
       <div style={{ fontSize: 10, color: "#b7ad93", margin: "4px 4px 0", lineHeight: 1.35 }}>
@@ -360,6 +374,17 @@ export default function SearchSection({
                   Found. Go to Whack to take the shot.
                 </div>
               )}
+              <button
+                type="button"
+                className="button secondary"
+                disabled={busy}
+                onClick={() => {
+                  if (window.confirm(`Call off the search for ${h.targetName}? You will not get your money back.`)) act({ action: "cancel", id: h.id });
+                }}
+                style={{ marginTop: 8, padding: "3px 12px", fontSize: 11 }}
+              >
+                Cancel search
+              </button>
             </div>
           );
         })
