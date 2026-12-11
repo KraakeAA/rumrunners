@@ -6,7 +6,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { setChatOpen, useChatMentions, useChatUnread } from "@/components/useChatUnread";
+import { setChatOpen, useChatMentions, useChatUnread, useCrewMentions } from "@/components/useChatUnread";
 
 const icon = (d: ReactNode) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -77,6 +77,9 @@ export default function AppTabBar() {
   const chatNew = pathname === "/chat" ? 0 : chatCount;
   const chatMention = useChatMentions(show);
   const chatAt = pathname === "/chat" ? 0 : chatMention;
+  // Tagged in the crew room (shown in blue, so it can't be mistaken for the global one).
+  const crewMention = useCrewMentions(show);
+  const crewAt = pathname === "/chat" || chatAt > 0 ? 0 : crewMention;
 
   // Mail count, and whether the player is signed in at all.
   useEffect(() => {
@@ -160,6 +163,11 @@ export default function AppTabBar() {
           50% { filter: drop-shadow(0 0 8px rgba(255, 110, 90, 1)); }
         }
         .rr-tab-chat-at svg { animation: rr-tab-glow-at 1.1s ease-in-out infinite; }
+        @keyframes rr-tab-glow-crew {
+          0%, 100% { filter: drop-shadow(0 0 1px rgba(90, 170, 255, 0.5)); }
+          50% { filter: drop-shadow(0 0 8px rgba(90, 170, 255, 1)); }
+        }
+        .rr-tab-chat-crew svg { animation: rr-tab-glow-crew 1.1s ease-in-out infinite; }
         @media (display-mode: standalone) and (max-width: 900px) {
           body.rr-app-bar-on .rr-app-bar { display: block; }
           body.rr-app-bar-on .game { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
@@ -210,7 +218,7 @@ export default function AppTabBar() {
                 type="button"
                 aria-label={t.label}
                 aria-current={active ? "page" : undefined}
-                className={t.key === "chat" && chatAt > 0 ? "rr-tab-chat-new rr-tab-chat-at" : t.key === "chat" && chatNew > 0 ? "rr-tab-chat-new" : undefined}
+                className={t.key === "chat" && crewAt > 0 ? "rr-tab-chat-new rr-tab-chat-crew" : t.key === "chat" && chatAt > 0 ? "rr-tab-chat-new rr-tab-chat-at" : t.key === "chat" && chatNew > 0 ? "rr-tab-chat-new" : undefined}
                 onClick={() => tap(t.key, t.href)}
                 style={{
                   position: "relative",
@@ -222,7 +230,7 @@ export default function AppTabBar() {
                   padding: 0,
                   border: 0,
                   background: "transparent",
-                  color: t.key === "chat" && chatAt > 0 ? "#ff8a78" : t.key === "chat" && chatNew > 0 ? "#ffe08a" : active ? "#f4d77a" : "#b7ad93",
+                  color: t.key === "chat" && crewAt > 0 ? "#8cc8ff" : t.key === "chat" && chatAt > 0 ? "#ff8a78" : t.key === "chat" && chatNew > 0 ? "#ffe08a" : active ? "#f4d77a" : "#b7ad93",
                   fontSize: 9.5,
                   lineHeight: 1.1,
                   cursor: "pointer"
@@ -230,7 +238,7 @@ export default function AppTabBar() {
               >
                 {t.icon}
                 <span>{t.label}</span>
-                {t.key === "chat" && (chatNew > 0 || chatAt > 0) && (
+                {t.key === "chat" && (chatNew > 0 || chatAt > 0 || crewAt > 0) && (
                   <span
                     aria-hidden="true"
                     style={{
@@ -242,16 +250,16 @@ export default function AppTabBar() {
                       padding: "0 3px",
                       boxSizing: "border-box",
                       borderRadius: 8,
-                      background: chatAt > 0 ? "#e5483a" : "#e6c460",
-                      color: chatAt > 0 ? "#fff" : "#1d1606",
+                      background: crewAt > 0 ? "#2f7fd1" : chatAt > 0 ? "#e5483a" : "#e6c460",
+                      color: crewAt > 0 || chatAt > 0 ? "#fff" : "#1d1606",
                       fontSize: 9,
                       lineHeight: "15px",
                       fontWeight: 700,
                       textAlign: "center",
-                      boxShadow: chatAt > 0 ? "0 0 7px rgba(255, 110, 90, 0.95)" : "0 0 7px rgba(255, 224, 138, 0.9)"
+                      boxShadow: crewAt > 0 ? "0 0 7px rgba(90, 170, 255, 0.95)" : chatAt > 0 ? "0 0 7px rgba(255, 110, 90, 0.95)" : "0 0 7px rgba(255, 224, 138, 0.9)"
                     }}
                   >
-                    {chatAt > 0 ? "@" : chatNew > 9 ? "9+" : chatNew}
+                    {crewAt > 0 || chatAt > 0 ? "@" : chatNew > 9 ? "9+" : chatNew}
                   </span>
                 )}
                 {t.key === "mailbox" && unread > 0 && (
