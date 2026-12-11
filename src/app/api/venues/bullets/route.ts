@@ -14,6 +14,27 @@ const BUY_LIMIT = 100;
 const BUY_WINDOW_MS = 30_000;
 const buys = new Map<string, { start: number; count: number }>();
 
+// Where a player stands in their 30 second window: how many they can still buy, and how long until it resets.
+function windowFor(playerId: string, nowMs = Date.now()) {
+  const recent = buys.get(playerId);
+  if (!recent || nowMs - recent.start >= BUY_WINDOW_MS) return { limit: BUY_LIMIT, left: BUY_LIMIT, resetsIn: 0, windowMs: BUY_WINDOW_MS };
+  return {
+    limit: BUY_LIMIT,
+    left: Math.max(0, BUY_LIMIT - recent.count),
+    resetsIn: Math.max(0, recent.start + BUY_WINDOW_MS - nowMs),
+    windowMs: BUY_WINDOW_MS
+  };
+}
+
+// Lets the page show the countdown straight away, even after a reload.
+export async function GET() {
+  const userId = await getSessionUserId();
+  if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
+  const player = await prisma.player.findUnique({ where: { userId }, select: { id: true } });
+  if (!player) return NextResponse.json({ error: "Player not found." }, { status: 404 });
+  return NextResponse.json(windowFor(player.id));
+}
+
 export async function POST(req: Request) {
   const __dead = await denyIfDead();
   if (__dead) return __dead;
@@ -98,14 +119,16 @@ export async function POST(req: Request) {
       // Only counted once the purchase has gone through.
       buys.set(player.id, { start: recent.start, count: recent.count + quantity });
 
-      return { money: updated.money, bullets: updated.bullets, cost, quantity };
+      return { money: updated.money, bullets: updated.bullets, cost, quantity, playerId: player.id };
     });
 
-    return NextResponse.json({ ok: true, ...result });
+    const { playerId, ...done } = result;
+    return NextResponse.json({ ok: true, ...done, window: windowFor(playerId) });
   } catch (error) {
     const m = error instanceof Error ? error.message : "";
     if (m.startsWith("LIMIT:")) {
-      return NextResponse.json({ error: m.slice(6) }, { status: 429 });
+      const mine = await prisma.player.findUnique({ where: { userId }, select: { id: true } }).catch(() => null);
+      return NextResponse.json({ error: m.slice(6), window: mine ? windowFor(mine.id) : undefined }, { status: 429 });
     }
     const map: Record<string, [string, number]> = {
       NOT_IN_CITY: ["You need to be in this city to buy its bullets.", 400],
