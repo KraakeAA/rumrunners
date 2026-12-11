@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { splitTransfer } from "@/lib/fees";
 import { getSessionUserId } from "@/lib/session";
-import { staffLevel } from "@/lib/staff";
+import { isHeadAdmin } from "@/lib/staff";
 import {
   COUNTED_CREWS,
   CREW_COST,
@@ -134,7 +134,7 @@ async function view(playerId: string) {
     maxCrews: MAX_CREWS,
     maxMembers: MAX_MEMBERS,
     crewCount: counted,
-    staff: staffLevel(me.user) >= 1,
+    staff: isHeadAdmin(me.user),
     crews: crews.map((c) => ({ id: c.id, name: c.name, color: c.color, members: c._count.members })),
     mine
   };
@@ -224,8 +224,8 @@ export async function POST(req: Request) {
         const player = await tx.player.findUnique({ where: { id: me.id } });
         if (!player) throw new Refuse("Player not found.");
         if (player.crewId) throw new Refuse("You are already in a crew.");
-        // Staff crews don't use up a place, and staff can always start one.
-        if (staffLevel(me.user) < 1 && (await tx.crew.count({ where: COUNTED_CREWS })) >= MAX_CREWS) {
+        // The head administrator's crew has its own Staff slot, so it never uses up one of the 10 places.
+        if (!isHeadAdmin(me.user) && (await tx.crew.count({ where: COUNTED_CREWS })) >= MAX_CREWS) {
           throw new Refuse(`There are already ${MAX_CREWS} crews. No more can be started.`);
         }
         const taken = await tx.crew.findFirst({
