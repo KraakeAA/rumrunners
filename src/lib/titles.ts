@@ -45,6 +45,12 @@ export async function processTitles(tx: Tx, now = new Date()) {
     }
   }
 
+  // The Boss gives up their Guv'nor seat, so it can go to the next player in line.
+  const boss = titles.find((t) => t.kind === "nation" && t.holderId);
+  if (boss) {
+    await tx.title.updateMany({ where: { kind: "city", holderId: boss.holderId }, data: { holderId: null, heldSince: null } });
+  }
+
   // Boss of Britain is only for a sitting Guv'nor: drop an offer whose invitee no longer holds a city seat.
   const first = await tx.title.findMany();
   const guvnorIds = new Set(first.filter((t) => t.kind === "city" && t.holderId).map((t) => t.holderId as string));
