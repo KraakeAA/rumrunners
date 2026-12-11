@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { GameImage } from "@/components/GameImage";
+import { commas } from "@/lib/commas";
 
 type Row = { id: string; at: string; who: string; player: boolean; amount: number; reference: string };
 type History = {
@@ -368,7 +369,7 @@ export default function BankSection({
               style={field}
               aria-label={isTransfer ? "Transfer amount" : "Amount"}
               inputMode="numeric"
-              value={amt}
+              value={commas(amt)}
               onChange={(e) => setAmt(e.target.value.replace(/[^0-9]/g, ""))}
             />
             <button type="button" style={chip} onClick={() => setAmt(usable > 0 ? String(usable) : "")}>All</button>
