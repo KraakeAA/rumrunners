@@ -282,7 +282,8 @@ export function CasinoSection({
       </div>
     </div>
   ) : null;
-    if (casino.isMine) {
+
+  if (casino.isMine) {
     const profit = casino.profit ?? 0;
     const since = casino.ownedSince ? new Date(casino.ownedSince) : null;
     const days = since ? Math.floor((Date.now() - since.getTime()) / 86_400_000) : 0;
@@ -531,7 +532,8 @@ export function CasinoSection({
       </div>
     );
   }
-    return (
+
+  return (
     <div>
       {takeoverPopup}
       {banner && (
@@ -627,7 +629,6 @@ export function CasinoSection({
     </div>
   );
 }
-
 /* ----------------------------- Cities page ---------------------------- */
 
 const cityRegions: Record<string, string> = {
@@ -726,6 +727,26 @@ export function CitiesSection() {
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={{ ...barStyle, padding: "3px 8px", fontSize: 13, borderBottom: 0, border: "1px solid #b0904a" }}>Cities</div>
 
+      {data.boss && (
+        <div
+          style={{
+            marginTop: 3,
+            padding: "6px 8px",
+            textAlign: "center",
+            border: "1px solid #d9b84a",
+            background: "linear-gradient(180deg, #8a6a14, #5e4609)",
+            fontFamily: "Georgia, serif",
+            fontSize: 14,
+            fontWeight: 700,
+            color: "#fff1b8",
+            textShadow: "0 1px 2px #000"
+          }}
+        >
+          <span style={{ display: "block", fontSize: 9, letterSpacing: 2, textTransform: "uppercase", color: "#f2d98a" }}>Boss of Britain</span>
+          {data.boss}
+        </div>
+      )}
+
       <div style={{ display: "grid", gap: 3, marginTop: 3 }}>
         {cities.map((city) => {
           const rows = data.casinos.filter((c) => c.city === city);
@@ -761,6 +782,21 @@ export function CitiesSection() {
                 </div>
                 <div style={{ fontSize: 11, lineHeight: 1.2, color: "#b7ad93" }}>{cityRegions[city] ?? "Britain"}</div>
               </div>
+              {data.guvnors[city] && (
+                <div
+                  style={{
+                    padding: "3px 8px",
+                    textAlign: "center",
+                    background: "#4a4f4c",
+                    borderBottom: "1px solid #6b5d3a",
+                    fontSize: 12,
+                    color: "#e8e8e2"
+                  }}
+                >
+                  <span style={{ fontSize: 9, letterSpacing: 1.5, textTransform: "uppercase", color: "#b9bdb8" }}>Guv&apos;nor of {city}</span>{" "}
+                  <b>{data.guvnors[city]}</b>
+                </div>
+              )}
               {(() => {
                 const casinoRow = (game: string) => {
                   const c = rows.find((r) => r.game === game);
@@ -807,7 +843,7 @@ export function CitiesSection() {
     </div>
   );
 }
-//* --------------------------- Bullet factory --------------------------- */
+/* --------------------------- Bullet factory --------------------------- */
 
 function countdown(iso: string | null, now: number): string {
   if (!iso) return "";
