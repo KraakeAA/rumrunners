@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
+import { processTitles } from "@/lib/titles";
 import { loadVenueData } from "@/lib/venues-server";
 
 export async function GET() {
@@ -18,6 +19,7 @@ export async function GET() {
       return NextResponse.json({ error: "Player not found." }, { status: 404 });
     }
 
+    await prisma.$transaction((tx) => processTitles(tx)).catch(() => {});
     const data = await loadVenueData(player.id);
     if (!data) {
       return NextResponse.json({ error: "Player not found." }, { status: 404 });
