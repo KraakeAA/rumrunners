@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
+import { commas } from "@/lib/commas";
 
 type Item = { id: string; mine: boolean; kind: string; amount: number; carName: string };
 type Escrow = {
@@ -391,7 +392,7 @@ export default function EscrowSection({
                     <input
                       inputMode="numeric"
                       placeholder={k === "gold" ? "Amount of gold" : "Amount in £"}
-                      value={amounts[k] ?? ""}
+                      value={commas(amounts[k] ?? "")}
                       onChange={(e) => setAmounts({ ...amounts, [k]: e.target.value.replace(/\D/g, "") })}
                       style={input}
                       aria-label={`${k} to add`}
