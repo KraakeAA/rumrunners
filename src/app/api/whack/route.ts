@@ -148,9 +148,19 @@ export async function POST(req: Request) {
       const admin = await isAdminUser(userId, tx);
       if (!admin && jailRemaining(me.jailUntil, now) > 0) throw new Refuse("You can't do that from a prison cell.");
 
-      if (action === "hire") {
-        const detective = DETECTIVES.find((d) => d.key === String(body.tier ?? ""));
-        if (!detective) throw new Refuse("Choose a detective.");
+      // Calls off a search that is still under way. The fee is not refunded.
+      if (action === "cancel") {
+        const hunt = await tx.hunt.findUnique({ where: { id: String(body.id ?? "") } });
+        if (!hunt || hunt.hunterId !== me.id) throw new Refuse("No such search.");
+        if (hunt.status !== "searching" && hunt.status !== "found") throw new Refuse("That search is already over.");
+        await tx.hunt.update({ where: { id: hunt.id }, data: { status: "cancelled" } });
+        message = `You called off the search for ${hunt.targetName}. The detective keeps his fee.`;
+        return;
+      }
+
+      if (action === "hire" || action === "hireall") {
+        const chosen = action === "hireall" ? DETECTIVES : DETECTIVES.filter((d) => d.key === String(body.tier ?? ""));
+        if (chosen.length === 0) throw new Refuse("Choose a detective.");
 
         const name = String(body.target ?? "").trim();
         if (!name) throw new Refuse("Enter the name of the man you want found.");
@@ -165,40 +175,55 @@ export async function POST(req: Request) {
         if (target.health <= 0) throw new Refuse("That man is already dead.");
         if (!admin && isShielded(target, now)) throw new Refuse("That player is new to the city and under protection.");
 
-        const open = await tx.hunt.findFirst({
-          where: { hunterId: me.id, targetId: target.id, status: { in: ["searching", "found"] } }
+        // You can have one of each detective on the same man, so all three can work on him at once.
+        const open = await tx.hunt.findMany({
+          where: { hunterId: me.id, targetId: target.id, status: { in: ["searching", "found"] } },
+          select: { tier: true }
         });
-        if (open) throw new Refuse("You already have a detective on that man.");
+        const busy = new Set(open.map((h) => h.tier));
+        const toHire = chosen.filter((d) => !busy.has(d.key));
+        if (toHire.length === 0) {
+          throw new Refuse(chosen.length === 1 ? "You already have that detective on that man." : "You already have all three detectives on that man.");
+        }
 
+        const total = toHire.reduce((sum, d) => sum + d.price, 0);
         const paid = await tx.player.updateMany({
-          where: { id: me.id, money: { gte: detective.price } },
-          data: { money: { decrement: detective.price } }
+          where: { id: me.id, money: { gte: total } },
+          data: { money: { decrement: total } }
         });
-        if (paid.count !== 1) throw new Refuse("You can't afford that detective.");
+        if (paid.count !== 1) throw new Refuse(toHire.length === 1 ? "You can't afford that detective." : "You can't afford all of them.");
 
         // Going after someone ends your own protection.
         if (me.shieldUntil) {
           await tx.player.update({ where: { id: me.id }, data: { shieldUntil: null } });
         }
 
-        await tx.hunt.create({
-          data: {
-            hunterId: me.id,
-            targetId: target.id,
-            targetName: target.username,
-            tier: detective.key,
-            cost: detective.price,
-            foundAt: admin ? now : new Date(now.getTime() + Math.round(rollFindMinutes(detective) * 60_000))
-          }
-        });
+        for (const detective of toHire) {
+          await tx.hunt.create({
+            data: {
+              hunterId: me.id,
+              targetId: target.id,
+              targetName: target.username,
+              tier: detective.key,
+              cost: detective.price,
+              foundAt: admin ? now : new Date(now.getTime() + Math.round(rollFindMinutes(detective) * 60_000))
+            }
+          });
+        }
         const mins = (m: number) => (m >= 60 ? `${Math.round((m / 60) * 10) / 10} hour${m === 60 ? "" : "s"}` : `${m} minutes`);
-        const range = detective.minMinutes >= 60
-          ? `${Math.round((detective.minMinutes / 60) * 10) / 10}-${Math.round((detective.maxMinutes / 60) * 10) / 10} hours`
-          : `${detective.minMinutes}-${detective.maxMinutes} minutes`;
-        message = `${detective.name} is on the case. He reports in ${range}, and you will get a letter when ${target.username} is found. You then have ${mins(detective.windowMinutes)} to take your one shot.`;
+        if (toHire.length === 1) {
+          const detective = toHire[0];
+          const range = detective.minMinutes >= 60
+            ? `${Math.round((detective.minMinutes / 60) * 10) / 10}-${Math.round((detective.maxMinutes / 60) * 10) / 10} hours`
+            : `${detective.minMinutes}-${detective.maxMinutes} minutes`;
+          message = `${detective.name} is on the case. He reports in ${range}, and you will get a letter when ${target.username} is found. You then have ${mins(detective.windowMinutes)} to take your one shot.`;
+        } else {
+          message = `${toHire.length} detectives are on the case for ${target.username}. You will get a letter from each one as he reports, and a short window to take your one shot.`;
+        }
         return;
       }
-            if (action === "shoot") {
+
+      if (action === "shoot") {
         const hunt = await tx.hunt.findUnique({ where: { id: String(body.id ?? "") } });
         if (!hunt || hunt.hunterId !== me.id) throw new Refuse("No such job.");
         if (admin && hunt.status === "searching") {
