@@ -74,28 +74,42 @@ export default function ChatDrawer() {
       const a = document.activeElement;
       return !!a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA") && !!panelRef.current?.contains(a);
     };
-    const apply = () => {
+    // Only ever write a size when it has really changed, and at most once a frame. Writing on every keyboard
+    // event could set off a loop between the panel resizing and Safari moving the page, which froze the chat.
+    let lastH = -1;
+    let lastT = -1;
+    let raf = 0;
+    const run = () => {
+      raf = 0;
       const el = panelRef.current;
       if (!el) return;
       if (!phone || !vv || !typing()) {
-        el.style.removeProperty("--rr-vh");
-        el.style.removeProperty("--rr-vt");
+        if (lastH !== -1 || lastT !== -1) {
+          lastH = -1;
+          lastT = -1;
+          el.style.removeProperty("--rr-vh");
+          el.style.removeProperty("--rr-vt");
+        }
         return;
       }
-      el.style.setProperty("--rr-vh", `${vv.height}px`);
-      el.style.setProperty("--rr-vt", `${vv.offsetTop}px`);
+      const h = Math.round(vv.height);
+      const tp = Math.round(vv.offsetTop);
+      if (h === lastH && tp === lastT) return;
+      lastH = h;
+      lastT = tp;
+      el.style.setProperty("--rr-vh", `${h}px`);
+      el.style.setProperty("--rr-vt", `${tp}px`);
     };
-    // Safari reports the keyboard a moment late, so look again shortly after anything changes.
+    const apply = () => {
+      if (!raf) raf = requestAnimationFrame(run);
+    };
+    // Safari reports the keyboard a moment late, so look once more shortly after the keyboard opens or shuts.
     const soon = () => {
       apply();
-      window.setTimeout(apply, 120);
-      window.setTimeout(apply, 400);
+      window.setTimeout(apply, 250);
     };
     apply();
-    const t = window.setTimeout(apply, 350);
     vv?.addEventListener("resize", apply);
-    vv?.addEventListener("scroll", apply);
-    window.addEventListener("resize", soon);
     window.addEventListener("orientationchange", soon);
     document.addEventListener("focusin", soon);
     document.addEventListener("focusout", soon);
@@ -122,10 +136,8 @@ export default function ChatDrawer() {
         window.setTimeout(back, 80);
         window.setTimeout(back, 400);
       }
-      window.clearTimeout(t);
+      if (raf) cancelAnimationFrame(raf);
       vv?.removeEventListener("resize", apply);
-      vv?.removeEventListener("scroll", apply);
-      window.removeEventListener("resize", soon);
       window.removeEventListener("orientationchange", soon);
       document.removeEventListener("focusin", soon);
       document.removeEventListener("focusout", soon);
