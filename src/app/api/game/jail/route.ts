@@ -1,11 +1,11 @@
 import { agilityBonus, levelOf } from "@/lib/training";
 import { lockPlayer } from "@/lib/lock";
 import { denyIfDead } from "@/lib/alive";
+import { rankFor } from "@/lib/titles";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { levelFromXp } from "@/lib/game";
-import { rankForLevel } from "@/lib/ranks";
 import {
   clamp,
   jailRemaining,
@@ -197,7 +197,7 @@ export async function POST(req: Request) {
             data: {
               experience: newXp,
               rankLevel: newLevel,
-              rank: rankForLevel(newLevel),
+              rank: await rankFor(tx, me.id, newLevel),
               bustWins: wins,
               bustStreak: streak,
               bustBest: Math.max(me.bustBest, streak)
