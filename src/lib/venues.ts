@@ -130,4 +130,7 @@ export type VenueData = {
   me: { money: number; bullets: number };
   casinos: CasinoView[];
   factories: FactoryView[];
+  // Who holds Boss of Britain and each city's Guv'nor (a missing city means the seat is empty).
+  boss: string | null;
+  guvnors: Record<string, string>;
 };
