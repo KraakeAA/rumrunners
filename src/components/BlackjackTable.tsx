@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { feltImage, type FeltKey } from "@/components/FeltPicker";
 import PlayingCard, { cardSrc, CARD_BACK_SRC } from "@/components/PlayingCard";
+import { commas } from "@/lib/commas";
 
 type Card = { r: number; s: number };
 
@@ -153,6 +154,7 @@ function chipsFor(amount: number) {
 }
 
 const colsHeight = (amount: number) => 2.7 + (Math.max(1, ...chipsFor(amount).map((c) => c.n)) - 1) * 0.55;
+
 function ChipStack({
   kind,
   amount,
@@ -457,7 +459,7 @@ export default function BlackjackTable({
             aria-label="Bet"
             inputMode="numeric"
             placeholder="Bet"
-            value={bet}
+            value={commas(bet)}
             disabled={busy}
             onChange={(e) => setBet(e.target.value.replace(/\D/g, ""))}
           />
