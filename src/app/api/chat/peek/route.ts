@@ -7,7 +7,7 @@ export async function GET(req: Request) {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ count: 0, mentions: 0 }, { status: 401 });
 
-  const me = await prisma.player.findUnique({ where: { userId }, select: { id: true, username: true } });
+  const me = await prisma.player.findUnique({ where: { userId }, select: { id: true, username: true, crewId: true } });
   if (!me) return NextResponse.json({ count: 0, mentions: 0 }, { status: 404 });
 
   const since = new Date(new URL(req.url).searchParams.get("since") ?? "");
@@ -17,7 +17,7 @@ export async function GET(req: Request) {
   const skip = [me.id, ...blocks.map((b) => b.blockedId)];
 
   const count = await prisma.chatMessage.count({
-    where: { createdAt: { gt: since }, authorId: { notIn: skip } },
+    where: { createdAt: { gt: since }, authorId: { notIn: skip }, crewId: null },
     take: 20
   });
 
@@ -26,6 +26,7 @@ export async function GET(req: Request) {
     where: {
       createdAt: { gt: since },
       authorId: { notIn: skip },
+      crewId: null,
       OR: [{ body: { contains: `@${me.username}`, mode: "insensitive" } }, { replyTo: { authorId: me.id } }]
     },
     orderBy: { createdAt: "desc" },
@@ -35,5 +36,23 @@ export async function GET(req: Request) {
   const tag = new RegExp(`@${me.username}(?![A-Za-z0-9_])`, "i");
   const mentions = candidates.filter((c) => c.replyTo?.authorId === me.id || tag.test(c.body)).length;
 
-  return NextResponse.json({ count: Math.min(count, 20), mentions }, { headers: { "Cache-Control": "no-store, max-age=0" } });
+  // The same for your own crew's private room: lines that point at you, newer than the last time you looked at it.
+  let crewMentions = 0;
+  const crewSince = new Date(new URL(req.url).searchParams.get("crewSince") ?? "");
+  if (me.crewId && !Number.isNaN(crewSince.getTime())) {
+    const crewRows = await prisma.chatMessage.findMany({
+      where: {
+        createdAt: { gt: crewSince },
+        authorId: { notIn: skip },
+        crewId: me.crewId,
+        OR: [{ body: { contains: `@${me.username}`, mode: "insensitive" } }, { replyTo: { authorId: me.id } }]
+      },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+      select: { body: true, replyTo: { select: { authorId: true } } }
+    });
+    crewMentions = crewRows.filter((c) => c.replyTo?.authorId === me.id || tag.test(c.body)).length;
+  }
+
+  return NextResponse.json({ count: Math.min(count, 20), mentions, crewMentions }, { headers: { "Cache-Control": "no-store, max-age=0" } });
 }
