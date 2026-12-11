@@ -93,7 +93,7 @@ function view(st: BJState, dealer: Card[], money: number, done: boolean) {
     dealer: shown,
     dealerTotal: handValue(shown),
     hidden: !done,
-    canDouble: Boolean(playing && active.cards.length === 2 && money >= active.bet),
+    canDouble: Boolean(playing && !st.split && active.cards.length === 2 && money >= active.bet),
     canSplit: Boolean(
       playing &&
         !st.split &&
@@ -279,7 +279,7 @@ export async function POST(req: Request) {
         if (existing) throw new Error("HAND_IN_PLAY");
 
         const { city } = await startEscrow(tx, who.userId, GAME, bet);
-        const deck = freshDeck();
+        const deck = freshDeck(6);
         const player = [deck[0], deck[2]];
         const dealer = [deck[1], deck[3]];
         const rest = deck.slice(4);
@@ -342,7 +342,7 @@ export async function POST(req: Request) {
       } else if (action === "stand") {
         hand.done = true;
       } else if (action === "double") {
-        if (hand.cards.length !== 2) throw new Error("BAD_MOVE");
+        if (st.split || hand.cards.length !== 2) throw new Error("BAD_MOVE");
         await takeExtra(tx, playerId, hand.bet);
         hand.bet = hand.bet * 2;
         hand.doubled = true;
