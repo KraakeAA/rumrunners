@@ -139,7 +139,10 @@ export default async function PlayerProfile({
 
   const level = staffLevel(player.user);
   const staffTitle = level === 3 ? "Admin" : level === 2 ? "Mod" : level === 1 ? "Help Desk" : "";
-  const shownRank = level >= 2 ? staffTitle : player.rank;
+  // A sitting Nation Don or City Don shows that as their rank. Their real level and XP don't change.
+  const seat = await prisma.title.findFirst({ where: { holderId: player.id }, orderBy: { kind: "desc" }, select: { kind: true } });
+  const donRank = seat ? (seat.kind === "nation" ? "Nation Don" : "City Don") : "";
+  const shownRank = level >= 2 ? staffTitle : donRank || player.rank;
   // An admin who is incognito looks offline to everyone but other admins (and themselves).
   const hidden = player.incognito && !isMe && staffLevel(viewer?.user) < 3;
   const status = hidden ? "offline" : presenceState(player.updatedAt, player.lastActive);
@@ -188,7 +191,7 @@ export default async function PlayerProfile({
           }}
         >
           {showPicture ? (
-                      // eslint-disable-next-line @next/next/no-img-element
+            // eslint-disable-next-line @next/next/no-img-element
             <img
               src={player.profilePictureUrl as string}
               alt={`${player.username}'s picture`}
