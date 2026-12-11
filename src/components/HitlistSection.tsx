@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { GameImage } from "@/components/GameImage";
 import { bountyFee, anonymousFee, ANON_FEE_PER_RANK, wantedLevel, ENEMY_ONE_MIN } from "@/lib/bounty";
+import { commas } from "@/lib/commas";
 
 type Bounty = {
   id: string;
@@ -150,7 +151,7 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
   const [target, setTarget] = useState("");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
-    const [anonymous, setAnonymous] = useState(false);
+  const [anonymous, setAnonymous] = useState(false);
   // The rank of the man you are putting up, found by name, so an anonymous bounty can be priced.
   const [targetRank, setTargetRank] = useState<number | null>(null);
 
@@ -345,7 +346,7 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
                               <span style={{ fontFamily: "Georgia, serif", fontSize: 12, color: GOLD, whiteSpace: "nowrap" }}>{gbp(b.amount)}</span>
                             )}
                           </div>
-                                                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 3 }}>
+                          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 3 }}>
                             <span style={{ fontSize: 9, color: "#7d7663", minWidth: 0 }}>
                               From {b.paidBy} · {when(b.createdAt)}
                             </span>
@@ -536,7 +537,8 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
             {data?.targets.map((g, gi) => (gi === 0 && enemyOne ? null : renderTarget(g, gi)))}
           </>
         )}
-                {tab === "add" && (
+
+        {tab === "add" && (
           <div style={card}>
             <div style={{ fontSize: 11, lineHeight: 1.4, color: "#b7ad93", marginBottom: 8 }}>
               Fee 5% of the amount{data ? `, minimum bounty ${gbp(data.minimum)}` : ""}. Whoever kills the target collects
@@ -561,7 +563,7 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
                   style={input}
                   aria-label="Bounty amount"
                   inputMode="numeric"
-                  value={amount}
+                  value={commas(amount)}
                   onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ""))}
                 />
               </div>
