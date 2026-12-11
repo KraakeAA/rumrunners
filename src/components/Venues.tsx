@@ -816,45 +816,6 @@ function countdown(iso: string | null, now: number): string {
   return `${m}m ${String(s % 60).padStart(2, "0")}s`;
 }
 
-// The 30 second buying window: a thin bar that drains, the seconds left, and how many bullets can still be bought.
-function BuyTimer({ win, now }: { win: { limit: number; left: number; resetAt: number; windowMs: number } | null; now: number }) {
-  const limit = win?.limit ?? 100;
-  const msLeft = win ? Math.max(0, win.resetAt - now) : 0;
-  const active = msLeft > 0;
-  const left = active && win ? win.left : limit;
-  const secs = Math.ceil(msLeft / 1000);
-  const full = !active || left >= limit;
-  const blocked = active && left <= 0;
-  const colour = blocked ? "#e0735f" : "#e4c04d";
-  const pct = active && win ? Math.min(100, (msLeft / win.windowMs) * 100) : 0;
-  return (
-    <div style={{ marginTop: 10, padding: "8px 10px", border: "1px solid #6b5d3a", borderRadius: 8, background: "rgba(0,0,0,0.25)" }}>
-      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
-        <span style={{ fontSize: 10, letterSpacing: 1.5, textTransform: "uppercase", color: "#bfae7c" }}>
-          {blocked ? "Next batch of bullets in" : active ? "Allowance resets in" : "Buying window"}
-        </span>
-        <span style={{ fontFamily: "Georgia, serif", fontSize: 20, lineHeight: 1, fontVariantNumeric: "tabular-nums", color: active ? colour : "#7fd694" }}>
-          {active ? `0:${String(secs).padStart(2, "0")}` : "Ready"}
-        </span>
-      </div>
-      <div style={{ height: 5, marginTop: 7, borderRadius: 999, background: "#0b100d", border: "1px solid #3a3320", overflow: "hidden" }}>
-        <div
-          style={{
-            width: `${pct}%`,
-            height: "100%",
-            borderRadius: 999,
-            background: blocked ? "linear-gradient(180deg, #b85a4e, #7a342d)" : "linear-gradient(180deg, #e4c04d, #8a7038)",
-            transition: "width 1s linear"
-          }}
-        />
-      </div>
-      <div style={{ marginTop: 6, fontSize: 11, color: "#a89f86" }}>
-        {full ? `You can buy up to ${limit} bullets every 30 seconds.` : blocked ? "You have used your allowance. Wait for the timer." : `You can buy ${left} more bullets before it resets.`}
-      </div>
-    </div>
-  );
-}
-
 export function BulletFactorySection({
   onCash,
   onBullets,
@@ -1038,6 +999,9 @@ export function BulletFactorySection({
   const canMelt = hasOwner && !mine;
   const canBuy = hasOwner && !mine && factory.stock > 0;
   const qtyNum = Number(qty) || 0;
+  // Allowance used up: the Buy button counts down until the 30 second window resets.
+  const waitMs = win && win.left <= 0 ? Math.max(0, win.resetAt - now) : 0;
+  const waitSecs = Math.ceil(waitMs / 1000);
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, color: "#f1e8d3" }}>
@@ -1155,12 +1119,11 @@ export function BulletFactorySection({
               <div style={{ marginBottom: 6, color: "#c9bfa6" }}>You carry {data.me.bullets.toLocaleString("en-GB")} bullets</div>
               <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
                 <input style={small} inputMode="numeric" value={qty} onChange={(e) => setQty(e.target.value.replace(/[^0-9]/g, ""))} />
-                <button type="button" style={busy ? pillOff : pill} disabled={busy} onClick={buyBullets}>
-                  Buy
+                <button type="button" style={busy || waitSecs > 0 ? pillOff : pill} disabled={busy || waitSecs > 0} onClick={buyBullets}>
+                  {waitSecs > 0 ? `Wait 0:${String(waitSecs).padStart(2, "0")}` : "Buy"}
                 </button>
                 <span style={{ color: "#c9bfa6" }}>Cost {gbp(qtyNum * factory.pricePerBullet)}</span>
               </div>
-              <BuyTimer win={win} now={now} />
             </>
           ) : (
             <div style={{ color: "#c9bfa6", textAlign: "center" }}>No bullets in stock. Wait for the next batch, or melt a car.</div>
