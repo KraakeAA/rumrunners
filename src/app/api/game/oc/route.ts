@@ -9,12 +9,11 @@ import { getSessionUserId } from "@/lib/session";
 import { jailRemaining, sendToJail, sentenceFor } from "@/lib/jail";
 import { cleanEquipped } from "@/lib/store";
 import { levelFromXp, maxEnergyFor } from "@/lib/game";
-import { rankForLevel } from "@/lib/ranks";
 import { notifyPromotion } from "@/lib/promotion";
 import { carModel, currentHeat } from "@/lib/era";
 import { driverCost, driverOdds, driverVaultBonus, driverVaultMultiplier, policeBackedOdds } from "@/lib/cars";
 import { equippedCar } from "@/lib/cars-server";
-import { ocCut } from "@/lib/titles";
+import { ocCut, rankFor } from "@/lib/titles";
 import {
   OC_CHOICES,
   OC_ITEMS,
@@ -429,7 +428,7 @@ export async function POST(req: Request) {
         }
         return "You have walked away from the job.";
       }
-            // Everything below belongs to the leader.
+                  // Everything below belongs to the leader.
       if (!led) throw new Error("NOT_LEADER");
 
       // ---------- COMMIT ----------
@@ -458,7 +457,8 @@ export async function POST(req: Request) {
         // back in the team's city when the job is committed.
         const away = crewmen.filter((c) => c.currentCity !== led.city);
         if (away.length > 0) throw new Error("MEMBER_ELSEWHERE:" + away.map((c) => c.username).join(", "));
-                // The leader chooses who does what. Anything other than one of each and the job falls apart.
+
+        // The leader chooses who does what. Anything other than one of each and the job falls apart.
         const wrongCombo = !ROLE_KEYS.every((k) => all.filter((s) => posOf(s) === k).length === 1);
         const weapons = all.find((s) => posOf(s) === "weapons");
         const explosives = all.find((s) => posOf(s) === "explosives");
@@ -594,7 +594,7 @@ export async function POST(req: Request) {
             data: {
               experience: newXp,
               rankLevel: newLevel,
-              rank: rankForLevel(newLevel),
+              rank: await rankFor(tx, p.playerId, newLevel),
               maxEnergy: maxEnergyFor(newLevel)
             }
           });
@@ -642,8 +642,7 @@ export async function POST(req: Request) {
 
         return `Clean job. The vault held £${take.vault.toLocaleString("en-GB")}. You were on ${leaderPercent}% and walked away with £${(leaderAmount - titlesTook).toLocaleString("en-GB")}.${take.boostNote ? " " + take.boostNote : ""}`;
       }
-
-      // ---------- DISBAND ----------
+            // ---------- DISBAND ----------
       if (action === "disband") {
         const people = led.slots.filter((s) => s.playerId);
         for (const s of people) {
