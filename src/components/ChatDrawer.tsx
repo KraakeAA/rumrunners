@@ -202,8 +202,10 @@ export default function ChatDrawer() {
         .rr-seg { flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 0; font: 700 10px Arial, sans-serif; }
         .rr-seg + .rr-seg { border-top: 1px solid rgba(0, 0, 0, 0.6); }
         .rr-seg .rr-seg-arrow { font: 400 15px Georgia, serif; }
-        .rr-seg.hot.g { background: linear-gradient(180deg, #ec5a48, #a8281b); color: #fff; text-shadow: 0 1px 1px #000; }
-        .rr-seg.hot.c { background: linear-gradient(180deg, #4a97e6, #1f5a9e); color: #fff; text-shadow: 0 1px 1px #000; }
+        /* The tab stays gold. Each half only gets a little number: red for Global, blue for Crew. */
+        .rr-seg-n { min-width: 14px; height: 14px; padding: 0 2px; box-sizing: border-box; border-radius: 7px; color: #fff; font: 700 9px/14px Arial, sans-serif; text-align: center; text-shadow: none; }
+        .rr-seg-n.g { background: #e5483a; box-shadow: 0 0 5px rgba(255, 110, 90, 0.95); }
+        .rr-seg-n.c { background: #2f7fd1; box-shadow: 0 0 5px rgba(90, 170, 255, 0.95); }
         .rr-chat-tab.glow {
           opacity: 1; border-color: #ffe08a;
           background: linear-gradient(180deg, #e6c460, #a98228);
@@ -284,7 +286,7 @@ export default function ChatDrawer() {
       {!open && (
         <button
           type="button"
-          className={crewAt > 0 ? "rr-chat-tab glow crew" : at > 0 ? "rr-chat-tab glow at" : fresh > 0 || crewFresh > 0 ? "rr-chat-tab glow" : "rr-chat-tab"}
+          className={fresh > 0 || crewFresh > 0 || at > 0 || crewAt > 0 ? "rr-chat-tab glow" : "rr-chat-tab"}
           aria-label={at > 0 || crewAt > 0 ? "Open chat, someone mentioned you" : fresh > 0 || crewFresh > 0 ? `Open chat, ${fresh} new in Global, ${crewFresh} new in Crew` : "Open chat"}
           title="Chat"
           style={tabTop !== null ? ({ "--rr-tab-top": `${tabTop}px` } as CSSProperties) : undefined}
@@ -299,12 +301,12 @@ export default function ChatDrawer() {
             drag.current.moved = false;
           }}
         >
-          <span className={fresh > 0 ? "rr-seg g hot" : "rr-seg g"} aria-hidden="true">
-            {fresh > 0 ? <span>{fresh > 9 ? "9+" : fresh}</span> : <span className="rr-tab-arrow rr-seg-arrow">‹</span>}
+          <span className="rr-seg g" aria-hidden="true">
+            {fresh > 0 ? <span className="rr-seg-n g">{fresh > 9 ? "9+" : fresh}</span> : <span className="rr-tab-arrow rr-seg-arrow">‹</span>}
             <span className="rr-tab-word">CHAT</span>
           </span>
-          <span className={crewFresh > 0 ? "rr-seg c hot" : "rr-seg c"} aria-hidden="true">
-            {crewFresh > 0 ? <span>{crewFresh > 9 ? "9+" : crewFresh}</span> : <span className="rr-tab-arrow rr-seg-arrow">‹</span>}
+          <span className="rr-seg c" aria-hidden="true">
+            {crewFresh > 0 ? <span className="rr-seg-n c">{crewFresh > 9 ? "9+" : crewFresh}</span> : <span className="rr-tab-arrow rr-seg-arrow">‹</span>}
             <span className="rr-tab-word">CREW</span>
           </span>
         </button>
