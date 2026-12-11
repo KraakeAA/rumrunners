@@ -188,7 +188,7 @@ export default async function PlayerProfile({
           }}
         >
           {showPicture ? (
-            // eslint-disable-next-line @next/next/no-img-element
+                      // eslint-disable-next-line @next/next/no-img-element
             <img
               src={player.profilePictureUrl as string}
               alt={`${player.username}'s picture`}
@@ -233,7 +233,7 @@ export default async function PlayerProfile({
             const bg = inCrew ? "#4d3d1c" : ocWaitMs > 0 ? "#5a4444" : "#1e3a22";
             const state = (
               <>
-                OC status:&nbsp;<strong>{inCrew ? "In a crew" : ocWaitMs > 0 ? ocWait : "Available"}</strong>
+                OC status:&nbsp;<strong>{inCrew ? "In OC" : ocWaitMs > 0 ? ocWait : "Available"}</strong>
               </>
             );
             if (!available) {
