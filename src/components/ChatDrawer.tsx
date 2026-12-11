@@ -100,8 +100,17 @@ export default function ChatDrawer() {
     document.addEventListener("focusin", soon);
     document.addEventListener("focusout", soon);
     const prev = document.body.style.overflow;
+    const prevPos = document.body.style.position;
+    const prevTop = document.body.style.top;
+    const prevWidth = document.body.style.width;
     const y = window.scrollY;
-    if (phone) document.body.style.overflow = "hidden";
+    // Freeze the page behind the chat. On iPhone "overflow: hidden" alone still lets the background scroll under your thumb.
+    if (phone) {
+      document.body.style.overflow = "hidden";
+      document.body.style.position = "fixed";
+      document.body.style.top = `-${y}px`;
+      document.body.style.width = "100%";
+    }
     return () => {
       // Put the keyboard and the page back as they were. Safari can otherwise leave the page shifted
       // (and the handle out of reach) after the chat shuts with the keyboard still up.
@@ -121,6 +130,9 @@ export default function ChatDrawer() {
       document.removeEventListener("focusin", soon);
       document.removeEventListener("focusout", soon);
       document.body.style.overflow = prev;
+      document.body.style.position = prevPos;
+      document.body.style.top = prevTop;
+      document.body.style.width = prevWidth;
       panelRef.current?.style.removeProperty("--rr-vh");
       panelRef.current?.style.removeProperty("--rr-vt");
     };
@@ -240,7 +252,7 @@ export default function ChatDrawer() {
           0%, 100% { box-shadow: 0 0 4px 1px rgba(255, 224, 138, 0.45); }
           50% { box-shadow: 0 0 16px 5px rgba(255, 224, 138, 0.95); }
         }
-        .rr-chat-back { position: fixed; inset: 0; z-index: 960; background: rgba(0, 0, 0, 0.45); }
+        .rr-chat-back { position: fixed; inset: 0; z-index: 960; background: rgba(0, 0, 0, 0.45); touch-action: none; }
         .rr-chat-panel {
           --rr-chat-h: calc(var(--rr-vh, 100dvh) - 180px);
           position: fixed; top: var(--rr-vt, 0px); bottom: auto; height: var(--rr-vh, 100dvh); right: 0; width: 100%; z-index: 970;
