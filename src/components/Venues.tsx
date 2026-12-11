@@ -707,35 +707,39 @@ function CityRow({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-// A title bar: the title in small capitals, the holder's name centred underneath.
+// A title row in the casino grid: the title on the left, the holder's name centred, all on one line.
 function TitleRow({ label, name, tone }: { label: string; name: string | null; tone: "gold" | "emerald" }) {
   const t =
     tone === "gold"
-      ? { bg: "#7d5f14", edge: "#d9b84a", label: "#f2d98a", name: "#fff1b8" }
-      : { bg: "#10905f", edge: "#34c88c", label: "#c9f7e0", name: "#ffffff" };
-  const empty = !name;
+      ? { labelBg: "#241f10", valueBg: "#1d1a0f", edge: "#6b5d3a", label: "#c9ad5f", name: "#f0d57a" }
+      : { labelBg: "#11241b", valueBg: "#15271f", edge: "#6b5d3a", label: "#6fcf9f", name: "#7fe3ae" };
   return (
-    <div
-      style={{
-        padding: "3px 8px",
-        textAlign: "center",
-        lineHeight: 1.25,
-        background: empty ? "#17201c" : t.bg,
-        borderBottom: `1px solid ${empty ? "#6b5d3a" : t.edge}`,
-        borderTop: tone === "gold" ? `1px solid ${empty ? "#6b5d3a" : t.edge}` : undefined
-      }}
-    >
-      <span style={{ display: "block", fontSize: 9, letterSpacing: 1.5, textTransform: "uppercase", color: empty ? "#8a8470" : t.label }}>{label}</span>
-      {name ? (
-        <Link
-          href={`/profile/${encodeURIComponent(name)}`}
-          style={{ fontSize: 12, fontWeight: 700, color: t.name, textDecoration: "underline", textDecorationColor: t.label, textUnderlineOffset: 3 }}
-        >
-          {name}
-        </Link>
-      ) : (
-        <span style={{ color: "#8a8470", fontStyle: "italic", fontSize: 11 }}>{tone === "gold" ? "No Boss" : "No Guv’nor"}</span>
-      )}
+    <div style={{ display: "grid", gridTemplateColumns: "36% 1fr", borderTop: `1px solid ${t.edge}` }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "flex-end",
+          padding: "3px 6px",
+          textAlign: "right",
+          background: t.labelBg,
+          borderRight: `1px solid ${t.edge}`,
+          color: name ? t.label : "#8a8470",
+          fontSize: 10,
+          lineHeight: 1.2
+        }}
+      >
+        {label}:
+      </div>
+      <div style={{ padding: "3px 6px", minWidth: 0, background: t.valueBg, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
+        {name ? (
+          <Link href={`/profile/${encodeURIComponent(name)}`} style={{ fontSize: 12, fontWeight: 700, color: t.name, textDecoration: "none" }}>
+            {name}
+          </Link>
+        ) : (
+          <span style={{ color: "#8a8470", fontStyle: "italic", fontSize: 10 }}>{tone === "gold" ? "No Boss" : "No Guv’nor"}</span>
+        )}
+      </div>
     </div>
   );
 }
@@ -760,7 +764,7 @@ export function CitiesSection() {
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={{ ...barStyle, padding: "3px 8px", fontSize: 13, borderBottom: 0, border: "1px solid #b0904a" }}>Cities</div>
 
-      <div style={{ marginTop: 3 }}>
+      <div style={{ marginTop: 3, border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25" }}>
         <TitleRow label="Boss of Britain" name={data.boss} tone="gold" />
       </div>
 
