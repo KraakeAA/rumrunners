@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { markChatSeen, setChatOpen } from "@/components/useChatUnread";
+import { markChatSeen, markCrewSeen, setChatOpen } from "@/components/useChatUnread";
 
 type Line = { id: string; name: string; rank: string; crew?: string; crewColor?: string; role: string; body: string; mine: boolean; alive?: boolean; reply?: { id: string; name: string; body: string; mine: boolean } | null; reports: number; at: string };
 
@@ -114,6 +114,9 @@ const CSS = `
   .rr-cv-sub { display: flex; align-items: center; gap: 4px; font-size: 9px; letter-spacing: 1px; color: #bfae7c; text-transform: uppercase; }
   .rr-cv-dot { width: 6px; height: 6px; border-radius: 50%; background: #5fd37a; box-shadow: 0 0 6px #5fd37a; }
   .rr-cv-orn { color: #b0904a; font-size: 10px; }
+  .rr-cv-tabs { display: flex; border-left: 1px solid #b0904a; border-right: 1px solid #b0904a; background: #15130c; }
+  .rr-cv-tabs button { flex: 1; padding: 5px 0 4px; font-family: Georgia, serif; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: #a89a6d; background: transparent; border: 0; border-bottom: 2px solid transparent; cursor: pointer; }
+  .rr-cv-tabs button.on { color: #f3e6bd; background: linear-gradient(180deg, #4a3d1c, #2a2314); border-bottom-color: #e4c04d; }
   .rr-cv-body { position: relative; border: 1px solid #b0904a; border-top: 0; border-radius: 0 0 12px 12px; overflow: hidden; color: #f1e8d3; }
   .rr-cv-body.solid {
     background:
@@ -150,10 +153,10 @@ const CSS = `
   .rr-cv-empty { text-align: center; padding-top: 44px; color: #8f8670; }
   .rr-cv-empty b { display: block; font-family: Georgia, serif; font-weight: 400; font-size: 15px; letter-spacing: 2px; color: #cdbb85; margin: 6px 0 3px; text-transform: uppercase; }
   .rr-cv-foot { border-top: 1px solid rgba(176,144,74,0.45); padding: 8px 9px 6px; }
-  .rr-cv-page { height: calc(100dvh - 270px); min-height: 280px; }
-  @supports not (height: 100dvh) { .rr-cv-page { height: calc(100vh - 270px); } }
+  .rr-cv-page { height: calc(100dvh - 298px); min-height: 280px; }
+  @supports not (height: 100dvh) { .rr-cv-page { height: calc(100vh - 298px); } }
   @media (display-mode: standalone) and (max-width: 900px) {
-    .rr-cv-page { height: calc(100dvh - 345px); }
+    .rr-cv-page { height: calc(100dvh - 373px); }
   }
   .rr-cv-input { flex: 1; min-width: 0; height: 36px; padding: 0 15px; font-size: 16px; border-radius: 999px; color: #f6eedb; font-family: inherit; outline: none; border: 1px solid #46534a; transition: border-color 0.15s, box-shadow 0.15s; }
   .rr-cv-input::placeholder { color: #8b8470; }
@@ -165,7 +168,7 @@ const CSS = `
   .rr-cv-close { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 0; background: transparent; color: #f3e6bd; font-size: 14px; cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
   .rr-cv-close span { width: 22px; height: 22px; border-radius: 50%; border: 1px solid #b0904a; background: rgba(0,0,0,0.35); display: grid; place-items: center; font-size: 11px; }
 `;
-// The global chat: everyone in the game, one room. Lines are fetched every few seconds while the page is open.
+// The chat: a global room for everyone and a private room for your own crew. Lines are fetched every few seconds while the page is open.
 export default function ChatSection({ height, onClose, glass = false }: { height?: string; onClose?: () => void; glass?: boolean } = {}) {
   const [lines, setLines] = useState<Line[]>([]);
   const [canPost, setCanPost] = useState(true);
@@ -179,6 +182,12 @@ export default function ChatSection({ height, onClose, glass = false }: { height
   const [found, setFound] = useState<string[]>([]);
   const [replying, setReplying] = useState<{ id: string; name: string; body: string } | null>(null);
   const [extra, setExtra] = useState<string[]>([]);
+  // Two rooms: everyone, or only your own crew.
+  const [channel, setChannel] = useState<"global" | "crew">("global");
+  const [noCrew, setNoCrew] = useState(false);
+  const [crewName, setCrewName] = useState("");
+  const channelRef = useRef<"global" | "crew">("global");
+  channelRef.current = channel;
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const autoUntil = useRef(0);
@@ -191,9 +200,12 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     const ctl = new AbortController();
     const timeout = window.setTimeout(() => ctl.abort(), 8000);
     try {
-      const res = await fetch(`/api/chat?t=${Date.now()}`, { cache: "no-store", signal: ctl.signal });
+      const asked = channel;
+      const res = await fetch(`/api/chat?channel=${asked}&t=${Date.now()}`, { cache: "no-store", signal: ctl.signal });
       if (!res.ok) return;
       const d = await res.json();
+      // The player switched rooms while this was on its way: drop it.
+      if (asked !== channelRef.current) return;
       const next: Line[] = d.messages ?? [];
       // Only redraw the list when something in it has actually changed.
       const sig = next.map((m) => `${m.id}:${m.reports}`).join("|");
@@ -204,7 +216,12 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       setCanPost(Boolean(d.canPost));
       setStaff(Number(d.staff) || 0);
       if (typeof d.me === "string") setMe(d.me);
-      if (next.length > 0 && document.visibilityState === "visible") markChatSeen(next[next.length - 1].at);
+      setNoCrew(Boolean(d.noCrew));
+      if (typeof d.crewName === "string") setCrewName(d.crewName);
+      if (next.length > 0 && document.visibilityState === "visible") {
+        if (asked === "global") markChatSeen(next[next.length - 1].at);
+        else markCrewSeen(next[next.length - 1].at);
+      }
       if (!stick.current && next.length > lastCount.current) setFresh((n) => n + (next.length - lastCount.current));
       lastCount.current = next.length;
     } catch {
@@ -212,7 +229,26 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     } finally {
       window.clearTimeout(timeout);
     }
-  }, []);
+  }, [channel]);
+
+  // Changing room starts from a clean list, so lines from one room never show in the other.
+  const switchTo = (next: "global" | "crew") => {
+    if (next === channel) return;
+    channelRef.current = next;
+    lastSig.current = "";
+    lastCount.current = 0;
+    prevLen.current = 0;
+    stick.current = true;
+    setLines([]);
+    setPending([]);
+    setFresh(0);
+    setReplying(null);
+    setOpen("");
+    setNote("");
+    setFound([]);
+    setText("");
+    setChannel(next);
+  };
 
   // Tell the rest of the page the chat is showing, so the tab stops glowing.
   useEffect(() => {
@@ -301,7 +337,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     const ctl = new AbortController();
     const t = window.setTimeout(async () => {
       try {
-        const r = await fetch(`/api/chat/mentions?q=${encodeURIComponent(query)}`, { cache: "no-store", signal: ctl.signal });
+        const r = await fetch(`/api/chat/mentions?q=${encodeURIComponent(query)}&channel=${channel}`, { cache: "no-store", signal: ctl.signal });
         if (!r.ok) return;
         const d = await r.json();
         if (Array.isArray(d.names)) setFound(d.names.filter((n: unknown): n is string => typeof n === "string"));
@@ -313,7 +349,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       window.clearTimeout(t);
       ctl.abort();
     };
-  }, [query]);
+  }, [query, channel]);
 
   const suggestions = useMemo(() => {
     if (query === null) return [];
@@ -394,8 +430,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       window.clearTimeout(timeout);
     }
   };
-
-  const send = async () => {
+    const send = async () => {
     const t = text.trim();
     if (!t) return;
     const tmp = `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -412,7 +447,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     stick.current = true;
     setFresh(0);
     inputRef.current?.focus();
-    const ok = await act(quoted ? { action: "send", body: t, replyTo: quoted.id } : { action: "send", body: t }, "");
+    const ok = await act(quoted ? { action: "send", body: t, channel, replyTo: quoted.id } : { action: "send", body: t, channel }, "");
     setPending((p) => p.filter((x) => x.id !== tmp));
     // If it didn't go, put the words back so nothing is lost.
     if (!ok) {
@@ -422,7 +457,8 @@ export default function ChatSection({ height, onClose, glass = false }: { height
   };
 
   const panel = glass ? "rgba(6, 14, 9, 0.55)" : "rgba(10, 15, 12, 0.85)";
-    return (
+
+  return (
     <div className="rr-cv">
       <style>{CSS}</style>
 
@@ -432,7 +468,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
           <div className="rr-cv-title">The Speakeasy</div>
           <div className="rr-cv-sub">
             <span className="rr-cv-dot" aria-hidden="true" />
-            Global chat · everyone
+            {channel === "crew" ? `Crew chat · ${crewName || "your crew"} only` : "Global chat · everyone"}
           </div>
         </div>
         <span className="rr-cv-orn" aria-hidden="true">◆</span>
@@ -441,6 +477,15 @@ export default function ChatSection({ height, onClose, glass = false }: { height
             <span>✕</span>
           </button>
         )}
+      </div>
+
+      <div className="rr-cv-tabs">
+        <button type="button" className={channel === "global" ? "on" : ""} onClick={() => switchTo("global")}>
+          Global
+        </button>
+        <button type="button" className={channel === "crew" ? "on" : ""} onClick={() => switchTo("crew")}>
+          Crew
+        </button>
       </div>
 
       <div className={glass ? "rr-cv-body" : "rr-cv-body solid"}>
@@ -455,12 +500,20 @@ export default function ChatSection({ height, onClose, glass = false }: { height
           }}
           style={height ? { height, minHeight: 120 } : undefined}
         >
-          {shown.length === 0 && (
+          {channel === "crew" && noCrew ? (
             <div className="rr-cv-empty">
-              <div style={{ fontSize: 26 }} aria-hidden="true">🥃</div>
-              <b>Quiet in here</b>
-              Be the first to say something.
+              <div style={{ fontSize: 26 }} aria-hidden="true">🔒</div>
+              <b>Crew only</b>
+              You aren&apos;t in a crew. Join or start one to use this chat.
             </div>
+          ) : (
+            shown.length === 0 && (
+              <div className="rr-cv-empty">
+                <div style={{ fontSize: 26 }} aria-hidden="true">🥃</div>
+                <b>Quiet in here</b>
+                {channel === "crew" ? "Only your crew can read this room. Say something." : "Be the first to say something."}
+              </div>
+            )
           )}
 
           {shown.map((m, i) => {
@@ -530,8 +583,8 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                           : m.mine
                             ? "linear-gradient(180deg, #46663a, #2f4a29)"
                             : "linear-gradient(180deg, #2a3831, #222d27)",
-                        border: `1px solid ${m.mine ? "#6a8c55" : pointsAtMe ? "#e0c46e" : staffLine ? "#8a7038" : "#3a4a41"}`,
-                        boxShadow: pointsAtMe ? "0 0 8px rgba(224,196,110,0.45)" : undefined,
+                        border: `1px solid ${m.mine ? "#6a8c55" : pointsAtMe ? (channel === "crew" ? "#6fb7ff" : "#e0c46e") : staffLine ? "#8a7038" : "#3a4a41"}`,
+                        boxShadow: pointsAtMe ? (channel === "crew" ? "0 0 8px rgba(100,175,255,0.5)" : "0 0 8px rgba(224,196,110,0.45)") : undefined,
                         color: "#f6eedb"
                       }}
                     >
@@ -611,7 +664,11 @@ export default function ChatSection({ height, onClose, glass = false }: { height
               </button>
             </div>
           )}
-          {canPost ? (
+          {channel === "crew" && noCrew ? (
+            <div style={{ fontSize: 12, color: GOLD, textAlign: "center", padding: "6px 4px", lineHeight: 1.4 }}>
+              The crew chat is for crew members only.
+            </div>
+          ) : canPost ? (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -635,7 +692,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   maxLength={MAX_LEN}
-                  placeholder="Say something..."
+                  placeholder={channel === "crew" ? "Message your crew..." : "Say something..."}
                   aria-label="Chat message"
                   autoComplete="off"
                   enterKeyHint="send"
