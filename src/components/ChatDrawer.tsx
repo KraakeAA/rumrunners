@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
 import ChatSection from "@/components/Chat";
-import { setChatOpen, useChatMentions, useChatUnread, useCrewMentions } from "@/components/useChatUnread";
+import { setChatOpen, useChatMentions, useChatUnread, useCrewMentions, useCrewUnread } from "@/components/useChatUnread";
 
 // Pages that are not part of the game itself (and the chat's own page), so no tab there.
 const NO_TAB = /^\/(login|register|lost-password|logout|contact|privacy|terms|reviews|screenshots|chat)(\/|$)/;
@@ -28,6 +28,7 @@ export default function ChatDrawer() {
   // Tagged in the crew room: blue, so it is never mistaken for the global red one.
   const crewMention = useCrewMentions(signedIn);
   const crewAt = at > 0 ? 0 : crewMention;
+  const crewFresh = useCrewUnread(signedIn);
   const drag = useRef({ startY: 0, startTop: 0, moved: false });
   const openedAt = useRef(0); // when the chat last opened, so the tap that opened it cannot also close it
 
@@ -187,16 +188,22 @@ export default function ChatDrawer() {
         /* Phone browser: tab on the right edge, chat slides across the whole screen. */
         .rr-chat-tab {
           position: fixed; right: 0; top: var(--rr-tab-top, 42%); z-index: 950;
-          width: 18px; height: 40px; padding: 0 0 2px; opacity: 0.8;
+          width: 20px; height: 54px; padding: 0; opacity: 0.8; display: flex; flex-direction: column; overflow: hidden;
           border: 1px solid #b0904a; border-right: 0; border-radius: 7px 0 0 7px;
           background: linear-gradient(180deg, #8a7038, #4d3d1c);
-          color: #f7efdb; font-family: Georgia, serif; font-size: 15px; line-height: 36px; text-align: center;
+          color: #f7efdb; font-family: Georgia, serif; font-size: 15px; line-height: 1; text-align: center;
           touch-action: none; box-shadow: -1px 1px 5px rgba(0, 0, 0, 0.5); cursor: pointer;
         }
         /* A bigger invisible touch area around the thin handle, so a thumb can find it. */
         .rr-chat-tab::before { content: ""; position: absolute; top: -12px; bottom: -12px; left: -16px; right: 0; }
         .rr-chat-tab .rr-tab-word { display: none; }
         .rr-chat-tab .rr-tab-arrow { display: inline; }
+        /* The tab is two halves: the top one counts new lines in Global (red), the other in your Crew room (blue). */
+        .rr-seg { flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 0; font: 700 10px Arial, sans-serif; }
+        .rr-seg + .rr-seg { border-top: 1px solid rgba(0, 0, 0, 0.6); }
+        .rr-seg .rr-seg-arrow { font: 400 15px Georgia, serif; }
+        .rr-seg.hot.g { background: linear-gradient(180deg, #ec5a48, #a8281b); color: #fff; text-shadow: 0 1px 1px #000; }
+        .rr-seg.hot.c { background: linear-gradient(180deg, #4a97e6, #1f5a9e); color: #fff; text-shadow: 0 1px 1px #000; }
         .rr-chat-tab.glow {
           opacity: 1; border-color: #ffe08a;
           background: linear-gradient(180deg, #e6c460, #a98228);
@@ -205,14 +212,10 @@ export default function ChatDrawer() {
         }
         .rr-chat-tab.glow.at {
           border-color: #ff9d8e;
-          background: linear-gradient(180deg, #ec5a48, #a8281b);
-          color: #fff;
           animation: rr-chat-glow-at 1.1s ease-in-out infinite;
         }
         .rr-chat-tab.glow.crew {
           border-color: #9bd0ff;
-          background: linear-gradient(180deg, #4a97e6, #1f5a9e);
-          color: #fff;
           animation: rr-chat-glow-crew 1.1s ease-in-out infinite;
         }
         .rr-tab-count.crew { background: #2f7fd1; color: #fff; border-color: #9bd0ff; box-shadow: 0 0 8px rgba(90, 170, 255, 0.9); }
@@ -253,14 +256,15 @@ export default function ChatDrawer() {
         /* Desktop: tab at the bottom right, chat opens as a small window you can see the page through. */
         @media (min-width: 900px) {
           .rr-chat-tab {
-            right: 18px; top: auto; bottom: 0; width: 96px; height: 28px; opacity: 1;
+            right: 18px; top: auto; bottom: 0; width: 110px; height: 28px; opacity: 1; flex-direction: row;
             border: 1px solid #b0904a; border-bottom: 0; border-radius: 8px 8px 0 0;
-            font-size: 12px; line-height: 26px; letter-spacing: 1px; text-shadow: 0 1px 2px #000;
+            font-size: 12px; letter-spacing: 1px; text-shadow: 0 1px 2px #000;
             box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.45);
           }
           .rr-chat-tab .rr-tab-word { display: inline; }
           .rr-chat-tab .rr-tab-arrow { display: none; }
-          .rr-tab-count { position: static; display: inline-block; margin: 0 0 0 6px; transform: none; vertical-align: 1px; }
+          .rr-seg + .rr-seg { border-top: 0; border-left: 1px solid rgba(0, 0, 0, 0.6); }
+          .rr-seg .rr-tab-word { font: 700 11px Georgia, serif; letter-spacing: 1px; }
           .rr-chat-back { display: none; }
           .rr-chat-panel {
             --rr-chat-h: 302px;
@@ -280,8 +284,8 @@ export default function ChatDrawer() {
       {!open && (
         <button
           type="button"
-          className={crewAt > 0 ? "rr-chat-tab glow crew" : at > 0 ? "rr-chat-tab glow at" : fresh > 0 ? "rr-chat-tab glow" : "rr-chat-tab"}
-          aria-label={at > 0 ? "Open chat, someone mentioned you" : fresh > 0 ? `Open chat, ${fresh} new` : "Open chat"}
+          className={crewAt > 0 ? "rr-chat-tab glow crew" : at > 0 ? "rr-chat-tab glow at" : fresh > 0 || crewFresh > 0 ? "rr-chat-tab glow" : "rr-chat-tab"}
+          aria-label={at > 0 || crewAt > 0 ? "Open chat, someone mentioned you" : fresh > 0 || crewFresh > 0 ? `Open chat, ${fresh} new in Global, ${crewFresh} new in Crew` : "Open chat"}
           title="Chat"
           style={tabTop !== null ? ({ "--rr-tab-top": `${tabTop}px` } as CSSProperties) : undefined}
           onPointerDown={onDown}
@@ -295,9 +299,14 @@ export default function ChatDrawer() {
             drag.current.moved = false;
           }}
         >
-          <span className="rr-tab-arrow" aria-hidden="true">‹</span>
-          <span className="rr-tab-word">CHAT</span>
-          {(fresh > 0 || at > 0 || crewAt > 0) && <span className={crewAt > 0 ? "rr-tab-count crew" : at > 0 ? "rr-tab-count at" : "rr-tab-count"} aria-hidden="true">{at > 0 || crewAt > 0 ? "@" : fresh > 9 ? "9+" : fresh}</span>}
+          <span className={fresh > 0 ? "rr-seg g hot" : "rr-seg g"} aria-hidden="true">
+            {fresh > 0 ? <span>{fresh > 9 ? "9+" : fresh}</span> : <span className="rr-tab-arrow rr-seg-arrow">‹</span>}
+            <span className="rr-tab-word">CHAT</span>
+          </span>
+          <span className={crewFresh > 0 ? "rr-seg c hot" : "rr-seg c"} aria-hidden="true">
+            {crewFresh > 0 ? <span>{crewFresh > 9 ? "9+" : crewFresh}</span> : <span className="rr-tab-arrow rr-seg-arrow">‹</span>}
+            <span className="rr-tab-word">CREW</span>
+          </span>
         </button>
       )}
 
