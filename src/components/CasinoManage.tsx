@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { commas } from "@/lib/commas";
 
 export type OwnedCasino = {
   city: string;
@@ -114,7 +115,7 @@ export default function CasinoManage({
           <>
             <div style={label}>Chips</div>
             <div style={row}>
-              <input style={input} inputMode="numeric" placeholder="Amount" value={chipsAmt} onChange={(e) => setChipsAmt(e.target.value)} />
+              <input style={input} inputMode="numeric" placeholder="Amount" value={commas(chipsAmt)} onChange={(e) => setChipsAmt(e.target.value.replace(/[^0-9]/g, ""))} />
             </div>
             <div style={row}>
               <button type="button" style={btn} disabled={busy} onClick={() => send({ action: "deposit", amount: num(chipsAmt) })}>
@@ -127,7 +128,7 @@ export default function CasinoManage({
 
             <div style={label}>Max bet (min £2,500)</div>
             <div style={row}>
-              <input style={input} inputMode="numeric" placeholder={casino.maxBet >= UNLIMITED ? "No limit" : `Now ${gbp(casino.maxBet)}`} value={maxAmt} onChange={(e) => setMaxAmt(e.target.value)} />
+              <input style={input} inputMode="numeric" placeholder={casino.maxBet >= UNLIMITED ? "No limit" : `Now ${gbp(casino.maxBet)}`} value={commas(maxAmt)} onChange={(e) => setMaxAmt(e.target.value.replace(/[^0-9]/g, ""))} />
               <button type="button" style={btn} disabled={busy} onClick={() => send({ action: "setMaxBet", maxBet: num(maxAmt) })}>
                 Set
               </button>
