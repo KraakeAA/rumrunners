@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { rankForLevel } from "@/lib/ranks";
 
 type Car = { id: string; name: string; plate: string; city: string; held: boolean };
 type Prop = { id: string; city: string; game?: string };
@@ -15,8 +16,50 @@ type Target = {
   banReason: string;
   banCategory: string;
   banUntil: string;
+  bannedBy: string;
   rank: string;
   rankLevel: number;
+  xp: number;
+  xpFloor: number;
+  xpNext: number | null;
+  xpPct: number;
+  kills: number;
+  energy: number;
+  maxEnergy: number;
+  training: { strength: number; stamina: number; agility: number };
+  presence: "online" | "idle" | "offline";
+  lastActive: string;
+  joined: string;
+  accountCreated: string;
+  signupIp: string;
+  sameIp: string[];
+  dead: boolean;
+  diedAt: string;
+  killedBy: string;
+  jailUntil: string;
+  jailReason: string;
+  borderHeat: number;
+  shieldUntil: string;
+  isNpc: boolean;
+  incognito: boolean;
+  crewRole: string;
+  crewLeader: boolean;
+  record: {
+    theftWins: number;
+    theftFails: number;
+    bustWins: number;
+    bustFails: number;
+    ocsDone: number;
+    ocsLed: number;
+    ocEarned: number;
+    boozeBought: number;
+    boozeSold: number;
+    garageSlots: number;
+    profileViews: number;
+  };
+  bountyTotal: number;
+  bountyCount: number;
+  huntsOnHim: number;
   money: number;
   bank: number;
   gold: number;
@@ -32,11 +75,18 @@ type Target = {
   factories: Prop[];
 };
 type Lists = {
+  headAdmin?: boolean;
   cars: { key: string; name: string }[];
   cities: string[];
   casinos: { id: string; label: string; owner: string }[];
   factories: { id: string; label: string; owner: string }[];
 };
+type CrewRow = { id: string; name: string; leader: string; members: number; bank: number };
+type TradeRow = { id: string; at: string; a: string; b: string; aGives: string; bGives: string; oneSided: boolean; sameIp: boolean };
+type GoldRow = { id: string; at: string; seller: string; buyer: string; quantity: number; price: number; total: number; sameIp: boolean };
+type IpGroup = { ip: string; players: { username: string; banned: boolean }[] };
+type LogEntry = { id: string; admin: string; action: string; target: string; detail: string; at: string };
+type Row = { username: string; rank: string; rankLevel: number; money: number; bank: number; city: string; seen: string; joined: string };
 
 const bar: CSSProperties = {
   padding: "6px 8px",
@@ -74,6 +124,133 @@ const sub: CSSProperties = { fontSize: 11, color: "#b7ad93" };
 const btn: CSSProperties = { padding: "6px 12px", fontSize: 13 };
 const ROLE_NAMES: Record<string, string> = { none: "Ordinary player", helper: "Helper", moderator: "Moderator", admin: "Admin", headadmin: "Head administrator" };
 
+const LISTS: { key: string; label: string }[] = [
+  { key: "online", label: "Online" },
+  { key: "new", label: "Newest" },
+  { key: "rich", label: "Richest" },
+  { key: "jail", label: "In jail" },
+  { key: "dead", label: "Dead" },
+  { key: "banned", label: "Banned" },
+  { key: "staff", label: "Staff" }
+];
+
+const LOG_FILTERS: { key: string; label: string }[] = [
+  { key: "", label: "Everything" },
+  { key: "money", label: "Money and items" },
+  { key: "player", label: "Player changes" },
+  { key: "moderation", label: "Moderation" }
+];
+const ACTION_NAMES: Record<string, string> = {
+  adjust: "Cash, bank, gold or bullets",
+  wipemoney: "Wiped all money",
+  givecar: "Gave a car",
+  removecar: "Took a car",
+  giveproperty: "Gave a casino or factory",
+  removeproperty: "Took a casino or factory",
+  "referral-pay": "Paid a referral",
+  "referral-reject": "Rejected a referral",
+  "referral-claims": "Referral claims",
+  addxp: "XP",
+  setrank: "Set rank",
+  refillenergy: "Filled energy",
+  removeshield: "Removed protection",
+  clearheat: "Cleared border heat",
+  resetoc: "Reset organised crime timer",
+  setstaff: "Changed staff role",
+  setcaps: "Changed admin limits",
+  renameplayer: "Renamed a player",
+  renamecrew: "Renamed a crew",
+  disbandcrew: "Disbanded a crew",
+  crewremove: "Removed from a crew",
+  deleteplayer: "Removed a player",
+  ban: "Banned",
+  unban: "Unbanned",
+  removeemail: "Removed e-mail",
+  revive: "Revived",
+  release: "Released from jail",
+  letter: "Sent a letter"
+};
+
+const n = (v: number) => v.toLocaleString("en-GB");
+const when = (iso: string) =>
+  iso ? new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "2-digit", hour: "2-digit", minute: "2-digit" }) : "never";
+function ago(iso: string) {
+  if (!iso) return "never";
+  const s = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (s < 90) return "just now";
+  if (s < 3600) return `${Math.round(s / 60)}m ago`;
+  if (s < 86400) return `${Math.round(s / 3600)}h ago`;
+  return `${Math.round(s / 86400)}d ago`;
+}
+const pill = (color: string): CSSProperties => ({
+  display: "inline-block",
+  padding: "0 7px",
+  borderRadius: 999,
+  fontSize: 10,
+  fontWeight: 700,
+  color,
+  border: `1px solid ${color}`,
+  background: "rgba(0,0,0,0.3)"
+});
+
+function Meter({ label, right, pct, color }: { label: string; right: string; pct: number; color: string }) {
+  return (
+    <div>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 11, color: "#b7ad93" }}>
+        <span>{label}</span>
+        <span style={{ color: "#e8dfc6" }}>{right}</span>
+      </div>
+      <div style={{ height: 8, marginTop: 2, borderRadius: 4, background: "#0e1411", border: "1px solid #3d4a41", overflow: "hidden" }}>
+        <div style={{ width: `${Math.max(0, Math.min(100, pct))}%`, height: "100%", background: color }} />
+      </div>
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div style={{ minWidth: 0 }}>
+      <div style={{ fontSize: 10, color: "#b8944a", textTransform: "uppercase", letterSpacing: 0.8 }}>{label}</div>
+      <div style={{ fontSize: 13, color: "#f7efdb", overflowWrap: "anywhere" }}>{value}</div>
+    </div>
+  );
+}
+
+function Grid({ children }: { children: ReactNode }) {
+  return <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 10px" }}>{children}</div>;
+}
+
+function Section({ title, open, onToggle, children }: { title: string; open: boolean; onToggle: () => void; children: ReactNode }) {
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        style={{
+          ...bar,
+          width: "100%",
+          boxSizing: "border-box",
+          fontSize: 13,
+          padding: "4px 8px",
+          marginTop: 6,
+          cursor: "pointer",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          border: "none",
+          borderTop: "1px solid #b0904a",
+          borderBottom: "1px solid #b0904a"
+        }}
+      >
+        <span>{title}</span>
+        <span aria-hidden>{open ? "▾" : "▸"}</span>
+      </button>
+      {open && <div style={box}>{children}</div>}
+    </>
+  );
+}
+
 export default function AdminSection({ staff = 3 }: { staff?: number }) {
   const full = staff >= 3;
   const [lists, setLists] = useState<Lists | null>(null);
@@ -82,6 +259,31 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState<Record<string, boolean>>({ wealth: true });
+  const toggle = (k: string) => setOpen((o) => ({ ...o, [k]: !o[k] }));
+
+  const [logGroup, setLogGroup] = useState("");
+  const [logQ, setLogQ] = useState("");
+  const [logRows, setLogRows] = useState<LogEntry[] | null>(null);
+  const [logBusy, setLogBusy] = useState(false);
+
+  const [caps, setCaps] = useState<{ cash: string; bullets: string; cars: string; properties: string } | null>(null);
+  const [crewList, setCrewList] = useState<CrewRow[] | null>(null);
+  const [crewSel, setCrewSel] = useState("");
+  const [crewNewName, setCrewNewName] = useState("");
+  const [crewConfirm, setCrewConfirm] = useState("");
+  const [newName, setNewName] = useState("");
+  const [deleteWord, setDeleteWord] = useState("");
+  const [trades, setTrades] = useState<TradeRow[] | null>(null);
+  const [goldSales, setGoldSales] = useState<GoldRow[] | null>(null);
+  const [flaggedOnly, setFlaggedOnly] = useState(false);
+  const [transBusy, setTransBusy] = useState(false);
+  const [ipGroups, setIpGroups] = useState<IpGroup[] | null>(null);
+  const [ipBusy, setIpBusy] = useState(false);
+
+  const [listKey, setListKey] = useState("");
+  const [rows, setRows] = useState<Row[] | null>(null);
+  const [listBusy, setListBusy] = useState(false);
 
   const [reason, setReason] = useState("");
   const [banCategory, setBanCategory] = useState("Advertising");
@@ -90,6 +292,8 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
   const [mode, setMode] = useState("add");
   const [amount, setAmount] = useState("");
   const [level, setLevel] = useState("");
+  const [xpAmount, setXpAmount] = useState("");
+  const [xpMode, setXpMode] = useState("add");
   const [carKey, setCarKey] = useState("");
   const [carCity, setCarCity] = useState("London");
   const [propKey, setPropKey] = useState("");
@@ -154,6 +358,166 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
     }
   }
 
+  async function loadLog(group = logGroup, q = logQ) {
+    setLogBusy(true);
+    try {
+      const r = await fetch(`/api/admin?log=1&group=${encodeURIComponent(group)}&q=${encodeURIComponent(q.trim())}`, { cache: "no-store" });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) setLogRows(d.entries ?? []);
+      else setErr(d.error ?? "The log could not be loaded.");
+    } catch {
+      setErr("The log could not be loaded.");
+    }
+    setLogBusy(false);
+  }
+
+  useEffect(() => {
+    if (open.log && lists?.headAdmin && logRows === null) loadLog();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open.log, lists?.headAdmin]);
+    async function loadTransfers() {
+    setTransBusy(true);
+    try {
+      const r = await fetch("/api/admin?transfers=1", { cache: "no-store" });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) {
+        setTrades(d.trades ?? []);
+        setGoldSales(d.gold ?? []);
+      } else setErr(d.error ?? "The transfers could not be loaded.");
+    } catch {
+      setErr("The transfers could not be loaded.");
+    }
+    setTransBusy(false);
+  }
+
+  async function loadCrews() {
+    try {
+      const r = await fetch("/api/admin?crews=1", { cache: "no-store" });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) setCrewList(d.crews ?? []);
+      else setErr(d.error ?? "The crews could not be loaded.");
+    } catch {
+      setErr("The crews could not be loaded.");
+    }
+  }
+
+  async function crewAct(body: Record<string, unknown>, after?: () => void) {
+    setBusy(true);
+    setErr("");
+    setMsg("");
+    try {
+      const r = await fetch("/api/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) setErr(d.error ?? "That could not be completed.");
+      else {
+        setMsg(d.message ?? "Done.");
+        after?.();
+        loadCrews();
+        if (t) find(t.username);
+      }
+    } catch {
+      setErr("That could not be completed.");
+    }
+    setBusy(false);
+  }
+
+  useEffect(() => {
+    if (open.crews && full && crewList === null) loadCrews();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open.crews, full]);
+
+  async function loadCaps() {
+    try {
+      const r = await fetch("/api/admin?caps=1", { cache: "no-store" });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.caps) {
+        setCaps({ cash: String(d.caps.cash), bullets: String(d.caps.bullets), cars: String(d.caps.cars), properties: String(d.caps.properties) });
+      } else setErr(d.error ?? "The limits could not be loaded.");
+    } catch {
+      setErr("The limits could not be loaded.");
+    }
+  }
+
+  async function saveCaps() {
+    if (!caps) return;
+    setBusy(true);
+    setErr("");
+    setMsg("");
+    try {
+      const r = await fetch("/api/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "setcaps", cash: Number(caps.cash), bullets: Number(caps.bullets), cars: Number(caps.cars), properties: Number(caps.properties) })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) setErr(d.error ?? "That could not be completed.");
+      else {
+        setMsg(d.message ?? "Saved.");
+        if (d.caps) setCaps({ cash: String(d.caps.cash), bullets: String(d.caps.bullets), cars: String(d.caps.cars), properties: String(d.caps.properties) });
+        if (logRows !== null) loadLog();
+      }
+    } catch {
+      setErr("That could not be completed.");
+    }
+    setBusy(false);
+  }
+
+  useEffect(() => {
+    if (open.caps && lists?.headAdmin && caps === null) loadCaps();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open.caps, lists?.headAdmin]);
+
+  async function loadDupes() {
+    setIpBusy(true);
+    try {
+      const r = await fetch("/api/admin?dupes=1", { cache: "no-store" });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) setIpGroups(d.groups ?? []);
+      else setErr(d.error ?? "That could not be loaded.");
+    } catch {
+      setErr("That could not be loaded.");
+    }
+    setIpBusy(false);
+  }
+
+  useEffect(() => {
+    if (open.transfers && lists?.headAdmin && trades === null) loadTransfers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open.transfers, lists?.headAdmin]);
+
+  useEffect(() => {
+    if (open.dupes && full && ipGroups === null) loadDupes();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open.dupes, full]);
+
+  async function showList(key: string) {
+    if (listKey === key) {
+      setListKey("");
+      setRows(null);
+      return;
+    }
+    setListKey(key);
+    setRows(null);
+    setListBusy(true);
+    try {
+      const r = await fetch(`/api/admin?list=${encodeURIComponent(key)}`, { cache: "no-store" });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) setRows(d.players ?? []);
+      else {
+        setErr(d.error ?? "That list could not be loaded.");
+        setListKey("");
+      }
+    } catch {
+      setErr("That list could not be loaded.");
+      setListKey("");
+    }
+    setListBusy(false);
+  }
+
   async function act(body: Record<string, unknown>, after?: () => void) {
     if (!t) return;
     setBusy(true);
@@ -169,7 +533,8 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
       if (!r.ok) setErr(d.error ?? "That could not be completed.");
       else {
         setMsg(d.message ?? "Done.");
-        if (d.player) setT(d.player);
+        if (d.removed) setT(null);
+        else if (d.player) setT(d.player);
         after?.();
       }
     } catch {
@@ -202,7 +567,6 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
     setBusy(false);
   }
 
-  const n = (v: number) => v.toLocaleString("en-GB");
   const propChoices = lists ? [...lists.casinos.map((c) => ({ ...c, kind: "casino" })), ...lists.factories.map((f) => ({ ...f, kind: "factory" }))] : [];
 
   const giveKind = giveKey.split(":")[0];
@@ -220,6 +584,17 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
     }
   }
 
+  const presenceColor = t ? (t.presence === "online" ? "#7fe08f" : t.presence === "idle" ? "#e4c04d" : "#b7ad93") : "#b7ad93";
+  const presenceText = t ? (t.presence === "online" ? "Online" : t.presence === "idle" ? "Idle" : "Offline") : "";
+  const nextRank = t && t.xpNext !== null ? rankForLevel(t.rankLevel + 1) : "";
+
+  function rowNote(r: Row) {
+    if (listKey === "online") return `${r.city} · ${ago(r.seen)}`;
+    if (listKey === "new") return `joined ${ago(r.joined)}`;
+    if (listKey === "rich") return `£${n(r.money)} cash`;
+    return r.city;
+  }
+
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={bar}>Admin</div>
@@ -228,6 +603,8 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
           <input
             value={query}
             placeholder="Player name"
+            autoCapitalize="none"
+            autoCorrect="off"
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && query.trim() && find()}
             style={{ ...field, flex: 1, minWidth: 0 }}
@@ -236,6 +613,60 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
             Find
           </button>
         </div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+          {LISTS.map((l) => (
+            <button
+              key={l.key}
+              type="button"
+              onClick={() => showList(l.key)}
+              style={{
+                ...pill(listKey === l.key ? "#e4c04d" : "#b7ad93"),
+                fontSize: 11,
+                padding: "2px 9px",
+                cursor: "pointer",
+                background: listKey === l.key ? "rgba(228,192,77,0.15)" : "transparent"
+              }}
+            >
+              {l.label}
+            </button>
+          ))}
+        </div>
+        {listKey && (
+          <div style={{ maxHeight: 220, overflowY: "auto", border: "1px solid #3d4a41", background: "#151d19" }}>
+            {listBusy && <div style={{ ...sub, padding: 8 }}>Loading...</div>}
+            {rows && rows.length === 0 && <div style={{ ...sub, padding: 8 }}>Nobody.</div>}
+            {rows &&
+              rows.map((r) => (
+                <button
+                  key={r.username}
+                  type="button"
+                  onClick={() => {
+                    setQuery(r.username);
+                    find(r.username);
+                  }}
+                  style={{
+                    display: "flex",
+                    width: "100%",
+                    alignItems: "center",
+                    gap: 8,
+                    padding: "4px 8px",
+                    border: 0,
+                    borderBottom: "1px solid #26332c",
+                    background: "transparent",
+                    color: "#f7efdb",
+                    textAlign: "left",
+                    cursor: "pointer",
+                    fontSize: 12
+                  }}
+                >
+                  <strong style={{ flexShrink: 0 }}>{r.username}</strong>
+                  <span style={{ ...sub, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {r.rank} · {rowNote(r)}
+                  </span>
+                </button>
+              ))}
+          </div>
+        )}
         {err && <div style={{ color: "#f09a8c" }}>{err}</div>}
         {msg && <div style={{ color: "#9be39f" }}>{msg}</div>}
       </div>
@@ -252,6 +683,286 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
         </div>
       )}
 
+      {lists?.headAdmin && (
+        <Section title="Staff activity log (head administrator only)" open={Boolean(open.log)} onToggle={() => toggle("log")}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+            {LOG_FILTERS.map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                onClick={() => {
+                  setLogGroup(f.key);
+                  loadLog(f.key, logQ);
+                }}
+                style={{
+                  ...pill(logGroup === f.key ? "#e4c04d" : "#b7ad93"),
+                  fontSize: 11,
+                  padding: "2px 9px",
+                  cursor: "pointer",
+                  background: logGroup === f.key ? "rgba(228,192,77,0.15)" : "transparent"
+                }}
+              >
+                {f.label}
+              </button>
+                      ))}
+          </div>
+          <div style={{ display: "flex", gap: 6 }}>
+            <input
+              value={logQ}
+              placeholder="Filter by admin or player name"
+              autoCapitalize="none"
+              autoCorrect="off"
+              onChange={(e) => setLogQ(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && loadLog()}
+              style={{ ...field, flex: 1, minWidth: 0 }}
+            />
+            <button type="button" className="button" disabled={logBusy} onClick={() => loadLog()} style={{ ...btn, flexShrink: 0 }}>
+              Refresh
+            </button>
+          </div>
+          <div style={{ maxHeight: 340, overflowY: "auto", border: "1px solid #3d4a41", background: "#151d19" }}>
+            {logBusy && <div style={{ ...sub, padding: 8 }}>Loading...</div>}
+            {logRows && logRows.length === 0 && <div style={{ ...sub, padding: 8 }}>Nothing logged yet.</div>}
+            {logRows &&
+              logRows.map((e) => (
+                <div key={e.id} style={{ padding: "5px 8px", borderBottom: "1px solid #26332c", fontSize: 12, lineHeight: 1.35 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                    <span>
+                      <strong>{e.admin}</strong>
+                      {e.target ? <span style={{ color: "#b7ad93" }}> to </span> : null}
+                      {e.target ? <strong>{e.target}</strong> : null}
+                    </span>
+                    <span style={{ ...sub, flexShrink: 0 }}>{when(e.at)}</span>
+                  </div>
+                  <div style={{ color: "#e4c04d", fontSize: 11 }}>{ACTION_NAMES[e.action] ?? e.action}</div>
+                  <div style={{ color: "#c9bfa6", fontSize: 11, overflowWrap: "anywhere" }}>{e.detail}</div>
+                </div>
+              ))}
+          </div>
+        </Section>
+      )}
+
+      {lists?.headAdmin && (
+        <Section title="Trades and gold sales (head administrator only)" open={Boolean(open.transfers)} onToggle={() => toggle("transfers")}>
+          <div style={sub}>
+            The last 14 days between players. Marked: one side gave nothing, or both accounts signed up from the same address.
+          </div>
+          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            <button
+              type="button"
+              onClick={() => setFlaggedOnly((v) => !v)}
+              style={{ ...pill(flaggedOnly ? "#e4c04d" : "#b7ad93"), fontSize: 11, padding: "2px 9px", cursor: "pointer", background: flaggedOnly ? "rgba(228,192,77,0.15)" : "transparent" }}
+            >
+              Marked only
+            </button>
+            <button type="button" className="button" disabled={transBusy} onClick={loadTransfers} style={{ ...btn, padding: "3px 10px", fontSize: 12 }}>
+              Refresh
+            </button>
+          </div>
+          {transBusy && <div style={sub}>Loading...</div>}
+          <div style={{ fontFamily: "Georgia, serif", fontSize: 12, color: "#f7efdb" }}>Trades</div>
+          <div style={{ maxHeight: 260, overflowY: "auto", border: "1px solid #3d4a41", background: "#151d19" }}>
+            {trades && trades.filter((x) => !flaggedOnly || x.oneSided || x.sameIp).length === 0 && <div style={{ ...sub, padding: 8 }}>Nothing.</div>}
+            {trades &&
+              trades
+                .filter((x) => !flaggedOnly || x.oneSided || x.sameIp)
+                .map((x) => (
+                  <div key={x.id} style={{ padding: "5px 8px", borderBottom: "1px solid #26332c", fontSize: 12, lineHeight: 1.35 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                      <span>
+                        <strong>{x.a}</strong> <span style={{ color: "#b7ad93" }}>and</span> <strong>{x.b}</strong>
+                      </span>
+                      <span style={{ ...sub, flexShrink: 0 }}>{when(x.at)}</span>
+                    </div>
+                    <div style={{ color: "#c9bfa6", fontSize: 11 }}>
+                      {x.a} gave {x.aGives}. {x.b} gave {x.bGives}.
+                    </div>
+                    {(x.oneSided || x.sameIp) && (
+                      <div style={{ display: "flex", gap: 4, marginTop: 2 }}>
+                        {x.oneSided && <span style={pill("#e4c04d")}>One side gave nothing</span>}
+                        {x.sameIp && <span style={pill("#f09a8c")}>Same sign-up address</span>}
+                      </div>
+                    )}
+                  </div>
+                ))}
+          </div>
+          <div style={{ fontFamily: "Georgia, serif", fontSize: 12, color: "#f7efdb" }}>Gold sales</div>
+          <div style={{ maxHeight: 260, overflowY: "auto", border: "1px solid #3d4a41", background: "#151d19" }}>
+            {goldSales && goldSales.filter((x) => !flaggedOnly || x.sameIp).length === 0 && <div style={{ ...sub, padding: 8 }}>Nothing.</div>}
+            {goldSales &&
+              goldSales
+                .filter((x) => !flaggedOnly || x.sameIp)
+                .map((x) => (
+                  <div key={x.id} style={{ padding: "5px 8px", borderBottom: "1px solid #26332c", fontSize: 12, lineHeight: 1.35 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                      <span>
+                        <strong>{x.seller}</strong> <span style={{ color: "#b7ad93" }}>sold to</span> <strong>{x.buyer}</strong>
+                      </span>
+                      <span style={{ ...sub, flexShrink: 0 }}>{when(x.at)}</span>
+                    </div>
+                    <div style={{ color: "#c9bfa6", fontSize: 11 }}>
+                      {n(x.quantity)} gold at £{n(x.price)} each, £{n(x.total)} in all.
+                    </div>
+                    {x.sameIp && (
+                      <div style={{ marginTop: 2 }}>
+                        <span style={pill("#f09a8c")}>Same sign-up address</span>
+                      </div>
+                    )}
+                  </div>
+                ))}
+          </div>
+        </Section>
+      )}
+
+      {lists?.headAdmin && (
+        <Section title="Admin limits (head administrator only)" open={Boolean(open.caps)} onToggle={() => toggle("caps")}>
+          <div style={sub}>
+            The most each admin can hand out in any 24 hours, using Give or Set / take away. You have no limit. Set a box to 0 to stop admins giving that
+            at all.
+          </div>
+          {!caps && <div style={sub}>Loading...</div>}
+          {caps && (
+            <>
+              {(
+                [
+                  ["cash", "Cash and bank (£)"],
+                  ["bullets", "Bullets"],
+                  ["cars", "Cars"],
+                  ["properties", "Casinos and factories"]
+                ] as const
+              ).map(([key, label]) => (
+                <div key={key} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <div style={{ flex: 1, minWidth: 0, fontSize: 12 }}>{label}</div>
+                  <input
+                    value={caps[key]}
+                    inputMode="numeric"
+                    onChange={(e) => setCaps({ ...caps, [key]: e.target.value.replace(/\D/g, "") })}
+                    style={{ ...field, width: 150, flexShrink: 0 }}
+                  />
+                </div>
+              ))}
+              <button
+                type="button"
+                className="button"
+                disabled={busy || Object.values(caps).some((v) => v === "")}
+                onClick={saveCaps}
+                style={btn}
+              >
+                Save limits
+              </button>
+            </>
+          )}
+        </Section>
+      )}
+
+      {full && (
+        <Section title="Crews" open={Boolean(open.crews)} onToggle={() => toggle("crews")}>
+          {!crewList && <div style={sub}>Loading...</div>}
+          {crewList && crewList.length === 0 && <div style={sub}>No crews.</div>}
+          {crewList && (
+            <div style={{ maxHeight: 200, overflowY: "auto", border: "1px solid #3d4a41", background: "#151d19" }}>
+              {crewList.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => {
+                    setCrewSel(c.name);
+                    setCrewNewName(c.name);
+                    setCrewConfirm("");
+                  }}
+                  style={{
+                    display: "flex",
+                    width: "100%",
+                    alignItems: "center",
+                    gap: 8,
+                    padding: "4px 8px",
+                    border: 0,
+                    borderBottom: "1px solid #26332c",
+                    background: crewSel === c.name ? "rgba(228,192,77,0.12)" : "transparent",
+                    color: "#f7efdb",
+                    textAlign: "left",
+                    cursor: "pointer",
+                    fontSize: 12
+                  }}
+                >
+                  <strong style={{ flexShrink: 0 }}>{c.name}</strong>
+                  <span style={{ ...sub, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    led by {c.leader} · {c.members} member{c.members === 1 ? "" : "s"} · £{n(c.bank)}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+          {crewSel && (
+            <>
+              <div style={{ fontSize: 12 }}>
+                Selected: <strong>{crewSel}</strong>
+              </div>
+              <div style={{ display: "flex", gap: 6 }}>
+                <input value={crewNewName} maxLength={24} onChange={(e) => setCrewNewName(e.target.value)} style={{ ...field, flex: 1, minWidth: 0 }} />
+                <button
+                  type="button"
+                  className="button"
+                  disabled={busy || !crewNewName.trim() || crewNewName.trim() === crewSel}
+                  onClick={() => crewAct({ action: "renamecrew", crewName: crewSel, newName: crewNewName }, () => setCrewSel(crewNewName.trim()))}
+                  style={{ ...btn, flexShrink: 0 }}
+                >
+                  Rename
+                </button>
+              </div>
+              <div style={{ display: "flex", gap: 6 }}>
+                <input value={crewConfirm} placeholder="Type the crew name to disband it" onChange={(e) => setCrewConfirm(e.target.value)} style={{ ...field, flex: 1, minWidth: 0 }} />
+                <button
+                  type="button"
+                  className="button"
+                  disabled={busy || crewConfirm.trim().toLowerCase() !== crewSel.toLowerCase()}
+                  onClick={() => crewAct({ action: "disbandcrew", crewName: crewSel, confirm: crewConfirm }, () => { setCrewSel(""); setCrewConfirm(""); })}
+                  style={{ ...btn, flexShrink: 0, background: "#7a2f2a", borderColor: "#b13f38" }}
+                >
+                  Disband
+                </button>
+              </div>
+              <div style={sub}>Disbanding frees every member, gives what is in the crew bank to its leader and tells them all.</div>
+            </>
+          )}
+        </Section>
+      )}
+
+      {full && (
+        <Section title="Shared sign-up addresses" open={Boolean(open.dupes)} onToggle={() => toggle("dupes")}>
+          <div style={sub}>Accounts that signed up from the same address. Tap a name to open them. Families and shared houses show up here too.</div>
+          <button type="button" className="button" disabled={ipBusy} onClick={loadDupes} style={{ ...btn, padding: "3px 10px", fontSize: 12 }}>
+            Refresh
+          </button>
+          {ipBusy && <div style={sub}>Loading...</div>}
+          {ipGroups && ipGroups.length === 0 && <div style={sub}>None.</div>}
+          {ipGroups &&
+            ipGroups.map((g) => (
+              <div key={g.ip} style={{ border: "1px solid #3d4a41", background: "#151d19", padding: "5px 8px" }}>
+                <div style={{ ...sub, marginBottom: 3 }}>
+                  {g.ip} ({g.players.length} accounts)
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                  {g.players.map((p) => (
+                    <button
+                      key={p.username}
+                      type="button"
+                      onClick={() => {
+                        setQuery(p.username);
+                        find(p.username);
+                      }}
+                      style={{ ...pill(p.banned ? "#f09a8c" : "#e8dfc6"), fontSize: 11, padding: "1px 9px", cursor: "pointer", background: "transparent" }}
+                    >
+                      {p.username}
+                      {p.banned ? " (banned)" : ""}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+        </Section>
+      )}
+
       {t && (
         <>
           <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>
@@ -259,27 +970,239 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
             {t.isAdmin ? (t.staffRole === "HEAD_ADMIN" ? " (head administrator)" : " (admin)") : t.staffRole === "MODERATOR" ? " (moderator)" : t.staffRole === "HELPER" ? " (helper)" : ""}
           </div>
           <div style={box}>
-            <div>
-              {t.rank} (level {t.rankLevel}) · {t.city} · health {t.health}%{t.jailed ? " · in jail" : ""}
-              {t.crew ? ` · crew ${t.crew}` : ""}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+              <span style={pill(presenceColor)}>{presenceText}</span>
+              {t.banned && <span style={pill("#f09a8c")}>Banned</span>}
+              {t.jailed && <span style={pill("#8ec9e8")}>In jail</span>}
+              {t.dead && <span style={pill("#f09a8c")}>Dead</span>}
+              {t.shieldUntil && <span style={pill("#8ec9e8")}>New-player protection</span>}
+              {t.isNpc && <span style={pill("#b7ad93")}>Computer player</span>}
+              {t.incognito && <span style={pill("#b7ad93")}>Incognito</span>}
+              {t.bountyCount > 0 && <span style={pill("#e4c04d")}>Bounty £{n(t.bountyTotal)}</span>}
+              {t.huntsOnHim > 0 && <span style={pill("#e4c04d")}>{t.huntsOnHim} detective{t.huntsOnHim === 1 ? "" : "s"} on him</span>}
             </div>
-            <div>Gun: {t.gun}</div>
-            <div>Protection: {t.protection}</div>
-            <div style={sub}>
-              {t.email.endsWith("@removed.invalid") ? "No e-mail (removed)" : t.email}
-              {t.email.endsWith("@removed.invalid") ? "" : t.emailVerified ? " · verified" : " · not verified"}
+
+            <div style={{ fontSize: 14 }}>
+              <strong>{t.rank}</strong> <span style={sub}>level {t.rankLevel}</span>
             </div>
-            <div>
-              Cash £{n(t.money)} · Bank £{n(t.bank)} · Gold {n(t.gold)} · Bullets {n(t.bullets)}
-            </div>
+
+            <Meter
+              label={t.xpNext === null ? "XP (top rank)" : `XP to ${nextRank}`}
+              right={t.xpNext === null ? `${n(t.xp)} XP` : `${n(t.xp)} / ${n(t.xpNext)} · ${t.xpPct}%`}
+              pct={t.xpPct}
+              color="linear-gradient(90deg, #8a7038, #e4c04d)"
+            />
+            <Meter label="Health" right={`${t.health}%`} pct={t.health} color={t.health > 50 ? "#5fae6b" : t.health > 20 ? "#d0a23c" : "#c25448"} />
+            <Meter label="Energy" right={`${n(t.energy)} / ${n(t.maxEnergy)}`} pct={t.maxEnergy > 0 ? (t.energy / t.maxEnergy) * 100 : 0} color="#5c8fc2" />
+
+            <Grid>
+              <Stat label="City" value={t.city} />
+              <Stat label="Crew" value={t.crew ? `${t.crew}${t.crewRole === "council" ? " (council)" : ""}` : "None"} />
+              <Stat label="Kills" value={n(t.kills)} />
+              <Stat label="Last seen" value={t.presence === "offline" ? ago(t.lastActive) : presenceText} />
+              <Stat label="Gun" value={t.gun} />
+              <Stat label="Protection" value={t.protection} />
+            </Grid>
+
+            {t.dead && (
+              <div style={{ color: "#f09a8c", fontSize: 12 }}>
+                Dead{t.diedAt ? ` since ${when(t.diedAt)}` : ""}{t.killedBy ? `, killed by ${t.killedBy}` : ""}.
+              </div>
+            )}
+            {t.jailed && (
+              <div style={{ color: "#8ec9e8", fontSize: 12 }}>
+                In jail{t.jailUntil ? ` until ${when(t.jailUntil)}` : ""}{t.jailReason ? ` (${t.jailReason})` : ""}.
+              </div>
+            )}
             {t.banned && (
-              <div style={{ color: "#f09a8c" }}>
-                Banned ({t.banCategory || "Other"}, {t.banUntil ? `until ${new Date(t.banUntil).toLocaleString("en-GB")}` : "permanent"}){t.banReason ? `: ${t.banReason}` : ""}
+              <div style={{ color: "#f09a8c", fontSize: 12 }}>
+                Banned ({t.banCategory || "Other"}, {t.banUntil ? `until ${when(t.banUntil)}` : "permanent"})
+                {t.bannedBy ? ` by ${t.bannedBy}` : ""}{t.banReason ? `: ${t.banReason}` : ""}
               </div>
             )}
           </div>
-                    <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>E-mail</div>
-          <div style={box}>
+
+          <Section title="Wealth" open={Boolean(open.wealth)} onToggle={() => toggle("wealth")}>
+            <Grid>
+              <Stat label="Cash" value={`£${n(t.money)}`} />
+              <Stat label="Bank" value={`£${n(t.bank)}`} />
+              <Stat label="Together" value={`£${n(t.money + t.bank)}`} />
+              <Stat label="Gold" value={n(t.gold)} />
+              <Stat label="Bullets" value={n(t.bullets)} />
+              <Stat label="Cars" value={n(t.cars.length)} />
+              <Stat label="Casinos" value={n(t.casinos.length)} />
+              <Stat label="Bullet factories" value={n(t.factories.length)} />
+            </Grid>
+          </Section>
+                    <Section title="Record and training" open={Boolean(open.record)} onToggle={() => toggle("record")}>
+            <Grid>
+              <Stat label="Strength" value={`level ${t.training.strength}`} />
+              <Stat label="Stamina" value={`level ${t.training.stamina}`} />
+              <Stat label="Agility" value={`level ${t.training.agility}`} />
+              <Stat label="Garage slots" value={n(t.record.garageSlots)} />
+              <Stat label="Thefts won / lost" value={`${n(t.record.theftWins)} / ${n(t.record.theftFails)}`} />
+              <Stat label="Busts won / lost" value={`${n(t.record.bustWins)} / ${n(t.record.bustFails)}`} />
+              <Stat label="Organised crimes" value={`${n(t.record.ocsDone)} done, ${n(t.record.ocsLed)} led`} />
+              <Stat label="Organised crime earned" value={`£${n(t.record.ocEarned)}`} />
+              <Stat label="Booze bought / sold" value={`${n(t.record.boozeBought)} / ${n(t.record.boozeSold)} crates`} />
+              <Stat label="Profile views" value={n(t.record.profileViews)} />
+              <Stat label="Border heat" value={n(t.borderHeat)} />
+              <Stat label="Protection until" value={t.shieldUntil ? when(t.shieldUntil) : "None"} />
+            </Grid>
+          </Section>
+
+          <Section title="Account" open={Boolean(open.account)} onToggle={() => toggle("account")}>
+            <Grid>
+              <Stat label="E-mail" value={t.email.endsWith("@removed.invalid") ? "Removed" : t.email} />
+              <Stat label="Verified" value={t.email.endsWith("@removed.invalid") ? "No" : t.emailVerified ? "Yes" : "No"} />
+              <Stat label="Account made" value={when(t.accountCreated)} />
+              <Stat label="This life began" value={when(t.joined)} />
+              {full && <Stat label="Sign-up IP" value={t.signupIp || "Unknown"} />}
+              <Stat label="Role" value={ROLE_NAMES[roleKey] ?? "Ordinary player"} />
+            </Grid>
+            {full && t.sameIp.length > 0 && (
+              <div>
+                <div style={{ fontSize: 10, color: "#b8944a", textTransform: "uppercase", letterSpacing: 0.8 }}>Same sign-up address as</div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 2 }}>
+                  {t.sameIp.map((name) => (
+                    <button
+                      key={name}
+                      type="button"
+                      onClick={() => {
+                        setQuery(name);
+                        find(name);
+                      }}
+                      style={{ ...pill("#f09a8c"), fontSize: 11, padding: "1px 9px", cursor: "pointer", background: "transparent" }}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </Section>
+
+          <Section title="Rank, XP and status" open={Boolean(open.status)} onToggle={() => toggle("status")}>
+            {full && (
+              <>
+                <div style={{ display: "flex", gap: 6 }}>
+                  <select value={xpMode} onChange={(e) => setXpMode(e.target.value)} style={{ ...field, flex: 1, minWidth: 0 }}>
+                    <option value="add">Add XP (minus takes)</option>
+                    <option value="set">Set XP to</option>
+                  </select>
+                  <input
+                    value={xpAmount}
+                    inputMode="numeric"
+                    placeholder="XP"
+                    onChange={(e) => setXpAmount(e.target.value.replace(/[^\d-]/g, ""))}
+                    style={{ ...field, flex: 1, minWidth: 0 }}
+                  />
+                  <button
+                    type="button"
+                    className="button"
+                    disabled={busy || !xpAmount || xpAmount === "-"}
+                    onClick={() => act({ action: "addxp", mode: xpMode, amount: Number(xpAmount) }, () => setXpAmount(""))}
+                    style={{ ...btn, flexShrink: 0 }}
+                  >
+                    Apply
+                  </button>
+                </div>
+                <div style={{ display: "flex", gap: 6 }}>
+                  <input value={level} placeholder="Rank level (1-13)" onChange={(e) => setLevel(e.target.value.replace(/\D/g, ""))} style={{ ...field, flex: 1, minWidth: 0 }} />
+                  <button type="button" className="button" disabled={busy || !level} onClick={() => act({ action: "setrank", level: Number(level) }, () => setLevel(""))} style={{ ...btn, flexShrink: 0 }}>
+                    Set rank
+                  </button>
+                </div>
+              </>
+            )}
+            <div style={{ display: "flex", gap: 6 }}>
+              <button type="button" className="button secondary" disabled={busy} onClick={() => act({ action: "revive" })} style={{ ...btn, flex: 1 }}>
+                Revive / heal
+              </button>
+              <button type="button" className="button secondary" disabled={busy || !t.jailed} onClick={() => act({ action: "release" })} style={{ ...btn, flex: 1 }}>
+                Release from jail
+              </button>
+            </div>
+            {full && (
+              <>
+                <div style={{ display: "flex", gap: 6 }}>
+                  <button type="button" className="button secondary" disabled={busy} onClick={() => act({ action: "refillenergy" })} style={{ ...btn, flex: 1 }}>
+                    Fill energy
+                  </button>
+                  <button type="button" className="button secondary" disabled={busy || !t.shieldUntil} onClick={() => act({ action: "removeshield" })} style={{ ...btn, flex: 1 }}>
+                    Remove protection
+                  </button>
+                </div>
+                <div style={{ display: "flex", gap: 6 }}>
+                  <button type="button" className="button secondary" disabled={busy || t.borderHeat <= 0} onClick={() => act({ action: "clearheat" })} style={{ ...btn, flex: 1 }}>
+                    Clear border heat
+                  </button>
+                  <button type="button" className="button secondary" disabled={busy} onClick={() => act({ action: "resetoc" })} style={{ ...btn, flex: 1 }}>
+                    Reset organised crime timer
+                  </button>
+                </div>
+              </>
+            )}
+          </Section>
+
+          {full && (
+            <Section title="Name, crew and removal" open={Boolean(open.manage)} onToggle={() => toggle("manage")}>
+              <div style={{ display: "flex", gap: 6 }}>
+                <input
+                  value={newName}
+                  maxLength={18}
+                  placeholder="New name"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  onChange={(e) => setNewName(e.target.value.replace(/[^a-zA-Z0-9_]/g, ""))}
+                  style={{ ...field, flex: 1, minWidth: 0 }}
+                />
+                <button
+                  type="button"
+                  className="button"
+                  disabled={busy || newName.length < 3}
+                  onClick={() => act({ action: "renameplayer", newName }, () => setNewName(""))}
+                  style={{ ...btn, flexShrink: 0 }}
+                >
+                  Rename
+                </button>
+              </div>
+              <div style={sub}>Old messages and history keep the old name.</div>
+              <button
+                type="button"
+                className="button secondary"
+                disabled={busy || !t.crew || t.crewLeader}
+                onClick={() => {
+                  if (window.confirm(`Remove ${t.username} from ${t.crew}?`)) act({ action: "crewremove" });
+                }}
+                style={btn}
+              >
+                {t.crewLeader ? "Leads their crew (use Crews to disband)" : t.crew ? `Remove from ${t.crew}` : "Not in a crew"}
+              </button>
+              <div style={{ display: "flex", gap: 6 }}>
+                <input
+                  value={deleteWord}
+                  placeholder={`Type ${t.username} to remove them`}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  onChange={(e) => setDeleteWord(e.target.value)}
+                  style={{ ...field, flex: 1, minWidth: 0 }}
+                />
+                <button
+                  type="button"
+                  className="button"
+                  disabled={busy || deleteWord.trim().toLowerCase() !== t.username.toLowerCase()}
+                  onClick={() => act({ action: "deleteplayer", confirm: deleteWord }, () => setDeleteWord(""))}
+                  style={{ ...btn, flexShrink: 0, background: "#7a2f2a", borderColor: "#b13f38" }}
+                >
+                  Remove
+                </button>
+              </div>
+              <div style={sub}>Removing deletes the whole account for good: character, cars, everything. It cannot be undone.</div>
+            </Section>
+          )}
+
+          <Section title="E-mail" open={Boolean(open.email)} onToggle={() => toggle("email")}>
             <button
               type="button"
               className="button secondary"
@@ -291,10 +1214,9 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
             >
               Remove e-mail from {t.username}
             </button>
-          </div>
+          </Section>
 
-          <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>Ban</div>
-          <div style={box}>
+          <Section title="Ban" open={Boolean(open.ban)} onToggle={() => toggle("ban")}>
             {t.banned ? (
               <button type="button" className="button" disabled={busy} onClick={() => act({ action: "unban" })} style={btn}>
                 Unban {t.username}
@@ -324,238 +1246,203 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                 </button>
               </>
             )}
-          </div>
+          </Section>
 
           {full && (
             <>
-          <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>Staff role</div>
-          <div style={box}>
-            <div style={{ marginBottom: 6, fontSize: 12 }}>
-              Current role: <strong>{ROLE_NAMES[roleKey] ?? "Ordinary player"}</strong>
-            </div>
-            <div style={{ display: "flex", gap: 6 }}>
-              <select value={staffPick} onChange={(e) => setStaffPick(e.target.value)} style={{ ...field, flex: 1, minWidth: 0 }}>
-                <option value="none">Ordinary player</option>
-                <option value="helper">Helper (answers tickets)</option>
-                <option value="moderator">Moderator (tickets, bans, reports)</option>
-                <option value="admin">Admin (everything except gold)</option>
-                <option value="headadmin">Head administrator (everything, and gold)</option>
-              </select>
-              <button type="button" className="button" disabled={busy} onClick={() => act({ action: "setstaff", role: staffPick })} style={{ ...btn, flexShrink: 0 }}>
-                Set
-              </button>
-            </div>
-          </div>
+              <Section title="Staff role" open={Boolean(open.role)} onToggle={() => toggle("role")}>
+                <div style={{ fontSize: 12 }}>
+                  Current role: <strong>{ROLE_NAMES[roleKey] ?? "Ordinary player"}</strong>
+                </div>
+                <div style={{ display: "flex", gap: 6 }}>
+                  <select value={staffPick} onChange={(e) => setStaffPick(e.target.value)} style={{ ...field, flex: 1, minWidth: 0 }}>
+                    <option value="none">Ordinary player</option>
+                    <option value="helper">Helper (answers tickets)</option>
+                    <option value="moderator">Moderator (tickets, bans, reports)</option>
+                    <option value="admin">Admin (everything except gold)</option>
+                    <option value="headadmin">Head administrator (everything, and gold)</option>
+                  </select>
+                  <button type="button" className="button" disabled={busy} onClick={() => act({ action: "setstaff", role: staffPick })} style={{ ...btn, flexShrink: 0 }}>
+                                        Set
+                  </button>
+                </div>
+              </Section>
 
-          <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>Give</div>
-          <div style={box}>
-            <select value={giveKey} onChange={(e) => setGiveKey(e.target.value)} style={field}>
-              <option value="">Pick something to give…</option>
-              <optgroup label="Money and supplies">
-                <option value="stat:money">Cash</option>
-                <option value="stat:bank">Bank</option>
-                {t.viewerHeadAdmin && <option value="stat:gold">Gold</option>}
-                <option value="stat:bullets">Bullets</option>
-              </optgroup>
-              {lists && (
-                <optgroup label="Cars">
-                  {lists.cars.map((c) => (
-                    <option key={c.key} value={`car:${c.key}`}>
-                      {c.name}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-              {lists && (
-                <optgroup label="Casinos">
-                  {lists.casinos
-                    .filter((c) => !c.label.startsWith("War"))
-                    .map((c) => (
-                      <option key={c.id} value={`casino:${c.id}`}>
-                        {c.label}
-                        {c.owner ? ` (now ${c.owner})` : ""}
+              <Section title="Give" open={Boolean(open.give)} onToggle={() => toggle("give")}>
+                <select value={giveKey} onChange={(e) => setGiveKey(e.target.value)} style={field}>
+                  <option value="">Pick something to give…</option>
+                  <optgroup label="Money and supplies">
+                    <option value="stat:money">Cash</option>
+                    <option value="stat:bank">Bank</option>
+                    {t.viewerHeadAdmin && <option value="stat:gold">Gold</option>}
+                    <option value="stat:bullets">Bullets</option>
+                  </optgroup>
+                  {lists && (
+                    <optgroup label="Cars">
+                      {lists.cars.map((c) => (
+                        <option key={c.key} value={`car:${c.key}`}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  {lists && (
+                    <optgroup label="Casinos">
+                      {lists.casinos
+                        .filter((c) => !c.label.startsWith("War"))
+                        .map((c) => (
+                          <option key={c.id} value={`casino:${c.id}`}>
+                            {c.label}
+                            {c.owner ? ` (now ${c.owner})` : ""}
+                          </option>
+                        ))}
+                    </optgroup>
+                  )}
+                  {lists && (
+                    <optgroup label="Bullet factories">
+                      {lists.factories.map((f) => (
+                        <option key={f.id} value={`factory:${f.id}`}>
+                          {f.label}
+                          {f.owner ? ` (now ${f.owner})` : ""}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                </select>
+                {giveKind === "stat" && (
+                  <input
+                    value={giveAmount}
+                    inputMode="numeric"
+                    placeholder="Amount"
+                    onChange={(e) => setGiveAmount(e.target.value.replace(/[^\d-]/g, ""))}
+                    style={field}
+                  />
+                )}
+                {giveKind === "car" && lists && (
+                  <select value={giveCity} onChange={(e) => setGiveCity(e.target.value)} style={field}>
+                    {lists.cities.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
                       </option>
                     ))}
-                </optgroup>
-              )}
-              {lists && (
-                <optgroup label="Bullet factories">
-                  {lists.factories.map((f) => (
-                    <option key={f.id} value={`factory:${f.id}`}>
-                      {f.label}
-                      {f.owner ? ` (now ${f.owner})` : ""}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-            </select>
-            {giveKind === "stat" && (
-              <input
-                value={giveAmount}
-                inputMode="numeric"
-                placeholder="Amount"
-                onChange={(e) => setGiveAmount(e.target.value.replace(/[^\d-]/g, ""))}
-                style={field}
-              />
-            )}
-            {giveKind === "car" && lists && (
-              <select value={giveCity} onChange={(e) => setGiveCity(e.target.value)} style={field}>
-                {lists.cities.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            )}
-            <button type="button" className="button" disabled={busy || !giveReady} onClick={give} style={btn}>
-              Give {t.username}
-            </button>
-          </div>
+                  </select>
+                )}
+                <button type="button" className="button" disabled={busy || !giveReady} onClick={give} style={btn}>
+                  Give {t.username}
+                </button>
+              </Section>
 
-          <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>Set or take away</div>
-          <div style={box}>
-            <div style={{ display: "flex", gap: 6 }}>
-              <select value={field1} onChange={(e) => setField1(e.target.value)} style={{ ...field, flex: 1 }}>
-                <option value="money">Cash</option>
-                <option value="bank">Bank</option>
-                {t.viewerHeadAdmin && <option value="gold">Gold</option>}
-                <option value="bullets">Bullets</option>
-              </select>
-              <select value={mode} onChange={(e) => setMode(e.target.value)} style={{ ...field, flex: 1 }}>
-                <option value="add">Add / take (use minus)</option>
-                <option value="set">Set to</option>
-              </select>
-            </div>
-            <input value={amount} placeholder="Amount" onChange={(e) => setAmount(e.target.value.replace(/[^\d-]/g, ""))} style={field} />
-            <button
-              type="button"
-              className="button"
-              disabled={busy || !amount || amount === "-"}
-              onClick={() => act({ action: "adjust", field: field1, mode, amount: Number(amount) }, () => setAmount(""))}
-              style={btn}
-            >
-              Apply
-            </button>
-          </div>
-
-            </>
-          )}
-
-          <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>Rank, health and jail</div>
-          <div style={box}>
-            {full && <div style={{ display: "flex", gap: 6 }}>
-              <input value={level} placeholder="Rank level (1-13)" onChange={(e) => setLevel(e.target.value.replace(/\D/g, ""))} style={{ ...field, flex: 1, minWidth: 0 }} />
-              <button type="button" className="button" disabled={busy || !level} onClick={() => act({ action: "setrank", level: Number(level) }, () => setLevel(""))} style={{ ...btn, flexShrink: 0 }}>
-                Set rank
-              </button>
-            </div>}
-            <div style={{ display: "flex", gap: 6 }}>
-              <button type="button" className="button secondary" disabled={busy} onClick={() => act({ action: "revive" })} style={{ ...btn, flex: 1 }}>
-                Revive / heal
-              </button>
-              <button type="button" className="button secondary" disabled={busy || !t.jailed} onClick={() => act({ action: "release" })} style={{ ...btn, flex: 1 }}>
-                Release from jail
-              </button>
-            </div>
-            {full && <div style={{ display: "flex", gap: 6 }}>
-              <button type="button" className="button secondary" disabled={busy} onClick={() => act({ action: "resetoc" })} style={{ ...btn, flex: 1 }}>
-                Reset organised crime timer
-              </button>
-            </div>}
-          </div>
-
-          {full && (
-            <>
-          <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>Cars</div>
-          <div style={box}>
-            {t.cars.length === 0 && <div style={sub}>No cars.</div>}
-            {t.cars.map((c) => (
-              <div key={c.id} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  {c.name} <span style={sub}>[{c.plate}] · {c.city}{c.held ? " · held by escrow" : ""}</span>
+              <Section title="Set or take away" open={Boolean(open.adjust)} onToggle={() => toggle("adjust")}>
+                <div style={{ display: "flex", gap: 6 }}>
+                  <select value={field1} onChange={(e) => setField1(e.target.value)} style={{ ...field, flex: 1 }}>
+                    <option value="money">Cash</option>
+                    <option value="bank">Bank</option>
+                    {t.viewerHeadAdmin && <option value="gold">Gold</option>}
+                    <option value="bullets">Bullets</option>
+                  </select>
+                  <select value={mode} onChange={(e) => setMode(e.target.value)} style={{ ...field, flex: 1 }}>
+                    <option value="add">Add / take (use minus)</option>
+                    <option value="set">Set to</option>
+                  </select>
                 </div>
-                <button type="button" className="button secondary" disabled={busy} onClick={() => act({ action: "removecar", carId: c.id })} style={{ padding: "4px 10px", fontSize: 11, flexShrink: 0 }}>
-                  Take
-                </button>
-              </div>
-            ))}
-            {lists && (
-              <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
-                <select value={carKey} onChange={(e) => setCarKey(e.target.value)} style={{ ...field, flex: 2, minWidth: 0 }}>
-                  <option value="">Give a car…</option>
-                  {lists.cars.map((c) => (
-                    <option key={c.key} value={c.key}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-                <select value={carCity} onChange={(e) => setCarCity(e.target.value)} style={{ ...field, flex: 1, minWidth: 0 }}>
-                  {lists.cities.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-                <button type="button" className="button" disabled={busy || !carKey} onClick={() => act({ action: "givecar", model: carKey, city: carCity }, () => setCarKey(""))} style={{ ...btn, flexShrink: 0 }}>
-                  Give
-                </button>
-              </div>
-            )}
-          </div>
-
-          <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>Casinos and factories</div>
-          <div style={box}>
-            {t.casinos.length + t.factories.length === 0 && <div style={sub}>Owns none.</div>}
-            {t.casinos.map((c) => (
-              <div key={c.id} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <div style={{ flex: 1 }}>
-                  {c.game} in {c.city}
-                </div>
-                <button type="button" className="button secondary" disabled={busy} onClick={() => act({ action: "removeproperty", kind: "casino", propertyId: c.id })} style={{ padding: "4px 10px", fontSize: 11 }}>
-                  Take
-                </button>
-              </div>
-            ))}
-            {t.factories.map((f) => (
-              <div key={f.id} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <div style={{ flex: 1 }}>Bullet factory in {f.city}</div>
-                <button type="button" className="button secondary" disabled={busy} onClick={() => act({ action: "removeproperty", kind: "factory", propertyId: f.id })} style={{ padding: "4px 10px", fontSize: 11 }}>
-                  Take
-                </button>
-              </div>
-            ))}
-            {lists && (
-              <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
-                <select value={propKey} onChange={(e) => setPropKey(e.target.value)} style={{ ...field, flex: 1, minWidth: 0 }}>
-                  <option value="">Give one…</option>
-                  {propChoices.map((p) => (
-                    <option key={`${p.kind}:${p.id}`} value={`${p.kind}:${p.id}`}>
-                      {p.label}
-                      {p.owner ? ` (now ${p.owner})` : ""}
-                    </option>
-                  ))}
-                </select>
+                <input value={amount} placeholder="Amount" onChange={(e) => setAmount(e.target.value.replace(/[^\d-]/g, ""))} style={field} />
                 <button
                   type="button"
                   className="button"
-                  disabled={busy || !propKey}
-                  onClick={() => {
-                    const [kind, id] = propKey.split(":");
-                    act({ action: "giveproperty", kind, propertyId: id }, () => setPropKey(""));
-                  }}
-                  style={{ ...btn, flexShrink: 0 }}
+                  disabled={busy || !amount || amount === "-"}
+                  onClick={() => act({ action: "adjust", field: field1, mode, amount: Number(amount) }, () => setAmount(""))}
+                  style={btn}
                 >
-                  Give
+                  Apply
                 </button>
-              </div>
-            )}
-          </div>
+              </Section>
 
+              <Section title={`Cars (${t.cars.length})`} open={Boolean(open.cars)} onToggle={() => toggle("cars")}>
+                {t.cars.length === 0 && <div style={sub}>No cars.</div>}
+                {t.cars.map((c) => (
+                  <div key={c.id} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      {c.name} <span style={sub}>[{c.plate}] · {c.city}{c.held ? " · held by escrow" : ""}</span>
+                    </div>
+                    <button type="button" className="button secondary" disabled={busy} onClick={() => act({ action: "removecar", carId: c.id })} style={{ padding: "4px 10px", fontSize: 11, flexShrink: 0 }}>
+                      Take
+                    </button>
+                  </div>
+                ))}
+                {lists && (
+                  <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
+                    <select value={carKey} onChange={(e) => setCarKey(e.target.value)} style={{ ...field, flex: 2, minWidth: 0 }}>
+                      <option value="">Give a car…</option>
+                      {lists.cars.map((c) => (
+                        <option key={c.key} value={c.key}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <select value={carCity} onChange={(e) => setCarCity(e.target.value)} style={{ ...field, flex: 1, minWidth: 0 }}>
+                      {lists.cities.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                    <button type="button" className="button" disabled={busy || !carKey} onClick={() => act({ action: "givecar", model: carKey, city: carCity }, () => setCarKey(""))} style={{ ...btn, flexShrink: 0 }}>
+                      Give
+                    </button>
+                  </div>
+                )}
+              </Section>
+
+              <Section title={`Casinos and factories (${t.casinos.length + t.factories.length})`} open={Boolean(open.props)} onToggle={() => toggle("props")}>
+                {t.casinos.length + t.factories.length === 0 && <div style={sub}>Owns none.</div>}
+                {t.casinos.map((c) => (
+                  <div key={c.id} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <div style={{ flex: 1 }}>
+                      {c.game} in {c.city}
+                    </div>
+                    <button type="button" className="button secondary" disabled={busy} onClick={() => act({ action: "removeproperty", kind: "casino", propertyId: c.id })} style={{ padding: "4px 10px", fontSize: 11 }}>
+                      Take
+                    </button>
+                  </div>
+                ))}
+                {t.factories.map((f) => (
+                  <div key={f.id} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <div style={{ flex: 1 }}>Bullet factory in {f.city}</div>
+                    <button type="button" className="button secondary" disabled={busy} onClick={() => act({ action: "removeproperty", kind: "factory", propertyId: f.id })} style={{ padding: "4px 10px", fontSize: 11 }}>
+                      Take
+                    </button>
+                  </div>
+                ))}
+                {lists && (
+                  <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
+                    <select value={propKey} onChange={(e) => setPropKey(e.target.value)} style={{ ...field, flex: 1, minWidth: 0 }}>
+                      <option value="">Give one…</option>
+                      {propChoices.map((p) => (
+                        <option key={`${p.kind}:${p.id}`} value={`${p.kind}:${p.id}`}>
+                          {p.label}
+                          {p.owner ? ` (now ${p.owner})` : ""}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="button"
+                      disabled={busy || !propKey}
+                      onClick={() => {
+                        const [kind, id] = propKey.split(":");
+                        act({ action: "giveproperty", kind, propertyId: id }, () => setPropKey(""));
+                      }}
+                      style={{ ...btn, flexShrink: 0 }}
+                    >
+                      Give
+                    </button>
+                  </div>
+                )}
+              </Section>
             </>
           )}
 
-          <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>Send a letter</div>
-          <div style={box}>
+          <Section title="Send a letter" open={Boolean(open.letter)} onToggle={() => toggle("letter")}>
             <input value={subject} maxLength={100} placeholder="Subject" onChange={(e) => setSubject(e.target.value)} style={field} />
             <textarea value={text} rows={4} maxLength={5000} placeholder="Message" onChange={(e) => setText(e.target.value)} style={{ ...field, resize: "vertical" }} />
             <button
@@ -567,7 +1454,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
             >
               Send
             </button>
-          </div>
+          </Section>
         </>
       )}
 
