@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 type Status = {
-  offer: { title: string; endsAt: string | null } | null;
+  offer: { title: string; kind: string; endsAt: string | null; choices: string[]; city: string } | null;
   held: { title: string; since: string | null; earned: number } | null;
 };
 
@@ -21,6 +21,7 @@ export default function OfficeSection() {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const [city, setCity] = useState("");
 
   const load = () =>
     fetch("/api/titles", { cache: "no-store" })
@@ -38,7 +39,7 @@ export default function OfficeSection() {
     if (action === "decline" && !window.confirm("Decline? You will never be offered a title again.")) return;
     setBusy(true);
     try {
-      const r = await fetch("/api/titles", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });
+      const r = await fetch("/api/titles", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, city: city || s?.offer?.city || undefined }) });
       const d = await r.json().catch(() => ({}));
       setNote(d.error ?? d.message ?? "");
       if (r.ok) setS(d);
@@ -58,6 +59,20 @@ export default function OfficeSection() {
           <div style={{ marginTop: 4, fontSize: 12, color: "#bfae7c" }}>
             You take 5% of the crime profit in your seat, plus a cut of bank transfers and organised crime. Decline and you are never asked again.
           </div>
+          {s.offer.kind === "city" && s.offer.choices.length > 0 && (
+            <div style={{ marginTop: 10 }}>
+              <div style={{ fontSize: 12, color: "#bfae7c", marginBottom: 4 }}>Choose your city</div>
+              <select
+                value={city || s.offer.city}
+                onChange={(e) => setCity(e.target.value)}
+                style={{ width: "100%", height: 34, padding: "0 8px", fontSize: 16, borderRadius: 6, border: "1px solid #6b5d3a", background: "#161614", color: "#f1e8d3" }}
+              >
+                {s.offer.choices.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+          )}
           <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
             <button type="button" disabled={busy} onClick={() => act("accept")} style={{ ...btn, border: "1px solid #6fcf8a", background: "#245337" }}>Accept</button>
             <button type="button" disabled={busy} onClick={() => act("decline")} style={{ ...btn, border: "1px solid #d9776a", background: "#632a24" }}>Decline</button>
