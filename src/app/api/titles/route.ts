@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { lockPlayer } from "@/lib/lock";
-import { cityTitle, NATION_TITLE, processTitles } from "@/lib/titles";
+import { cityTitle, NATION_TITLE, processTitles, syncRank } from "@/lib/titles";
 
 const nameOf = (t: { kind: string; city: string }) => (t.kind === "nation" ? NATION_TITLE : cityTitle(t.city));
 
@@ -82,6 +82,7 @@ export async function POST(req: Request) {
         await tx.title.updateMany({ where: { kind: "city", holderId: me.id }, data: { holderId: null, heldSince: null } });
         await processTitles(tx);
       }
+      await syncRank(tx, me.id);
       await tx.message.create({
         data: {
           toId: me.id,
