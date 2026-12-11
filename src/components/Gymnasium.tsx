@@ -138,8 +138,7 @@ export default function GymnasiumSection({
   const pct = s.maxed ? 100 : Math.min(100, Math.round((s.into / Math.max(1, s.needed)) * 100));
 
   const LINE = "#6b5d3a";
-
-  return (
+    return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={bar}>Gymnasium</div>
       <HalfTimerBadge what="gym energy" favour="gym" />
@@ -148,7 +147,7 @@ export default function GymnasiumSection({
         <div
           role="status"
           style={{
-                        position: "fixed",
+            position: "fixed",
             top: "42%",
             left: "50%",
             transform: "translate(-50%, -50%)",
@@ -205,8 +204,8 @@ export default function GymnasiumSection({
 
         {/* Picture banner, edge to edge, with the level over it */}
         <div style={{ position: "relative", aspectRatio: "1680 / 276", overflow: "hidden", borderBottom: `1px solid ${LINE}`, background: "#0b0f0d" }}>
-          {/* the picture's own thin frame is pushed outside so it can't show as a second border */}
-          <div style={{ position: "absolute", top: -4, left: -5, right: -5, bottom: -4 }}>
+          {/* only the picture's 1px frame is pushed outside, so none of the art is cut off */}
+          <div style={{ position: "absolute", top: -1, left: -1, right: -1, bottom: -1 }}>
             <GameImage slot={`gym/${s.key}`} width="100%" ratio={1680 / 276} bare />
           </div>
           <div
