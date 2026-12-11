@@ -173,7 +173,21 @@ export async function loadVenueData(playerId: string): Promise<VenueData | null>
       };
     });
 
+  const seats = await prisma.title.findMany({
+    where: { holderId: { not: null } },
+    select: { kind: true, city: true, holder: { select: { username: true } } }
+  });
+  const guvnors: Record<string, string> = {};
+  let boss: string | null = null;
+  for (const t of seats) {
+    if (!t.holder) continue;
+    if (t.kind === "nation") boss = t.holder.username;
+    else guvnors[t.city] = t.holder.username;
+  }
+
   return {
+    boss,
+    guvnors,
     currentCity: me.currentCity,
     me: { money: me.money, bullets: me.bullets },
     casinos: casinoViews,
