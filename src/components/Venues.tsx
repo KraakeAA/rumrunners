@@ -367,7 +367,7 @@ export function CasinoSection({
           <MRow label="Games played:">{(casino.plays ?? 0).toLocaleString("en-GB")}</MRow>
           <MRow label="Total wagered:">{gbp(casino.wagered ?? 0)}</MRow>
           <MRow label="Wealth:">{casino.ownerWealth ?? "Bankrupt"}</MRow>
-                    <MRow label="Update chip supply:">
+          <MRow label="Update chip supply:">
             <div style={{ display: "flex", alignItems: "center", gap: 4, marginBottom: 6 }}>
               <span>£</span>
               <input
@@ -379,7 +379,7 @@ export function CasinoSection({
             </div>
             <div style={{ display: "flex", gap: 6 }}>
               <button
-                type="button"
+                                type="button"
                 style={mBtn}
                 disabled={busy}
                 onClick={async () => {
@@ -708,23 +708,24 @@ function CityRow({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-// A title row in the casino grid, on one line: "City Don: Ben", centred.
+// A title row in the casino grid, on one line: the name sits dead centre, the label just to its left.
 function TitleRow({ label, name, tone }: { label: string; name: string | null; tone: "gold" | "silver" }) {
   const t =
     tone === "gold"
-      ? { bg: "#241f10", label: "#c9ad5f", name: "#f3dc8a", empty: "#8a7a4a" }
-      : { bg: "#1c2124", label: "#a9b0b5", name: "#e8ebed", empty: "#7d858a" };
+      ? { bg: "linear-gradient(180deg, #3b3015, #221a0a)", line: "#b0904a", label: "#b0904a", name: "#e4c04d", empty: "#8a7a4a", glow: "0 1px 2px #000" }
+      : { bg: "linear-gradient(180deg, #2c3134, #191d1f)", line: "#8a9398", label: "#8f989d", name: "#d6dce0", empty: "#737c81", glow: "0 1px 2px #000" };
   return (
-    <div style={{ padding: "4px 6px", textAlign: "center", background: t.bg, borderTop: "1px solid #6b5d3a", fontSize: 12, lineHeight: 1.3 }}>
+    <div style={{ padding: "4px 6px", background: t.bg, borderTop: `1px solid ${t.line}`, fontSize: 12, lineHeight: 1.3 }}>
       {name ? (
-        <>
-          <span style={{ color: t.label }}>{label}: </span>
-          <Link href={`/profile/${encodeURIComponent(name)}`} style={{ color: t.name, fontWeight: 700, textDecoration: "none" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "baseline" }}>
+          <span style={{ textAlign: "right", paddingRight: 6, color: t.label, whiteSpace: "nowrap" }}>{label}:</span>
+          <Link href={`/profile/${encodeURIComponent(name)}`} style={{ color: t.name, fontWeight: 700, textDecoration: "none", textShadow: t.glow }}>
             {name}
           </Link>
-        </>
+          <span />
+        </div>
       ) : (
-        <span style={{ color: t.empty, fontStyle: "italic" }}>No {label}</span>
+        <div style={{ textAlign: "center", color: t.empty, fontStyle: "italic" }}>No {label}</div>
       )}
     </div>
   );
