@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { InfoButton } from "@/components/CasinoInfo";
+import { commas } from "@/lib/commas";
 
 type Result = {
   error?: string;
@@ -470,12 +471,10 @@ export default function KenoGame({
         <span style={{ fontSize: 13, color: "#d4cab2" }}>£</span>
 
         <input
-          type="number"
+          type="text"
           inputMode="numeric"
-          min="1"
-          step="1"
-          value={bet}
-          onChange={(e) => setBet(e.target.value)}
+          value={commas(bet)}
+          onChange={(e) => setBet(e.target.value.replace(/[^0-9]/g, ""))}
           disabled={busy}
           placeholder="Bet"
           aria-label="Keno bet amount"
