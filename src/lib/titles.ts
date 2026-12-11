@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { CITIES } from "@/lib/venues";
-import { TOP_RANK_LEVEL } from "@/lib/ranks";
+import { TOP_RANK_LEVEL, rankForLevel } from "@/lib/ranks";
 import { userTag } from "@/lib/mailtext";
 
 type Tx = Prisma.TransactionClient;
@@ -14,6 +14,20 @@ export const OFFER_MS = 24 * 60 * 60 * 1000;
 export const CRIME_CUT = 0.05; // of a successful crime's cash, taken from the criminal (the City Don and the Nation Don each)
 export const TRANSFER_CUT = 0.01; // of a transfer, each, out of the existing 10% fee
 export const OC_CUT = 0.02; // of an organised crime vault, each, out of the leader's share
+
+// The rank a player shows: Nation Don or City Don while they hold a seat, otherwise the rank for their level.
+export async function rankFor(tx: Tx, playerId: string, level: number): Promise<string> {
+  const seat = await tx.title.findFirst({ where: { holderId: playerId }, orderBy: { kind: "desc" }, select: { kind: true } });
+  return seat ? (seat.kind === "nation" ? NATION_TITLE : "City Don") : rankForLevel(level);
+}
+
+// Puts a player's saved rank right after they gain or lose a seat.
+export async function syncRank(tx: Tx, playerId: string) {
+  const p = await tx.player.findUnique({ where: { id: playerId }, select: { rank: true, rankLevel: true } });
+  if (!p) return;
+  const want = await rankFor(tx, playerId, p.rankLevel);
+  if (want !== p.rank) await tx.player.update({ where: { id: playerId }, data: { rank: want } });
+}
 
 type Seat = { kind: "nation" | "city"; city: string };
 const SEATS: Seat[] = [{ kind: "nation", city: "" }, ...CITIES.map((c) => ({ kind: "city" as const, city: c }))];
@@ -34,8 +48,10 @@ export async function processTitles(tx: Tx, now = new Date()) {
     if (t.holderId) {
       const h = await tx.player.findUnique({ where: { id: t.holderId }, select: { health: true, rankLevel: true } });
       if (!h || h.health <= 0 || h.rankLevel < TOP_RANK_LEVEL) {
+        const lost = t.holderId;
         await tx.title.update({ where: { id: t.id }, data: { holderId: null, heldSince: null } });
         t.holderId = null;
+        await syncRank(tx, lost);
       }
     }
     if (t.offeredToId && t.offerEndsAt && t.offerEndsAt <= now) {
@@ -48,6 +64,7 @@ export async function processTitles(tx: Tx, now = new Date()) {
   const boss = titles.find((t) => t.kind === "nation" && t.holderId);
   if (boss) {
     await tx.title.updateMany({ where: { kind: "city", holderId: boss.holderId }, data: { holderId: null, heldSince: null } });
+    await syncRank(tx, boss.holderId as string);
   }
 
   // Nation Don is only for a sitting City Don: drop an offer whose invitee no longer holds a city seat.
@@ -114,6 +131,11 @@ export async function processTitles(tx: Tx, now = new Date()) {
       });
       if (best[0]) await invite(emptyBoss[0], best[0].id);
     }
+  }
+
+  // Every sitting holder shows their title as their rank.
+  for (const t of await tx.title.findMany({ where: { holderId: { not: null } }, select: { holderId: true } })) {
+    await syncRank(tx, t.holderId as string);
   }
 }
 
