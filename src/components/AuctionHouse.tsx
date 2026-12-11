@@ -8,6 +8,7 @@
 
 import { GameImage } from "@/components/GameImage";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { commas } from "@/lib/commas";
 
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
 // Cash or gold: the seller picks which when they list, and the whole sale is in it.
@@ -392,7 +393,6 @@ function CarsTab({ onCash }: { onCash: (money: number) => void }) {
     </div>
   );
 }
-
 const digits = (v: string) => v.replace(/\D/g, "");
 
 
@@ -999,7 +999,7 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
                 </div>
                 {showCustom && (
                   <div style={{ display: "flex", gap: 5, marginTop: 5 }}>
-                    <input style={{ ...priceBox, flex: 1, width: "auto", height: 30, borderRadius: 8 }} inputMode="numeric" placeholder="Enter your bid" aria-label="Your own bid" value={custom} onChange={(e) => setCustom(digits(e.target.value))} />
+                    <input style={{ ...priceBox, flex: 1, width: "auto", height: 30, borderRadius: 8 }} inputMode="numeric" placeholder="Enter your bid" aria-label="Your own bid" value={commas(custom)} onChange={(e) => setCustom(digits(e.target.value))} />
                     <button
                       type="button"
                       disabled={!canBid || !custom}
@@ -1096,7 +1096,7 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
                         {c.plate} · {c.city} · {c.damage}%
                       </div>
                     </div>
-                    <input style={priceBox} inputMode="numeric" placeholder={lotCur === "gold" ? "Opening gold" : "Opening £"} aria-label={`Opening price for ${c.name}`} value={prices[id] ?? ""} onChange={(e) => setPrices((p) => ({ ...p, [id]: digits(e.target.value) }))} />
+                    <input style={priceBox} inputMode="numeric" placeholder={lotCur === "gold" ? "Opening gold" : "Opening £"} aria-label={`Opening price for ${c.name}`} value={commas(prices[id] ?? "")} onChange={(e) => setPrices((p) => ({ ...p, [id]: digits(e.target.value) }))} />
                     <button
                       type="button"
                       style={busy || !prices[id] ? pillOff : pill}
@@ -1133,7 +1133,7 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
                         {p.line} · {p.state}
                       </div>
                     </div>
-                    <input style={priceBox} inputMode="numeric" placeholder={lotCur === "gold" ? "Opening gold" : "Opening £"} aria-label={`Opening price for ${p.name} in ${p.line}`} value={prices[id] ?? ""} onChange={(e) => setPrices((q) => ({ ...q, [id]: digits(e.target.value) }))} />
+                    <input style={priceBox} inputMode="numeric" placeholder={lotCur === "gold" ? "Opening gold" : "Opening £"} aria-label={`Opening price for ${p.name} in ${p.line}`} value={commas(prices[id] ?? "")} onChange={(e) => setPrices((q) => ({ ...q, [id]: digits(e.target.value) }))} />
                     <button
                       type="button"
                       style={busy || !prices[id] ? pillOff : pill}
