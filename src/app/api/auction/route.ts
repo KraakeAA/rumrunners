@@ -9,7 +9,7 @@ import { amountIn, asCurrency, listingFeeIn, maxPriceIn, saleSplit, TRANSFER_FEE
 import { credit, debit } from "@/lib/wallet";
 import { AUCTION_KINDS, describeItem, holdItem, isProperty, ownsItem, releaseItem, transferItem, sellableItems, sellableProperties, type ItemInfo } from "@/lib/tradeitems";
 import { dropCasinosOf } from "@/lib/death";
-import { AMBER_HEAT, carModel, currentHeat, heatZone, MAX_HELD_CARS } from "@/lib/era";
+import { carModel, currentHeat, heatZone, MAX_HELD_CARS } from "@/lib/era";
 import { carInJob } from "@/lib/cars-server";
 import { cargoOf, cargoTotal } from "@/lib/booze";
 
@@ -139,8 +139,8 @@ async function finish(tx: Tx, lot: Lot) {
     if (lot.kind === "car") {
       const moved = await tx.car.updateMany({
         where: { id: lot.carId ?? "", ownerId: lot.sellerId, escrowId: MARK + lot.id },
-        // The seller's plate is known to the police by now: the car arrives amber and needs a new plate.
-        data: { ownerId: winnerId, escrowId: null, garaged: false, favourite: false, heat: AMBER_HEAT, heatAt: new Date(), sweptAt: new Date() }
+        // A car won at auction arrives green, with its heat clock starting fresh.
+        data: { ownerId: winnerId, escrowId: null, garaged: false, favourite: false, heat: 0, heatAt: new Date(), sweptAt: new Date() }
       });
       if (moved.count !== 1) throw new Refuse("The car could not be handed over.");
     } else {
@@ -176,7 +176,7 @@ async function finish(tx: Tx, lot: Lot) {
       winnerId,
       "You won the auction",
       lot.kind === "car"
-        ? `The ${label} is yours for ${gbp(lot.bid)}. It arrives amber: fit a new plate to take it back to green.`
+        ? `The ${label} is yours for ${gbp(lot.bid)}. It arrives green.`
         : lot.itemType === "casino"
           ? `The ${label} in ${lotPlace} is yours for ${gbp(lot.bid)}. It starts empty and stays shut for a few minutes: deposit chips to stock it.`
           : lot.itemType === "factory"
@@ -246,7 +246,7 @@ async function tick() {
 // ---------------------------------------------------------------------------------------------
 
 function viewOf(lot: Lot, car: Car | undefined, item: ItemInfo | undefined, meId: string, now: number) {
-  const common = {
+    const common = {
     id: lot.id,
     kind: lot.kind,
     seller: lot.sellerName,
@@ -475,8 +475,7 @@ export async function POST(req: Request) {
 
         const seller = await tx.player.findUnique({ where: { id: lot.sellerId }, select: { health: true } });
         if (!seller || seller.health <= 0) throw new Refuse("That lot has been withdrawn.");
-
-        if (lot.kind === "car") {
+                if (lot.kind === "car") {
           const car = lot.carId ? await tx.car.findUnique({ where: { id: lot.carId } }) : null;
           if (!car || car.ownerId !== lot.sellerId || car.escrowId !== MARK + lot.id) throw new Refuse("That lot has been withdrawn.");
           const held = await tx.car.count({ where: { ownerId: me.id, escrowId: null, garaged: false } });
