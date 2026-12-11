@@ -55,6 +55,11 @@ export async function POST(req: Request) {
         where: { id: offer.id },
         data: { holderId: me.id, heldSince: new Date(), offeredToId: null, offerEndsAt: null, earned: 0 }
       });
+      // Taking the Boss seat gives up the Guv'nor seat, which then goes to the next player in line.
+      if (offer.kind === "nation") {
+        await tx.title.updateMany({ where: { kind: "city", holderId: me.id }, data: { holderId: null, heldSince: null } });
+        await processTitles(tx);
+      }
       return `You are now ${nameOf(offer)}.`;
     });
     const me = await prisma.player.findUnique({ where: { userId }, select: { id: true } });
