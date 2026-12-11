@@ -38,11 +38,12 @@ export function drawKeno(selected: number[]) {
 }
 
 // Slots work like a real machine: the result is picked first from the table below, then three
-// reels are laid out to show it. Chances are out of 1,000,000 and are set the way players expect:
-// 777 1 spin in 2,500 · BAR BAR BAR 1 in 1,000 · three oranges 1 in 500 · three cherries 1 in 100
-// 7 7 1 in 60 · a 7 on the first reel 1 in 17 · two cherries 1 in 5.
-//   777 500x (400) · BAR BAR BAR 100x (1,000) · three oranges 50x (2,000) · three cherries 20x (10,000)
-//   7 7 on the first two reels 10x (16,667) · a 7 on the first reel only 5x (58,824) · two cherries 2x, anywhere (200,000)
+// reels are laid out to show it. Chances are out of 1,000,000 and the machine pays back 90% overall.
+// The wins come in layers so a player is never left without something for long:
+//   Common (a win about every 7 spins): two cherries 2x (1 in 8.8) · a 7 on the first reel only 5x (1 in 35)
+//   Fairly easy: 7 7 on the first two reels 10x (1 in 120) · three cherries 20x (1 in 250)
+//   Occasional: three oranges 50x (1 in 500) · BAR BAR BAR 100x (1 in 600, roughly every 30-40 minutes of play)
+//   Random jackpot: 777 500x (1 in 5,000)
 const SLOT_TABLE: { upTo: number; multiplier: number; combination: string; make: () => string[] }[] = [];
 {
   const others = ["🍒", "🍊", "BAR"];
@@ -59,13 +60,13 @@ const SLOT_TABLE: { upTo: number; multiplier: number; combination: string; make:
     total += chance;
     SLOT_TABLE.push({ upTo: total, multiplier, combination, make });
   };
-  add(400, 500, "777", () => ["7", "7", "7"]);
-  add(1_000, 100, "BAR BAR BAR", () => ["BAR", "BAR", "BAR"]);
+  add(200, 500, "777", () => ["7", "7", "7"]);
+  add(1_667, 100, "BAR BAR BAR", () => ["BAR", "BAR", "BAR"]);
   add(2_000, 50, "Orange Orange Orange", () => ["🍊", "🍊", "🍊"]);
-  add(10_000, 20, "Cherry Cherry Cherry", () => ["🍒", "🍒", "🍒"]);
-  add(16_667, 10, "77", () => ["7", "7", pickOf(others)]);
-  add(58_824, 5, "A 7", () => ["7", pickOf(others), pickOf(others)]);
-  add(200_000, 2, "Two cherries", () => shuffle(["🍒", "🍒", pickOf(["🍊", "BAR"])]));
+  add(4_000, 20, "Cherry Cherry Cherry", () => ["🍒", "🍒", "🍒"]);
+  add(8_333, 10, "77", () => ["7", "7", pickOf(others)]);
+  add(28_571, 5, "A 7", () => ["7", pickOf(others), pickOf(others)]);
+  add(113_558, 2, "Two cherries", () => shuffle(["🍒", "🍒", pickOf(["🍊", "BAR"])]));
 }
 
 // A losing spin: no 7, no three of a kind and at most one cherry.
@@ -94,6 +95,7 @@ export function spinSlots() {
   }
   return { reels: hit.make(), multiplier: hit.multiplier, combination: hit.combination };
 }
+
 /* ------------------------------- Roulette ------------------------------- */
 // European single-zero wheel: 0-36.
 
