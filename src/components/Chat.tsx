@@ -1,10 +1,10 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { markChatSeen, setChatOpen } from "@/components/useChatUnread";
 
-type Line = { id: string; name: string; rank: string; crew?: string; crewColor?: string; role: string; body: string; mine: boolean; reports: number; at: string };
+type Line = { id: string; name: string; rank: string; crew?: string; crewColor?: string; role: string; body: string; mine: boolean; alive?: boolean; reports: number; at: string };
 
 const BORDER = "#3d4a41";
 const GOLD = "#d9c48f";
@@ -71,6 +71,33 @@ function Avatar({ name, role }: { name: string; role: string }) {
   );
 }
 
+const MENTION = /(@[A-Za-z0-9_]+)/g;
+const MENTION_END = /(^|\s)@([A-Za-z0-9_]*)$/;
+
+// Draws @names in gold. An @ that points at you is brighter.
+function renderBody(body: string, meLower: string, known: Set<string>) {
+  return body.split(MENTION).map((part, i) => {
+    if (part.length > 1 && part.startsWith("@")) {
+      const n = part.slice(1).toLowerCase();
+      if (n === meLower) {
+        return (
+          <span key={i} style={{ color: "#ffe9a8", fontWeight: 700, background: "rgba(217,185,95,0.25)", borderRadius: 4, padding: "0 3px" }}>
+            {part}
+          </span>
+        );
+      }
+      if (known.has(n)) {
+        return (
+          <span key={i} style={{ color: GOLD, fontWeight: 700 }}>
+            {part}
+          </span>
+        );
+      }
+    }
+    return part;
+  });
+}
+
 const CSS = `
   .rr-cv { width: 100%; max-width: 560px; margin: 0 auto; }
   .rr-cv-head {
@@ -104,6 +131,12 @@ const CSS = `
   .rr-cv-day::before, .rr-cv-day::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(176,144,74,0.5)); }
   .rr-cv-day::after { transform: scaleX(-1); }
   .rr-cv-opts { display: flex; gap: 5px; margin: 4px 2px 0; }
+  .rr-cv-row.pop { animation: rr-pop 0.16s ease-out; }
+  @keyframes rr-pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .rr-cv-ment { position: absolute; left: 0; right: 0; bottom: 42px; z-index: 5; border: 1px solid #b0904a; border-radius: 10px; overflow: hidden; background: #141b17; box-shadow: 0 4px 14px rgba(0,0,0,0.6); }
+  .rr-cv-ment button { display: block; width: 100%; text-align: left; padding: 8px 12px; font-size: 13px; font-family: inherit; color: #f1e8d3; background: transparent; border: 0; border-top: 1px solid rgba(176,144,74,0.25); cursor: pointer; }
+  .rr-cv-ment button:first-child { border-top: 0; }
+  .rr-cv-ment button:active { background: rgba(217,185,95,0.2); }
   .rr-cv-empty { text-align: center; padding-top: 44px; color: #8f8670; }
   .rr-cv-empty b { display: block; font-family: Georgia, serif; font-weight: 400; font-size: 15px; letter-spacing: 2px; color: #cdbb85; margin: 6px 0 3px; text-transform: uppercase; }
   .rr-cv-foot { border-top: 1px solid rgba(176,144,74,0.45); padding: 8px 9px 6px; }
@@ -122,7 +155,6 @@ const CSS = `
   .rr-cv-close { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 0; background: transparent; color: #f3e6bd; font-size: 14px; cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
   .rr-cv-close span { width: 22px; height: 22px; border-radius: 50%; border: 1px solid #b0904a; background: rgba(0,0,0,0.35); display: grid; place-items: center; font-size: 11px; }
 `;
-
 // The global chat: everyone in the game, one room. Lines are fetched every few seconds while the page is open.
 export default function ChatSection({ height, onClose, glass = false }: { height?: string; onClose?: () => void; glass?: boolean } = {}) {
   const [lines, setLines] = useState<Line[]>([]);
@@ -131,9 +163,13 @@ export default function ChatSection({ height, onClose, glass = false }: { height
   const [text, setText] = useState("");
   const [note, setNote] = useState("");
   const [open, setOpen] = useState("");
-  const [sending, setSending] = useState(false);
+  const [me, setMe] = useState("");
+  const [pending, setPending] = useState<Line[]>([]);
   const [fresh, setFresh] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const autoUntil = useRef(0);
+  const prevLen = useRef(0);
   const stick = useRef(true);
   const lastCount = useRef(0);
   const lastSig = useRef("");
@@ -154,6 +190,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       }
       setCanPost(Boolean(d.canPost));
       setStaff(Number(d.staff) || 0);
+      if (typeof d.me === "string") setMe(d.me);
       if (next.length > 0 && document.visibilityState === "visible") markChatSeen(next[next.length - 1].at);
       if (!stick.current && next.length > lastCount.current) setFresh((n) => n + (next.length - lastCount.current));
       lastCount.current = next.length;
@@ -199,12 +236,56 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     if (el && stick.current) el.scrollTop = el.scrollHeight;
   };
 
-  // Stay at the newest line, unless the player has scrolled up to read.
+  // Your own line shows at once while it is being sent, then the real one replaces it.
+  const shown = useMemo(() => [...lines, ...pending], [lines, pending]);
+
+  // Stay at the newest line, unless the player has scrolled up to read. The first draw jumps, later lines glide.
   useEffect(() => {
-    pinToBottom();
-    const f = requestAnimationFrame(pinToBottom);
+    const el = listRef.current;
+    const first = prevLen.current === 0;
+    prevLen.current = shown.length;
+    if (!el || !stick.current) return;
+    if (first) {
+      pinToBottom();
+      const f = requestAnimationFrame(pinToBottom);
+      return () => cancelAnimationFrame(f);
+    }
+    const f = requestAnimationFrame(() => {
+      autoUntil.current = Date.now() + 500;
+      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    });
     return () => cancelAnimationFrame(f);
+  }, [shown]);
+
+  // Names to offer after an @: the people who have spoken lately, newest first.
+  const names = useMemo(() => {
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (let i = lines.length - 1; i >= 0; i--) {
+      const n = lines[i].name;
+      const k = n.toLowerCase();
+      if (lines[i].mine || lines[i].alive === false || seen.has(k)) continue;
+      seen.add(k);
+      out.push(n);
+    }
+    return out;
   }, [lines]);
+  const known = useMemo(() => new Set(lines.filter((l) => l.alive !== false).map((l) => l.name.toLowerCase())), [lines]);
+  const meLower = me.toLowerCase();
+
+  const mention = MENTION_END.exec(text);
+  const suggestions = mention ? names.filter((n) => n.toLowerCase().startsWith(mention[2].toLowerCase())).slice(0, 5) : [];
+
+  const pick = (name: string) => {
+    setText((t) => t.replace(MENTION_END, `$1@${name} `));
+    inputRef.current?.focus();
+  };
+
+  const replyTo = (name: string) => {
+    setText((t) => (t && !/\s$/.test(t) ? `${t} ` : t) + `@${name} `);
+    setOpen("");
+    inputRef.current?.focus();
+  };
 
   // When the box changes size (the keyboard opening, the window moving), stay at the newest line too.
   useEffect(() => {
@@ -240,7 +321,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       }
       if (done) setNote(done);
       setOpen("");
-      load();
+      await load();
       return true;
     } catch {
       setNote("Couldn't reach the game. Try again.");
@@ -252,15 +333,20 @@ export default function ChatSection({ height, onClose, glass = false }: { height
 
   const send = async () => {
     const t = text.trim();
-    if (!t || sending) return;
-    setSending(true);
+    if (!t) return;
+    const tmp = `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const myName = me || lines.find((l) => l.mine)?.name || "";
+    // Show it straight away and clear the box, so Enter feels instant. The keyboard stays up.
+    setPending((p) => [...p, { id: tmp, name: myName, rank: "", role: "", body: t, mine: true, reports: 0, at: new Date().toISOString() }]);
+    setText("");
+    setNote("");
     stick.current = true;
-    try {
-      const ok = await act({ action: "send", body: t }, "");
-      if (ok) setText("");
-    } finally {
-      setSending(false);
-    }
+    setFresh(0);
+    inputRef.current?.focus();
+    const ok = await act({ action: "send", body: t }, "");
+    setPending((p) => p.filter((x) => x.id !== tmp));
+    // If it didn't go, put the words back so nothing is lost.
+    if (!ok) setText((cur) => (cur ? cur : t));
   };
 
   const panel = glass ? "rgba(6, 14, 9, 0.55)" : "rgba(10, 15, 12, 0.85)";
@@ -291,13 +377,14 @@ export default function ChatSection({ height, onClose, glass = false }: { height
           ref={listRef}
           className={height ? "rr-cv-list" : "rr-cv-list rr-cv-page"}
           onScroll={(e) => {
+            if (Date.now() < autoUntil.current) return;
             const el = e.currentTarget;
             stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
             if (stick.current) setFresh(0);
           }}
           style={height ? { height, minHeight: 120 } : undefined}
         >
-          {lines.length === 0 && (
+          {shown.length === 0 && (
             <div className="rr-cv-empty">
               <div style={{ fontSize: 26 }} aria-hidden="true">🥃</div>
               <b>Quiet in here</b>
@@ -305,19 +392,19 @@ export default function ChatSection({ height, onClose, glass = false }: { height
             </div>
           )}
 
-          {lines.map((m, i) => {
-            const prev = lines[i - 1];
+          {shown.map((m, i) => {
+            const prev = shown[i - 1];
             const newDay = !prev || dayKey(prev.at) !== dayKey(m.at);
             const grouped = !newDay && prev.name === m.name && new Date(m.at).getTime() - new Date(prev.at).getTime() < GROUP_MS;
             const showOptions = open === m.id;
             const tappable = !m.mine || staff >= 2;
             const staffLine = m.role !== "";
-
-            return (
+            const pointsAtMe = !m.mine && meLower !== "" && (m.body.toLowerCase().match(/@[a-z0-9_]+/g) ?? []).includes(`@${meLower}`);
+                      return (
               <Fragment key={m.id}>
                 {newDay && <div className="rr-cv-day">{dayLabel(m.at)}</div>}
 
-                <div className="rr-cv-row" style={{ flexDirection: m.mine ? "row-reverse" : "row", marginTop: grouped ? 2 : newDay ? 4 : 10 }}>
+                <div className={m.id.startsWith("tmp-") ? "rr-cv-row pop" : "rr-cv-row"} style={{ flexDirection: m.mine ? "row-reverse" : "row", marginTop: grouped ? 2 : newDay ? 4 : 10 }}>
                   <div style={{ width: 28, flexShrink: 0 }}>{!grouped && !m.mine && <Avatar name={m.name} role={m.role} />}</div>
 
                   <div style={{ maxWidth: "80%", minWidth: 0, display: "flex", flexDirection: "column", alignItems: m.mine ? "flex-end" : "flex-start" }}>
@@ -370,11 +457,12 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                           : m.mine
                             ? "linear-gradient(180deg, #46663a, #2f4a29)"
                             : "linear-gradient(180deg, #2a3831, #222d27)",
-                        border: `1px solid ${m.mine ? "#6a8c55" : staffLine ? "#8a7038" : "#3a4a41"}`,
+                        border: `1px solid ${m.mine ? "#6a8c55" : pointsAtMe ? "#e0c46e" : staffLine ? "#8a7038" : "#3a4a41"}`,
+                        boxShadow: pointsAtMe ? "0 0 8px rgba(224,196,110,0.45)" : undefined,
                         color: "#f6eedb"
                       }}
                     >
-                      {m.body}
+                      {renderBody(m.body, meLower, known)}
                       {staff >= 2 && m.reports > 0 && <span style={{ color: "#f0988a", fontSize: 11 }}> ⚑{m.reports}</span>}
                     </div>
 
@@ -382,6 +470,11 @@ export default function ChatSection({ height, onClose, glass = false }: { height
 
                     {showOptions && (
                       <div className="rr-cv-opts">
+                        {!m.mine && m.alive !== false && (
+                          <button type="button" style={tiny} onClick={() => replyTo(m.name)}>
+                            @ Reply
+                          </button>
+                        )}
                         {!m.mine && (
                           <button type="button" style={tiny} onClick={() => act({ action: "report", id: m.id }, "Reported. A moderator will look.")}>
                             Report
@@ -432,7 +525,17 @@ export default function ChatSection({ height, onClose, glass = false }: { height
               style={{ display: "flex", gap: 7, alignItems: "center" }}
             >
               <div style={{ position: "relative", flex: 1, minWidth: 0, display: "flex" }}>
+                {suggestions.length > 0 && (
+                  <div className="rr-cv-ment">
+                    {suggestions.map((n) => (
+                      <button key={n} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(n)}>
+                        @{n}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <input
+                  ref={inputRef}
                   className="rr-cv-input"
                   value={text}
                   onChange={(e) => setText(e.target.value)}
@@ -440,6 +543,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                   placeholder="Say something..."
                   aria-label="Chat message"
                   autoComplete="off"
+                  enterKeyHint="send"
                   onFocus={() => {
                     stick.current = true;
                     window.setTimeout(pinToBottom, 300);
@@ -452,7 +556,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                   </span>
                 )}
               </div>
-              <button type="submit" className="rr-cv-send" disabled={sending || !text.trim()} aria-label="Send">
+              <button type="submit" className="rr-cv-send" disabled={!text.trim()} aria-label="Send">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M3.4 20.4 21 12 3.4 3.6 3.3 10.1 15 12 3.3 13.9z" />
                 </svg>
