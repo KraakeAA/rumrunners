@@ -7,16 +7,19 @@
 import { useEffect, useState } from "react";
 
 const KEY = "rr-chat-seen";
+const CREW_KEY = "rr-crew-chat-seen";
 const EVERY_MS = 15_000;
 
 let count = 0;
 let mentions = 0;
+let crewMentions = 0;
 let chatOpen = false;
 let users = 0;
 let running = false;
 let timer: number | undefined;
 const subs = new Set<(n: number) => void>();
 const msubs = new Set<(n: number) => void>();
+const csubs = new Set<(n: number) => void>();
 
 function emit(n: number) {
   if (n === count) return;
@@ -28,6 +31,12 @@ function emitMentions(n: number) {
   if (n === mentions) return;
   mentions = n;
   msubs.forEach((f) => f(n));
+}
+
+function emitCrew(n: number) {
+  if (n === crewMentions) return;
+  crewMentions = n;
+  csubs.forEach((f) => f(n));
 }
 
 function readSeen() {
@@ -47,12 +56,21 @@ export function markChatSeen(iso?: string) {
   emitMentions(0);
 }
 
+// Called by the crew room: everything in it up to now has been seen.
+export function markCrewSeen(iso?: string) {
+  try {
+    localStorage.setItem(CREW_KEY, iso ?? new Date().toISOString());
+  } catch {}
+  emitCrew(0);
+}
+
 // Called by the chat when it opens and shuts.
 export function setChatOpen(open: boolean) {
   chatOpen = open;
   if (open) {
     emit(0);
     emitMentions(0);
+    emitCrew(0);
   }
 }
 
@@ -64,12 +82,21 @@ async function check() {
     return;
   }
   try {
-    const r = await fetch(`/api/chat/peek?since=${encodeURIComponent(since)}`, { cache: "no-store" });
+    let crewSince = "";
+    try {
+      crewSince = localStorage.getItem(CREW_KEY) ?? "";
+    } catch {}
+    if (!crewSince) {
+      markCrewSeen(); // first time: start counting from now
+      crewSince = new Date().toISOString();
+    }
+    const r = await fetch(`/api/chat/peek?since=${encodeURIComponent(since)}&crewSince=${encodeURIComponent(crewSince)}`, { cache: "no-store" });
     if (!r.ok) return;
     const d = await r.json();
     if (!chatOpen) {
       emit(Math.max(0, Number(d.count) || 0));
       emitMentions(Math.max(0, Number(d.mentions) || 0));
+      emitCrew(Math.max(0, Number(d.crewMentions) || 0));
     }
   } catch {
     // Try again next time.
@@ -126,6 +153,22 @@ export function useChatMentions(enabled: boolean) {
     setN(mentions);
     return () => {
       msubs.delete(setN);
+    };
+  }, [enabled]);
+
+  return enabled ? n : 0;
+}
+
+// How many unseen lines in your crew's private room point at you. Also runs through useChatUnread.
+export function useCrewMentions(enabled: boolean) {
+  const [n, setN] = useState(crewMentions);
+
+  useEffect(() => {
+    if (!enabled) return;
+    csubs.add(setN);
+    setN(crewMentions);
+    return () => {
+      csubs.delete(setN);
     };
   }, [enabled]);
 
