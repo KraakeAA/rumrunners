@@ -96,6 +96,11 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
   const [giveAmount, setGiveAmount] = useState("");
   const [giveCity, setGiveCity] = useState("London");
   const [staffPick, setStaffPick] = useState("helper");
+  // Keep the dropdown on the person's real role, so it is clear what they are now and what you are changing.
+  const roleKey = t ? (t.isAdmin ? (t.staffRole === "HEAD_ADMIN" ? "headadmin" : "admin") : t.staffRole === "MODERATOR" ? "moderator" : t.staffRole === "HELPER" ? "helper" : "none") : "";
+  useEffect(() => {
+    if (roleKey) setStaffPick(roleKey);
+  }, [roleKey, t?.username]);
   const [subject, setSubject] = useState("");
   const [text, setText] = useState("");
   const [wipeWord, setWipeWord] = useState("");
@@ -272,8 +277,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
               </div>
             )}
           </div>
-
-          <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>E-mail</div>
+                    <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>E-mail</div>
           <div style={box}>
             <button
               type="button"
@@ -320,10 +324,14 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
               </>
             )}
           </div>
-                    {full && (
+
+          {full && (
             <>
           <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>Staff role</div>
           <div style={box}>
+            <div style={{ marginBottom: 6, fontSize: 12 }}>
+              Current role: <strong>{{ none: "Ordinary player", helper: "Helper", moderator: "Moderator", admin: "Admin", headadmin: "Head administrator" }[roleKey] ?? "Ordinary player"}</strong>
+            </div>
             <div style={{ display: "flex", gap: 6 }}>
               <select value={staffPick} onChange={(e) => setStaffPick(e.target.value)} style={{ ...field, flex: 1, minWidth: 0 }}>
                 <option value="none">Ordinary player</option>
