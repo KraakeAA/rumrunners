@@ -37,13 +37,13 @@ const squash = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
 async function who(userId: string) {
   const me = await prisma.player.findUnique({
     where: { userId },
-    select: { id: true, username: true, jailUntil: true, user: { select: { emailVerifiedAt: true, isAdmin: true, staffRole: true } } }
+    select: { id: true, username: true, jailUntil: true, crewId: true, crew: { select: { name: true } }, user: { select: { emailVerifiedAt: true, isAdmin: true, staffRole: true } } }
   });
   return me;
 }
 
-// The latest lines in the global chat. Lines from players you have blocked are left out.
-export async function GET() {
+// The latest lines in the global chat, or (with ?channel=crew) in your own crew's private chat. Lines from players you have blocked are left out.
+export async function GET(req: Request) {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
 
@@ -51,11 +51,25 @@ export async function GET() {
   if (!me) return NextResponse.json({ error: "Player not found." }, { status: 404 });
 
   const staff = staffLevel(me.user);
+  const isCrew = new URL(req.url).searchParams.get("channel") === "crew";
+  const canPostBase = Boolean(me.user.emailVerifiedAt) || staff >= 2;
+
+  // The crew chat is only ever read with your own crew's id. No crew, nothing to read, whoever you are.
+  if (isCrew && !me.crewId) {
+    return NextResponse.json(
+      { canPost: canPostBase, staff, me: me.username, crewName: "", noCrew: true, messages: [] },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
+  }
+
   const blocks = await prisma.mailBlock.findMany({ where: { blockerId: me.id }, select: { blockedId: true } });
   const blockedIds = blocks.map((b) => b.blockedId);
 
   const rows = await prisma.chatMessage.findMany({
-    where: blockedIds.length ? { authorId: { notIn: blockedIds } } : {},
+    where: {
+      crewId: isCrew ? me.crewId : null,
+      ...(blockedIds.length ? { authorId: { notIn: blockedIds } } : {})
+    },
     orderBy: { createdAt: "desc" },
     take: SHOWN,
     select: {
@@ -70,9 +84,11 @@ export async function GET() {
 
   return NextResponse.json(
     {
-    canPost: Boolean(me.user.emailVerifiedAt) || staff >= 2,
+    canPost: canPostBase,
     staff,
     me: me.username,
+    crewName: me.crew?.name ?? "",
+    noCrew: !me.crewId,
     messages: rows
       .reverse()
       .map((m) => ({
@@ -169,11 +185,20 @@ export async function POST(req: Request) {
       }
     }
 
-    // A reply points at an earlier line. If that line has gone, it is simply sent as a normal line.
-    const replyId = String(body.replyTo ?? "");
-    const replyTo = replyId ? await prisma.chatMessage.findUnique({ where: { id: replyId }, select: { id: true } }) : null;
+    // Which room the line goes to. The crew room needs a crew, and the line is stamped with yours.
+    const toCrew = String(body.channel ?? "") === "crew";
+    if (toCrew && !me.crewId) {
+      return NextResponse.json({ error: "You need to be in a crew to use the crew chat." }, { status: 403 });
+    }
+    const room = toCrew ? me.crewId : null;
 
-    await prisma.chatMessage.create({ data: { authorId: me.id, body: text, ...(replyTo ? { replyToId: replyTo.id } : {}) } });
+    // A reply points at an earlier line in the same room. If that line has gone, it is simply sent as a normal line.
+    const replyId = String(body.replyTo ?? "");
+    const replyTo = replyId
+      ? await prisma.chatMessage.findFirst({ where: { id: replyId, crewId: room }, select: { id: true } })
+      : null;
+
+    await prisma.chatMessage.create({ data: { authorId: me.id, body: text, crewId: room, ...(replyTo ? { replyToId: replyTo.id } : {}) } });
 
     // Now and then, clear out old lines so the table stays small.
     if (Math.random() < 0.02) {
@@ -186,8 +211,10 @@ export async function POST(req: Request) {
 
   if (action === "report") {
     const id = String(body.id ?? "");
-    const msg = await prisma.chatMessage.findUnique({ where: { id }, select: { id: true, authorId: true } });
-    if (!msg) return NextResponse.json({ error: "That line has gone." }, { status: 404 });
+    const msg = await prisma.chatMessage.findUnique({ where: { id }, select: { id: true, authorId: true, crewId: true } });
+    if (!msg || (msg.crewId && msg.crewId !== me.crewId && staff < 2)) {
+      return NextResponse.json({ error: "That line has gone." }, { status: 404 });
+    }
     if (msg.authorId === me.id) return NextResponse.json({ error: "You can't report your own line." }, { status: 400 });
 
     try {
