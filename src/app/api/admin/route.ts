@@ -11,6 +11,7 @@ import { levelsOf, MAX_LEVEL as GYM_MAX_LEVEL, pointsKey, xpForLevel as gymPoint
 import { CARS, carModel, makePlate, SHIP_CITIES } from "@/lib/era";
 import { HEAD_ADMIN_USERNAME, isHeadAdmin, staffLevel } from "@/lib/staff";
 import { MIN_OWNER_MAX_BET, OPENING_WINDOW_MS } from "@/lib/venues";
+import { rankFor } from "@/lib/titles";
 import { cleanEquipped, findByType, PROTECTION_CAP } from "@/lib/store";
 
 class Refuse extends Error {}
@@ -194,7 +195,6 @@ async function profile(username: string, viewerHeadAdmin = false, viewerFull = f
     factories: p.ownedBulletFactories
   };
 }
-
 export async function GET(req: Request) {
   try {
     const admin = await requireStaff(2);
@@ -583,7 +583,7 @@ export async function POST(req: Request) {
         role === "none"
           ? `${target.username} is now an ordinary player.`
           : `${target.username} is now ${role === "headadmin" ? "the head administrator" : role === "admin" ? "an admin" : `a ${role}`}.`;
-    } else if (action === "adjust") {
+          } else if (action === "adjust") {
       const field = String(body.field ?? "");
       if (!(FIELDS as readonly string[]).includes(field)) throw new Refuse("Pick money, bank, gold or bullets.");
       if (field === "gold" && !admin.headAdmin) throw new Refuse("Only the head administrator can give or change gold.");
@@ -619,7 +619,7 @@ export async function POST(req: Request) {
       if (!Number.isSafeInteger(level) || level < 1 || level > 13) throw new Refuse("Enter a rank level from 1 to 13.");
       await prisma.player.update({
         where: { id: target.id },
-        data: { rankLevel: level, rank: rankForLevel(level), experience: xpForLevel(level) }
+        data: { rankLevel: level, rank: await rankFor(prisma, target.id, level), experience: xpForLevel(level) }
       });
       if (level > target.rankLevel) {
         await prisma.message.create({
@@ -639,7 +639,7 @@ export async function POST(req: Request) {
       if (!before) throw new Refuse("No player with that name.");
       const xp = Math.max(0, Math.min(2_000_000_000, body.mode === "set" ? amount : before.experience + amount));
       const level = Math.min(MAX_LEVEL, Math.max(1, levelFromXp(xp)));
-      await prisma.player.update({ where: { id: target.id }, data: { experience: xp, rankLevel: level, rank: rankForLevel(level) } });
+      await prisma.player.update({ where: { id: target.id }, data: { experience: xp, rankLevel: level, rank: await rankFor(prisma, target.id, level) } });
       if (level > before.rankLevel) {
         await prisma.message.create({
           data: {
