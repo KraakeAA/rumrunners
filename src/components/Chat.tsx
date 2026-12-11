@@ -176,7 +176,6 @@ const CSS = `
   .rr-cv-close { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 0; background: transparent; color: #f3e6bd; font-size: 14px; cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
   .rr-cv-close span { width: 22px; height: 22px; border-radius: 50%; border: 1px solid #b0904a; background: rgba(0,0,0,0.35); display: grid; place-items: center; font-size: 11px; }
 `;
-
 // The global chat: everyone in the game, one room. Lines are fetched every few seconds while the page is open.
 export default function ChatSection({ height, onClose, glass = false }: { height?: string; onClose?: () => void; glass?: boolean } = {}) {
   const [lines, setLines] = useState<Line[]>([]);
@@ -185,6 +184,10 @@ export default function ChatSection({ height, onClose, glass = false }: { height
   const [text, setText] = useState("");
   const [note, setNote] = useState("");
   const [open, setOpen] = useState("");
+  // A tap only counts if the finger stayed put on the same line and the list was not just moving.
+  // Otherwise a tap that stops a scroll, or a line that slides under your thumb, opened menus you never touched.
+  const tapStart = useRef<{ x: number; y: number; id: string } | null>(null);
+  const lastScroll = useRef(0);
   const [me, setMe] = useState("");
   const [pending, setPending] = useState<Line[]>([]);
   const [fresh, setFresh] = useState(0);
@@ -265,7 +268,8 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     setText("");
     setChannel(next);
   };
-    // Makes the Global and Crew tabs glow when the room you are not looking at has something new.
+
+  // Makes the Global and Crew tabs glow when the room you are not looking at has something new.
   useEffect(() => {
     let live = true;
     let timer: number | undefined;
@@ -512,9 +516,9 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       setReplying((cur) => cur ?? quoted);
     }
   };
-    const panel = glass ? "rgba(6, 14, 9, 0.55)" : "rgba(10, 15, 12, 0.85)";
 
-  return (
+  const panel = glass ? "rgba(6, 14, 9, 0.55)" : "rgba(10, 15, 12, 0.85)";
+    return (
     <div className="rr-cv">
       <style>{CSS}</style>
 
@@ -559,6 +563,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
           ref={listRef}
           className={height ? "rr-cv-list" : "rr-cv-list rr-cv-page"}
           onScroll={(e) => {
+            lastScroll.current = Date.now();
             if (Date.now() < autoUntil.current) return;
             const el = e.currentTarget;
             stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
@@ -639,7 +644,18 @@ export default function ChatSection({ height, onClose, glass = false }: { height
 
                     <div
                       className={tappable ? "rr-cv-bubble tap" : "rr-cv-bubble"}
-                      onClick={() => (tappable ? setOpen((cur) => (cur === m.id ? "" : m.id)) : undefined)}
+                      onPointerDown={(e) => {
+                        tapStart.current = { x: e.clientX, y: e.clientY, id: m.id };
+                      }}
+                      onClick={(e) => {
+                        if (!tappable) return;
+                        const t = tapStart.current;
+                        tapStart.current = null;
+                        if (!t || t.id !== m.id) return;
+                        if (Math.abs(e.clientX - t.x) > 10 || Math.abs(e.clientY - t.y) > 10) return;
+                        if (Date.now() - lastScroll.current < 250) return;
+                        setOpen((cur) => (cur === m.id ? "" : m.id));
+                      }}
                       style={{
                         borderRadius: m.mine ? (grouped ? "15px 6px 6px 15px" : "15px 15px 4px 15px") : grouped ? "6px 15px 15px 6px" : "15px 15px 15px 4px",
                         background: glass
