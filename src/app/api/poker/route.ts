@@ -62,7 +62,7 @@ export async function POST(req: Request) {
     const id = await prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(7770001)`; // one at a time, so the limits below hold
       if ((await tx.pokerRoom.count()) >= MAX_ROOMS) throw new Error("FULL");
-      if (await tx.pokerRoom.findFirst({ where: { ownerId: who.player.id } })) throw new Error("OWN");
+      if (await tx.pokerRoom.findFirst({ where: { bigBlind: bb } })) throw new Error("STAKE");
       const sb = bb / 2;
       const room: Room = newRoom({ smallBlind: sb, bigBlind: bb });
       const made = await tx.pokerRoom.create({
@@ -82,8 +82,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, id });
   } catch (e) {
     const m = e instanceof Error ? e.message : "";
-    if (m === "FULL") return NextResponse.json({ error: "A room is already open. Join it, or wait for it to close." }, { status: 400 });
-    if (m === "OWN") return NextResponse.json({ error: "You already have a room open. Join it, or wait for it to close." }, { status: 400 });
+    if (m === "FULL") return NextResponse.json({ error: "Too many rooms are open. Join one, or wait for one to close." }, { status: 400 });
+    if (m === "STAKE") return NextResponse.json({ error: "There is already a room at those stakes. Join it, or pick other stakes." }, { status: 400 });
     throw e;
   }
 }
