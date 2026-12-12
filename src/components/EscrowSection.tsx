@@ -151,6 +151,11 @@ export default function EscrowSection({
 }) {
   const [data, setData] = useState<Data | null>(null);
   const [username, setUsername] = useState("");
+  // /escrow?trade=Name fills in the player to invite.
+  useEffect(() => {
+    const who = new URLSearchParams(window.location.search).get("trade");
+    if (who) setUsername(who.slice(0, 40));
+  }, []);
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [carId, setCarId] = useState("");
   const [busy, setBusy] = useState(false);
@@ -330,7 +335,7 @@ export default function EscrowSection({
         <button
           type="button"
           style={{ ...secondary, flex: 1, padding: "10px 12px", fontSize: 14, opacity: busy ? 0.55 : 1 }}
-          disabled={busy}
+                    disabled={busy}
           onClick={() => act({ action: "cancel", id: current.id })}
         >
           Cancel
