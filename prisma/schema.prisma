@@ -304,7 +304,6 @@ model Car {
 
   @@index([ownerId])
 }
-
 // One casino per game per city. ownerId = null means the house runs it.
 model Casino {
   id         String    @id @default(cuid())
@@ -722,7 +721,6 @@ model Transfer {
   @@index([fromId, createdAt])
   @@index([toId, createdAt])
 }
-
 // Gold put up for sale on the Marketplace. The gold is taken from the seller when listed and held here.
 // remaining = gold still unsold. Buyers take whole batches (batchSize 1 = sold individually,
 // batchSize = the full amount = sold all together). status: active, sold, removed.
@@ -1096,4 +1094,17 @@ model Title {
 model TitleDecline {
   playerId  String   @id
   createdAt DateTime @default(now())
+}
+
+// A picture a player uploaded to use in forum posts and letters. Kept in the database
+// because the host has no permanent disk.
+model UserImage {
+  id        String   @id @default(cuid())
+  ownerId   String
+  mime      String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  @@index([ownerId, createdAt])
 }
