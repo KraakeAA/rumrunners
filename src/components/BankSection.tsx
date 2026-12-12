@@ -116,6 +116,15 @@ export default function BankSection({
   const [reference, setReference] = useState("");
   const [now, setNow] = useState(() => Date.now());
 
+  // /localbank?send=Name opens Transfer with that player filled in.
+  useEffect(() => {
+    const who = new URLSearchParams(window.location.search).get("send");
+    if (who) {
+      setMode("transfer");
+      setTo(who.slice(0, 40));
+    }
+  }, []);
+
   useEffect(() => {
     const t = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(t);
