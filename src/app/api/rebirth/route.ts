@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 
 import { cancelEscrowsFor } from "@/lib/escrow";
+import { dropPokerSeatsForRebirth } from "@/lib/holdem/server";
 
 const SHIELD_MS = 7 * 24 * 60 * 60 * 1000;
 const NAME = /^[a-zA-Z0-9_]{3,18}$/;
@@ -19,6 +20,9 @@ export async function POST(req: Request) {
 
     const body = await req.json().catch(() => ({}));
     const mode = String(body.mode ?? "");
+
+    // A seat at a poker table does not survive into the next life.
+    await dropPokerSeatsForRebirth(userId);
 
     await prisma.$transaction(async (tx) => {
       await lockPlayer(tx, userId);
