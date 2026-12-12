@@ -494,7 +494,7 @@ export async function POST(req: Request) {
       await logAdmin(admin.id, admin.username, "wipemoney", "", `Wiped all money: ${counts.players} players, ${counts.crews} crews, ${counts.casinos} casinos.`);
       return NextResponse.json({
         ok: true,
-        message: `All money is gone: ${counts.players} players' cash and bank, ${counts.crew} crew banks and ${counts.casinos} casinos (chips and profit).`
+                message: `All money is gone: ${counts.players} players' cash and bank, ${counts.crews} crew banks and ${counts.casinos} casinos (chips and profit).`
       });
     }
         const username = String(body.username ?? "").trim();
