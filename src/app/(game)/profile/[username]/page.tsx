@@ -9,11 +9,12 @@ import { OC_COOLDOWN_MS } from "@/lib/oc";
 import { presenceState } from "@/lib/presence";
 
 const bar: CSSProperties = {
-  padding: "6px 8px",
+  padding: "4px 8px",
   textAlign: "center",
-  fontFamily: "Georgia, serif",
+  fontFamily: "Arial, Helvetica, sans-serif",
   fontSize: 15,
-  color: "#f7efdb",
+  fontWeight: 400,
+  color: "#ffffff",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
   borderTop: "1px solid #b0904a",
   borderBottom: "1px solid #b0904a",
@@ -162,14 +163,14 @@ export default async function PlayerProfile({
     flex: 1,
     display: "grid",
     justifyItems: "center",
-    gap: 2,
-    padding: "8px 0",
+    gap: 1,
+    padding: "5px 0",
     color: "#f1e8d3",
     textDecoration: "none",
     fontSize: 11,
     borderRight: "1px solid #6b5d3a"
   };
-  const glyph: CSSProperties = { fontSize: 22, lineHeight: 1 };
+  const glyph: CSSProperties = { fontSize: 17, lineHeight: 1 };
     return (
     <div style={{ fontSize: 13 }}>
       <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
@@ -187,7 +188,9 @@ export default async function PlayerProfile({
             border: "1px solid #6b5d3a",
             borderTop: 0,
             padding: 6,
-            boxSizing: "border-box"
+            boxSizing: "border-box",
+            display: "flex",
+            justifyContent: "center"
           }}
         >
           {showPicture ? (
@@ -195,18 +198,19 @@ export default async function PlayerProfile({
             <img
               src={player.profilePictureUrl as string}
               alt={`${player.username}'s picture`}
-              style={{ width: "100%", aspectRatio: "1 / 1", objectFit: "cover", display: "block" }}
+              style={{ width: 150, height: 150, objectFit: "cover", display: "block", border: "1px solid #6b5d3a" }}
             />
           ) : (
             <div
               style={{
-                width: "100%",
-                aspectRatio: "1 / 1",
+                width: 150,
+                height: 150,
                 display: "grid",
                 placeItems: "center",
                 background: "#0e1411",
+                border: "1px solid #6b5d3a",
                 fontFamily: "Georgia, serif",
-                fontSize: 90,
+                fontSize: 64,
                 color: "#d2b783"
               }}
             >
@@ -240,7 +244,7 @@ export default async function PlayerProfile({
               </>
             );
             if (!available) {
-              return <div style={{ ...row, justifyContent: "center", padding: "6px 8px", background: bg }}>{state}</div>;
+              return <div style={{ ...row, justifyContent: "center", padding: "4px 8px", background: bg }}>{state}</div>;
             }
             return (
               <>
@@ -294,9 +298,9 @@ export default async function PlayerProfile({
         </div>
 
         {player.showProfileViews && (
-          <div style={{ ...row, display: "grid", justifyItems: "center", padding: "6px 8px", textAlign: "center" }}>
-            <div style={{ fontSize: 13, color: "#d4cab2" }}>Profile views:</div>
-            <div style={{ fontSize: 22, fontWeight: 700, color: "#f7efdb" }}>{views.toLocaleString("en-GB")}</div>
+          <div style={{ ...row, justifyContent: "center", alignItems: "baseline", gap: 6, padding: "4px 8px", textAlign: "center" }}>
+            <span style={{ color: "#d4cab2" }}>Profile views:</span>
+            <strong style={{ fontSize: 14, color: "#f7efdb" }}>{views.toLocaleString("en-GB")}</strong>
           </div>
         )}
 
@@ -357,7 +361,7 @@ export default async function PlayerProfile({
           </div>
         </div>
 
-        <div style={{ ...bar, fontSize: 13, padding: "6px 8px", marginTop: 6 }}>Quote:</div>
+        <div style={{ ...bar, marginTop: 6 }}>Quote:</div>
         <div
           style={{
             ...row,
