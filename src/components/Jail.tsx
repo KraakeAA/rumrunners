@@ -211,6 +211,12 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
         )}
       </div>
 
+      {locked && me?.reason && (
+        <div style={{ padding: "4px 8px", textAlign: "center", fontSize: 12, color: "#f0dfa8", background: "#2b2418", border: "1px solid #6b5d3a", borderTop: 0 }}>
+          Why you are in: {me.reason}
+        </div>
+      )}
+
       <div style={{ ...bar, marginTop: 4 }}>
         <span style={{ flex: 1, textAlign: "center" }}>Inmates ({visible.length})</span>
         <button
@@ -226,7 +232,7 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
       </div>
 
       <div style={{ border: "1px solid #6b5d3a", borderTop: 0 }}>
-                {visible.length === 0 && (
+        {visible.length === 0 && (
           <div style={{ padding: 10, textAlign: "center", fontSize: 12, color: "#b7ad93" }}>
             The cells are empty.
           </div>
@@ -303,7 +309,7 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
             margin: "6px auto 0",
             padding: "4px 16px",
             border: "1px solid #b9b9b0",
-            borderRadius: 4,
+                        borderRadius: 4,
             background: "linear-gradient(180deg, #9a9a94, #5e5e58)",
             boxShadow: "inset 0 1px 0 rgba(255,255,255,0.3), 0 1px 3px rgba(0,0,0,0.5)",
             color: "#fff",
