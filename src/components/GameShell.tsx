@@ -314,7 +314,7 @@ const BANNER_PAGES = new Set([
 const JAIL_BLOCKED = new Set([
   "Crimes", "Auto Theft", "Bootlegging", "Smuggling", "Whack", "Hitlist", "Organised Crime",
   "Rackets", "Search", "Gymnasium", "Travel", "Bullet Factory", "Store",
-  "Blackjack", "Keno", "Racetrack", "Roulette", "Slot Machines", "Jacks or Better"
+  "Blackjack", "Keno", "Racetrack", "Roulette", "Slot Machines", "Jacks or Better", "Poker Rooms"
 ]);
 
 const menuGroups = [
@@ -354,7 +354,7 @@ const menuGroups = [
     title: "Casino",
     items: [
       "Blackjack", "Keno",
-      "Racetrack", "Roulette", "Slot Machines", "Jacks or Better"
+      "Racetrack", "Roulette", "Slot Machines", "Jacks or Better", "Poker Rooms"
     ]
   }
 ];
@@ -435,7 +435,7 @@ const SKYLINE = (() => {
     if (w >= 3 && rnd() < 0.4) windows.push([x + 1, top + 2 + Math.floor(rnd() * 2)]);
     x += w;
   }
-    d += " V20 Z";
+  d += " V20 Z";
   return { d, windows };
 })();
 
@@ -481,7 +481,7 @@ function AuctionBannerArt({ lot }: { lot: AuctionNew }) {
 // A top-bar icon picture (public/images/icons/<name>.webp). It glows while "lit" (new mail, or
 // someone in jail). If the picture is missing, the old drawn icon is shown instead.
 function TopIcon({ src, lit, size, fallback }: { src: string; lit: boolean; size: number; fallback: ReactNode }) {
-  const [bad, setBad] = useState(false);
+    const [bad, setBad] = useState(false);
   if (bad) return <>{fallback}</>;
   return (
     <>
@@ -723,7 +723,7 @@ export default function GameShell({
       window.clearInterval(t);
     };
   }, [view, section, menuOpen, sideTick]);
-    // "Updates" in the menu turns yellow until the newest update has been opened.
+  // "Updates" in the menu turns yellow until the newest update has been opened.
   const [latestUpdate, setLatestUpdate] = useState("");
   const [seenUpdate, setSeenUpdate] = useState("");
   useEffect(() => {
@@ -828,7 +828,7 @@ export default function GameShell({
       <span style={{ color: "#f2cf5a", fontWeight: 700 }}>Updates</span>
     ) : (
       item
-    );
+          );
   const [staminaLevel, setStaminaLevel] = useState(training?.stamina ?? 0);
   const onTrainingLevels = useCallback(
     (l: { strength: number; stamina: number; agility: number }) => setStaminaLevel(l.stamina),
@@ -986,7 +986,7 @@ export default function GameShell({
       document.removeEventListener("visibilitychange", check);
     };
   }, []);
-    const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [currentCity, setCurrentCity] = useState(player.currentCity || "London");
   const [ukClock, setUkClock] = useState("--:--:--");
   const [ukDate, setUkDate] = useState("Loading UK time");
@@ -1191,7 +1191,7 @@ export default function GameShell({
     setNotice("");
 
     try {
-      const response = await fetch("/api/game/bank", {
+            const response = await fetch("/api/game/bank", {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
@@ -1371,7 +1371,8 @@ export default function GameShell({
               <StatRow label="Crimes failed" value={failed.toLocaleString("en-GB")} />
               <StatRow label="Total crimes" value={attempts.toLocaleString("en-GB")} />
               <StatRow label="Cash earned" value={gbp(cashEarned)} />
-                            <StatGroup title="Auto theft" />
+
+              <StatGroup title="Auto theft" />
               <StatRow label="Cars stolen" value={stats.theftWins.toLocaleString("en-GB")} />
               <StatRow label="Thefts failed" value={stats.theftFails.toLocaleString("en-GB")} />
               <StatRow label="Success percentage" value={pct(stats.theftWins, theftTotal)} />
@@ -1528,8 +1529,7 @@ export default function GameShell({
   // Shown under the energy bar only while it is not full: the next 10 points and when they arrive.
   const energyGain = Math.min(10, status.maxEnergy - energy);
   const energyWait = status.nextEnergyIn + Math.max(0, energyGain - 1) * 4;
-
-  return (
+    return (
     <GameContext.Provider
       value={{
         money,
@@ -1662,7 +1662,8 @@ export default function GameShell({
               </span>
             </span>
           </button>
-                    <div style={{ position: "relative", minWidth: 0, flex: 1, maxWidth: 150 }}>
+
+          <div style={{ position: "relative", minWidth: 0, flex: 1, maxWidth: 150 }}>
             <div
               aria-label="Player money"
               style={{
@@ -1912,7 +1913,7 @@ export default function GameShell({
           <button
             type="button"
             aria-label={jailCount > 0 ? `Jail, ${jailCount} inmates` : "Jail"}
-            title="Jail"
+                        title="Jail"
             onClick={() => navigate("Jail")}
             style={{
               position: "relative",
@@ -1978,7 +1979,8 @@ export default function GameShell({
         </nav>
       </header>
             {characterOpen && <CharacterPanel onClose={() => setCharacterOpen(false)} />}
-            {/* Shown over whatever page you are on, so a failed job that sends you to
+
+      {/* Shown over whatever page you are on, so a failed job that sends you to
           jail still tells you what happened, and never turns up late. */}
       {outcome && <CrimePopup outcome={outcome} onClose={() => setOutcome(null)} />}
       {manage && <CasinoManage casino={manage} cash={money} onClose={() => setManage(null)} onChanged={() => setSideTick((n) => n + 1)} />}
@@ -2258,7 +2260,7 @@ export default function GameShell({
                     className="category-back"
                     onClick={() => setMenuGroup("")}
                   >
-                    « {menuGroup}
+                                        « {menuGroup}
                   </button>
 
                   <div className="nav-buttons">
@@ -2283,7 +2285,8 @@ export default function GameShell({
                   </div>
                 </div>
               )}
-                          </div>
+
+            </div>
           )}
 
           {!menuOpen && (
