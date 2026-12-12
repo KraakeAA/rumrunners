@@ -102,7 +102,7 @@ export async function POST(req: Request) {
   }
 
   const row = await prisma.userImage.create({
-    data: { ownerId: userId, mime, size: bytes.length, data: bytes },
+    data: { ownerId: userId, mime, size: bytes.length, data: new Uint8Array(bytes) },
     select: { id: true }
   });
   return NextResponse.json({ id: row.id });
