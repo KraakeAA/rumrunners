@@ -16,7 +16,7 @@ export const BIG_BLINDS = [
 ];
 export const MIN_BUY_BB = 20;
 export const MAX_BUY_BB = 100;
-export const MAX_ROOMS = 1;
+export const MAX_ROOMS = 30;
 export const EMPTY_ROOM_MS = 10 * 60_000;
 
 export class UserError extends Error {
