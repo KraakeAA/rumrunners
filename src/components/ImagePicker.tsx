@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { imgTag } from "@/lib/imgtags";
 
 type Img = { id: string; size: number; createdAt: string };
+
+// Pictures uploaded since this page was opened. A refresh empties it, so "Existing" never piles up.
+const thisVisit = new Set<string>();
 
 const btn: CSSProperties = {
   padding: "3px 10px",
@@ -37,7 +40,7 @@ async function shrink(file: File): Promise<Blob> {
 }
 
 // An "Images" button that opens Upload / Existing. Choosing a picture puts its tag into the text box.
-export default function ImagePicker({ onInsert }: { onInsert: (tag: string) => void }) {
+export default function ImagePicker({ onInsert, right }: { onInsert: (tag: string) => void; right?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"upload" | "existing">("upload");
   const [list, setList] = useState<Img[]>([]);
@@ -49,7 +52,7 @@ export default function ImagePicker({ onInsert }: { onInsert: (tag: string) => v
   const load = async () => {
     const r = await fetch("/api/img", { cache: "no-store" }).catch(() => null);
     const d = r ? await r.json().catch(() => ({})) : {};
-    setList(Array.isArray(d.images) ? d.images : []);
+    setList(Array.isArray(d.images) ? (d.images as Img[]).filter((im) => thisVisit.has(im.id)) : []);
   };
 
   useEffect(() => {
@@ -71,6 +74,7 @@ export default function ImagePicker({ onInsert }: { onInsert: (tag: string) => v
       setNote({ ok: false, text: d.error ?? "The upload failed. Try again." });
       return;
     }
+    thisVisit.add(d.id);
     const tag = imgTag(d.id);
     setLastTag(tag);
     setNote({ ok: true, text: "Your image was successfully uploaded!" });
@@ -88,10 +92,24 @@ export default function ImagePicker({ onInsert }: { onInsert: (tag: string) => v
   };
 
   return (
-    <div style={{ margin: "2px 0 4px", fontFamily: "Arial, Helvetica, sans-serif" }}>
-      <button type="button" style={btn} onClick={() => setOpen((v) => !v)}>
-        Images {open ? "▴" : "▾"}
-      </button>
+    <div style={{ margin: "6px 0 4px", fontFamily: "Arial, Helvetica, sans-serif" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "2px 4px", background: "none", border: 0, color: "#cfcfcf", fontSize: 16, fontFamily: "inherit", cursor: "pointer" }}
+        >
+          <svg viewBox="0 0 34 30" width={34} height={30} aria-hidden="true">
+            <rect x="1.5" y="1.5" width="26" height="22" rx="2" fill="#e6e6e6" stroke="#bdbdbd" />
+            <path d="M3 21 L10 12 L15 18 L19 14 L26 21 Z" fill="#7a7a7a" />
+            <circle cx="21" cy="7" r="2.6" fill="#9a9a9a" />
+            <circle cx="26" cy="22" r="6.5" fill="#8a8a8a" stroke="#4a4a4a" />
+            <path d="M26 26 V18.5 M22.8 21.5 L26 18.3 L29.2 21.5" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          Images
+        </button>
+        {right}
+      </div>
       {open && (
         <div style={{ marginTop: 4, border: "1px solid #6b5d3a", background: "#1f2a25", padding: 6, color: "#e0d7c0", fontSize: 12 }}>
           <div style={{ display: "flex", gap: 6, marginBottom: 6 }}>
