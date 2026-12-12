@@ -131,6 +131,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [cur, setCur] = useState<"cash" | "gold">("cash");
   const [now, setNow] = useState(() => Date.now());
+  const [here, setHere] = useState("");
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -149,6 +150,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
       setGaragedCount(all.length - list.length);
       setGarageSlots(Number(d.garageSlots) || 0);
       setMaxCars(Number(d.maxCars) || 0);
+      if (typeof d.currentCity === "string") setHere(d.currentCity);
       setPicked((p) => p.filter((id) => list.some((c) => c.id === id)));
       if (Array.isArray(d.notices) && d.notices.length > 0) setNotices(d.notices);
     } catch {
@@ -177,13 +179,49 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
     return c.canWork && !moving && (!c.plateChanged || heatZone(c.heat) !== "green");
   }
 
+  // Plain words for why a car can't have a job done right now (empty when it can).
+  function whyNot(action: Pane, c: WorkshopCar): string {
+    const moving = !!c.shipArrivesAt && new Date(c.shipArrivesAt).getTime() > now;
+    const tag = `${c.name} [${c.plate}]`;
+    if (action === "ship") {
+      if (moving) return `${tag} is already on the train.`;
+      if (!shipDest) return "Choose a city in the Ship to box first.";
+      if (c.city === shipDest) return `${tag} is already in ${shipDest}.`;
+      return "";
+    }
+    if (action === "store") {
+      if (moving) return `${tag} is on the train. Wait for it to arrive.`;
+      if (c.city === c.originCity || !c.hasShipped) return `${tag} is still in ${c.originCity}. You need to ship it to another city first.`;
+      if (c.equipped) return `${tag} is equipped. Unequip it first.`;
+      if (c.loaded > 0) return `${tag} has booze in the boot. Sell the crates first.`;
+      return "";
+    }
+    if (action === "plate" || action === "repair") {
+      if (moving) return `${tag} is on the train to ${c.city}. Wait for it to arrive.`;
+      if (c.city === c.originCity) return `${tag} is still in ${c.originCity}. You need to ship it to another city first.`;
+      if (here && c.city !== here) return `${tag} is in ${c.city} and you are in ${here}. Travel to ${c.city} to ${action === "plate" ? "change its plate" : "repair it"}.`;
+      if (action === "repair" && c.damage <= 0) return `${tag} is not damaged.`;
+      if (action === "plate" && c.plateChanged && heatZone(c.heat) === "green") return `${tag} already has a false plate and is green.`;
+      return "";
+    }
+    return "";
+  }
+
   // Does the same job for every ticked car it applies to, one after another.
   async function runBatch(action: Pane) {
     if (busy) return;
+    if (picked.length === 0) {
+      setMsg("Tick a car first.");
+      return;
+    }
     const targets = cars.filter((c) => picked.includes(c.id) && canDo(action, c));
-    if (targets.length === 0) return;
+    if (targets.length === 0) {
+      const first = cars.find((c) => picked.includes(c.id));
+      if (first) setMsg(whyNot(action, first) || "That can't be done right now.");
+      return;
+    }
     if (action === "ship" && !shipDest) {
-      setMsg("Choose a city to ship to first.");
+      setMsg("Choose a city in the Ship to box first.");
       return;
     }
     setBusy(true);
@@ -345,7 +383,8 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
   const chosen = cars.filter((c) => picked.includes(c.id));
   const n = (a: Pane) => chosen.filter((c) => canDo(a, c)).length;
   const total = (a: Pane) => chosen.filter((c) => canDo(a, c)).reduce((s, c) => s + costOf(a, c), 0);
-  const off = (a: Pane) => busy || n(a) === 0 || (a === "ship" && !shipDest);
+  // A job button stays tappable while cars are ticked, so that tapping it can say why it can't be done.
+  const off = (a: Pane) => busy && a !== "store";
   const faded = (disabled: boolean): CSSProperties => ({
     ...toolBtn,
     opacity: disabled ? 0.45 : 1,
@@ -360,6 +399,11 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
       <div style={{ textAlign: "center", fontWeight: 700, fontSize: 14, paddingBottom: 6, borderBottom: "1px solid #4a4a44" }}>
         Cars
       </div>
+      {here && (
+        <div style={{ textAlign: "center", fontSize: 11, color: "#c9bfa6", paddingTop: 4 }}>
+          You are in <strong style={{ color: "#e4c04d" }}>{here}</strong>. Plates and repairs are done in the city the car is in, and only once it has left the city it was stolen in.
+        </div>
+      )}
 
       {notices.length > 0 && (
         <div style={{ margin: "6px 0 0", padding: "6px 8px", border: "1px solid #a0443c", background: "#2a1715", color: "#e8a89a", fontSize: 11 }}>
@@ -388,8 +432,12 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
         </button>
         <button
           type="button"
-          disabled={busy || picked.length === 0}
+          disabled={busy}
           onClick={() => {
+            if (picked.length === 0) {
+              setMsg("Tick a car first.");
+              return;
+            }
             if (armed) {
               setDropArm("");
               runBatch("drop");
@@ -398,7 +446,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
             }
           }}
           style={{
-            ...faded(busy || picked.length === 0),
+            ...faded(busy),
             border: "1px solid #a0443c",
             background: armed ? "linear-gradient(180deg, #a0443c, #5a1f1b)" : "linear-gradient(180deg, #4a2a26, #2a1513)"
           }}
@@ -410,16 +458,24 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
       <div style={{ display: "flex", gap: 4, marginTop: 4 }}>
         <button
           type="button"
-          disabled={busy || picked.length !== 1}
+          disabled={busy}
           onClick={equipPicked}
-          style={faded(busy || picked.length !== 1)}
+          style={faded(busy)}
         >
           {onlyPicked?.equipped ? "Unequip" : "Equip"}
         </button>
         <button
           type="button"
-          disabled={busy || n("sell") === 0}
+          disabled={busy}
           onClick={() => {
+            if (picked.length === 0) {
+              setMsg("Tick a car first.");
+              return;
+            }
+            if (n("sell") === 0) {
+              setMsg("That car can't be sold right now. It may be starred or on the train.");
+              return;
+            }
             if (sellArmed) {
               setSellArm("");
               runBatch("sell");
@@ -428,7 +484,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
             }
           }}
           style={{
-            ...faded(busy || n("sell") === 0),
+            ...faded(busy),
             border: "1px solid #5f8f4a",
             background: sellArmed ? "linear-gradient(180deg, #4f8a3c, #2a4f1f)" : "linear-gradient(180deg, #34502c, #1d2e19)"
           }}
@@ -440,9 +496,9 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
         </button>
         <button
           type="button"
-          disabled={busy || picked.length === 0}
-          onClick={() => setMarketOpen(!marketOpen)}
-          style={faded(busy || picked.length === 0)}
+          disabled={busy}
+          onClick={() => (picked.length === 0 ? setMsg("Tick a car first.") : setMarketOpen(!marketOpen))}
+          style={faded(busy)}
         >
           Market{picked.length > 0 ? ` (${picked.length})` : ""}
         </button>
@@ -618,6 +674,20 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
                       </span>
                       <HeatBars heat={c.heat} />
                     </label>
+                    <div style={{ padding: "0 6px 2px 27px", fontSize: 10, color: "#b7ad93" }}>
+                      Stolen in <strong style={{ color: "#f1e8d3" }}>{c.originCity}</strong> · Now in{" "}
+                                            <strong style={{ color: transit > 0 ? "#9fc4e4" : c.city === here ? "#8fcf8f" : "#f1e8d3" }}>
+                        {transit > 0 ? `${c.city} (arrives ${clock(transit)})` : c.city}
+                      </strong>
+                      {transit === 0 && c.city === here ? " · with you" : ""}
+                    </div>
+                    {transit === 0 && (c.city === c.originCity || (here !== "" && c.city !== here)) && (
+                      <div style={{ padding: "0 6px 2px 27px", fontSize: 10, color: "#e0a24f" }}>
+                        {c.city === c.originCity
+                          ? `Ship it to another city first.`
+                          : `Travel to ${c.city} to plate or repair it.`}
+                      </div>
+                    )}
                     <div style={{ padding: "0 6px 3px 27px", fontSize: 10, color: "#8f8873" }}>
                       {c.equipped && <span style={{ color: "#e4c04d", fontWeight: 700 }}>EQUIPPED · </span>}
                       {c.loaded > 0 && <span style={{ color: "#e0a24f", fontWeight: 700 }}>BOOZE {c.loaded} · </span>}
