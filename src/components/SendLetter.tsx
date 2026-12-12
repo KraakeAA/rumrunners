@@ -1,5 +1,6 @@
 "use client";
 
+import ImagePicker from "@/components/ImagePicker";
 import { useEffect, useState, type CSSProperties } from "react";
 
 const ARIAL = "Arial, Helvetica, sans-serif";
@@ -136,6 +137,7 @@ export default function SendLetterSection({ initialTo = "", quote = null }: { in
               <option key={f} value={f}>{f}</option>
             ))}
           </select>
+          <ImagePicker onInsert={(t) => setText((cur) => `${cur}${cur && !cur.endsWith("\n") ? "\n" : ""}${t}\n`)} />
           <textarea
             aria-label="Message"
             value={text}
