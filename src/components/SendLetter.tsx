@@ -23,9 +23,9 @@ const field: CSSProperties = {
   width: "100%",
   boxSizing: "border-box",
   padding: "0 6px",
-  border: "1px solid #6b5d3a",
-  borderRadius: 0,
-  background: "#e8dcc0",
+  border: 0,
+  borderRadius: 8,
+  background: "#fff",
   color: "#100d0c",
   fontFamily: ARIAL,
   fontSize: 16
