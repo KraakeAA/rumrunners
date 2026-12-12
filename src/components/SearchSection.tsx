@@ -109,6 +109,12 @@ export default function SearchSection({
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
+  // /search?target=Name fills in the man to look for.
+  useEffect(() => {
+    const who = new URLSearchParams(window.location.search).get("target");
+    if (who) setTarget(who.slice(0, 40));
+  }, []);
+
   const load = useCallback(async () => {
     try {
       const res = await fetch("/api/whack", { cache: "no-store" });
