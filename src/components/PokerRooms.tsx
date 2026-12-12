@@ -247,6 +247,34 @@ function nextBadges(prev: TableData | null, next: TableData, cur: Record<number,
 }
 const BADGE_COL: Record<string, string> = { Fold: "#5b5f5c", Check: "#2f7a52", Call: "#2f6a9a", Bet: "#a8832a", Raise: "#a8832a", "All in": "#b8561f" };
 
+// Chips on their way somewhere: bets swept into the pot, the pot swept to the winner.
+type Fly = { id: number; fx: number; fy: number; tx: number; ty: number; label: string; delay: number; big: boolean };
+let flyId = 1;
+const POT_AT: [number, number] = [50, 30];
+function seatAt(table: TableData, i: number): [number, number] {
+  const rot = table.mySeat >= 0 ? table.mySeat : 0;
+  return SPOTS[(i - rot + 9) % 9];
+}
+function flyEvents(prev: TableData | null, next: TableData): Fly[] {
+  const out: Fly[] = [];
+  if (!prev) return out;
+  const ended = next.stage === "waiting" && prev.stage !== "waiting";
+  const street = !ended && next.stage !== "waiting" && prev.stage !== "waiting" && prev.handNo === next.handNo && prev.stage !== next.stage;
+  if (!ended && !street) return out;
+  prev.seats.forEach((s, i) => {
+    if (!s || s.bet <= 0) return;
+    const [x, y] = seatAt(prev, i);
+    out.push({ id: flyId++, fx: x + (50 - x) * 0.4, fy: y + (46 - y) * 0.4, tx: POT_AT[0], ty: POT_AT[1], label: short(s.bet), delay: 0, big: false });
+  });
+  if (ended && next.lastResult) {
+    next.lastResult.winners.forEach((w) => {
+      const [x, y] = seatAt(next, w.seat);
+      out.push({ id: flyId++, fx: POT_AT[0], fy: POT_AT[1], tx: x, ty: y, label: short(w.amount), delay: 0.75, big: true });
+    });
+  }
+  return out;
+}
+
 function Card({ c, w }: { c: number | null; w: number }) {
   const h = Math.round(w * 1.4);
   if (c === null) {
@@ -409,7 +437,11 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
   const audio = useRef<AudioContext | null>(null);
   const prevTable = useRef<TableData | null>(null);
   const fired = useRef("");
-  const sfx = useRef({ turn: false, board: 0, bets: 0, hand: -1, result: -1 });
+  const sfx = useRef({ turn: false, board: 0, bets: 0, hand: -1, result: -1, stage: "" });
+  const [fly, setFly] = useState<Fly[]>([]);
+  const [dealFrom, setDealFrom] = useState(0);
+  const [tableImg, setTableImg] = useState<"try" | "ok" | "no">("try");
+  const stageRef = useRef<HTMLDivElement | null>(null);
 
   const tone = useCallback((freq: number, dur: number, delay = 0, type: OscillatorType = "sine", vol = 0.07) => {
     const ctx = audio.current;
@@ -431,6 +463,41 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
     }
   }, []);
 
+  // A card sliding across felt: a short burst of filtered noise.
+  const flick = useCallback((delay = 0, vol = 0.12) => {
+    const ctx = audio.current;
+    if (!ctx || mutedRef.current) return;
+    try {
+      const len = Math.floor(ctx.sampleRate * 0.07);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = 2800;
+      bp.Q.value = 0.7;
+      const g = ctx.createGain();
+      g.gain.value = vol;
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(ctx.destination);
+      src.start(ctx.currentTime + delay);
+    } catch {
+      /* no sound here */
+    }
+  }, []);
+
+  // Chips clicking together.
+  const clack = useCallback(
+    (delay = 0) => {
+      tone(2200, 0.035, delay, "triangle", 0.08);
+      tone(3100, 0.025, delay + 0.012, "square", 0.025);
+    },
+    [tone]
+  );
+
   // Browsers only allow sound after a tap, so the first tap on the table switches it on.
   function unlockSound() {
     try {
@@ -451,6 +518,12 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
       const before = prevTable.current;
       prevTable.current = s.table;
       setBadges((cur) => nextBadges(before, s.table, cur));
+      const ev = flyEvents(before, s.table);
+      if (ev.length) {
+        setFly((cur) => [...cur, ...ev]);
+        setTimeout(() => setFly((cur) => cur.filter((f) => !ev.includes(f))), 2200);
+      }
+      setDealFrom(before && before.handNo === s.table.handNo ? before.board.length : 0);
       setSnap(s);
       onCash(s.cash);
     },
@@ -525,7 +598,7 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
     void send({ action: "act", move: { type: legal.canCheck ? "check" : p === "cf" ? "fold" : "call" } });
   }, [preAct, myTurn, legal, busy, snap?.table.handNo, snap?.table.stage, snap?.table.currentBet]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Sounds: your turn, new cards, chips going in, a win.
+  // Sounds: cards dealt, your turn, new board cards, chips swept, a win.
   useEffect(() => {
     if (!snap) return;
     const tb = snap.table;
@@ -533,6 +606,10 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
     const first = f.hand === -1;
     const betsNow = tb.seats.reduce((n, x) => n + (x ? x.bet : 0), 0);
     if (tb.handNo !== f.hand) {
+      if (!first && tb.stage !== "waiting") {
+        const n = tb.seats.filter((x) => x && x.hasCards).length;
+        for (let j = 0; j < Math.min(n * 2, 14); j++) flick(0.05 + j * 0.07);
+      }
       f.hand = tb.handNo;
       f.board = 0;
       f.bets = 0;
@@ -547,21 +624,26 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
           /* no vibration here */
         }
       }
-      if (tb.board.length > f.board) tone(520, 0.06, 0, "square", 0.04);
-      if (betsNow > f.bets) {
-        tone(1500, 0.04, 0, "triangle", 0.06);
-        tone(1900, 0.04, 0.06, "triangle", 0.05);
+      const fresh = tb.board.length - f.board;
+      for (let j = 0; j < fresh && j < 5; j++) flick(0.35 + j * 0.15, 0.16);
+      if (f.stage && f.stage !== "waiting" && tb.stage !== f.stage) {
+        for (let j = 0; j < 4; j++) clack(j * 0.07);
+      } else if (betsNow > f.bets) {
+        clack(0);
+        clack(0.06);
       }
       if (tb.stage === "waiting" && tb.lastResult && tb.lastResult.handNo !== f.result && tb.lastResult.winners.some((w) => w.seat === tb.mySeat)) {
-        tone(660, 0.12);
-        tone(830, 0.12, 0.12);
-        tone(1100, 0.2, 0.24);
+        tone(660, 0.12, 1);
+        tone(830, 0.12, 1.12);
+        tone(1100, 0.2, 1.24);
+        for (let j = 0; j < 8; j++) clack(0.9 + j * 0.05);
       }
     }
     if (tb.lastResult) f.result = tb.lastResult.handNo;
     f.turn = myTurn;
     f.board = tb.board.length;
     f.bets = betsNow;
+    f.stage = tb.stage;
   }, [snap]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function send(body: unknown) {
@@ -615,6 +697,7 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
   const hl = winningCards(res, t);
   const lit = (c: number | null): CSSProperties => (hl && c !== null ? (hl.has(c) ? { filter: "drop-shadow(0 0 6px #f5d36a) drop-shadow(0 2px 3px rgba(0,0,0,.6))" } : { opacity: 0.35 }) : {});
   const myLabel = me && me.hole && me.hole.length === 2 && !me.folded ? handLabel(me.hole, t.board) : "";
+  const W = stageRef.current?.offsetWidth || 360;
   const frac = (f: number) => (legal ? Math.min(legal.maxRaiseTo, Math.max(legal.minRaiseTo, Math.round(t.currentBet + f * (pot + toCall)))) : 0);
 
   const sitMin = room.minBuyIn;
@@ -636,14 +719,25 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
           </button>
         </span>
       </div>
-
-      <div style={{ position: "relative", height: 500, background: "radial-gradient(ellipse at 50% 40%, #1b2520 0%, #090c0a 100%)", borderLeft: "1px solid #3d4a41", borderRight: "1px solid #3d4a41", overflow: "hidden" }}>
+            <div ref={stageRef} style={{ position: "relative", height: 500, background: "radial-gradient(ellipse at 50% 40%, #1b2520 0%, #090c0a 100%)", borderLeft: "1px solid #3d4a41", borderRight: "1px solid #3d4a41", overflow: "hidden" }}>
         <style>{`
           @keyframes pkpulse { 0%,100% { box-shadow: 0 0 0 2px #f2cf5a, 0 0 10px 2px rgba(242,207,90,.55); } 50% { box-shadow: 0 0 0 2px #f2cf5a, 0 0 18px 5px rgba(242,207,90,.9); } }
           @keyframes pkwin { 0%,100% { box-shadow: 0 0 0 2px #5fd07a, 0 0 10px 2px rgba(95,208,122,.5); } 50% { box-shadow: 0 0 0 2px #5fd07a, 0 0 20px 6px rgba(95,208,122,.9); } }
-          @keyframes pkdeal { from { opacity: 0; transform: translateY(-8px) scale(.85); } to { opacity: 1; transform: none; } }
+          @keyframes pkboard { from { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(-25deg) scale(.55); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+          @keyframes pkhole { from { opacity: 0; transform: translate(var(--hx), var(--hy)) rotate(40deg) scale(.5); } 70% { opacity: 1; } }
+          @keyframes pkfly { 0% { opacity: 1; } 80% { opacity: 1; } 100% { left: var(--tx); top: var(--ty); opacity: 0; transform: translate(-50%,-50%) scale(.6); } }
         `}</style>
 
+        {/* Table artwork, if /images/poker/table.webp has been uploaded; otherwise the drawn table below */}
+        <img
+          src="/images/poker/table.webp"
+          alt=""
+          onLoad={() => setTableImg("ok")}
+          onError={() => setTableImg("no")}
+          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "fill", pointerEvents: "none", display: tableImg === "no" ? "none" : "block", opacity: tableImg === "ok" ? 1 : 0 }}
+        />
+        {tableImg !== "ok" && (
+          <>
         {/* Wooden rail */}
         <div
           style={{
@@ -674,6 +768,18 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
             <div style={{ position: "absolute", left: 0, right: 0, top: "60%", textAlign: "center", fontFamily: "Georgia, serif", fontSize: 13, letterSpacing: 5, color: "rgba(255,255,255,.12)", fontWeight: 700 }}>RUMRUNNERS</div>
           </div>
         </div>
+          </>
+        )}
+
+        {/* The deck the cards come from */}
+        <div style={{ position: "absolute", left: "50%", top: "7%", transform: "translateX(-50%)", width: 30, height: 40 }}>
+          <div style={{ position: "absolute", left: 4, top: 3, filter: "drop-shadow(0 2px 2px rgba(0,0,0,.6))" }}>
+            <Card c={null} w={24} />
+          </div>
+          <div style={{ position: "absolute", left: 1, top: 0, filter: "drop-shadow(0 2px 2px rgba(0,0,0,.6))" }}>
+            <Card c={null} w={24} />
+          </div>
+        </div>
 
         {/* Pot */}
         {pot > 0 && (
@@ -689,7 +795,18 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
         <div style={{ position: "absolute", left: 0, right: 0, top: "35%", display: "flex", justifyContent: "center", gap: 4 }}>
           {[0, 1, 2, 3, 4].map((i) =>
             t.board[i] !== undefined ? (
-              <div key={i} style={{ animation: "pkdeal .3s ease-out", filter: "drop-shadow(0 2px 3px rgba(0,0,0,.6))", ...lit(t.board[i]) }}>
+              <div
+                key={i}
+                style={
+                  {
+                    animation: `pkboard .45s cubic-bezier(.2,.8,.3,1) ${0.35 + Math.max(0, i - dealFrom) * 0.15}s backwards`,
+                    "--dx": `${(2 - i) * 44}px`,
+                    "--dy": "-140px",
+                    filter: "drop-shadow(0 2px 3px rgba(0,0,0,.6))",
+                    ...lit(t.board[i])
+                  } as CSSProperties
+                }
+              >
                 <Card c={t.board[i]} w={40} />
               </div>
             ) : (
@@ -712,7 +829,7 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
           ) : t.stage === "waiting" ? (
             <span style={{ opacity: 0.85, background: "rgba(0,0,0,.4)", borderRadius: 10, padding: "2px 10px" }}>{nextIn !== null ? `Next hand in ${nextIn}s` : "Waiting for players"}</span>
           ) : null}
-                  </div>
+        </div>
 
         {t.seats.map((s, i) => {
           const [x, y] = spot(i);
@@ -734,6 +851,9 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
           const mine = s.isMe;
           const cw = mine ? 40 : 22;
           const won = !!res && res.winners.some((w) => w.seat === i);
+          const hx = ((50 - x) / 100) * W;
+          const hy = 62 - (y / 100) * 500;
+          const order = (i - rot + 9) % 9;
           return (
             <div key={i}>
               {s.bet > 0 && (
@@ -762,7 +882,19 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
                 <div style={{ display: "flex", justifyContent: "center", gap: 1, height: mine ? Math.round(cw * 1.4) : Math.round(cw * 1.4) - 10, marginBottom: mine ? 3 : -10, position: "relative", zIndex: 0 }}>
                   {s.hasCards && !s.folded
                     ? (s.hole ? s.hole : [null, null]).map((c, k) => (
-                        <div key={k} style={{ transform: `rotate(${k === 0 ? -6 : 6}deg)`, filter: "drop-shadow(0 2px 2px rgba(0,0,0,.6))", ...lit(c) }}>
+                        <div
+                          key={k}
+                          style={
+                            {
+                              transform: `rotate(${k === 0 ? -6 : 6}deg)`,
+                              animation: `pkhole .5s ease-out ${order * 0.07 + k * 0.05}s backwards`,
+                              "--hx": `${hx}px`,
+                              "--hy": `${hy}px`,
+                              filter: "drop-shadow(0 2px 2px rgba(0,0,0,.6))",
+                              ...lit(c)
+                            } as CSSProperties
+                          }
+                        >
                           <Card c={c} w={cw} />
                         </div>
                       ))
@@ -806,9 +938,33 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
             </div>
           );
         })}
-      </div>
 
-      <div style={{ ...panel, borderTop: "1px solid #3d4a41" }}>
+        {fly.map((f) => (
+          <div
+            key={f.id}
+            style={
+              {
+                position: "absolute",
+                left: `${f.fx}%`,
+                top: `${f.fy}%`,
+                transform: "translate(-50%,-50%)",
+                zIndex: 6,
+                pointerEvents: "none",
+                display: "flex",
+                alignItems: "center",
+                gap: 3,
+                "--tx": `${f.tx}%`,
+                "--ty": `${f.ty}%`,
+                animation: `pkfly .7s ease-in-out ${f.delay}s forwards`
+              } as CSSProperties
+            }
+          >
+            <span style={{ position: "relative", width: f.big ? 18 : 13, height: f.big ? 18 : 13, borderRadius: "50%", background: f.big ? "radial-gradient(circle at 35% 30%, #ffe08a, #b8872a)" : "radial-gradient(circle at 35% 30%, #ff9a8f, #a8261c)", border: "1px dashed #fffb", boxSizing: "border-box", boxShadow: "0 2px 0 rgba(0,0,0,.5), 0 4px 0 rgba(255,255,255,.12)" }} />
+            <span style={{ fontSize: 11, fontWeight: 700, color: "#f5d36a", textShadow: "0 1px 2px #000" }}>{f.label}</span>
+          </div>
+        ))}
+      </div>
+            <div style={{ ...panel, borderTop: "1px solid #3d4a41" }}>
         {error && <div style={{ color: "#ff9d8f", marginBottom: 6 }}>{error}</div>}
         {myLabel && (
           <div style={{ marginBottom: 6, fontSize: 12, color: "#f5d36a" }}>
