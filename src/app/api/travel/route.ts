@@ -280,8 +280,7 @@ export async function POST(request: Request) {
         const car = await equippedCar(tx, me.id, me.equippedCarId, me.currentCity);
         const model = car ? carModel(car.model) : undefined;
         if (!car || !model) throw new Error("NO_CAR");
-
-        const fuel = fuelCost(model);
+                const fuel = fuelCost(model);
         const paid = await tx.player.updateMany({
           where: { id: me.id, money: { gte: fuel } },
           data: { money: { decrement: fuel } },
@@ -332,7 +331,7 @@ export async function POST(request: Request) {
         const m = e instanceof Error ? e.message : "";
         if (m === "SMOKES") return { error: "You can't travel in a car with cigarettes or cigars on you. Get rid of them first, or take the train.", status: 400 };
         if (m === "BOTH") return { error: "You can't drive with cigarettes or cigars on you, and booze can't go on the train. Sell one of them first.", status: 400 };
-        if (m === "NO_CAR") return { error: "You have no car equipped in this city. Equip one in Character, Cars (it has to be here with you).", status: 400 };
+        if (m === "NO_CAR") return { error: "You have no car equipped in this city. Equip one on the Cars page (it has to be here with you).", status: 400 };
         if (m === "WAIT") return { error: "You must wait before travelling again.", status: 400 };
         if (m === "CHANGED") return { error: "Your travel status has changed. Please try again.", status: 409 };
         if (m.startsWith("FUEL:")) return { error: `You can't afford the fuel. It costs £${m.slice(5)}.`, status: 400 };
@@ -374,11 +373,12 @@ export async function POST(request: Request) {
     // Your car can't come on the train, so it has to be unequipped first.
     if (!admin && player.equippedCarId) {
       return NextResponse.json(
-        { error: "You need to unequip your car first (Character, Cars) before you can take the train." },
+        { error: "You need to unequip your car first (Cars page) before you can take the train." },
         { status: 400 }
       );
     }
-        // Booze goes in the boot of a car, so it can't go on a train.
+
+    // Booze goes in the boot of a car, so it can't go on a train.
     if (!admin && cargoTotal(cargoOf(player.cargo)) > 0) {
       const alsoSmokes = smokeTotal(smokeCargoOf(player.smokes)) > 0;
       return NextResponse.json(
