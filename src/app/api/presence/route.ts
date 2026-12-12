@@ -75,13 +75,15 @@ export async function GET() {
     // Only admins are told which players are computer-run.
     const viewer = await prisma.user.findUnique({ where: { id: userId }, select: { isAdmin: true, staffRole: true } });
     const seeNpc = staffLevel(viewer) >= 3;
+    // Admins who have gone incognito are only shown to other admins.
 
     const cutoff = new Date(Date.now() - 5 * 60 * 1000);
 
     const players = await prisma.player.findMany({
       where: {
         // Admins are always listed, even when idle.
-        OR: [{ updatedAt: { gte: cutoff } }, { user: { is: { isAdmin: true } } }]
+        OR: [{ updatedAt: { gte: cutoff } }, { user: { is: { isAdmin: true } } }],
+        ...(seeNpc ? {} : { incognito: false })
       },
       select: {
         username: true,
@@ -90,6 +92,7 @@ export async function GET() {
         updatedAt: true,
         onlineSince: true,
         isNpc: true,
+        incognito: true,
         user: { select: { isAdmin: true, staffRole: true } }
       },
       orderBy: {
@@ -97,10 +100,10 @@ export async function GET() {
       }
     });
 
-    // Admins first, then mods. Everyone else (help desk included) follows. Within each group, whoever has been
+    // The head administrator first, then the other admins, then mods. Everyone else (help desk included) follows. Within each group, whoever has been
     // online (since they last signed in) comes first, so the order stays put instead of shuffling as people play.
     const pin = (p: (typeof players)[number]) =>
-      p.user.isAdmin ? 0 : p.user.staffRole === "MODERATOR" ? 1 : 2;
+      p.user.isAdmin && p.user.staffRole === "HEAD_ADMIN" ? 0 : p.user.isAdmin ? 1 : p.user.staffRole === "MODERATOR" ? 2 : 3;
     const since = (p: (typeof players)[number]) => (p.onlineSince ?? p.updatedAt).getTime();
     players.sort(
       (a, b) => pin(a) - pin(b) || since(a) - since(b) || a.username.localeCompare(b.username)
@@ -114,7 +117,7 @@ export async function GET() {
         updatedAt: p.updatedAt,
         isAdmin: p.user.isAdmin,
         staffRole: p.user.staffRole ?? "",
-        ...(seeNpc ? { isNpc: p.isNpc } : {})
+        ...(seeNpc ? { isNpc: p.isNpc, incognito: p.incognito } : {})
       })),
       showNpc: seeNpc,
       count: players.length
