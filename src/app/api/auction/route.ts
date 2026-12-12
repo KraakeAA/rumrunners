@@ -41,6 +41,7 @@ type CarRow = {
   model: string;
   plate: string;
   city: string;
+  originCity: string;
   damage: number;
   heat: number;
   heatAt: Date;
@@ -63,7 +64,10 @@ async function blockOf(tx: Pick<typeof prisma, "ocSlot">, car: CarRow, equippedC
   if (await carInJob(tx, car.id)) return "Lined up for an organised crime.";
   if (boot(car.cargo) > 0) return "Has booze in the boot.";
   // Only clean cars go on the block.
-  if (heatZone(car.garaged ? 0 : currentHeat(car.heat, car.heatAt)) !== "green") return "Too hot. Only green cars can be sold: fit a new plate first.";
+  if (heatZone(car.garaged ? 0 : currentHeat(car.heat, car.heatAt)) !== "green")
+    return car.city === car.originCity
+      ? "This car must have green heat to be listed. It needs shipping first, then a plate change."
+      : "This car must have green heat to be listed. It needs a plate change.";
   return "";
 }
 
@@ -246,7 +250,7 @@ async function tick() {
 // ---------------------------------------------------------------------------------------------
 
 function viewOf(lot: Lot, car: Car | undefined, item: ItemInfo | undefined, meId: string, now: number) {
-    const common = {
+  const common = {
     id: lot.id,
     kind: lot.kind,
     seller: lot.sellerName,
@@ -322,8 +326,7 @@ export async function GET() {
       if (info) infos.set(l.id, info);
     }
     const itemOf = (l: Lot) => infos.get(l.id);
-
-    const liveView = live ? viewOf(live, carOf(live), itemOf(live), me.id, now) : null;
+        const liveView = live ? viewOf(live, carOf(live), itemOf(live), me.id, now) : null;
     // Lots are numbered in the order they were put up (taken-down ones don't count).
     const liveNumber = live ? await prisma.auctionLot.count({ where: { status: { not: "removed" }, createdAt: { lte: live.createdAt } } }) : 0;
     const current = liveView ? { ...liveView, number: liveNumber } : null;
@@ -475,10 +478,11 @@ export async function POST(req: Request) {
 
         const seller = await tx.player.findUnique({ where: { id: lot.sellerId }, select: { health: true } });
         if (!seller || seller.health <= 0) throw new Refuse("That lot has been withdrawn.");
-                if (lot.kind === "car") {
+
+        if (lot.kind === "car") {
           const car = lot.carId ? await tx.car.findUnique({ where: { id: lot.carId } }) : null;
           if (!car || car.ownerId !== lot.sellerId || car.escrowId !== MARK + lot.id) throw new Refuse("That lot has been withdrawn.");
-          const held = await tx.car.count({ where: { ownerId: me.id, escrowId: null, garaged: false } });
+          const held = await tx.car.count({ where: { ownerId: me.id, garaged: false } });
           if (held >= MAX_HELD_CARS) {
             throw new Refuse(`You can only hold ${MAX_HELD_CARS} cars outside the garage. Sell, melt or garage one first.`);
           }
