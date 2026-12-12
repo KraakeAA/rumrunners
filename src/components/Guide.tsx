@@ -178,11 +178,11 @@ const CHAPTERS: Chapter[] = [
       { p: "A very rare chance on any job turns up the police car (about 1 in 2,000). It never fails as an Organised Crime driver and is covered in the Organised Crime chapter." }
     ]
   },
-    {
+  {
     id: "cars",
     title: "Cars, Heat and the Garage",
     blocks: [
-      { p: "A car carries a plate from the city it was stolen in. You can equip one car at a time (Character, Cars). That car is the one you drive between cities, load booze into and bring to Organised Crime jobs." },
+      { p: "A car carries a plate from the city it was stolen in. You can equip one car at a time (Cars page). That car is the one you drive between cities, load booze into and bring to Organised Crime jobs." },
       { p: "Speed sets how fast you drive and how well you do as a driver. The boot is how many crates of booze it holds. Value is what it is worth." },
       { rows: [
         ["Austin Seven", "50 mph · boot 60 · £150"],
@@ -223,7 +223,7 @@ const CHAPTERS: Chapter[] = [
     title: "Travel",
     blocks: [
       { p: "You can only act in the city you are standing in. Travel by train or by car." },
-      { rows: [
+            { rows: [
         ["Train", "Free. After a trip you wait 60 minutes before you can take the train again. Gold can clear the wait (10 gold)."],
         ["Car", "Uses the car you have equipped. You pay fuel. The drive takes the road miles divided by the car's speed, scaled so a few hours on the road is a few minutes in the game (never less than 5 minutes). A damaged car is slower, by up to half as long again. The car and the train have separate waits."]
       ] },
@@ -358,7 +358,7 @@ const CHAPTERS: Chapter[] = [
         "You choose your chance of killing. A higher chance costs more bullets (75% costs 1.5 times as much as a 50% shot, 90% costs 1.8 times, and the top chance costs twice).",
         "A volley that does not kill still hurts. Protection takes the hit first, then health.",
         "Results are never exact: a volley can be up to 15% weaker or stronger."
-              ] },
+      ] },
       { p: "To shoot someone you must first know where they are. Hire a detective, who reports back after a delay. Then you have a short window to reach the city and take the one shot." },
       { rows: [
         ["Back-street Gumshoe", "£100,000 · reports in 6 to 8 hours · 60 minute window"],
@@ -429,7 +429,7 @@ const CHAPTERS: Chapter[] = [
     title: "Crews",
     blocks: [
       { p: "A crew is a gang with a leader, a colour, a bank and up to 24 members. Only ten crews can exist at once, so a place in one is worth having." },
-      { list: [
+            { list: [
         "Starting a crew costs £50,000.",
         "To join one, apply on the Crew page and answer the leader's questions (up to five). The leader decides.",
         "Roles are leader, council and member.",
@@ -445,12 +445,12 @@ const CHAPTERS: Chapter[] = [
     blocks: [
       { p: "Every city has six games. The minimum bet is £100, and the house table limit is £2,500 unless a player owns the casino and changes it." },
       { rows: [
-        ["Slot Machines", "Three sevens pays 500 times your bet, and three bars 100 times. Smaller prizes are far more common: two cherries come about once in 5 spins."],
+        ["Slot Machines", "Three sevens pays 500 times your bet, and three bars 100 times. Smaller prizes are far more common: two cherries come about once in 9 spins."],
         ["Keno", "Pick your numbers and see how many come up. The top prize is 10,000 times your bet."],
-        ["Blackjack", "Beat the dealer without going over 21. The dealer stands on all 17s. A win pays 1 to 1 and blackjack pays 3 to 2. You can split, double and take insurance."],
+        ["Blackjack", "Beat the dealer without going over 21. The dealer stands on all 17s. A win pays 1 to 1 and blackjack pays 3 to 2. You can split, double (but not after a split) and take insurance."],
         ["Roulette", "A single-zero wheel from 0 to 36. A single number pays 36 times."],
         ["Jacks or Better", "Video poker. Five cards are dealt, you keep any and the rest are replaced once. The top prize is 800 times."],
-        ["Racetrack", "Back a colour. A colour that pays N times wins 1 race in N, so yellow wins about 1 in 2 and green about 1 in 11. The top payout is 11 times."]
+        ["Racetrack", "Back a colour. A colour that pays N times wins a little under 1 race in N, so yellow wins just under 1 in 2 and green just under 1 in 11. The top payout is 11 times."]
       ] },
       { p: "Gambling does not earn XP. It is for money only." },
       { tip: "Luck runs in streaks. Only bet money you can afford to lose." }
@@ -538,7 +538,7 @@ const CHAPTERS: Chapter[] = [
       ] },
       { p: "Staff come in three kinds. Help Desk Operators answer tickets. Moderators also handle bans and reports. Admins can do everything." }
     ]
-      },
+  },
   {
     id: "help",
     title: "Help, Safety and Referrals",
