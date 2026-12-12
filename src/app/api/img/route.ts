@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { tooMany } from "@/lib/ratelimit";
 
-const MAX_BYTES = 1_500_000; // the phone shrinks photos first, so this is generous
+const MAX_BYTES = 3_000_000; // the phone shrinks photos first, then the server turns them into a smaller WebP
 const MAX_IMAGES = 40; // per player
 
 // Work out what a file really is from its first bytes, not from what it says it is.
@@ -62,13 +62,30 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Choose a picture first." }, { status: 400 });
   }
   if (file.size > MAX_BYTES) {
-    return NextResponse.json({ error: "That picture is too big. The limit is 1.5 MB." }, { status: 400 });
+    return NextResponse.json({ error: "That picture is too big. The limit is 3 MB." }, { status: 400 });
   }
 
-  const bytes = Buffer.from(await file.arrayBuffer());
-  const mime = sniff(bytes);
+  let bytes: Buffer = Buffer.from(await file.arrayBuffer());
+  let mime = sniff(bytes);
   if (!mime) {
     return NextResponse.json({ error: "Only JPG, PNG, GIF and WEBP pictures are allowed." }, { status: 400 });
+  }
+
+  // Everything is turned into a WebP (at most 1600px across) before it is kept, which is much smaller
+  // in the database. If the converter is not available the original is kept as it is.
+  try {
+    const sharp = (await import("sharp")).default;
+    const webp = await sharp(bytes, { animated: true })
+      .rotate()
+      .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 85 })
+      .toBuffer();
+    if (webp.length > 0 && (mime === "image/webp" ? webp.length < bytes.length : true)) {
+      bytes = webp;
+      mime = "image/webp";
+    }
+  } catch {
+    /* keep the original */
   }
 
   // Tidy up: pictures that were uploaded over a day ago and never used are thrown away.
