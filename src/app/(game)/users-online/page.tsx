@@ -11,6 +11,7 @@ type OnlinePlayer = {
   isAdmin?: boolean;
   staffRole?: string;
   isNpc?: boolean;
+  incognito?: boolean;
 };
 
 // Name colours: admins red, moderators green, help desk operators yellow, everyone else white.
@@ -25,14 +26,16 @@ function roleOf(p: OnlinePlayer): "admin" | "mod" | "helper" | "npc" | "user" {
 const ROLE_COLOUR = { admin: "#e0584f", mod: "#6fcf6f", helper: "#e4c04d", npc: "#7fb3d5", user: "#f1e8d3" };
 const ROLE_TITLE = { admin: "Admin", mod: "Moderator", helper: "Help desk", npc: "NPC", user: "" };
 
+// Same slim gold bar as the mailbox and forum.
 const bar: CSSProperties = {
-  padding: "6px 8px",
+  padding: "4px 8px",
   textAlign: "center",
-  fontFamily: "Georgia, serif",
+  fontFamily: "Arial, Helvetica, sans-serif",
   fontSize: 15,
-  color: "#f7efdb",
+  fontWeight: 400,
+  color: "#ffffff",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-  borderTop: "1px solid #b0904a",
+  border: "1px solid #6b5d3a",
   borderBottom: "1px solid #b0904a",
   textShadow: "0 1px 2px #000"
 };
@@ -115,6 +118,7 @@ export default function UsersOnlinePage() {
                   >
                     {player.username}
                   </Link>
+                  {player.incognito && <span style={{ color: "#8a8470", fontSize: 11, fontStyle: "italic" }}> (incognito)</span>}
                 </Fragment>
               ))}
             </div>
