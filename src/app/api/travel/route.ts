@@ -302,11 +302,12 @@ export async function POST(request: Request) {
             city: destination,
             damage,
             hasShipped: true,
-            ...(destination === car.originCity
-              ? { heat: MAX_HEAT, heatAt: now }
-              : !car.plateChanged
-                ? { heat: AMBER_HEAT, heatAt: now }
-                : {}),
+            // A car that has been shipped and given a false plate is unknown to the police, so coming home is fine.
+            ...(car.plateChanged
+              ? {}
+              : destination === car.originCity
+                ? { heat: MAX_HEAT, heatAt: now }
+                : { heat: AMBER_HEAT, heatAt: now }),
           },
         });
 
@@ -359,7 +360,8 @@ export async function POST(request: Request) {
         borderHeat: outcome.heated ? BORDER_HEAT_START : borderHeatNow(player.borderHeat, player.borderHeatAt),
       });
     }
-        // An equipped car that no longer exists (impounded, scrapped) is cleared, so it can't lock you in a city.
+
+    // An equipped car that no longer exists (impounded, scrapped) is cleared, so it can't lock you in a city.
     if (player.equippedCarId) {
       const still = await prisma.car.findFirst({ where: { id: player.equippedCarId, ownerId: player.id }, select: { id: true } });
       if (!still) {
@@ -376,8 +378,7 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-
-    // Booze goes in the boot of a car, so it can't go on a train.
+        // Booze goes in the boot of a car, so it can't go on a train.
     if (!admin && cargoTotal(cargoOf(player.cargo)) > 0) {
       const alsoSmokes = smokeTotal(smokeCargoOf(player.smokes)) > 0;
       return NextResponse.json(
