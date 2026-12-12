@@ -79,19 +79,19 @@ function PlateBadge({ plate }: { plate: string }) {
       style={{
         display: "inline-block",
         flexShrink: 0,
-        width: 56,
+        width: 50,
         boxSizing: "border-box",
         textAlign: "center",
-        padding: "0 2px",
+        padding: "0 1px",
         background: "#141414",
         color: "#e8e4d4",
         border: "1px solid #c9c5b4",
         borderRadius: 2,
         fontFamily: "Georgia, serif",
         fontWeight: 700,
-        fontSize: 10,
-        letterSpacing: 1,
-        lineHeight: "14px",
+        fontSize: 9,
+        letterSpacing: 0.5,
+        lineHeight: "13px",
         whiteSpace: "nowrap"
       }}
     >
@@ -498,6 +498,8 @@ export default function CarsPanel({
     if (shownCars.length < 2) return;
     setShowId(shownCars[(showIndex + d + shownCars.length) % shownCars.length].id);
   };
+  const showShipBox =
+    page && showroom && loaded && !!showCar && needsShipping(showCar) && !showCar.listed && !(showCar.shipArrivesAt && new Date(showCar.shipArrivesAt).getTime() > now);
   function showroomOf(c: WorkshopCar) {
     const secs = c.shipArrivesAt ? Math.max(0, Math.ceil((new Date(c.shipArrivesAt).getTime() - now) / 1000)) : 0;
     const badges: ShowBadge[] = [];
@@ -615,7 +617,7 @@ export default function CarsPanel({
             count={shownCars.length}
             plateNode={<PlateBadge plate={sc.plate} />}
             heatNode={<HeatBars heat={sc.heat} />}
-            route={secs > 0 ? `${short(sc.originCity)}›${short(sc.city)} ${clock(secs)}` : sc.city === sc.originCity ? short(sc.city) : `${short(sc.originCity)}›${short(sc.city)}`}
+            route={secs > 0 ? `Origin ${short(sc.originCity)} · Shipping to ${short(sc.city)} ${clock(secs)}` : `Origin ${short(sc.originCity)} · Now in ${short(sc.city)}`}
             routeColour={secs > 0 ? "#9fc4e4" : sc.city === here ? "#8fcf8f" : "#c9bfa6"}
             badges={badges}
             stats={`${sc.speed} mph · Boot ${sc.equipped || sc.loaded > 0 ? `${sc.loaded}/${sc.boot}` : sc.boot} · Damage ${sc.damage}% · Worth £${sc.sell.toLocaleString("en-GB")}`}
@@ -804,14 +806,18 @@ export default function CarsPanel({
       )}
 
       <div style={{ display: "flex", gap: 6, marginTop: 6, alignItems: "center" }}>
-        <select aria-label="Ship to" value={shipDest} onChange={(e) => setShipDest(e.target.value)} style={pickStyle}>
-          <option value="">Ship to…</option>
-          {SHIP_CITIES.map((x) => (
-            <option key={x} value={x}>
-              {x}
-            </option>
-          ))}
-        </select>
+        {showShipBox ? (
+          <span style={{ flex: 1 }} />
+        ) : (
+          <select aria-label="Ship to" value={shipDest} onChange={(e) => setShipDest(e.target.value)} style={pickStyle}>
+            <option value="">Ship to…</option>
+            {SHIP_CITIES.map((x) => (
+              <option key={x} value={x}>
+                {x}
+              </option>
+            ))}
+          </select>
+        )}
         <button
           type="button"
           onClick={() => {
@@ -845,7 +851,7 @@ export default function CarsPanel({
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: 6,
+                gap: 4,
                 padding: "3px 6px",
                 borderBottom: "1px solid #2a352e",
                 fontSize: 8,
@@ -855,12 +861,13 @@ export default function CarsPanel({
               }}
             >
               <span style={{ width: 15, flexShrink: 0 }} />
-              <span style={{ width: 56, textAlign: "center", flexShrink: 0 }}>Plate</span>
-              <span style={{ width: 58, textAlign: "center", flexShrink: 0 }}>Route</span>
+              <span style={{ width: 50, textAlign: "center", flexShrink: 0 }}>Plate</span>
+              <span style={{ width: 34, textAlign: "center", flexShrink: 0 }}>Origin</span>
               <span style={{ flex: 1, minWidth: 0 }}>Car</span>
-              <span style={{ width: 18, flexShrink: 0 }} />
-              <span style={{ width: 26, textAlign: "right", flexShrink: 0 }}>Dmg</span>
+              <span style={{ width: 16, flexShrink: 0 }} />
+              <span style={{ width: 24, textAlign: "right", flexShrink: 0 }}>Dmg</span>
               <span style={{ width: 19, textAlign: "center", flexShrink: 0 }}>Heat</span>
+              <span style={{ width: 40, textAlign: "center", flexShrink: 0 }}>Location</span>
             </div>
             <div style={page ? undefined : { maxHeight: 360, overflowY: "auto" }}>
               {shownCars.map((c) => {
@@ -917,7 +924,7 @@ export default function CarsPanel({
                     <label
                       onClick={() => setShowId(c.id)}
                       title={`${c.name}. Stolen in ${c.originCity}, now in ${c.city}.`}
-                      style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 6px", cursor: "pointer" }}
+                      style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 6px", cursor: "pointer" }}
                     >
                       <input
                         type="checkbox"
@@ -928,11 +935,45 @@ export default function CarsPanel({
                         style={{ width: 15, height: 15, margin: 0, flexShrink: 0 }}
                       />
                       <PlateBadge plate={c.plate} />
+                      <span
+                        title={`Stolen in ${c.originCity}`}
+                        style={{ width: 34, flexShrink: 0, textAlign: "center", fontSize: 10, whiteSpace: "nowrap", color: "#c9bfa6" }}
+                      >
+                        {short(c.originCity)}
+                      </span>
+                      <span style={{ flex: 1, minWidth: 0, fontSize: 11, fontWeight: 600, color: "#f1e8d3", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {c.name}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={c.favourite ? `Take the star off ${c.name}` : `Star ${c.name}`}
+                        title={c.favourite ? "Starred: can't be sold, dropped or melted" : "Star this car"}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          toggleStar(c);
+                        }}
+                        style={{ background: "none", border: 0, padding: 0, width: 16, flexShrink: 0, fontSize: 14, lineHeight: 1, cursor: "pointer", color: c.favourite ? "#e4c04d" : "#5a5a50" }}
+                      >
+                        {c.favourite ? "★" : "☆"}
+                      </button>
+                      <span
+                        title={`${c.damage}% damage`}
+                        style={{
+                          width: 24,
+                          flexShrink: 0,
+                          textAlign: "right",
+                          fontSize: 10,
+                          color: c.damage >= 35 ? "#e0584f" : c.damage > 0 ? "#e0a24f" : "#6f7a70"
+                        }}
+                      >
+                        {c.damage}%
+                      </span>
+                      <HeatBars heat={c.heat} />
                       {transit > 0 ? (
                         <span
                           title={`Shipping to ${c.city}`}
                           style={{
-                            width: 58,
+                            width: 40,
                             boxSizing: "border-box",
                             flexShrink: 0,
                             textAlign: "center",
@@ -946,45 +987,17 @@ export default function CarsPanel({
                             whiteSpace: "nowrap"
                           }}
                         >
-                          <span style={{ display: "block", fontSize: 8, color: "#7fa2c2" }}>{`${short(c.originCity)}›${short(c.city)}`}</span>
+                          <span style={{ display: "block", fontSize: 8, color: "#7fa2c2" }}>{`›${short(c.city)}`}</span>
                           {clock(transit)}
                         </span>
                       ) : (
                         <span
-                          title={`Stolen in ${c.originCity}, now in ${c.city}`}
-                          style={{ width: 58, flexShrink: 0, textAlign: "center", fontSize: 10, whiteSpace: "nowrap", color: c.city === here ? "#8fcf8f" : "#c9bfa6" }}
+                          title={`Now in ${c.city}`}
+                          style={{ width: 40, flexShrink: 0, textAlign: "center", fontSize: 10, whiteSpace: "nowrap", color: c.city === here ? "#8fcf8f" : "#c9bfa6" }}
                         >
-                          {c.city === c.originCity ? short(c.city) : `${short(c.originCity)}›${short(c.city)}`}
+                          {short(c.city)}
                         </span>
                       )}
-                      <span style={{ flex: 1, minWidth: 0, fontSize: 11, fontWeight: 600, color: "#f1e8d3", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {c.name}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label={c.favourite ? `Take the star off ${c.name}` : `Star ${c.name}`}
-                        title={c.favourite ? "Starred: can't be sold, dropped or melted" : "Star this car"}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          toggleStar(c);
-                        }}
-                        style={{ background: "none", border: 0, padding: 0, width: 18, flexShrink: 0, fontSize: 15, lineHeight: 1, cursor: "pointer", color: c.favourite ? "#e4c04d" : "#5a5a50" }}
-                      >
-                        {c.favourite ? "★" : "☆"}
-                      </button>
-                      <span
-                        title={`${c.damage}% damage`}
-                        style={{
-                          width: 26,
-                          flexShrink: 0,
-                          textAlign: "right",
-                          fontSize: 10,
-                          color: c.damage >= 35 ? "#e0584f" : c.damage > 0 ? "#e0a24f" : "#6f7a70"
-                        }}
-                      >
-                        {c.damage}%
-                      </span>
-                      <HeatBars heat={c.heat} />
                     </label>
                     {notes.length > 0 && (
                       <div style={{ padding: "0 6px 3px 27px", fontSize: 10, lineHeight: 1.35, color: "#b7ad93" }}>
