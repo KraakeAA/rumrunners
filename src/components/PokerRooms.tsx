@@ -89,6 +89,164 @@ function short(n: number): string {
 const SUIT_SYMBOLS = ["♠", "♥", "♦", "♣"];
 const RANK_LETTERS = ["", "", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
 
+const RN: Record<number, string> = { 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six", 7: "Seven", 8: "Eight", 9: "Nine", 10: "Ten", 11: "Jack", 12: "Queen", 13: "King", 14: "Ace" };
+const RP: Record<number, string> = { 2: "Twos", 3: "Threes", 4: "Fours", 5: "Fives", 6: "Sixes", 7: "Sevens", 8: "Eights", 9: "Nines", 10: "Tens", 11: "Jacks", 12: "Queens", 13: "Kings", 14: "Aces" };
+
+// Score a five card hand: [category, tie-breakers...]. Higher beats lower.
+function score5(cs: number[]): number[] {
+  const rs = cs.map((c) => (c % 13) + 2).sort((a, b) => b - a);
+  const flush = cs.every((c) => Math.floor(c / 13) === Math.floor(cs[0] / 13));
+  let straightHigh = 0;
+  if (new Set(rs).size === 5) {
+    if (rs[0] - rs[4] === 4) straightHigh = rs[0];
+    else if (rs[0] === 14 && rs[1] === 5) straightHigh = 5;
+  }
+  const cnt = new Map<number, number>();
+  for (const r of rs) cnt.set(r, (cnt.get(r) || 0) + 1);
+  const groups = Array.from(cnt.entries()).sort((a, b) => b[1] - a[1] || b[0] - a[0]);
+  const g = groups.map((x) => x[0]);
+  const top = groups[0][1];
+  const second = groups.length > 1 ? groups[1][1] : 0;
+  if (straightHigh && flush) return [8, straightHigh];
+  if (top === 4) return [7, ...g];
+  if (top === 3 && second === 2) return [6, ...g];
+  if (flush) return [5, ...rs];
+  if (straightHigh) return [4, straightHigh];
+  if (top === 3) return [3, ...g];
+  if (top === 2 && second === 2) return [2, ...g];
+  if (top === 2) return [1, ...g];
+  return [0, ...rs];
+}
+function cmpScore(a: number[], b: number[]): number {
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const d = (a[i] ?? 0) - (b[i] ?? 0);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
+// The best five cards out of five to seven.
+function best5(cards: number[]): { score: number[]; cards: number[] } | null {
+  if (cards.length < 5) return null;
+  const hold: { v: { score: number[]; cards: number[] } | null } = { v: null };
+  const pick: number[] = [];
+  const go = (start: number) => {
+    if (pick.length === 5) {
+      const sc = score5(pick);
+      if (!hold.v || cmpScore(sc, hold.v.score) > 0) hold.v = { score: sc, cards: [...pick] };
+      return;
+    }
+    for (let i = start; i < cards.length; i++) {
+      pick.push(cards[i]);
+      go(i + 1);
+      pick.pop();
+    }
+  };
+  go(0);
+  return hold.v;
+}
+// A plain-English name for your hand, with draws.
+function handLabel(hole: number[], board: number[]): string {
+  const hr = hole.map((c) => (c % 13) + 2);
+  if (board.length === 0) {
+    if (hr[0] === hr[1]) return `Pocket ${RP[hr[0]]}`;
+    const hi = Math.max(hr[0], hr[1]);
+    const lo = Math.min(hr[0], hr[1]);
+    const suited = Math.floor(hole[0] / 13) === Math.floor(hole[1] / 13);
+    return `${RN[hi]}-${RN[lo]} ${suited ? "suited" : "offsuit"}`;
+  }
+  const all = [...hole, ...board];
+  const b = best5(all);
+  if (!b) return "";
+  const sc = b.score;
+  let out = "";
+  switch (sc[0]) {
+    case 8:
+      out = sc[1] === 14 ? "Royal flush" : `${RN[sc[1]]}-high straight flush`;
+      break;
+    case 7:
+      out = `Four ${RP[sc[1]]}`;
+      break;
+    case 6:
+      out = `Full house, ${RP[sc[1]]} full of ${RP[sc[2]]}`;
+      break;
+    case 5:
+      out = `${RN[sc[1]]}-high flush`;
+      break;
+    case 4:
+      out = `${RN[sc[1]]}-high straight`;
+      break;
+    case 3:
+      out = `Three ${RP[sc[1]]}`;
+      break;
+    case 2:
+      out = `Two pair, ${RP[sc[1]]} and ${RP[sc[2]]}`;
+      break;
+    case 1:
+      out = `Pair of ${RP[sc[1]]}`;
+      break;
+    default:
+      out = `${RN[sc[1]]} high`;
+  }
+  if (board.length < 5) {
+    if (sc[0] < 5) {
+      for (let suit = 0; suit < 4; suit++) {
+        const n = all.filter((c) => Math.floor(c / 13) === suit).length;
+        const h = hole.filter((c) => Math.floor(c / 13) === suit).length;
+        if (n === 4 && h >= 1) out += " · flush draw";
+      }
+    }
+    if (sc[0] < 4) {
+      const have = new Set(all.map((c) => (c % 13) + 2));
+      const mine = new Set(hr);
+      if (have.has(14)) have.add(1);
+      if (mine.has(14)) mine.add(1);
+      for (let lo = 1; lo <= 10; lo++) {
+        let k = 0;
+        let h = 0;
+        for (let v = lo; v < lo + 5; v++) {
+          if (have.has(v)) {
+            k++;
+            if (mine.has(v)) h++;
+          }
+        }
+        if (k === 4 && h >= 1) {
+          out += " · straight draw";
+          break;
+        }
+      }
+    }
+  }
+  return out;
+}
+// Which cards make the winning hand, when the winner's cards are on show.
+function winningCards(res: Result | null, t: TableData): Set<number> | null {
+  if (!res || t.board.length < 3) return null;
+  for (const w of res.winners) {
+    const h = t.seats[w.seat]?.hole;
+    if (h && h.length === 2) {
+      const b = best5([...h, ...t.board]);
+      if (b) return new Set(b.cards);
+    }
+  }
+  return null;
+}
+// A small tag by each seat for what it just did, worked out from one update to the next.
+function nextBadges(prev: TableData | null, next: TableData, cur: Record<number, string>): Record<number, string> {
+  if (!prev || prev.handNo !== next.handNo || prev.stage !== next.stage) return {};
+  const b: Record<number, string> = { ...cur };
+  next.seats.forEach((s, i) => {
+    const p = prev.seats[i];
+    if (!s || !p) return;
+    if (s.folded && !p.folded) b[i] = "Fold";
+    else if (s.allIn && !p.allIn) b[i] = "All in";
+    else if (s.bet > p.bet) b[i] = prev.currentBet === 0 ? "Bet" : s.bet > prev.currentBet ? "Raise" : "Call";
+    else if (p.toAct && !s.toAct && !s.folded && s.bet === p.bet) b[i] = "Check";
+    else if (s.toAct) delete b[i];
+  });
+  return b;
+}
+const BADGE_COL: Record<string, string> = { Fold: "#5b5f5c", Check: "#2f7a52", Call: "#2f6a9a", Bet: "#a8832a", Raise: "#a8832a", "All in": "#b8561f" };
+
 function Card({ c, w }: { c: number | null; w: number }) {
   const h = Math.round(w * 1.4);
   if (c === null) {
@@ -113,7 +271,7 @@ function Card({ c, w }: { c: number | null; w: number }) {
 
 // Where each seat sits on the screen, counting round from the bottom centre (that is always you).
 const SPOTS: [number, number][] = [
-  [50, 88],
+  [50, 82],
   [20, 79],
   [10, 58],
   [12, 34],
@@ -224,7 +382,6 @@ export default function PokerRooms() {
     </div>
   );
 }
-
 function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; onCash: (n: number) => void }) {
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [error, setError] = useState("");
@@ -239,11 +396,61 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
   const rev = useRef(-1);
   const gotAt = useRef(Date.now());
   const stop = useRef(false);
+  const [badges, setBadges] = useState<Record<number, string>>({});
+  const [preAct, setPreAct] = useState<"cf" | "call" | null>(null);
+  const [muted, setMuted] = useState(() => {
+    try {
+      return typeof window !== "undefined" && localStorage.getItem("rr-poker-mute") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const mutedRef = useRef(muted);
+  const audio = useRef<AudioContext | null>(null);
+  const prevTable = useRef<TableData | null>(null);
+  const fired = useRef("");
+  const sfx = useRef({ turn: false, board: 0, bets: 0, hand: -1, result: -1 });
+
+  const tone = useCallback((freq: number, dur: number, delay = 0, type: OscillatorType = "sine", vol = 0.07) => {
+    const ctx = audio.current;
+    if (!ctx || mutedRef.current) return;
+    try {
+      const t0 = ctx.currentTime + delay;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type;
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start(t0);
+      o.stop(t0 + dur + 0.02);
+    } catch {
+      /* no sound here */
+    }
+  }, []);
+
+  // Browsers only allow sound after a tap, so the first tap on the table switches it on.
+  function unlockSound() {
+    try {
+      if (!audio.current) {
+        const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (AC) audio.current = new AC();
+      }
+      if (audio.current && audio.current.state === "suspended") void audio.current.resume();
+    } catch {
+      /* no sound here */
+    }
+  }
 
   const take = useCallback(
     (s: Snapshot) => {
       rev.current = s.table.rev;
       gotAt.current = Date.now();
+      const before = prevTable.current;
+      prevTable.current = s.table;
+      setBadges((cur) => nextBadges(before, s.table, cur));
       setSnap(s);
       onCash(s.cash);
     },
@@ -293,6 +500,70 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
     if (legal && myTurn) setRaiseTo(legal.minRaiseTo);
   }, [myTurn, legal?.minRaiseTo, legal?.maxRaiseTo, snap?.table.handNo, snap?.table.currentBet]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    mutedRef.current = muted;
+    try {
+      localStorage.setItem("rr-poker-mute", muted ? "1" : "0");
+    } catch {
+      /* storage unavailable */
+    }
+  }, [muted]);
+
+  // Ticked boxes clear when the street or the hand changes.
+  useEffect(() => {
+    setPreAct(null);
+  }, [snap?.table.handNo, snap?.table.stage]);
+
+  // A ticked box acts for you the moment it is your turn.
+  useEffect(() => {
+    if (!preAct || !myTurn || !legal || busy || !snap) return;
+    const key = `${snap.table.handNo}-${snap.table.stage}-${snap.table.currentBet}`;
+    if (fired.current === key) return;
+    fired.current = key;
+    const p = preAct;
+    setPreAct(null);
+    void send({ action: "act", move: { type: legal.canCheck ? "check" : p === "cf" ? "fold" : "call" } });
+  }, [preAct, myTurn, legal, busy, snap?.table.handNo, snap?.table.stage, snap?.table.currentBet]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Sounds: your turn, new cards, chips going in, a win.
+  useEffect(() => {
+    if (!snap) return;
+    const tb = snap.table;
+    const f = sfx.current;
+    const first = f.hand === -1;
+    const betsNow = tb.seats.reduce((n, x) => n + (x ? x.bet : 0), 0);
+    if (tb.handNo !== f.hand) {
+      f.hand = tb.handNo;
+      f.board = 0;
+      f.bets = 0;
+    }
+    if (!first) {
+      if (myTurn && !f.turn) {
+        tone(880, 0.12);
+        tone(1175, 0.14, 0.13);
+        try {
+          navigator.vibrate?.(70);
+        } catch {
+          /* no vibration here */
+        }
+      }
+      if (tb.board.length > f.board) tone(520, 0.06, 0, "square", 0.04);
+      if (betsNow > f.bets) {
+        tone(1500, 0.04, 0, "triangle", 0.06);
+        tone(1900, 0.04, 0.06, "triangle", 0.05);
+      }
+      if (tb.stage === "waiting" && tb.lastResult && tb.lastResult.handNo !== f.result && tb.lastResult.winners.some((w) => w.seat === tb.mySeat)) {
+        tone(660, 0.12);
+        tone(830, 0.12, 0.12);
+        tone(1100, 0.2, 0.24);
+      }
+    }
+    if (tb.lastResult) f.result = tb.lastResult.handNo;
+    f.turn = myTurn;
+    f.board = tb.board.length;
+    f.bets = betsNow;
+  }, [snap]); // eslint-disable-line react-hooks/exhaustive-deps
+
   async function send(body: unknown) {
     setBusy(true);
     setError("");
@@ -341,6 +612,10 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
   const toCall = legal ? Math.min(legal.toCall, me?.stack ?? 0) : 0;
   const pot = t.stage === "waiting" ? 0 : t.pot;
   const res = t.stage === "waiting" ? t.lastResult : null;
+  const hl = winningCards(res, t);
+  const lit = (c: number | null): CSSProperties => (hl && c !== null ? (hl.has(c) ? { filter: "drop-shadow(0 0 6px #f5d36a) drop-shadow(0 2px 3px rgba(0,0,0,.6))" } : { opacity: 0.35 }) : {});
+  const myLabel = me && me.hole && me.hole.length === 2 && !me.folded ? handLabel(me.hole, t.board) : "";
+  const frac = (f: number) => (legal ? Math.min(legal.maxRaiseTo, Math.max(legal.minRaiseTo, Math.round(t.currentBet + f * (pot + toCall)))) : 0);
 
   const sitMin = room.minBuyIn;
   const sitMax = room.maxBuyIn;
@@ -348,17 +623,21 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
   const topMax = me ? Math.max(0, sitMax - me.stack) : 0;
 
   return (
-    <div style={{ fontFamily: "Arial, sans-serif" }}>
+    <div style={{ fontFamily: "Arial, sans-serif" }} onPointerDown={unlockSound}>
       <div style={{ ...bar, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
         <button style={{ ...btn, padding: "2px 8px", fontSize: 12 }} onClick={onExit}>
           ‹ Rooms
         </button>
         <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{room.name}</span>
-        <span style={{ fontSize: 12, whiteSpace: "nowrap" }}>
+        <span style={{ fontSize: 12, whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: 6 }}>
           {short(room.smallBlind)}/{short(room.bigBlind)}
+          <button aria-label={muted ? "Sound off" : "Sound on"} style={{ ...btn, padding: "1px 6px", fontSize: 12 }} onClick={() => setMuted((m) => !m)}>
+            {muted ? "🔇" : "🔊"}
+          </button>
         </span>
       </div>
-            <div style={{ position: "relative", height: 500, background: "radial-gradient(ellipse at 50% 40%, #1b2520 0%, #090c0a 100%)", borderLeft: "1px solid #3d4a41", borderRight: "1px solid #3d4a41", overflow: "hidden" }}>
+
+      <div style={{ position: "relative", height: 500, background: "radial-gradient(ellipse at 50% 40%, #1b2520 0%, #090c0a 100%)", borderLeft: "1px solid #3d4a41", borderRight: "1px solid #3d4a41", overflow: "hidden" }}>
         <style>{`
           @keyframes pkpulse { 0%,100% { box-shadow: 0 0 0 2px #f2cf5a, 0 0 10px 2px rgba(242,207,90,.55); } 50% { box-shadow: 0 0 0 2px #f2cf5a, 0 0 18px 5px rgba(242,207,90,.9); } }
           @keyframes pkwin { 0%,100% { box-shadow: 0 0 0 2px #5fd07a, 0 0 10px 2px rgba(95,208,122,.5); } 50% { box-shadow: 0 0 0 2px #5fd07a, 0 0 20px 6px rgba(95,208,122,.9); } }
@@ -410,7 +689,7 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
         <div style={{ position: "absolute", left: 0, right: 0, top: "35%", display: "flex", justifyContent: "center", gap: 4 }}>
           {[0, 1, 2, 3, 4].map((i) =>
             t.board[i] !== undefined ? (
-              <div key={i} style={{ animation: "pkdeal .3s ease-out", filter: "drop-shadow(0 2px 3px rgba(0,0,0,.6))" }}>
+              <div key={i} style={{ animation: "pkdeal .3s ease-out", filter: "drop-shadow(0 2px 3px rgba(0,0,0,.6))", ...lit(t.board[i]) }}>
                 <Card c={t.board[i]} w={40} />
               </div>
             ) : (
@@ -433,7 +712,7 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
           ) : t.stage === "waiting" ? (
             <span style={{ opacity: 0.85, background: "rgba(0,0,0,.4)", borderRadius: 10, padding: "2px 10px" }}>{nextIn !== null ? `Next hand in ${nextIn}s` : "Waiting for players"}</span>
           ) : null}
-        </div>
+                  </div>
 
         {t.seats.map((s, i) => {
           const [x, y] = spot(i);
@@ -453,7 +732,7 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
             );
           }
           const mine = s.isMe;
-          const cw = mine ? 34 : 22;
+          const cw = mine ? 40 : 22;
           const won = !!res && res.winners.some((w) => w.seat === i);
           return (
             <div key={i}>
@@ -480,10 +759,10 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
                 </div>
               )}
               <div style={{ position: "absolute", left: `${x}%`, top: `${y}%`, transform: "translate(-50%,-50%)", width: 78, textAlign: "center", opacity: s.folded || s.sittingOut ? 0.5 : 1, transition: "opacity .3s" }}>
-                <div style={{ display: "flex", justifyContent: "center", gap: 1, height: Math.round(cw * 1.4) - 10, marginBottom: -10, position: "relative", zIndex: 0 }}>
+                <div style={{ display: "flex", justifyContent: "center", gap: 1, height: mine ? Math.round(cw * 1.4) : Math.round(cw * 1.4) - 10, marginBottom: mine ? 3 : -10, position: "relative", zIndex: 0 }}>
                   {s.hasCards && !s.folded
                     ? (s.hole ? s.hole : [null, null]).map((c, k) => (
-                        <div key={k} style={{ transform: `rotate(${k === 0 ? -6 : 6}deg)`, filter: "drop-shadow(0 2px 2px rgba(0,0,0,.6))" }}>
+                        <div key={k} style={{ transform: `rotate(${k === 0 ? -6 : 6}deg)`, filter: "drop-shadow(0 2px 2px rgba(0,0,0,.6))", ...lit(c) }}>
                           <Card c={c} w={cw} />
                         </div>
                       ))
@@ -513,6 +792,9 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
                     <div style={{ fontSize: 10, color: "#d8d2c0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.name}</div>
                     <div style={{ fontSize: 11, fontWeight: 700, color: s.allIn ? "#ff9d6a" : "#f5d36a", whiteSpace: "nowrap" }}>{s.allIn ? "All in" : s.sittingOut ? "Out" : short(s.stack)}</div>
                   </div>
+                  {badges[i] && !s.toAct && !won && (
+                    <div style={{ position: "absolute", top: "100%", left: "50%", transform: "translate(-50%,2px)", background: BADGE_COL[badges[i]] ?? "#444", color: "#fff", borderRadius: 8, padding: "0 6px", fontSize: 9, fontWeight: 700, whiteSpace: "nowrap" }}>{badges[i]}</div>
+                  )}
                   {s.toAct && clock !== null && (
                     <div style={{ position: "absolute", top: -9, left: "50%", transform: "translateX(-50%)", background: clock <= 8 ? "#c0392b" : "#8a7038", color: "#fff", borderRadius: 8, padding: "0 6px", fontSize: 10, fontWeight: 700 }}>{clock}s</div>
                   )}
@@ -528,6 +810,12 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
 
       <div style={{ ...panel, borderTop: "1px solid #3d4a41" }}>
         {error && <div style={{ color: "#ff9d8f", marginBottom: 6 }}>{error}</div>}
+        {myLabel && (
+          <div style={{ marginBottom: 6, fontSize: 12, color: "#f5d36a" }}>
+            <span style={{ opacity: 0.7, color: "#f1e8d3" }}>Your hand: </span>
+            <strong>{myLabel}</strong>
+          </div>
+        )}
 
         {sitAt !== null && !seated && (
           <div style={{ display: "grid", gap: 6 }}>
@@ -584,18 +872,23 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
                     style={{ ...input, width: 110 }}
                   />
                 </div>
-                <div style={{ display: "flex", gap: 6 }}>
-                  <button style={{ ...btn, padding: "4px 8px" }} onClick={() => setRaiseTo(legal.minRaiseTo)}>
-                    Min
-                  </button>
-                  <button style={{ ...btn, padding: "4px 8px" }} onClick={() => setRaiseTo(Math.min(legal.maxRaiseTo, Math.max(legal.minRaiseTo, Math.round(t.currentBet + (pot + t.currentBet) / 2))))}>
-                    ½ pot
-                  </button>
-                  <button style={{ ...btn, padding: "4px 8px" }} onClick={() => setRaiseTo(Math.min(legal.maxRaiseTo, Math.max(legal.minRaiseTo, Math.round(t.currentBet + pot + toCall))))}>
-                    Pot
-                  </button>
+                <div style={{ display: "grid", gap: 6 }}>
+                  <div style={{ display: "flex", gap: 4 }}>
+                    <button style={{ ...btn, flex: 1, padding: "4px 2px" }} onClick={() => setRaiseTo(legal.minRaiseTo)}>
+                      Min
+                    </button>
+                    <button style={{ ...btn, flex: 1, padding: "4px 2px" }} onClick={() => setRaiseTo(frac(0.5))}>
+                      ½
+                    </button>
+                    <button style={{ ...btn, flex: 1, padding: "4px 2px" }} onClick={() => setRaiseTo(frac(0.75))}>
+                      ¾
+                    </button>
+                    <button style={{ ...btn, flex: 1, padding: "4px 2px" }} onClick={() => setRaiseTo(frac(1))}>
+                      Pot
+                    </button>
+                  </div>
                   <button
-                    style={{ ...btn, flex: 1, background: "linear-gradient(180deg,#3f7a4a,#245230)" }}
+                    style={{ ...btn, background: "linear-gradient(180deg,#3f7a4a,#245230)" }}
                     disabled={busy}
                     onClick={() => send({ action: "act", move: { type: "raise", amount: Math.min(Math.max(raiseTo, legal.minRaiseTo), legal.maxRaiseTo) } })}
                   >
@@ -618,6 +911,17 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
                 : me.folded
                   ? "You have folded."
                   : "Waiting for the others."}
+          </div>
+        )}
+
+        {seated && me && !myTurn && me.inHand && !me.folded && !me.allIn && t.stage !== "waiting" && (
+          <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+            <button style={{ ...btn, flex: 1, padding: "4px 6px", fontSize: 12, background: preAct === "cf" ? "linear-gradient(180deg,#3f7a4a,#245230)" : "#3a3a3a" }} onClick={() => setPreAct((p) => (p === "cf" ? null : "cf"))}>
+              {preAct === "cf" ? "✓ " : ""}Check/Fold
+            </button>
+            <button style={{ ...btn, flex: 1, padding: "4px 6px", fontSize: 12, background: preAct === "call" ? "linear-gradient(180deg,#3f7a4a,#245230)" : "#3a3a3a" }} onClick={() => setPreAct((p) => (p === "call" ? null : "call"))}>
+              {preAct === "call" ? "✓ " : ""}Call any
+            </button>
           </div>
         )}
 
