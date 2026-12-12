@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import ImagePicker from "@/components/ImagePicker";
+import { withImages } from "@/lib/imgtags";
 import { RULES_BODY, RULES_ID, RULES_TITLE } from "@/lib/forumrules";
 
 export type ForumCategory = "OFFICIAL" | "CLASSIFIEDS" | "OFF_TOPIC" | "SUGGESTIONS" | "CREW";
@@ -195,6 +197,7 @@ function ReportButton({ author, onClick, style }: { author: string; onClick: () 
     </button>
   );
 }
+
 // The forum smileys: yellow faces drawn here, typed into a post as :name:.
 const SMILEYS = ["smile", "sad", "shock", "tongue", "unsure", "nerd", "grin", "happy", "cool", "laugh", "up", "down"] as const;
 type SmileyName = (typeof SMILEYS)[number];
@@ -363,17 +366,17 @@ const stamp = (value: string) => {
   const g = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
   return `${g("month")} ${nth(Number(g("day")))}, ${g("year")} ${g("hour")}:${g("minute")}:${g("second")} ${g("dayPeriod")}`;
 };
-
 // Turns "[quote=Name]...text...[/quote]" (what the (Q) button adds) into speech bubbles.
 // The older "[Name wrote]" quotes still work too.
 function renderBody(text: string) {
+  const sm = (t: string, k: string) => withImages(t, (c, kk) => withSmileys(c, kk), k).flat();
   const out: ReactNode[] = [];
   const re = /\[quote=([^\]\n]{1,40})\]([\s\S]*?)\[\/quote\]\n?|\[([^\]\n]{1,40}) wrote\]\n([\s\S]*?)(?:\n\n|$)/g;
   let last = 0;
   let m: RegExpExecArray | null;
   let k = 0;
   while ((m = re.exec(text))) {
-    if (m.index > last) out.push(...withSmileys(text.slice(last, m.index), `t${k++}`));
+    if (m.index > last) out.push(...sm(text.slice(last, m.index), `t${k++}`));
     out.push(
       <div key={k++} style={{ margin: "2px 0 10px" }}>
         <div
@@ -386,14 +389,14 @@ function renderBody(text: string) {
             wordBreak: "break-word"
           }}
         >
-          {withSmileys(m[2] ?? m[4] ?? "", `q${k}`)}
+          {sm(m[2] ?? m[4] ?? "", `q${k}`)}
         </div>
         <div style={{ textAlign: "right", fontSize: SIZE.row, color: "#cfc6ad", padding: "2px 10px 0" }}>{m[1] ?? m[3]} said</div>
       </div>
     );
     last = m.index + m[0].length;
   }
-  if (last < text.length) out.push(...withSmileys(text.slice(last), `t${k++}`));
+  if (last < text.length) out.push(...sm(text.slice(last), `t${k++}`));
   return out;
 }
 
@@ -442,7 +445,8 @@ export default function ForumBoard({
       })
       .catch(() => {});
   }, [isAdmin, leader]);
-    const loadTopics = useCallback(async () => {
+
+  const loadTopics = useCallback(async () => {
     setLoading(true);
     try {
       const r = await fetch(`/api/forum?category=${category}`, { cache: "no-store" });
@@ -593,7 +597,7 @@ export default function ForumBoard({
       setError("Unable to connect. Please try again.");
     }
   }
-      async function deleteTopic() {
+    async function deleteTopic() {
     if (!selected) return;
     if (!window.confirm("Delete this topic and all its replies?")) return;
     setError("");
@@ -732,8 +736,7 @@ export default function ForumBoard({
   const postPages = Math.max(1, Math.ceil(thread.length / POSTS_PER_PAGE));
   const postPageNo = Math.min(postPage, postPages - 1);
   const postRows = thread.slice(postPageNo * POSTS_PER_PAGE, postPageNo * POSTS_PER_PAGE + POSTS_PER_PAGE);
-
-  // The crew forum shows nothing until the server has said whether you are in a crew, so a non-member never sees the board flash up.
+    // The crew forum shows nothing until the server has said whether you are in a crew, so a non-member never sees the board flash up.
   if (category === "CREW" && !checked) {
     return <div style={{ minHeight: 260 }} />;
   }
@@ -758,7 +761,8 @@ export default function ForumBoard({
       </div>
     );
   }
-    return (
+
+  return (
     <div className="forum-wrap" style={{ width: "100%", minWidth: 0, fontSize: SIZE.row }}>
       <div className="fl">
       {error && (
@@ -773,6 +777,7 @@ export default function ForumBoard({
           <div style={bar}>Add reply</div>
           <div style={panel}>
             <>
+                <ImagePicker onInsert={(t) => setReply((cur) => `${cur}${cur && !cur.endsWith("\n") ? "\n" : ""}${t}\n`)} />
                 <textarea
                   aria-label="Your reply"
                   rows={4}
@@ -823,6 +828,7 @@ export default function ForumBoard({
               style={{ ...field, height: 28, margin: "3px 0 4px" }}
             />
             <label style={{ fontSize: SIZE.name, color: "#d4cab2" }}>Message:</label>
+            <ImagePicker onInsert={(t) => setBody((cur) => `${cur}${cur && !cur.endsWith("\n") ? "\n" : ""}${t}\n`)} />
             <textarea
               aria-label="Message"
               rows={6}
