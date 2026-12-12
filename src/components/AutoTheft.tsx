@@ -290,7 +290,7 @@ function ChanceBar({ chance }: { chance: number }) {
         minWidth: 0,
         height: 14,
         background: "#120d09",
-        border: "1px solid #55503f",
+                border: "1px solid #55503f",
         borderRadius: 3,
         overflow: "hidden",
       }}
@@ -319,7 +319,6 @@ function ChanceBar({ chance }: { chance: number }) {
     </div>
   );
 }
-
 export default function AutoTheftSection({
   rankLevel,
   energy,
@@ -530,7 +529,7 @@ export default function AutoTheftSection({
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 10, color: half ? "#f0c14b" : "#c9bfa6", whiteSpace: "nowrap", flexShrink: 0 }}>
                     <ClockIcon color={half ? "#f0c14b" : "#c9bfa6"} />
                     {waitWords((THEFT_COOLDOWNS[l.level] ?? 180) / (half ? 2 : 1))}
-                    {"\u00a0"}wait
+                    {" "}wait
                   </span>
                   <ChanceBar chance={chance} />
                   <button
@@ -555,7 +554,7 @@ export default function AutoTheftSection({
           );
         })}
         <div style={{ fontSize: 10, color: "#c9bfa6", padding: "4px 8px", textAlign: "center" }}>
-          {currentCity} streets · your cars are in the Cars tab of your Character
+          {currentCity} streets · your cars are on the Cars page
         </div>
       </div>
     </div>
