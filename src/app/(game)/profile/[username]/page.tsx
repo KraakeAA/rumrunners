@@ -7,6 +7,7 @@ import { renderBB } from "@/lib/bbcode";
 import { staffLevel } from "@/lib/staff";
 import { OC_COOLDOWN_MS } from "@/lib/oc";
 import { presenceState } from "@/lib/presence";
+import ProfileActions from "@/components/ProfileActions";
 
 const bar: CSSProperties = {
   padding: "6px 8px",
@@ -158,18 +159,6 @@ export default async function PlayerProfile({
     player.profileStatus && (!player.statusExpiresAt || player.statusExpiresAt.getTime() > Date.now());
   const showPicture = Boolean(player.profilePictureUrl) && (isMe || viewer?.allowProfileImages !== false);
 
-  const iconStyle: CSSProperties = {
-    flex: 1,
-    display: "grid",
-    justifyItems: "center",
-    gap: 2,
-    padding: "8px 0",
-    color: "#f1e8d3",
-    textDecoration: "none",
-    fontSize: 11,
-    borderRight: "1px solid #6b5d3a"
-  };
-  const glyph: CSSProperties = { fontSize: 22, lineHeight: 1 };
     return (
     <div style={{ fontSize: 13 }}>
       <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
@@ -266,32 +255,7 @@ export default async function PlayerProfile({
             );
           })()}
 
-        <div style={row}>
-          {!isMe ? (
-            <a href={`/?to=${encodeURIComponent(player.username)}`} style={iconStyle}>
-              <span style={glyph}>✉</span>Message
-            </a>
-          ) : (
-            <Link href="/profile-edit" style={iconStyle}>
-              <span style={glyph}>✎</span>Edit
-            </Link>
-          )}
-          {!isMe ? (
-            <a href={`/helpdesk?report=${encodeURIComponent(player.username)}`} style={iconStyle}>
-              <span style={glyph}>⚑</span>Report
-            </a>
-          ) : (
-            <Link href="/?go=Mailbox" style={iconStyle}>
-              <span style={glyph}>☷</span>Mailbox
-            </Link>
-          )}
-          <Link href="/?go=Find%20Player" style={iconStyle}>
-            <span style={glyph}>⌕</span>Find
-          </Link>
-          <Link href="/users-online" style={{ ...iconStyle, borderRight: "none" }}>
-            <span style={glyph}>☰</span>Online
-          </Link>
-        </div>
+        <ProfileActions username={player.username} isMe={isMe} />
 
         {player.showProfileViews && (
           <div style={{ ...row, display: "grid", justifyItems: "center", padding: "6px 8px", textAlign: "center" }}>
