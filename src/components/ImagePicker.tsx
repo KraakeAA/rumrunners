@@ -92,14 +92,14 @@ export default function ImagePicker({ onInsert, right }: { onInsert: (tag: strin
   };
 
   return (
-    <div style={{ margin: "6px 0 4px", fontFamily: "Arial, Helvetica, sans-serif" }}>
+    <div style={{ margin: "3px 0 2px", fontFamily: "Arial, Helvetica, sans-serif" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "2px 4px", background: "none", border: 0, color: "#cfcfcf", fontSize: 16, fontFamily: "inherit", cursor: "pointer" }}
+          style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "1px 4px", background: "none", border: 0, color: "#cfcfcf", fontSize: 13, fontFamily: "inherit", cursor: "pointer" }}
         >
-          <svg viewBox="0 0 34 30" width={34} height={30} aria-hidden="true">
+          <svg viewBox="0 0 34 30" width={22} height={19} aria-hidden="true">
             <rect x="1.5" y="1.5" width="26" height="22" rx="2" fill="#e6e6e6" stroke="#bdbdbd" />
             <path d="M3 21 L10 12 L15 18 L19 14 L26 21 Z" fill="#7a7a7a" />
             <circle cx="21" cy="7" r="2.6" fill="#9a9a9a" />
