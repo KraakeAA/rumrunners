@@ -4,9 +4,11 @@ import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } 
 import { heatZone, needsShipping, PLATE_COST, SHIP_CITIES, SHIP_MINUTES } from "@/lib/era";
 import { clock } from "@/components/EnergyBar";
 import { commas } from "@/lib/commas";
+import CarShowroom, { type ShowAction, type ShowBadge } from "@/components/CarShowroom";
 
 type WorkshopCar = {
   id: string;
+  key: string;
   name: string;
   tier: number;
   plate: string;
@@ -144,6 +146,25 @@ export default function CarsPanel({
   const [now, setNow] = useState(() => Date.now());
   const [here, setHere] = useState("");
   const [view, setView] = useState<"here" | "all">("here");
+  const [showroom, setShowroom] = useState(true);
+  const [showId, setShowId] = useState("");
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("rr-showroom") === "off") setShowroom(false);
+    } catch {
+      /* storage unavailable */
+    }
+  }, []);
+  function toggleShowroom() {
+    const next = !showroom;
+    setShowroom(next);
+    try {
+      localStorage.setItem("rr-showroom", next ? "on" : "off");
+    } catch {
+      /* storage unavailable */
+    }
+  }
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -231,13 +252,14 @@ export default function CarsPanel({
   }
 
   // Does the same job for every ticked car it applies to, one after another.
-  async function runBatch(action: Pane) {
+  async function runBatch(action: Pane, ids?: string[]) {
     if (busy) return;
-    if (picked.length === 0) {
+    const want = ids ?? picked;
+    if (want.length === 0) {
       setMsg("Tick a car first.");
       return;
     }
-    let targets = cars.filter((c) => picked.includes(c.id) && canDo(action, c));
+    let targets = cars.filter((c) => want.includes(c.id) && canDo(action, c));
     let note = "";
     if (action === "store" && targets.length > 0) {
       const space = garageSlots - garagedCount;
@@ -251,7 +273,7 @@ export default function CarsPanel({
       }
     }
     if (targets.length === 0) {
-      const first = cars.find((c) => picked.includes(c.id));
+      const first = cars.find((c) => want.includes(c.id));
       if (first) setMsg(whyNot(action, first) || "That can't be done right now.");
       return;
     }
@@ -376,7 +398,7 @@ export default function CarsPanel({
   async function toggleStar(c: WorkshopCar) {
     setCars((prev) => prev.map((x) => (x.id === c.id ? { ...x, favourite: !x.favourite } : x)));
     try {
-            const response = await fetch("/api/garage", {
+      const response = await fetch("/api/garage", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "favourite", carId: c.id })
@@ -388,16 +410,18 @@ export default function CarsPanel({
     }
     await loadCars();
   }
-
-  // Equips the one ticked car (or puts it away if it is already equipped).
-  async function equipPicked() {
+    // Equips a car (or puts it away if it is already equipped).
+  async function equipCar(c: WorkshopCar) {
     if (busy) return;
-    if (picked.length !== 1) {
-      setMsg("Tick one car to equip.");
+    const moving = !!c.shipArrivesAt && new Date(c.shipArrivesAt).getTime() > now;
+    if (c.listed) {
+      setMsg(`${c.name} [${c.plate}] is ${c.listed === "market" ? "listed on the market" : "up at the auction"}. Take it off first.`);
       return;
     }
-    const c = cars.find((x) => x.id === picked[0]);
-    if (!c) return;
+    if (moving) {
+      setMsg(`${c.name} [${c.plate}] is on the train to ${c.city}. Wait for it to arrive.`);
+      return;
+    }
     setBusy(true);
     setMsg("");
     try {
@@ -416,6 +440,41 @@ export default function CarsPanel({
     setBusy(false);
   }
 
+  function equipPicked() {
+    if (picked.length !== 1) {
+      setMsg("Tick one car to equip.");
+      return;
+    }
+    const c = cars.find((x) => x.id === picked[0]);
+    if (c) equipCar(c);
+  }
+
+  const listedText = (c: WorkshopCar) =>
+    c.listed === "market"
+      ? c.listing
+        ? `LISTED ${c.listing.currency === "gold" ? `${c.listing.price.toLocaleString("en-GB")} gold` : `£${c.listing.price.toLocaleString("en-GB")}`}`
+        : "LISTED"
+      : "AT AUCTION";
+
+  // Opens the market box for one car, after checking it can be listed.
+  function listOne(c: WorkshopCar) {
+    if (c.listed) {
+      setMsg(`${c.name} [${c.plate}] is already ${c.listed === "market" ? "listed" : "up at the auction"}.`);
+      return;
+    }
+    if (heatZone(c.heat) !== "green") {
+      setMsg(
+        needsShipping(c)
+          ? `${c.name} [${c.plate}] must have green heat to be listed. It needs shipping first, then a plate change.`
+          : `${c.name} [${c.plate}] must have green heat to be listed. It needs a plate change.`
+      );
+      return;
+    }
+    setPicked([c.id]);
+    setMarketOpen(true);
+    setMsg("Set a price in the market box below the buttons, then tap List on the market.");
+  }
+
   const shownCars = view === "here" && here ? cars.filter((c) => c.city === here) : cars;
   const chosen = cars.filter((c) => picked.includes(c.id));
   const n = (a: Pane) => chosen.filter((c) => canDo(a, c)).length;
@@ -431,6 +490,54 @@ export default function CarsPanel({
   const armed = dropArm !== "" && dropArm === dropKey;
   const sellArmed = sellArm !== "" && sellArm === dropKey;
   const onlyPicked = picked.length === 1 ? cars.find((x) => x.id === picked[0]) : undefined;
+
+  // The car on the platform.
+  const showCar = shownCars.find((c) => c.id === showId) ?? shownCars[0];
+  const showIndex = showCar ? shownCars.indexOf(showCar) : 0;
+  const stepShow = (d: number) => {
+    if (shownCars.length < 2) return;
+    setShowId(shownCars[(showIndex + d + shownCars.length) % shownCars.length].id);
+  };
+  function showroomOf(c: WorkshopCar) {
+    const secs = c.shipArrivesAt ? Math.max(0, Math.ceil((new Date(c.shipArrivesAt).getTime() - now) / 1000)) : 0;
+    const badges: ShowBadge[] = [];
+    if (c.listed) badges.push({ text: listedText(c), colour: "#9fc4e4" });
+    else if (secs > 0) badges.push({ text: `SHIPPING ${clock(secs)}`, colour: "#9fc4e4" });
+    else if (needsShipping(c)) badges.push({ text: "NEEDS SHIPPING", colour: "#e0584f" });
+    else if (!c.plateChanged || heatZone(c.heat) !== "green")
+      badges.push({ text: here && c.city !== here ? `NEEDS PLATE · IN ${short(c.city).toUpperCase()}` : "NEEDS PLATE", colour: "#e0a24f" });
+    else badges.push({ text: "READY", colour: "#6fcf6f" });
+    if (c.equipped) badges.push({ text: "EQUIPPED", colour: "#e4c04d" });
+    if (c.loaded > 0) badges.push({ text: `BOOZE ${c.loaded}`, colour: "#e0a24f" });
+
+    const sellKey = `one:${c.id}`;
+    const actions: ShowAction[] = [{ key: "equip", label: c.equipped ? "Unequip" : "Equip", tone: "gold", onClick: () => equipCar(c) }];
+    if (!c.listed && secs === 0) {
+      if (needsShipping(c)) actions.push({ key: "ship", label: `Ship £${c.shipCost.toLocaleString("en-GB")}`, onClick: () => runBatch("ship", [c.id]) });
+      else if (!c.plateChanged || heatZone(c.heat) !== "green") actions.push({ key: "plate", label: `Plate £${PLATE_COST}`, onClick: () => runBatch("plate", [c.id]) });
+      if (c.damage > 0) actions.push({ key: "repair", label: `Repair £${c.repairCost.toLocaleString("en-GB")}`, onClick: () => runBatch("repair", [c.id]) });
+    }
+    actions.push({
+      key: "sell",
+      label: sellArm === sellKey ? "Sure?" : `Sell £${c.sell.toLocaleString("en-GB")}`,
+      tone: "green",
+      onClick: () => {
+        if (!canDo("sell", c)) {
+          setMsg(whyNot("sell", c) || "That can't be sold right now.");
+          return;
+        }
+        if (sellArm === sellKey) {
+          setSellArm("");
+          runBatch("sell", [c.id]);
+        } else {
+          setSellArm(sellKey);
+        }
+      }
+    });
+    actions.push({ key: "list", label: "List", onClick: () => listOne(c) });
+    actions.push({ key: "garage", label: "Garage", onClick: () => runBatch("store", [c.id]) });
+    return { badges, actions };
+  }
   return (
     <div style={{ padding: 8 }}>
       {!page && (
@@ -471,8 +578,72 @@ export default function CarsPanel({
               {label}
             </button>
           ))}
+          {page && (
+            <button
+              type="button"
+              onClick={toggleShowroom}
+              aria-pressed={showroom}
+              style={{
+                flex: "none",
+                width: 92,
+                height: 26,
+                borderRadius: 999,
+                border: showroom ? "1px solid #e4c04d" : "1px solid #3d4a41",
+                background: showroom ? "linear-gradient(180deg, #8a7038, #4d3d1c)" : "#1a221e",
+                color: showroom ? "#f7efdb" : "#a89f86",
+                fontFamily: "Georgia, serif",
+                fontSize: 12,
+                cursor: "pointer"
+              }}
+            >
+              Showroom {showroom ? "on" : "off"}
+            </button>
+          )}
         </div>
       )}
+
+      {page && showroom && loaded && showCar && (() => {
+        const sc = showCar;
+        const secs = sc.shipArrivesAt ? Math.max(0, Math.ceil((new Date(sc.shipArrivesAt).getTime() - now) / 1000)) : 0;
+        const { badges, actions } = showroomOf(sc);
+        return (
+          <CarShowroom
+            carId={sc.id}
+            modelKey={sc.key}
+            name={sc.name}
+            index={showIndex}
+            count={shownCars.length}
+            plateNode={<PlateBadge plate={sc.plate} />}
+            heatNode={<HeatBars heat={sc.heat} />}
+            route={secs > 0 ? `${short(sc.originCity)}›${short(sc.city)} ${clock(secs)}` : sc.city === sc.originCity ? short(sc.city) : `${short(sc.originCity)}›${short(sc.city)}`}
+            routeColour={secs > 0 ? "#9fc4e4" : sc.city === here ? "#8fcf8f" : "#c9bfa6"}
+            badges={badges}
+            stats={`${sc.speed} mph · Boot ${sc.equipped || sc.loaded > 0 ? `${sc.loaded}/${sc.boot}` : sc.boot} · Damage ${sc.damage}% · Worth £${sc.sell.toLocaleString("en-GB")}`}
+            actions={actions}
+            onPrev={() => {
+              setSellArm("");
+              stepShow(-1);
+            }}
+            onNext={() => {
+              setSellArm("");
+              stepShow(1);
+            }}
+          >
+            {needsShipping(sc) && !sc.listed && secs === 0 && (
+              <div style={{ marginTop: 6, textAlign: "left" }}>
+                <select aria-label="Ship to" value={shipDest} onChange={(e) => setShipDest(e.target.value)} style={{ ...pickStyle, width: "100%", flex: "none" }}>
+                  <option value="">Ship to…</option>
+                  {SHIP_CITIES.filter((x) => x !== sc.city).map((x) => (
+                    <option key={x} value={x}>
+                      {x}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </CarShowroom>
+        );
+      })()}
 
       {notices.length > 0 && (
         <div style={{ margin: "6px 0 0", padding: "6px 8px", border: "1px solid #a0443c", background: "#2a1715", color: "#e8a89a", fontSize: 11 }}>
@@ -593,8 +764,7 @@ export default function CarsPanel({
           Market{picked.length > 0 ? ` (${picked.length})` : ""}
         </button>
       </div>
-
-      {marketOpen && chosen.length > 0 && (
+            {marketOpen && chosen.length > 0 && (
         <div style={{ marginTop: 6, padding: 6, border: "1px solid #3d4a41", borderRadius: 10, background: "#151d19" }}>
           <div style={{ display: "flex", gap: 4, marginBottom: 4 }}>
             {(["cash", "gold"] as const).map((k) => (
@@ -685,16 +855,16 @@ export default function CarsPanel({
               }}
             >
               <span style={{ width: 15, flexShrink: 0 }} />
-              <span style={{ flex: 1, minWidth: 0 }}>Car</span>
-              <span style={{ width: 18, flexShrink: 0 }} />
               <span style={{ width: 56, textAlign: "center", flexShrink: 0 }}>Plate</span>
               <span style={{ width: 58, textAlign: "center", flexShrink: 0 }}>Route</span>
+              <span style={{ flex: 1, minWidth: 0 }}>Car</span>
+              <span style={{ width: 18, flexShrink: 0 }} />
               <span style={{ width: 26, textAlign: "right", flexShrink: 0 }}>Dmg</span>
               <span style={{ width: 19, textAlign: "center", flexShrink: 0 }}>Heat</span>
             </div>
             <div style={page ? undefined : { maxHeight: 360, overflowY: "auto" }}>
               {shownCars.map((c) => {
-                            const on = picked.includes(c.id);
+                const on = picked.includes(c.id);
                 const left = c.exposedUntil ? Math.max(0, Math.ceil((new Date(c.exposedUntil).getTime() - now) / 1000)) : 0;
                 const transit = c.shipArrivesAt ? Math.max(0, Math.ceil((new Date(c.shipArrivesAt).getTime() - now) / 1000)) : 0;
                 const hint =
@@ -743,8 +913,9 @@ export default function CarsPanel({
                     </span>
                   );
                 return (
-                  <div key={c.id} style={{ borderBottom: "1px solid #2a352e", background: on ? "#26302a" : "transparent", opacity: c.listed ? 0.7 : 1 }}>
+                  <div key={c.id} style={{ borderBottom: "1px solid #2a352e", background: on ? "#26302a" : "transparent", opacity: c.listed ? 0.7 : 1, boxShadow: page && showroom && showCar?.id === c.id ? "inset 3px 0 0 #e4c04d" : undefined }}>
                     <label
+                      onClick={() => setShowId(c.id)}
                       title={`${c.name}. Stolen in ${c.originCity}, now in ${c.city}.`}
                       style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 6px", cursor: "pointer" }}
                     >
@@ -756,21 +927,6 @@ export default function CarsPanel({
                         onChange={() => setPicked(on ? picked.filter((id) => id !== c.id) : [...picked, c.id])}
                         style={{ width: 15, height: 15, margin: 0, flexShrink: 0 }}
                       />
-                      <span style={{ flex: 1, minWidth: 0, fontSize: 11, fontWeight: 600, color: "#f1e8d3", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {c.name}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label={c.favourite ? `Take the star off ${c.name}` : `Star ${c.name}`}
-                        title={c.favourite ? "Starred: can't be sold, dropped or melted" : "Star this car"}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          toggleStar(c);
-                        }}
-                        style={{ background: "none", border: 0, padding: 0, width: 18, flexShrink: 0, fontSize: 15, lineHeight: 1, cursor: "pointer", color: c.favourite ? "#e4c04d" : "#5a5a50" }}
-                      >
-                        {c.favourite ? "★" : "☆"}
-                      </button>
                       <PlateBadge plate={c.plate} />
                       {transit > 0 ? (
                         <span
@@ -801,6 +957,21 @@ export default function CarsPanel({
                           {c.city === c.originCity ? short(c.city) : `${short(c.originCity)}›${short(c.city)}`}
                         </span>
                       )}
+                      <span style={{ flex: 1, minWidth: 0, fontSize: 11, fontWeight: 600, color: "#f1e8d3", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {c.name}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={c.favourite ? `Take the star off ${c.name}` : `Star ${c.name}`}
+                        title={c.favourite ? "Starred: can't be sold, dropped or melted" : "Star this car"}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          toggleStar(c);
+                        }}
+                        style={{ background: "none", border: 0, padding: 0, width: 18, flexShrink: 0, fontSize: 15, lineHeight: 1, cursor: "pointer", color: c.favourite ? "#e4c04d" : "#5a5a50" }}
+                      >
+                        {c.favourite ? "★" : "☆"}
+                      </button>
                       <span
                         title={`${c.damage}% damage`}
                         style={{
