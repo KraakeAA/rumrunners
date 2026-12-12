@@ -24,6 +24,7 @@ type CarRow = {
   model: string;
   plate: string;
   city: string;
+  originCity: string;
   damage: number;
   heat: number;
   heatAt: Date;
@@ -50,7 +51,10 @@ async function blockOf(
   if (await carInJob(tx, car.id)) return "Lined up for an organised crime.";
   if (boot(car.cargo) > 0) return "Has booze in the boot.";
   // Only clean cars go on the market.
-  if (heatZone(car.garaged ? 0 : currentHeat(car.heat, car.heatAt)) !== "green") return "Too hot. Only green cars can be sold: fit a new plate first.";
+  if (heatZone(car.garaged ? 0 : currentHeat(car.heat, car.heatAt)) !== "green")
+    return car.city === car.originCity
+      ? "This car must have green heat to be listed. It needs shipping first, then a plate change."
+      : "This car must have green heat to be listed. It needs a plate change.";
   return "";
 }
 
@@ -227,7 +231,7 @@ export async function POST(req: Request) {
           throw new Refuse("That car is no longer for sale.");
         }
 
-        const held = await tx.car.count({ where: { ownerId: me.id, escrowId: null, garaged: false } });
+        const held = await tx.car.count({ where: { ownerId: me.id, garaged: false } });
         if (held >= MAX_HELD_CARS) {
           throw new Refuse(`You can only hold ${MAX_HELD_CARS} cars outside the garage. Sell, melt or garage one first.`);
         }
