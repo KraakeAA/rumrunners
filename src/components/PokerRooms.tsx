@@ -224,6 +224,7 @@ export default function PokerRooms() {
     </div>
   );
 }
+
 function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; onCash: (n: number) => void }) {
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [error, setError] = useState("");
@@ -357,42 +358,80 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
           {short(room.smallBlind)}/{short(room.bigBlind)}
         </span>
       </div>
+            <div style={{ position: "relative", height: 500, background: "radial-gradient(ellipse at 50% 40%, #1b2520 0%, #090c0a 100%)", borderLeft: "1px solid #3d4a41", borderRight: "1px solid #3d4a41", overflow: "hidden" }}>
+        <style>{`
+          @keyframes pkpulse { 0%,100% { box-shadow: 0 0 0 2px #f2cf5a, 0 0 10px 2px rgba(242,207,90,.55); } 50% { box-shadow: 0 0 0 2px #f2cf5a, 0 0 18px 5px rgba(242,207,90,.9); } }
+          @keyframes pkwin { 0%,100% { box-shadow: 0 0 0 2px #5fd07a, 0 0 10px 2px rgba(95,208,122,.5); } 50% { box-shadow: 0 0 0 2px #5fd07a, 0 0 20px 6px rgba(95,208,122,.9); } }
+          @keyframes pkdeal { from { opacity: 0; transform: translateY(-8px) scale(.85); } to { opacity: 1; transform: none; } }
+        `}</style>
 
-      <div style={{ position: "relative", height: 430, background: "#0f1411", borderLeft: "1px solid #3d4a41", borderRight: "1px solid #3d4a41", overflow: "hidden" }}>
+        {/* Wooden rail */}
         <div
           style={{
             position: "absolute",
-            left: "9%",
-            right: "9%",
-            top: "6%",
-            bottom: "8%",
+            left: "3%",
+            right: "3%",
+            top: "4%",
+            bottom: "5%",
             borderRadius: 999,
-            background: `radial-gradient(ellipse at center, ${feltColour} 0%, #0c2314 130%)`,
-            border: "5px solid #4a3a1c",
-            boxShadow: "inset 0 0 30px rgba(0,0,0,.6)"
+            padding: 9,
+            boxSizing: "border-box",
+            background: "linear-gradient(145deg,#7a5528 0%,#3a2510 45%,#1d1208 100%)",
+            boxShadow: "0 8px 22px rgba(0,0,0,.75), inset 0 1px 1px rgba(255,220,150,.35)"
           }}
-        />
+        >
+          {/* Felt */}
+          <div
+            style={{
+              position: "relative",
+              width: "100%",
+              height: "100%",
+              borderRadius: 999,
+              background: `radial-gradient(ellipse at 50% 42%, ${feltColour} 0%, ${feltColour} 30%, #07170d 135%)`,
+              boxShadow: "inset 0 0 34px rgba(0,0,0,.75), inset 0 0 0 2px rgba(0,0,0,.45)"
+            }}
+          >
+            <div style={{ position: "absolute", inset: 10, borderRadius: 999, border: "1px solid rgba(224,192,112,.35)" }} />
+            <div style={{ position: "absolute", left: 0, right: 0, top: "60%", textAlign: "center", fontFamily: "Georgia, serif", fontSize: 13, letterSpacing: 5, color: "rgba(255,255,255,.12)", fontWeight: 700 }}>RUMRUNNERS</div>
+          </div>
+        </div>
 
-        <div style={{ position: "absolute", left: 0, right: 0, top: "30%", textAlign: "center", color: "#f7efdb", fontSize: 12, fontWeight: 700 }}>
-          {pot > 0 ? `Pot ${short(pot)}` : ""}
+        {/* Pot */}
+        {pot > 0 && (
+          <div style={{ position: "absolute", left: 0, right: 0, top: "27%", display: "flex", justifyContent: "center" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 5, background: "rgba(0,0,0,.55)", border: "1px solid rgba(224,192,112,.5)", borderRadius: 12, padding: "1px 9px 1px 4px", color: "#f7efdb", fontSize: 12, fontWeight: 700 }}>
+              <span style={{ display: "inline-block", width: 13, height: 13, borderRadius: "50%", background: "radial-gradient(circle at 35% 30%, #ffe08a, #b8872a)", border: "1px dashed #fff8", boxSizing: "border-box" }} />
+              {short(pot)}
+            </div>
+          </div>
+        )}
+
+        {/* Board */}
+        <div style={{ position: "absolute", left: 0, right: 0, top: "35%", display: "flex", justifyContent: "center", gap: 4 }}>
+          {[0, 1, 2, 3, 4].map((i) =>
+            t.board[i] !== undefined ? (
+              <div key={i} style={{ animation: "pkdeal .3s ease-out", filter: "drop-shadow(0 2px 3px rgba(0,0,0,.6))" }}>
+                <Card c={t.board[i]} w={40} />
+              </div>
+            ) : (
+              <div key={i} style={{ width: 40, height: 56, borderRadius: 4, border: "1px dashed rgba(255,255,255,.14)", background: "rgba(0,0,0,.12)", boxSizing: "border-box" }} />
+            )
+          )}
         </div>
-        <div style={{ position: "absolute", left: 0, right: 0, top: "38%", display: "flex", justifyContent: "center", gap: 3 }}>
-          {t.board.map((c, i) => (
-            <Card key={i} c={c} w={32} />
-          ))}
-        </div>
-        <div style={{ position: "absolute", left: 10, right: 10, top: "55%", textAlign: "center", color: "#f7efdb", fontSize: 12, lineHeight: 1.3 }}>
+
+        {/* Result or countdown */}
+        <div style={{ position: "absolute", left: 14, right: 14, top: "53%", textAlign: "center", color: "#f7efdb", fontSize: 12, lineHeight: 1.3 }}>
           {res ? (
-            <>
+            <div style={{ display: "inline-block", background: "rgba(0,0,0,.6)", border: "1px solid #5fd07a", borderRadius: 10, padding: "2px 10px" }}>
               {res.winners.map((w, i) => (
                 <div key={i} style={{ fontWeight: 700 }}>
-                  {w.name} wins {short(w.amount)}
+                  <span style={{ color: "#8fe6a2" }}>{w.name}</span> wins {short(w.amount)}
                   {w.label ? ` · ${w.label}` : ""}
                 </div>
               ))}
-            </>
+            </div>
           ) : t.stage === "waiting" ? (
-            <span style={{ opacity: 0.85 }}>{nextIn !== null ? `Next hand in ${nextIn}s` : "Waiting for players"}</span>
+            <span style={{ opacity: 0.85, background: "rgba(0,0,0,.4)", borderRadius: 10, padding: "2px 10px" }}>{nextIn !== null ? `Next hand in ${nextIn}s` : "Waiting for players"}</span>
           ) : null}
         </div>
 
@@ -407,55 +446,78 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
                   setSitAt(i);
                   setAmount(String(sitMin));
                 }}
-                style={{ position: "absolute", left: `${x}%`, top: `${y}%`, transform: "translate(-50%,-50%)", width: 44, height: 26, borderRadius: 13, border: "1px dashed #b0904a", background: "rgba(0,0,0,.35)", color: "#f7efdb", fontSize: 11, cursor: "pointer" }}
+                style={{ position: "absolute", left: `${x}%`, top: `${y}%`, transform: "translate(-50%,-50%)", width: 46, height: 28, borderRadius: 14, border: "1px dashed rgba(224,192,112,.7)", background: "rgba(0,0,0,.45)", color: "#f1e3b8", fontSize: 11, cursor: "pointer" }}
               >
                 Sit
               </button>
             );
           }
           const mine = s.isMe;
-          const cw = mine ? 30 : 20;
+          const cw = mine ? 34 : 22;
+          const won = !!res && res.winners.some((w) => w.seat === i);
           return (
             <div key={i}>
               {s.bet > 0 && (
                 <div
                   style={{
                     position: "absolute",
-                    left: `${x + (50 - x) * 0.38}%`,
-                    top: `${y + (46 - y) * 0.38}%`,
+                    left: `${x + (50 - x) * 0.4}%`,
+                    top: `${y + (46 - y) * 0.4}%`,
                     transform: "translate(-50%,-50%)",
-                    background: "rgba(0,0,0,.55)",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 3,
+                    background: "rgba(0,0,0,.6)",
                     color: "#f5d36a",
                     borderRadius: 10,
-                    padding: "1px 6px",
+                    padding: "0 6px 0 2px",
                     fontSize: 11,
                     fontWeight: 700
                   }}
                 >
+                  <span style={{ width: 11, height: 11, borderRadius: "50%", background: "radial-gradient(circle at 35% 30%, #ff9a8f, #a8261c)", border: "1px dashed #fff9", boxSizing: "border-box" }} />
                   {short(s.bet)}
                 </div>
               )}
-              <div style={{ position: "absolute", left: `${x}%`, top: `${y}%`, transform: "translate(-50%,-50%)", width: 72, textAlign: "center", opacity: s.folded || s.sittingOut ? 0.55 : 1 }}>
-                <div style={{ display: "flex", justifyContent: "center", gap: 2, height: Math.round(cw * 1.4) - 8, marginBottom: -8, position: "relative", zIndex: 0 }}>
-                  {s.hasCards && !s.folded ? (s.hole ? s.hole.map((c, k) => <Card key={k} c={c} w={cw} />) : [0, 1].map((k) => <Card key={k} c={null} w={cw} />)) : null}
+              <div style={{ position: "absolute", left: `${x}%`, top: `${y}%`, transform: "translate(-50%,-50%)", width: 78, textAlign: "center", opacity: s.folded || s.sittingOut ? 0.5 : 1, transition: "opacity .3s" }}>
+                <div style={{ display: "flex", justifyContent: "center", gap: 1, height: Math.round(cw * 1.4) - 10, marginBottom: -10, position: "relative", zIndex: 0 }}>
+                  {s.hasCards && !s.folded
+                    ? (s.hole ? s.hole : [null, null]).map((c, k) => (
+                        <div key={k} style={{ transform: `rotate(${k === 0 ? -6 : 6}deg)`, filter: "drop-shadow(0 2px 2px rgba(0,0,0,.6))" }}>
+                          <Card c={c} w={cw} />
+                        </div>
+                      ))
+                    : null}
                 </div>
                 <div
                   style={{
                     position: "relative",
                     zIndex: 1,
-                    background: s.toAct ? "linear-gradient(180deg,#8a7038,#4d3d1c)" : "rgba(10,14,12,.92)",
-                    border: `1px solid ${mine ? "#e0c070" : "#3d4a41"}`,
-                    borderRadius: 8,
-                    padding: "2px 3px",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 4,
+                    background: "linear-gradient(180deg, rgba(34,40,36,.97), rgba(10,13,11,.97))",
+                    border: `1px solid ${won ? "#5fd07a" : mine ? "#e0c070" : "#4a564d"}`,
+                    borderRadius: 14,
+                    padding: "2px 7px 2px 2px",
                     color: "#fff",
-                    lineHeight: 1.25
+                    lineHeight: 1.2,
+                    textAlign: "left",
+                    animation: won ? "pkwin 1.1s infinite" : s.toAct ? "pkpulse 1.1s infinite" : undefined
                   }}
                 >
-                  <div style={{ fontSize: 10, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.name}</div>
-                  <div style={{ fontSize: 11, fontWeight: 700 }}>{s.allIn ? "All in" : s.sittingOut ? "Sitting out" : short(s.stack)}</div>
-                  {s.toAct && clock !== null && <div style={{ fontSize: 10, color: "#ffe9a8" }}>{clock}s</div>}
+                  <div style={{ width: 22, height: 22, flexShrink: 0, borderRadius: "50%", background: mine ? "linear-gradient(180deg,#e0c070,#8a7038)" : "linear-gradient(180deg,#5b665f,#2c352f)", color: mine ? "#1a1408" : "#e8e2d0", fontSize: 12, fontWeight: 700, lineHeight: "22px", textAlign: "center" }}>
+                    {s.name.slice(0, 1).toUpperCase()}
+                  </div>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ fontSize: 10, color: "#d8d2c0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.name}</div>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: s.allIn ? "#ff9d6a" : "#f5d36a", whiteSpace: "nowrap" }}>{s.allIn ? "All in" : s.sittingOut ? "Out" : short(s.stack)}</div>
+                  </div>
+                  {s.toAct && clock !== null && (
+                    <div style={{ position: "absolute", top: -9, left: "50%", transform: "translateX(-50%)", background: clock <= 8 ? "#c0392b" : "#8a7038", color: "#fff", borderRadius: 8, padding: "0 6px", fontSize: 10, fontWeight: 700 }}>{clock}s</div>
+                  )}
                   {s.isButton && (
-                    <div style={{ position: "absolute", top: -7, right: -7, width: 16, height: 16, borderRadius: 8, background: "#fff", color: "#111", fontSize: 10, fontWeight: 700, lineHeight: "16px" }}>D</div>
+                    <div style={{ position: "absolute", top: -6, right: -6, width: 16, height: 16, borderRadius: 8, background: "radial-gradient(circle at 35% 30%, #fff, #cfc6aa)", border: "1px solid #6b5d3a", color: "#111", fontSize: 9, fontWeight: 700, lineHeight: "14px", textAlign: "center" }}>D</div>
                   )}
                 </div>
               </div>
