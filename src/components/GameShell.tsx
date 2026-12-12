@@ -306,7 +306,7 @@ function StatTable({
 // Pages that get a wide picture across the top. The picture file is
 // public/images/banners/<page-name>.jpg, for example banners/local-bank.jpg
 const BANNER_PAGES = new Set([
-  "Marketplace", "Garage", "Escrow",
+  "Marketplace", "Escrow",
   "Hospital", "Store",
   "Stock Market", "Find Player"
 ]);
@@ -347,7 +347,7 @@ const menuGroups = [
     items: [
       "Bullet Factory", "Store", "Escrow", "Gold",
       "Marketplace", "Auction House", "Hospital", "Jail", "Local Bank",
-      "Stock Market", "Travel", "Garage", "Brothel"
+      "Stock Market", "Travel", "Cars", "Brothel"
     ]
   },
   {
@@ -481,7 +481,7 @@ function AuctionBannerArt({ lot }: { lot: AuctionNew }) {
 // A top-bar icon picture (public/images/icons/<name>.webp). It glows while "lit" (new mail, or
 // someone in jail). If the picture is missing, the old drawn icon is shown instead.
 function TopIcon({ src, lit, size, fallback }: { src: string; lit: boolean; size: number; fallback: ReactNode }) {
-    const [bad, setBad] = useState(false);
+  const [bad, setBad] = useState(false);
   if (bad) return <>{fallback}</>;
   return (
     <>
@@ -828,7 +828,7 @@ export default function GameShell({
       <span style={{ color: "#f2cf5a", fontWeight: 700 }}>Updates</span>
     ) : (
       item
-          );
+    );
   const [staminaLevel, setStaminaLevel] = useState(training?.stamina ?? 0);
   const onTrainingLevels = useCallback(
     (l: { strength: number; stamina: number; agility: number }) => setStaminaLevel(l.stamina),
@@ -863,7 +863,7 @@ export default function GameShell({
   const jailEndsRef = useRef<number[]>([]);
   useEffect(() => {
     const t = window.setInterval(() => {
-      const nowMs = Date.now();
+            const nowMs = Date.now();
       setJailCount(jailEndsRef.current.filter((e) => e > nowMs).length);
     }, 500);
     return () => window.clearInterval(t);
@@ -1191,7 +1191,7 @@ export default function GameShell({
     setNotice("");
 
     try {
-            const response = await fetch("/api/game/bank", {
+      const response = await fetch("/api/game/bank", {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
@@ -1299,7 +1299,7 @@ export default function GameShell({
     const failed = attempts - succeeded;
     const cashEarned = crimeByType.reduce((n, c) => n + c.cashEarned, 0);
     const pct = (won: number, total: number) =>
-      total > 0 ? `${Math.round((won / total) * 1000) / 10}%` : "0%";
+            total > 0 ? `${Math.round((won / total) * 1000) / 10}%` : "0%";
 
     const theftTotal = stats.theftWins + stats.theftFails;
     const boozeProfit = stats.boozeEarned - stats.boozeSpent;
@@ -1529,7 +1529,8 @@ export default function GameShell({
   // Shown under the energy bar only while it is not full: the next 10 points and when they arrive.
   const energyGain = Math.min(10, status.maxEnergy - energy);
   const energyWait = status.nextEnergyIn + Math.max(0, energyGain - 1) * 4;
-    return (
+
+  return (
     <GameContext.Provider
       value={{
         money,
@@ -1655,7 +1656,7 @@ export default function GameShell({
                   lineHeight: "10px",
                   fontWeight: 700,
                   color: "#fff",
-                  textShadow: "0 1px 1px #000"
+                                    textShadow: "0 1px 1px #000"
                 }}
               >
                 {player.health}%
@@ -1913,7 +1914,7 @@ export default function GameShell({
           <button
             type="button"
             aria-label={jailCount > 0 ? `Jail, ${jailCount} inmates` : "Jail"}
-                        title="Jail"
+            title="Jail"
             onClick={() => navigate("Jail")}
             style={{
               position: "relative",
@@ -2032,7 +2033,7 @@ export default function GameShell({
               height: 22,
               padding: 0,
               border: 0,
-              borderRadius: "50%",
+                            borderRadius: "50%",
               background: "transparent",
               color: "#d9c48f",
               fontSize: 12,
@@ -2260,7 +2261,7 @@ export default function GameShell({
                     className="category-back"
                     onClick={() => setMenuGroup("")}
                   >
-                                        « {menuGroup}
+                    « {menuGroup}
                   </button>
 
                   <div className="nav-buttons">
@@ -2409,7 +2410,7 @@ export default function GameShell({
               <button type="button" className="rc-ico" title="Messages" onClick={() => navigate("Mailbox")}>
                 ✉{(liveUnread ?? status.unreadMail) > 0 && <b>{(liveUnread ?? status.unreadMail) > 99 ? "99+" : (liveUnread ?? status.unreadMail)}</b>}
               </button>
-              <button type="button" className="rc-ico" title="Jail" onClick={() => navigate("Jail")}>
+                             <button type="button" className="rc-ico" title="Jail" onClick={() => navigate("Jail")}>
                 ⛓{jailCount > 0 && <b>{jailCount > 99 ? "99+" : jailCount}</b>}
               </button>
             </div>
