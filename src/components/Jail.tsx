@@ -211,12 +211,6 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
         )}
       </div>
 
-      {locked && me?.reason && (
-        <div style={{ padding: "4px 8px", textAlign: "center", fontSize: 12, color: "#f0dfa8", background: "#2b2418", border: "1px solid #6b5d3a", borderTop: 0 }}>
-          Why you are in: {me.reason}
-        </div>
-      )}
-
       <div style={{ ...bar, marginTop: 4 }}>
         <span style={{ flex: 1, textAlign: "center" }}>Inmates ({visible.length})</span>
         <button
@@ -263,6 +257,7 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
                   href={`/profile/${encodeURIComponent(i.username)}`}
                   style={{
                     color: "#f7efdb",
+                    textDecoration: "none",
                     fontSize: 12,
                     overflow: "hidden",
                     textOverflow: "ellipsis",
@@ -273,7 +268,7 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
                 </Link>
               </span>
               {/* Why they are inside, under their name. */}
-              <span style={{ fontSize: 10.5, color: "#b7ad93", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <span style={{ fontSize: 10, lineHeight: 1.2, marginTop: 1, color: "#a89f86", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {i.reason}
               </span>
             </span>
@@ -299,7 +294,7 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
                 >
                   Bust out
                 </button>
-                          ) : null}
+              ) : null}
             </span>
           </div>
         ))}
@@ -310,7 +305,7 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
           type="button"
           disabled={busy}
           onClick={payOut}
-          style={{
+                    style={{
             display: "block",
             margin: "6px auto 0",
             padding: "4px 16px",
