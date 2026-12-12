@@ -178,7 +178,7 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
     };
   }, [load]);
 
-  // Buy, sell or dump one booze straight away, using the number typed in its own box.
+  // Buy or sell one booze straight away, using the number typed in its own box.
   async function trade(action: "buy" | "sell" | "drop", key: string) {
     const n = whole(qty[key]);
     if (n < 1) {
@@ -264,7 +264,7 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
             Carrying <strong style={{ color: "#f7efdb" }}>{data.used} / {data.capacity}</strong> crates
           </div>
           <div style={{ fontSize: 10, color: data.carName ? "#9a917b" : "#e0a24f", marginTop: 2 }}>
-            {data.carName ? `Booze goes straight into the boot of your ${data.carName}` : "No car equipped here. Equip one in Character, Cars to buy booze."}
+            {data.carName ? `Booze goes straight into the boot of your ${data.carName}` : "No car equipped here. Equip one on the Cars page to buy booze."}
           </div>
         </div>
 
