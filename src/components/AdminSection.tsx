@@ -255,6 +255,7 @@ function Section({ title, open, onToggle, children }: { title: string; open: boo
     </>
   );
 }
+
 export default function AdminSection({ staff = 3 }: { staff?: number }) {
   const full = staff >= 3;
   const [lists, setLists] = useState<Lists | null>(null);
@@ -323,7 +324,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
     fetch("/api/admin/incognito", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => setIncognito(d ? Boolean(d.incognito) : null))
-      .catch(() => {});
+          .catch(() => {});
   }, [staff]);
 
   async function toggleIncognito() {
@@ -601,7 +602,8 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
     if (listKey === "rich") return `£${n(r.money)} cash`;
     return r.city;
   }
-    return (
+
+  return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={bar}>Admin</div>
       <div style={box}>
@@ -662,7 +664,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                     color: "#f7efdb",
                     textAlign: "left",
                     cursor: "pointer",
-                    fontSize: 12
+                                        fontSize: 12
                   }}
                 >
                   <strong style={{ flexShrink: 0 }}>{r.username}</strong>
@@ -903,7 +905,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
             <>
               <div style={{ fontSize: 12 }}>
                 Selected: <strong>{crewSel}</strong>
-              </div>
+                              </div>
               <div style={{ display: "flex", gap: 6 }}>
                 <input value={crewNewName} maxLength={24} onChange={(e) => setCrewNewName(e.target.value)} style={{ ...field, flex: 1, minWidth: 0 }} />
                 <button
@@ -968,7 +970,8 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
             ))}
         </Section>
       )}
-            {t && (
+
+      {t && (
         <>
           <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 6 }}>
             {t.username}
@@ -1115,7 +1118,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                 </div>
                 <div style={{ display: "flex", gap: 6 }}>
                   <input value={level} placeholder="Rank level (1-13)" onChange={(e) => setLevel(e.target.value.replace(/\D/g, ""))} style={{ ...field, flex: 1, minWidth: 0 }} />
-                  <button type="button" className="button" disabled={busy || !level} onClick={() => act({ action: "setrank", level: Number(level) }, () => setLevel(""))} style={{ ...btn, flexShrink: 0 }}>
+                                    <button type="button" className="button" disabled={busy || !level} onClick={() => act({ action: "setrank", level: Number(level) }, () => setLevel(""))} style={{ ...btn, flexShrink: 0 }}>
                     Set rank
                   </button>
                 </div>
@@ -1231,7 +1234,8 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
               <div style={sub}>Removing deletes the whole account for good: character, cars, everything. It cannot be undone.</div>
             </Section>
           )}
-                    <Section title="E-mail" open={Boolean(open.email)} onToggle={() => toggle("email")}>
+
+          <Section title="E-mail" open={Boolean(open.email)} onToggle={() => toggle("email")}>
             <button
               type="button"
               className="button secondary"
@@ -1344,7 +1348,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                     inputMode="numeric"
                     placeholder="Amount"
                     onChange={(e) => setGiveAmount(e.target.value.replace(/[^\d-]/g, ""))}
-                    style={field}
+                                        style={field}
                   />
                 )}
                 {giveKind === "car" && lists && (
@@ -1494,8 +1498,8 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
           </div>
           <div style={{ ...box, borderColor: "#b13f38" }}>
             <div style={sub}>
-              Takes every player&apos;s cash and bank to £0, every crew bank to £0 and every casino to £0, both its chips and its profit. It also clears
-              hands in play, open bounties, cash held in trades and uncollected racket takings. Gold, cars and property stay.
+              Takes every player&apos;s cash and bank to £0, every crew bank to £0. Every casino and bullet factory is dropped, so nobody owns them and they go back on the market. It also clears
+              hands in play, open bounties, cash held in trades and uncollected racket takings. Gold and cars stay.
               This cannot be undone.
             </div>
             <div style={{ display: "flex", gap: 6 }}>
