@@ -10,24 +10,35 @@ type StoredCar = {
   speed: number;
   boot: number;
   garaged: boolean;
+  originCity: string;
 };
+
+const CITY_CODES: Record<string, string> = { London: "LON", Birmingham: "BIR", Manchester: "MAN", Liverpool: "LIV", Glasgow: "GLA" };
+const short = (city: string) => CITY_CODES[city] ?? city.slice(0, 3).toUpperCase();
 
 const toolBtn: CSSProperties = {
   flex: 1,
   minWidth: 0,
-  padding: "5px 2px",
-  border: "1px solid #5a5a54",
-  borderRadius: 3,
-  background: "linear-gradient(180deg, #5b5b56, #333330)",
-  color: "#f1e8d3",
+  height: 26,
+  padding: "0 2px",
+  border: "1px solid #b0904a",
+  borderRadius: 999,
+  background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
+  color: "#f7efdb",
   fontSize: 12,
-  fontFamily: "inherit",
+  fontFamily: "Georgia, serif",
   cursor: "pointer"
 };
 
 // The garage: cars kept here are always green, can't be found by the police and can't be used.
 // Send a car here from the Cars tab; take it out again here.
-export default function GaragePanel() {
+export default function GaragePanel({
+  page = false,
+  onCounts
+}: {
+  page?: boolean;
+  onCounts?: (c: { out: number; garaged: number; slots: number; max: number }) => void;
+}) {
   const [cars, setCars] = useState<StoredCar[]>([]);
   const [slots, setSlots] = useState(0);
   const [held, setHeld] = useState(0);
@@ -48,13 +59,14 @@ export default function GaragePanel() {
       setHeld(all.length - inside.length);
       setSlots(Number(d.garageSlots) || 0);
       setMaxHeld(Number(d.maxCars) || 0);
+      onCounts?.({ out: all.length - inside.length, garaged: inside.length, slots: Number(d.garageSlots) || 0, max: Number(d.maxCars) || 0 });
       setPicked((p) => p.filter((id) => inside.some((c) => c.id === id)));
     } catch {
       /* ignore */
     } finally {
       setLoaded(true);
     }
-  }, []);
+  }, [onCounts]);
 
   useEffect(() => {
     load();
@@ -62,12 +74,18 @@ export default function GaragePanel() {
 
   async function takeOut() {
     if (busy || picked.length === 0) return;
+    const space = maxHeld - held;
+    if (space <= 0) {
+      setMsg(`You have no more space on your car list (${maxHeld} cars). Sell, drop or garage a car to make room first.`);
+      return;
+    }
+    const going = picked.slice(0, space);
     setBusy(true);
     setMsg("");
     let done = 0;
     let failure = "";
     try {
-      for (const id of picked) {
+      for (const id of going) {
         const response = await fetch("/api/garage", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -83,7 +101,15 @@ export default function GaragePanel() {
     } catch {
       failure = "Unable to connect. Please try again.";
     }
-    setMsg([done > 0 ? `${done} ${done === 1 ? "car" : "cars"} taken out.` : "", failure].filter(Boolean).join(" "));
+    setMsg(
+      [
+        done > 0 ? `${done} ${done === 1 ? "car" : "cars"} taken out.` : "",
+        picked.length > going.length ? "Your car list is now full, so the rest stayed in the garage." : "",
+        failure
+      ]
+        .filter(Boolean)
+        .join(" ")
+    );
     setPicked([]);
     await load();
     setBusy(false);
@@ -93,11 +119,13 @@ export default function GaragePanel() {
 
   return (
     <div style={{ padding: 8 }}>
-      <div style={{ textAlign: "center", fontWeight: 700, fontSize: 14, paddingBottom: 6, borderBottom: "1px solid #4a4a44" }}>
-        Garage
-      </div>
-      <div style={{ marginTop: 6, fontSize: 10, color: "#b7ad93", textAlign: "center" }}>
-        Cars here are always green and can never be found. Send them from the Cars tab. Buy more places in the Store.
+      {!page && (
+        <div style={{ textAlign: "center", fontWeight: 700, fontSize: 14, paddingBottom: 6, borderBottom: "1px solid #3d4a41" }}>
+          Garage
+        </div>
+      )}
+      <div style={{ marginTop: page ? 0 : 6, fontSize: 11, color: "#c9bfa6", textAlign: "center", lineHeight: 1.4 }}>
+        Cars here are always green and can never be found, but you can't use them. Send a shipped car here from the Cars tab. Garage {cars.length}/{slots}. Buy more places in the Store.
       </div>
 
       <div style={{ display: "flex", gap: 4, marginTop: 8 }}>
@@ -119,13 +147,13 @@ export default function GaragePanel() {
       </div>
       {msg && <div style={{ marginTop: 5, fontSize: 11, color: "#ddc18d" }}>{msg}</div>}
 
-      <div style={{ marginTop: 6, border: "1px solid #3a372f", background: "#111110", borderRadius: 3 }}>
+      <div style={{ marginTop: 6, border: "1px solid #3d4a41", background: "linear-gradient(180deg, #1d2823, #151d19)", borderRadius: 10, boxShadow: "0 2px 6px rgba(0,0,0,0.35)", overflow: "hidden" }}>
         {!loaded ? (
           <div style={{ padding: 10, color: "#8f8873", fontSize: 11 }}>Loading…</div>
         ) : cars.length === 0 ? (
           <div style={{ padding: 10, color: "#8f8873", fontSize: 11, textAlign: "center" }}>Your garage is empty.</div>
         ) : (
-          <div style={{ maxHeight: 320, overflowY: "auto" }}>
+          <div style={page ? undefined : { maxHeight: 360, overflowY: "auto" }}>
             {cars.map((c) => {
               const on = picked.includes(c.id);
               return (
@@ -136,7 +164,7 @@ export default function GaragePanel() {
                     alignItems: "center",
                     gap: 6,
                     padding: "5px 6px",
-                    borderBottom: "1px solid #2a2a27",
+                    borderBottom: "1px solid #2a352e",
                     background: on ? "#26302a" : "transparent",
                     cursor: "pointer"
                   }}
@@ -148,9 +176,10 @@ export default function GaragePanel() {
                     onChange={() => setPicked(on ? picked.filter((id) => id !== c.id) : [...picked, c.id])}
                     style={{ width: 15, height: 15, margin: 0, flexShrink: 0 }}
                   />
-                  <span style={{ flex: 1, minWidth: 0, fontSize: 11, fontWeight: 600, color: "#f1e8d3" }}>{c.name}</span>
-                  <span style={{ fontSize: 10, color: "#8f8873" }}>{c.plate}</span>
-                  <span style={{ fontSize: 10, color: "#6fcf6f" }}>Safe</span>
+                  <span style={{ flex: 1, minWidth: 0, fontSize: 11, fontWeight: 600, color: "#f1e8d3", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.name}</span>
+                  <span style={{ fontSize: 10, color: "#8f8873", flexShrink: 0 }}>{c.plate}</span>
+                  <span style={{ fontSize: 10, color: "#c9bfa6", width: 58, textAlign: "center", flexShrink: 0 }}>{c.originCity === c.city ? short(c.city) : `${short(c.originCity)}›${short(c.city)}`}</span>
+                  <span style={{ fontSize: 10, color: "#6fcf6f", flexShrink: 0 }}>Safe</span>
                 </label>
               );
             })}
@@ -159,7 +188,7 @@ export default function GaragePanel() {
       </div>
 
       <div style={{ marginTop: 6, textAlign: "right", fontSize: 11, color: "#b7ad93" }}>
-        Garage {cars.length}/{slots} · {held}/{maxHeld} cars held outside
+        Garage {cars.length}/{slots} · {held}/{maxHeld} cars on your list
       </div>
     </div>
   );
