@@ -472,7 +472,7 @@ export default function CarsPanel({
     }
     setPicked([c.id]);
     setMarketOpen(true);
-    setMsg("Set a price in the market box below the buttons, then tap List on the market.");
+    setMsg("Set a price in the market box below, then tap List on the market.");
   }
 
   const shownCars = view === "here" && here ? cars.filter((c) => c.city === here) : cars;
@@ -498,6 +498,8 @@ export default function CarsPanel({
     if (shownCars.length < 2) return;
     setShowId(shownCars[(showIndex + d + shownCars.length) % shownCars.length].id);
   };
+  // With the showroom on, each car has its own buttons on the platform, so the tick-box buttons are hidden.
+  const bulk = !(page && showroom);
   const showShipBox =
     page && showroom && loaded && !!showCar && needsShipping(showCar) && !showCar.listed && !(showCar.shipArrivesAt && new Date(showCar.shipArrivesAt).getTime() > now);
   function showroomOf(c: WorkshopCar) {
@@ -538,6 +540,28 @@ export default function CarsPanel({
     });
     actions.push({ key: "list", label: "List", onClick: () => listOne(c) });
     actions.push({ key: "garage", label: "Garage", onClick: () => runBatch("store", [c.id]) });
+    const dropKey1 = `drop:${c.id}`;
+    actions.push({
+      key: "drop",
+      label: dropArm === dropKey1 ? "Sure?" : "Drop",
+      tone: "red",
+      onClick: () => {
+        if (c.listed) {
+          setMsg(whyNot("drop", c));
+          return;
+        }
+        if (c.favourite) {
+          setMsg(`${c.name} [${c.plate}] is starred. Take the star off first.`);
+          return;
+        }
+        if (dropArm === dropKey1) {
+          setDropArm("");
+          runBatch("drop", [c.id]);
+        } else {
+          setDropArm(dropKey1);
+        }
+      }
+    });
     return { badges, actions };
   }
   return (
@@ -624,10 +648,12 @@ export default function CarsPanel({
             actions={actions}
             onPrev={() => {
               setSellArm("");
+              setDropArm("");
               stepShow(-1);
             }}
             onNext={() => {
               setSellArm("");
+              setDropArm("");
               stepShow(1);
             }}
           >
@@ -662,6 +688,8 @@ export default function CarsPanel({
         </div>
       )}
 
+      {bulk && (
+        <>
       <div style={{ display: "flex", gap: 4, marginTop: 8 }}>
         <button type="button" disabled={off("plate")} onClick={() => runBatch("plate")} style={faded(off("plate"))}>
           Plate{n("plate") > 0 ? ` (${n("plate")})` : ""}
@@ -766,6 +794,8 @@ export default function CarsPanel({
           Market{picked.length > 0 ? ` (${picked.length})` : ""}
         </button>
       </div>
+        </>
+      )}
             {marketOpen && chosen.length > 0 && (
         <div style={{ marginTop: 6, padding: 6, border: "1px solid #3d4a41", borderRadius: 10, background: "#151d19" }}>
           <div style={{ display: "flex", gap: 4, marginBottom: 4 }}>
@@ -805,6 +835,8 @@ export default function CarsPanel({
         </div>
       )}
 
+      {bulk && (
+        <>
       <div style={{ display: "flex", gap: 6, marginTop: 6, alignItems: "center" }}>
         {showShipBox ? (
           <span style={{ flex: 1 }} />
@@ -836,6 +868,8 @@ export default function CarsPanel({
           {total("ship").toLocaleString("en-GB")}
         </div>
       )}
+        </>
+      )}
       {msg && <div style={{ marginTop: 5, fontSize: 11, color: "#ddc18d" }}>{msg}</div>}
 
       <div style={{ marginTop: 6, border: "1px solid #3d4a41", background: "linear-gradient(180deg, #1d2823, #151d19)", borderRadius: 10, boxShadow: "0 2px 6px rgba(0,0,0,0.35)", overflow: "hidden" }}>
@@ -855,19 +889,19 @@ export default function CarsPanel({
                 padding: "3px 6px",
                 borderBottom: "1px solid #2a352e",
                 fontSize: 8,
-                letterSpacing: 1,
+                letterSpacing: 0.3,
                 textTransform: "uppercase",
                 color: "#b8944a"
               }}
             >
-              <span style={{ width: 15, flexShrink: 0 }} />
+              {bulk && <span style={{ width: 15, flexShrink: 0 }} />}
               <span style={{ width: 50, textAlign: "center", flexShrink: 0 }}>Plate</span>
-              <span style={{ width: 34, textAlign: "center", flexShrink: 0 }}>Origin</span>
+              <span style={{ width: 36, textAlign: "center", flexShrink: 0 }}>Origin</span>
               <span style={{ flex: 1, minWidth: 0 }}>Car</span>
               <span style={{ width: 16, flexShrink: 0 }} />
               <span style={{ width: 24, textAlign: "right", flexShrink: 0 }}>Dmg</span>
               <span style={{ width: 19, textAlign: "center", flexShrink: 0 }}>Heat</span>
-              <span style={{ width: 40, textAlign: "center", flexShrink: 0 }}>Location</span>
+              <span style={{ width: 46, textAlign: "center", flexShrink: 0 }}>Location</span>
             </div>
             <div style={page ? undefined : { maxHeight: 360, overflowY: "auto" }}>
               {shownCars.map((c) => {
@@ -926,18 +960,20 @@ export default function CarsPanel({
                       title={`${c.name}. Stolen in ${c.originCity}, now in ${c.city}.`}
                       style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 6px", cursor: "pointer" }}
                     >
-                      <input
-                        type="checkbox"
-                        aria-label={`Select ${c.name}`}
-                        checked={on}
-                        disabled={!!c.listed}
-                        onChange={() => setPicked(on ? picked.filter((id) => id !== c.id) : [...picked, c.id])}
-                        style={{ width: 15, height: 15, margin: 0, flexShrink: 0 }}
-                      />
+                      {bulk && (
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${c.name}`}
+                          checked={on}
+                          disabled={!!c.listed}
+                          onChange={() => setPicked(on ? picked.filter((id) => id !== c.id) : [...picked, c.id])}
+                          style={{ width: 15, height: 15, margin: 0, flexShrink: 0 }}
+                        />
+                      )}
                       <PlateBadge plate={c.plate} />
                       <span
                         title={`Stolen in ${c.originCity}`}
-                        style={{ width: 34, flexShrink: 0, textAlign: "center", fontSize: 10, whiteSpace: "nowrap", color: "#c9bfa6" }}
+                        style={{ width: 36, flexShrink: 0, textAlign: "center", fontSize: 10, whiteSpace: "nowrap", color: "#c9bfa6" }}
                       >
                         {short(c.originCity)}
                       </span>
@@ -973,7 +1009,7 @@ export default function CarsPanel({
                         <span
                           title={`Shipping to ${c.city}`}
                           style={{
-                            width: 40,
+                            width: 46,
                             boxSizing: "border-box",
                             flexShrink: 0,
                             textAlign: "center",
@@ -993,7 +1029,7 @@ export default function CarsPanel({
                       ) : (
                         <span
                           title={`Now in ${c.city}`}
-                          style={{ width: 40, flexShrink: 0, textAlign: "center", fontSize: 10, whiteSpace: "nowrap", color: c.city === here ? "#8fcf8f" : "#c9bfa6" }}
+                          style={{ width: 46, flexShrink: 0, textAlign: "center", fontSize: 10, whiteSpace: "nowrap", color: c.city === here ? "#8fcf8f" : "#c9bfa6" }}
                         >
                           {short(c.city)}
                         </span>
