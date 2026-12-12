@@ -393,8 +393,7 @@ export function TravelSection({
           </div>
         </div>
       )}
-
-      <div style={heat > 0 ? { ...cardStyle, border: "1px solid #a8453c", background: "linear-gradient(180deg, #34201d, #1f1311)" } : cardStyle}>
+            <div style={heat > 0 ? { ...cardStyle, border: "1px solid #a8453c", background: "linear-gradient(180deg, #34201d, #1f1311)" } : cardStyle}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <div style={{ fontSize: 26, lineHeight: 1 }}>{driving ? "🚗" : "🚂"}</div>
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -439,7 +438,7 @@ export function TravelSection({
         <div style={cardStyle}>
           {!car ? (
             <div style={{ fontSize: 12, color: "#c9bfa6", lineHeight: 1.45 }}>
-              You have no car equipped. Open Character, then Cars, tick a car and press Equip.
+              You have no car equipped. Open the Cars page, choose a car and press Equip.
             </div>
           ) : (
             <>
@@ -521,7 +520,7 @@ export function TravelSection({
       <div style={{ marginTop: 8, fontSize: 10, color: "#7d7663", textAlign: "center", lineHeight: 1.4 }}>
         {driving
           ? "Your equipped car takes you there, and your booze goes in its boot. You can't take cigarettes or cigars in a car. The longer the road and the slower the car, the longer the wait. Fuel costs money and the road can damage the car. Crossing a border with booze puts the police on your tail for an hour."
-          : "The train is the same for everyone and has its own wait, separate from the car. Unequip your car first (Character, Cars). Booze can't go on the train, so drive to take booze. Cigarettes and cigars only go by train, and if you are hot from a recent border crossing the police may seize them."}
+          : "The train is the same for everyone and has its own wait, separate from the car. Unequip your car first (Cars page). Booze can't go on the train, so drive to take booze. Cigarettes and cigars only go by train, and if you are hot from a recent border crossing the police may seize them."}
       </div>
     </div>
   );
@@ -635,7 +634,7 @@ export function GarageSection({ onCash }: { onCash?: (money: number) => void }) 
         ))}
         {msg && <div style={{ padding: "6px 8px", color: "#ddc18d" }}>{msg}</div>}
         <div style={{ padding: 8, fontSize: 12, color: "#c9bfa6" }}>
-          Equip a car in Character, Cars to drive it from the Travel page, smuggle booze in its boot and take it on
+          Equip a car on the Cars page to drive it from the Travel page, smuggle booze in its boot and take it on
           Organised Crime jobs. You can also ship cars by rail freight, then travel there to change the plate and repair
           them, sell them, or melt them down for bullets at the Bullet Factory. Need more room? Buy a bigger garage in the Store.
         </div>
