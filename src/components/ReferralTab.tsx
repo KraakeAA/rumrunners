@@ -3,17 +3,18 @@
 import { useEffect, useState, type CSSProperties } from "react";
 
 const bar: CSSProperties = {
-  padding: "6px 8px",
+  padding: "4px 8px",
   textAlign: "center",
-  fontFamily: "Georgia, serif",
+  fontFamily: "Arial, Helvetica, sans-serif",
+  fontWeight: 400,
   fontSize: 15,
-  color: "#f7efdb",
+  color: "#ffffff",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
   borderTop: "1px solid #b0904a",
   borderBottom: "1px solid #b0904a",
   textShadow: "0 1px 2px #000"
 };
-const cell: CSSProperties = { background: "#1f2a25", border: "1px solid #6b5d3a", padding: 8 };
+const cell: CSSProperties = { background: "#1f2a25", border: "1px solid #6b5d3a", padding: 6 };
 
 type Friend = {
   username: string;
@@ -67,14 +68,14 @@ export default function ReferralTab() {
   return (
     <>
       <div style={bar}>Invite a friend</div>
-      <div style={{ ...cell, display: "grid", gap: 8 }}>
+      <div style={{ ...cell, display: "grid", gap: 6 }}>
         <div>
           Earn <b>{r.gold} gold</b> for every friend who joins with your link and sticks around.
         </div>
         <div style={{ wordBreak: "break-all", background: "#0e1411", border: "1px solid #a08340", padding: 6, fontSize: 12 }}>
           {d.link}
         </div>
-        <button className="button" onClick={copy} style={{ padding: "6px 18px", fontSize: 15 }}>
+        <button className="button" onClick={copy} style={{ padding: "4px 14px", fontSize: 13 }}>
           {copied ? "Copied" : "Copy link"}
         </button>
       </div>
@@ -184,7 +185,7 @@ export function ReferralClaim({ onGold }: { onGold?: () => void }) {
           {note}
         </div>
       )}
-      <div style={{ ...cell, textAlign: "center", display: "grid", gap: 8 }}>
+      <div style={{ ...cell, textAlign: "center", display: "grid", gap: 6 }}>
         <div style={{ fontSize: 13 }}>
           If a friend you invited has done everything required, their referral gold can be reclaimed here once claims are open. You
           must use the same email you invited them with.
