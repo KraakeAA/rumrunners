@@ -384,7 +384,7 @@ export default function PokerRooms() {
               <div style={{ fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.name}</div>
               <div style={{ fontSize: 12, opacity: 0.8 }}>
                 Blinds {short(r.smallBlind)}/{short(r.bigBlind)} · buy-in {short(r.minBuyIn)}–{short(r.maxBuyIn)} · {r.seated}/9 seated
-              </div>
+                              </div>
             </div>
             <button style={btn} onClick={() => setRoomId(r.id)}>
               {r.here ? "Return" : "View"}
@@ -410,6 +410,7 @@ export default function PokerRooms() {
     </div>
   );
 }
+
 function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; onCash: (n: number) => void }) {
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [error, setError] = useState("");
@@ -719,7 +720,8 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
           </button>
         </span>
       </div>
-            <div ref={stageRef} style={{ position: "relative", height: 500, background: "radial-gradient(ellipse at 50% 40%, #1b2520 0%, #090c0a 100%)", borderLeft: "1px solid #3d4a41", borderRight: "1px solid #3d4a41", overflow: "hidden" }}>
+
+      <div ref={stageRef} style={{ position: "relative", height: 500, background: "radial-gradient(ellipse at 50% 40%, #1b2520 0%, #090c0a 100%)", borderLeft: "1px solid #3d4a41", borderRight: "1px solid #3d4a41", overflow: "hidden" }}>
         <style>{`
           @keyframes pkpulse { 0%,100% { box-shadow: 0 0 0 2px #f2cf5a, 0 0 10px 2px rgba(242,207,90,.55); } 50% { box-shadow: 0 0 0 2px #f2cf5a, 0 0 18px 5px rgba(242,207,90,.9); } }
           @keyframes pkwin { 0%,100% { box-shadow: 0 0 0 2px #5fd07a, 0 0 10px 2px rgba(95,208,122,.5); } 50% { box-shadow: 0 0 0 2px #5fd07a, 0 0 20px 6px rgba(95,208,122,.9); } }
@@ -734,7 +736,7 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
           alt=""
           onLoad={() => setTableImg("ok")}
           onError={() => setTableImg("no")}
-          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "fill", pointerEvents: "none", display: tableImg === "no" ? "none" : "block", opacity: tableImg === "ok" ? 1 : 0 }}
+                    style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "fill", pointerEvents: "none", display: tableImg === "no" ? "none" : "block", opacity: tableImg === "ok" ? 1 : 0 }}
         />
         {tableImg !== "ok" && (
           <>
@@ -849,7 +851,9 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
             );
           }
           const mine = s.isMe;
-          const cw = mine ? 40 : 22;
+          const shown = !mine && !!s.hole && s.hole.length === 2 && !s.folded;
+          const big = mine || shown;
+          const cw = mine ? 40 : shown ? 32 : 22;
           const won = !!res && res.winners.some((w) => w.seat === i);
           const hx = ((50 - x) / 100) * W;
           const hy = 62 - (y / 100) * 500;
@@ -879,7 +883,7 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
                 </div>
               )}
               <div style={{ position: "absolute", left: `${x}%`, top: `${y}%`, transform: "translate(-50%,-50%)", width: 78, textAlign: "center", opacity: s.folded || s.sittingOut ? 0.5 : 1, transition: "opacity .3s" }}>
-                <div style={{ display: "flex", justifyContent: "center", gap: 1, height: mine ? Math.round(cw * 1.4) : Math.round(cw * 1.4) - 10, marginBottom: mine ? 3 : -10, position: "relative", zIndex: 0 }}>
+                <div style={{ display: "flex", justifyContent: "center", gap: 1, height: big ? Math.round(cw * 1.4) : Math.round(cw * 1.4) - 10, marginBottom: big ? 3 : -10, position: "relative", zIndex: 0 }}>
                   {s.hasCards && !s.folded
                     ? (s.hole ? s.hole : [null, null]).map((c, k) => (
                         <div
@@ -964,7 +968,8 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
           </div>
         ))}
       </div>
-            <div style={{ ...panel, borderTop: "1px solid #3d4a41" }}>
+
+      <div style={{ ...panel, borderTop: "1px solid #3d4a41" }}>
         {error && <div style={{ color: "#ff9d8f", marginBottom: 6 }}>{error}</div>}
         {myLabel && (
           <div style={{ marginBottom: 6, fontSize: 12, color: "#f5d36a" }}>
@@ -1001,7 +1006,7 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
             <div style={{ display: "flex", gap: 6 }}>
               <button style={{ ...btn, flex: 1, background: "linear-gradient(180deg,#a03a32,#6a211c)" }} disabled={busy} onClick={() => send({ action: "act", move: { type: "fold" } })}>
                 Fold
-              </button>
+                              </button>
               <button style={{ ...btn, flex: 1 }} disabled={busy} onClick={() => send({ action: "act", move: { type: legal.canCheck ? "check" : "call" } })}>
                 {legal.canCheck ? "Check" : `Call ${short(toCall)}`}
               </button>
