@@ -94,6 +94,7 @@ export default async function PlayerProfile({
       user: { select: { isAdmin: true, staffRole: true, banned: true, banUntil: true } },
       forumTopics: { select: { id: true } },
       forumPosts: { select: { id: true } },
+      chatSent: true,
       _count: { select: { chatMessages: true } },
       jailUntil: true,
       isNpc: true
@@ -156,8 +157,8 @@ export default async function PlayerProfile({
     ? null
     : await prisma.pastLife.findFirst({ where: { username: player.username }, orderBy: { diedAt: "desc" }, select: { diedAt: true } });
   const diedOn = alive ? null : (grave?.diedAt ?? player.updatedAt).toLocaleDateString("en-CA", { timeZone: "Europe/London" });
-  // Forum topics and replies, plus every line sent in the chats.
-  const messages = player.forumTopics.length + player.forumPosts.length + player._count.chatMessages;
+  // Forum topics and replies, plus every line ever sent in the chats (deleted ones still count).
+  const messages = player.forumTopics.length + player.forumPosts.length + Math.max(player.chatSent, player._count.chatMessages);
   const statusLive =
     player.profileStatus && (!player.statusExpiresAt || player.statusExpiresAt.getTime() > Date.now());
   const showPicture = Boolean(player.profilePictureUrl) && (isMe || viewer?.allowProfileImages !== false);
@@ -275,7 +276,7 @@ export default async function PlayerProfile({
           <div style={row}>
             <div style={label}>Organization:</div>
             <div style={value}>
-              {player.crew && player.showOrganization ? (
+                            {player.crew && player.showOrganization ? (
                 <Link href={`/crew/${player.crew.id}`} style={{ color: "#e4c04d" }}>
                   {player.crew.name}
                 </Link>
@@ -288,7 +289,7 @@ export default async function PlayerProfile({
             <div style={label}>Status:</div>
             <div style={value}>
               {player.user.banned && !(player.user.banUntil && player.user.banUntil.getTime() <= Date.now()) ? (
-                      <span style={{ color: "#2f5fc4", fontWeight: 700 }}>Banned</span>
+                <span style={{ color: "#2f5fc4", fontWeight: 700 }}>Banned</span>
               ) : alive ? (
                 <>
                   Alive
