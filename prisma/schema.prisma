@@ -200,6 +200,8 @@ model Player {
   mailBlocksMade     MailBlock[] @relation("MailBlocker")
   mailBlocksReceived MailBlock[] @relation("MailBlocked")
   chatMessages       ChatMessage[]
+  // Every chat line this player has ever sent. Deleted or cleared-out lines still count, so the profile's Messages total never drops.
+  chatSent           Int      @default(0)
   chatReports        ChatReport[]
 
   bjHand        BlackjackHand?
@@ -328,6 +330,7 @@ model Casino {
   @@unique([city, game])
   @@index([ownerId])
 }
+
 // One bullet factory per city. Produces a batch on a timer while the owner
 // can pay for the steel.
 model BulletFactory {
@@ -741,6 +744,7 @@ model GoldListing {
   @@index([status, price])
   @@index([sellerId, status])
 }
+
 // One purchase of gold from a listing. The latest price is the "recent value".
 model GoldSale {
   id        String   @id @default(cuid())
