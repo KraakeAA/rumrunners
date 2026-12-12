@@ -7,12 +7,12 @@ import RacketsSection from "@/components/RacketsSection";
 import SearchSection from "@/components/SearchSection";
 import StoreSection from "@/components/Store";
 import SmuggleSection from "@/components/Smuggling";
-import { GarageSection } from "@/components/Travel";
+import CarsPage from "@/components/CarsPage";
 import { useGame } from "@/components/GameContext";
 
 export type CashPage =
   | "Bootlegging"
-  | "Garage"
+  | "Cars"
   | "Hitlist"
   | "Hospital"
   | "Rackets"
@@ -24,7 +24,7 @@ export type CashPage =
 export default function CashRoute({ page }: { page: CashPage }) {
   const { setMoney } = useGame();
   if (page === "Bootlegging") return <BootleggingSection onCash={setMoney} />;
-  if (page === "Garage") return <GarageSection onCash={setMoney} />;
+  if (page === "Cars") return <CarsPage onCash={setMoney} />;
   if (page === "Hitlist") return <HitlistSection onCash={setMoney} />;
   if (page === "Hospital") return <HospitalSection onCash={setMoney} />;
   if (page === "Rackets") return <RacketsSection onCash={setMoney} />;
