@@ -198,6 +198,13 @@ export async function POST(req: Request) {
       ? await prisma.chatMessage.findFirst({ where: { id: replyId, crewId: room }, select: { id: true } })
       : null;
 
+    // Keep a running total of lines sent, so deleting or clearing out lines never lowers it. Lines already in the table when this was added are counted in too.
+    const [kept, tally] = await Promise.all([
+      prisma.chatMessage.count({ where: { authorId: me.id } }),
+      prisma.player.findUnique({ where: { id: me.id }, select: { chatSent: true } })
+    ]);
+    await prisma.player.update({ where: { id: me.id }, data: { chatSent: Math.max(tally?.chatSent ?? 0, kept) + 1 } });
+
     await prisma.chatMessage.create({ data: { authorId: me.id, body: text, crewId: room, ...(replyTo ? { replyToId: replyTo.id } : {}) } });
 
     // Now and then, clear out old lines so the table stays small.
@@ -231,7 +238,7 @@ export async function POST(req: Request) {
   // Blocking hides a player's chat lines and stops their letters (it is the same block list as the mailbox).
   if (action === "block") {
     const target = await prisma.player.findFirst({
-      where: { username: { equals: String(body.name ?? ""), mode: "insensitive" } },
+            where: { username: { equals: String(body.name ?? ""), mode: "insensitive" } },
       select: { id: true, user: { select: { isAdmin: true, staffRole: true } } }
     });
     if (!target) return NextResponse.json({ error: "There is no player with that name." }, { status: 404 });
