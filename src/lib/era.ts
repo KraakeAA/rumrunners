@@ -205,17 +205,23 @@ export function shipCost(price: number): number {
 }
 
 export const SHIP_MINUTES = 10; // how long rail freight takes to arrive
-
 // Plates and repairs can only be done away from the city the car was stolen in, with the
 // player standing in the car's city, once any rail journey has finished.
 export type WorkBlock = "IN_TRANSIT" | "AT_ORIGIN" | "NOT_HERE" | null;
+
+// A stolen car still needs shipping while it sits in the city it was stolen in. Once it has been shipped
+// and given a false plate the police no longer know it, so it can come home and carry on as normal.
+export function needsShipping(car: { city: string; originCity: string; hasShipped?: boolean; plateChanged?: boolean }): boolean {
+  return car.city === car.originCity && !(car.hasShipped && car.plateChanged);
+}
+
 export function workBlock(
-  car: { city: string; originCity: string; shipArrivesAt: Date | string | null },
+  car: { city: string; originCity: string; shipArrivesAt: Date | string | null; hasShipped?: boolean; plateChanged?: boolean },
   playerCity: string,
   now = Date.now()
 ): WorkBlock {
   if (car.shipArrivesAt && new Date(car.shipArrivesAt).getTime() > now) return "IN_TRANSIT";
-  if (car.city === car.originCity) return "AT_ORIGIN";
+  if (needsShipping(car)) return "AT_ORIGIN";
   if (car.city !== playerCity) return "NOT_HERE";
   return null;
 }
