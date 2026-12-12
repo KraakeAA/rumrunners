@@ -220,41 +220,31 @@ export default async function PlayerProfile({
           </div>
         )}
 
-        {player.showOcStatus &&
-          (() => {
-            const available = !inCrew && ocWaitMs <= 0;
-            const bg = inCrew ? "#4d3d1c" : ocWaitMs > 0 ? "#5a4444" : "#1e3a22";
-            const state = (
-              <>
-                OC status:&nbsp;<strong>{inCrew ? "In OC" : ocWaitMs > 0 ? ocWait : "Available"}</strong>
-              </>
-            );
-            if (!available) {
-              return <div style={{ ...row, justifyContent: "center", padding: "6px 8px", background: bg }}>{state}</div>;
-            }
-            return (
-              <>
-                <style>{`
-                  .oc-tap { -webkit-tap-highlight-color: transparent; transition: filter .08s, transform .08s; }
-                  .oc-tap:active { filter: brightness(1.7); transform: scale(0.985); }
-                `}</style>
+        {player.showOcStatus && (
+          <div
+            style={{
+              ...row,
+              justifyContent: "center",
+              padding: "6px 8px",
+              background: inCrew ? "#4d3d1c" : ocWaitMs > 0 ? "#5a4444" : "#1e3a22"
+            }}
+          >
+            <span>
+              OC status:&nbsp;
+              {!inCrew && ocWaitMs <= 0 ? (
+                // Only the word is a link, so a stray tap on the bar does nothing.
                 <a
-                  className="oc-tap"
                   href={isMe ? "/organisedcrime" : `/organisedcrime?invite=${encodeURIComponent(player.username)}`}
-                  style={{
-                    ...row,
-                    justifyContent: "center",
-                    padding: "6px 8px",
-                    color: "inherit",
-                    textDecoration: "none",
-                    background: bg
-                  }}
+                  style={{ color: "inherit", textDecoration: "none", WebkitTapHighlightColor: "transparent" }}
                 >
-                  {state}
+                  <strong>Available</strong>
                 </a>
-              </>
-            );
-          })()}
+              ) : (
+                <strong>{inCrew ? "In OC" : ocWait}</strong>
+              )}
+            </span>
+          </div>
+        )}
 
         <ProfileActions username={player.username} isMe={isMe} />
 
@@ -272,7 +262,7 @@ export default async function PlayerProfile({
               {isMe ? (
                 player.username
               ) : (
-                <a href={`/?to=${encodeURIComponent(player.username)}`} style={{ color: "#e4c04d", textDecoration: "underline" }}>
+                <a href={`/?to=${encodeURIComponent(player.username)}`} style={{ color: "inherit", textDecoration: "none" }}>
                   {player.username}
                 </a>
               )}
