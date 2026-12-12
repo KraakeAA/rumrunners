@@ -900,8 +900,8 @@ export default function CarsPanel({
               <span style={{ flex: 1, minWidth: 0 }}>Car</span>
               <span style={{ width: 16, flexShrink: 0 }} />
               <span style={{ width: 24, textAlign: "right", flexShrink: 0 }}>Dmg</span>
-              <span style={{ width: 19, textAlign: "center", flexShrink: 0 }}>Heat</span>
               <span style={{ width: 46, textAlign: "center", flexShrink: 0 }}>Location</span>
+              <span style={{ width: 19, textAlign: "center", flexShrink: 0 }}>Heat</span>
             </div>
             <div style={page ? undefined : { maxHeight: 360, overflowY: "auto" }}>
               {shownCars.map((c) => {
@@ -1004,7 +1004,6 @@ export default function CarsPanel({
                       >
                         {c.damage}%
                       </span>
-                      <HeatBars heat={c.heat} />
                       {transit > 0 ? (
                         <span
                           title={`Shipping to ${c.city}`}
@@ -1034,6 +1033,7 @@ export default function CarsPanel({
                           {short(c.city)}
                         </span>
                       )}
+                      <HeatBars heat={c.heat} />
                     </label>
                     {notes.length > 0 && (
                       <div style={{ padding: "0 6px 3px 27px", fontSize: 10, lineHeight: 1.35, color: "#b7ad93" }}>
