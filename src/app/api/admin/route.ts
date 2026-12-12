@@ -195,6 +195,7 @@ async function profile(username: string, viewerHeadAdmin = false, viewerFull = f
     factories: p.ownedBulletFactories
   };
 }
+
 export async function GET(req: Request) {
   try {
     const admin = await requireStaff(2);
@@ -272,8 +273,7 @@ export async function GET(req: Request) {
         .map(([ip, list]) => ({ ip, players: list.slice(0, 12) }));
       return NextResponse.json({ groups });
     }
-
-    // Trades and gold sales between players, with the ones worth a look marked: head administrator only.
+        // Trades and gold sales between players, with the ones worth a look marked: head administrator only.
     if (url.searchParams.get("transfers") !== null) {
       if (!admin.headAdmin) return NextResponse.json({ error: "Only the head administrator can see this." }, { status: 403 });
       const since = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
@@ -408,6 +408,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "That could not be loaded." }, { status: 500 });
   }
 }
+
 export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => ({}));
@@ -477,6 +478,7 @@ export async function POST(req: Request) {
         // Money that is only being held for something else would come back out later, so it goes too.
         await tx.blackjackHand.deleteMany({});
         await tx.pokerHand.deleteMany({});
+        await tx.pokerRoom.deleteMany({}); // chips sitting on poker tables
         await tx.bounty.updateMany({ where: { status: "active" }, data: { status: "cancelled", resolvedAt: now } });
         const openTrades = await tx.escrow.findMany({ where: { completedAt: null }, select: { id: true } });
         if (openTrades.length > 0) {
@@ -492,11 +494,10 @@ export async function POST(req: Request) {
       await logAdmin(admin.id, admin.username, "wipemoney", "", `Wiped all money: ${counts.players} players, ${counts.crews} crews, ${counts.casinos} casinos.`);
       return NextResponse.json({
         ok: true,
-        message: `All money is gone: ${counts.players} players' cash and bank, ${counts.crews} crew banks and ${counts.casinos} casinos (chips and profit).`
+        message: `All money is gone: ${counts.players} players' cash and bank, ${counts.crew} crew banks and ${counts.casinos} casinos (chips and profit).`
       });
     }
-
-    const username = String(body.username ?? "").trim();
+        const username = String(body.username ?? "").trim();
 
     const target = await prisma.player.findFirst({
       where: { username: { equals: username, mode: "insensitive" } },
@@ -583,7 +584,7 @@ export async function POST(req: Request) {
         role === "none"
           ? `${target.username} is now an ordinary player.`
           : `${target.username} is now ${role === "headadmin" ? "the head administrator" : role === "admin" ? "an admin" : `a ${role}`}.`;
-          } else if (action === "adjust") {
+    } else if (action === "adjust") {
       const field = String(body.field ?? "");
       if (!(FIELDS as readonly string[]).includes(field)) throw new Refuse("Pick money, bank, gold or bullets.");
       if (field === "gold" && !admin.headAdmin) throw new Refuse("Only the head administrator can give or change gold.");
@@ -671,7 +672,7 @@ export async function POST(req: Request) {
     } else if (action === "clearheat") {
       await prisma.player.update({ where: { id: target.id }, data: { borderHeat: 0, borderHeatAt: null } });
       message = `${target.username}'s border heat is cleared.`;
-    } else if (action === "renameplayer") {
+          } else if (action === "renameplayer") {
       const newName = String(body.newName ?? "").trim();
       if (!/^[a-zA-Z0-9_]{3,18}$/.test(newName)) throw new Refuse("A name is 3 to 18 letters, numbers or underscores.");
       if (target.user.isAdmin && !admin.headAdmin && target.id !== admin.id) throw new Refuse("Only the head administrator can rename an admin.");
