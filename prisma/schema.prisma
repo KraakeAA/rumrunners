@@ -304,6 +304,7 @@ model Car {
 
   @@index([ownerId])
 }
+
 // One casino per game per city. ownerId = null means the house runs it.
 model Casino {
   id         String    @id @default(cuid())
@@ -327,7 +328,6 @@ model Casino {
   @@unique([city, game])
   @@index([ownerId])
 }
-
 // One bullet factory per city. Produces a batch on a timer while the owner
 // can pay for the steel.
 model BulletFactory {
@@ -721,6 +721,7 @@ model Transfer {
   @@index([fromId, createdAt])
   @@index([toId, createdAt])
 }
+
 // Gold put up for sale on the Marketplace. The gold is taken from the seller when listed and held here.
 // remaining = gold still unsold. Buyers take whole batches (batchSize 1 = sold individually,
 // batchSize = the full amount = sold all together). status: active, sold, removed.
@@ -740,7 +741,6 @@ model GoldListing {
   @@index([status, price])
   @@index([sellerId, status])
 }
-
 // One purchase of gold from a listing. The latest price is the "recent value".
 model GoldSale {
   id        String   @id @default(cuid())
@@ -1107,4 +1107,23 @@ model UserImage {
   createdAt DateTime @default(now())
 
   @@index([ownerId, createdAt])
+}
+
+// A Texas Hold'em room. The whole table (seats, chips, cards, whose turn) is kept as JSON in `state`;
+// chips are taken from a player's cash when they sit down and paid back when they leave.
+model PokerRoom {
+  id           String   @id @default(cuid())
+  name         String
+  ownerId      String
+  bigBlind     Float
+  smallBlind   Float
+  minBuyIn     Float
+  maxBuyIn     Float
+  state        Json
+  rev          Int      @default(0)
+  playerIds    String[]
+  lastActiveAt DateTime @default(now())
+  createdAt    DateTime @default(now())
+
+  @@index([lastActiveAt])
 }
