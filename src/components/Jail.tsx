@@ -73,6 +73,7 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
   const [message, setMessage] = useState("");
   const [good, setGood] = useState(false);
   const [tick, setTick] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -99,6 +100,16 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
       window.clearInterval(t);
     };
   }, [load]);
+
+  // The little refresh button: reloads the cells and your own sentence, and updates the top bar too.
+  async function refresh() {
+    if (refreshing) return;
+    setRefreshing(true);
+    setMessage("");
+    await Promise.all([load(), new Promise((resolve) => window.setTimeout(resolve, 600))]);
+    onChanged();
+    setRefreshing(false);
+  }
 
   async function act(body: object) {
     setBusy(true);
@@ -205,15 +216,17 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
         <button
           type="button"
           aria-label="Refresh"
-          onClick={load}
-          style={{ background: "none", border: 0, color: "#f7efdb", fontSize: 16, cursor: "pointer" }}
+          onClick={refresh}
+          disabled={refreshing}
+          style={{ background: "none", border: 0, color: "#f7efdb", fontSize: 16, cursor: "pointer", opacity: refreshing ? 0.5 : 1 }}
         >
-          ⟳
+          <span style={{ display: "inline-block", animation: refreshing ? "rr-jail-spin 0.8s linear infinite" : "none" }}>⟳</span>
+          <style>{`@keyframes rr-jail-spin { to { transform: rotate(360deg); } }`}</style>
         </button>
       </div>
 
       <div style={{ border: "1px solid #6b5d3a", borderTop: 0 }}>
-        {visible.length === 0 && (
+                {visible.length === 0 && (
           <div style={{ padding: 10, textAlign: "center", fontSize: 12, color: "#b7ad93" }}>
             The cells are empty.
           </div>
