@@ -139,7 +139,8 @@ export default async function PlayerProfile({
   const ocWait = `${Math.floor(ocMins / 60) > 0 ? `${Math.floor(ocMins / 60)} hour${Math.floor(ocMins / 60) === 1 ? "" : "s"} ` : ""}${ocMins % 60} minute${ocMins % 60 === 1 ? "" : "s"}`;
 
   const level = staffLevel(player.user);
-  const staffTitle = level === 3 ? "Admin" : level === 2 ? "Mod" : level === 1 ? "Help Desk" : "";
+  const headAdmin = player.user.isAdmin && player.user.staffRole === "HEAD_ADMIN";
+  const staffTitle = headAdmin ? "Head Admin" : level === 3 ? "Admin" : level === 2 ? "Mod" : level === 1 ? "Help Desk" : "";
   // A sitting Nation Don or City Don shows that as their rank. Their real level and XP don't change.
   const seat = await prisma.title.findFirst({ where: { holderId: player.id }, orderBy: { kind: "desc" }, select: { kind: true } });
   const donRank = seat ? (seat.kind === "nation" ? "Nation Don" : "City Don") : "";
@@ -167,7 +168,7 @@ export default async function PlayerProfile({
 
         {statusLive && (
           <div style={{ ...row, justifyContent: "center", padding: "5px 8px", background: "#4d3d1c", color: "#ffe3b0", textAlign: "center" }}>
-            {player.profileStatus}
+                        {player.profileStatus}
           </div>
         )}
 
@@ -216,7 +217,7 @@ export default async function PlayerProfile({
               fontWeight: 700
             }}
           >
-            {level === 3 ? "Game Admin" : level === 2 ? "Game Moderator" : "Help Desk Operator"}
+            {headAdmin ? "Head Administrator" : level === 3 ? "Game Administrator" : level === 2 ? "Game Moderator" : "Help Desk Operator"}
           </div>
         )}
 
