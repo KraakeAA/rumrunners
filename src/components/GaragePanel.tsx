@@ -131,6 +131,8 @@ export default function GaragePanel({
   }
 
   const off = busy || picked.length === 0;
+  // With the showroom on, the car on the platform has its own Take out button.
+  const bulk = !(page && showroom);
   const showCar = cars.find((c) => c.id === showId) ?? cars[0];
   const showIndex = showCar ? cars.indexOf(showCar) : 0;
   const stepShow = (d: number) => {
@@ -173,6 +175,7 @@ export default function GaragePanel({
         />
       )}
 
+      {bulk && (
       <div style={{ display: "flex", gap: 4, marginTop: 8 }}>
         <button
           type="button"
@@ -190,6 +193,7 @@ export default function GaragePanel({
           {picked.length === cars.length && cars.length > 0 ? "Clear" : "Select all"}
         </button>
       </div>
+      )}
       {msg && <div style={{ marginTop: 5, fontSize: 11, color: "#ddc18d" }}>{msg}</div>}
 
       <div style={{ marginTop: 6, border: "1px solid #3d4a41", background: "linear-gradient(180deg, #1d2823, #151d19)", borderRadius: 10, boxShadow: "0 2px 6px rgba(0,0,0,0.35)", overflow: "hidden" }}>
@@ -199,13 +203,13 @@ export default function GaragePanel({
           <div style={{ padding: 10, color: "#8f8873", fontSize: 11, textAlign: "center" }}>Your garage is empty.</div>
         ) : (
           <div style={page ? undefined : { maxHeight: 360, overflowY: "auto" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "3px 6px", borderBottom: "1px solid #2a352e", fontSize: 8, letterSpacing: 1, textTransform: "uppercase", color: "#b8944a" }}>
-              <span style={{ width: 15, flexShrink: 0 }} />
+            <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "3px 6px", borderBottom: "1px solid #2a352e", fontSize: 8, letterSpacing: 0.3, textTransform: "uppercase", color: "#b8944a" }}>
+              {bulk && <span style={{ width: 15, flexShrink: 0 }} />}
               <span style={{ fontSize: 8, flexShrink: 0, width: 50, textAlign: "center" }}>Plate</span>
-              <span style={{ width: 34, textAlign: "center", flexShrink: 0 }}>Origin</span>
+              <span style={{ width: 36, textAlign: "center", flexShrink: 0 }}>Origin</span>
               <span style={{ flex: 1, minWidth: 0 }}>Car</span>
               <span style={{ width: 26, flexShrink: 0 }} />
-              <span style={{ width: 40, textAlign: "center", flexShrink: 0 }}>Location</span>
+              <span style={{ width: 46, textAlign: "center", flexShrink: 0 }}>Location</span>
             </div>
             {cars.map((c) => {
               const on = picked.includes(c.id);
@@ -224,18 +228,20 @@ export default function GaragePanel({
                     cursor: "pointer"
                   }}
                 >
-                  <input
-                    type="checkbox"
-                    aria-label={`Select ${c.name}`}
-                    checked={on}
-                    onChange={() => setPicked(on ? picked.filter((id) => id !== c.id) : [...picked, c.id])}
-                    style={{ width: 15, height: 15, margin: 0, flexShrink: 0 }}
-                  />
+                  {bulk && (
+                    <input
+                      type="checkbox"
+                      aria-label={`Select ${c.name}`}
+                      checked={on}
+                      onChange={() => setPicked(on ? picked.filter((id) => id !== c.id) : [...picked, c.id])}
+                      style={{ width: 15, height: 15, margin: 0, flexShrink: 0 }}
+                    />
+                  )}
                   <span style={{ fontSize: 10, color: "#8f8873", flexShrink: 0, width: 50, textAlign: "center" }}>{c.plate}</span>
-                  <span style={{ fontSize: 10, color: "#c9bfa6", width: 34, textAlign: "center", flexShrink: 0 }}>{short(c.originCity)}</span>
+                  <span style={{ fontSize: 10, color: "#c9bfa6", width: 36, textAlign: "center", flexShrink: 0 }}>{short(c.originCity)}</span>
                   <span style={{ flex: 1, minWidth: 0, fontSize: 11, fontWeight: 600, color: "#f1e8d3", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.name}</span>
                   <span style={{ fontSize: 10, color: "#6fcf6f", flexShrink: 0, width: 26, textAlign: "right" }}>Safe</span>
-                  <span style={{ fontSize: 10, color: "#c9bfa6", width: 40, textAlign: "center", flexShrink: 0 }}>{short(c.city)}</span>
+                  <span style={{ fontSize: 10, color: "#c9bfa6", width: 46, textAlign: "center", flexShrink: 0 }}>{short(c.city)}</span>
                 </label>
               );
             })}
