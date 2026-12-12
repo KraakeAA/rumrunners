@@ -94,6 +94,7 @@ export default async function PlayerProfile({
       user: { select: { isAdmin: true, staffRole: true, banned: true, banUntil: true } },
       forumTopics: { select: { id: true } },
       forumPosts: { select: { id: true } },
+      _count: { select: { chatMessages: true } },
       jailUntil: true,
       isNpc: true
     }
@@ -155,7 +156,8 @@ export default async function PlayerProfile({
     ? null
     : await prisma.pastLife.findFirst({ where: { username: player.username }, orderBy: { diedAt: "desc" }, select: { diedAt: true } });
   const diedOn = alive ? null : (grave?.diedAt ?? player.updatedAt).toLocaleDateString("en-CA", { timeZone: "Europe/London" });
-  const messages = player.forumTopics.length + player.forumPosts.length;
+  // Forum topics and replies, plus every line sent in the chats.
+  const messages = player.forumTopics.length + player.forumPosts.length + player._count.chatMessages;
   const statusLive =
     player.profileStatus && (!player.statusExpiresAt || player.statusExpiresAt.getTime() > Date.now());
   const showPicture = Boolean(player.profilePictureUrl) && (isMe || viewer?.allowProfileImages !== false);
@@ -168,7 +170,7 @@ export default async function PlayerProfile({
 
         {statusLive && (
           <div style={{ ...row, justifyContent: "center", padding: "5px 8px", background: "#4d3d1c", color: "#ffe3b0", textAlign: "center" }}>
-                        {player.profileStatus}
+            {player.profileStatus}
           </div>
         )}
 
@@ -286,7 +288,7 @@ export default async function PlayerProfile({
             <div style={label}>Status:</div>
             <div style={value}>
               {player.user.banned && !(player.user.banUntil && player.user.banUntil.getTime() <= Date.now()) ? (
-                <span style={{ color: "#2f5fc4", fontWeight: 700 }}>Banned</span>
+                      <span style={{ color: "#2f5fc4", fontWeight: 700 }}>Banned</span>
               ) : alive ? (
                 <>
                   Alive
