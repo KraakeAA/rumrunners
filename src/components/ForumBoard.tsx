@@ -777,7 +777,6 @@ export default function ForumBoard({
           <div style={bar}>Add reply</div>
           <div style={panel}>
             <>
-                <ImagePicker onInsert={(t) => setReply((cur) => `${cur}${cur && !cur.endsWith("\n") ? "\n" : ""}${t}\n`)} />
                 <textarea
                   aria-label="Your reply"
                   rows={4}
@@ -786,15 +785,20 @@ export default function ForumBoard({
                   onChange={(e) => setReply(e.target.value)}
                                     style={{ ...whiteBox, minHeight: 96 }}
                 />
-                <div style={{ display: "flex", justifyContent: "flex-end", margin: "6px 4px 0" }}>
-                  <button
-                    type="button"
-                    style={{ ...blueButton, opacity: busy || !reply.trim() ? 0.55 : 1 }}
-                    disabled={busy || !reply.trim()}
-                    onClick={sendReply}
-                  >
-                    Post
-                  </button>
+                <div style={{ margin: "0 4px" }}>
+                  <ImagePicker
+                    onInsert={(t) => setReply((cur) => `${cur}${cur && !cur.endsWith("\n") ? "\n" : ""}${t}\n`)}
+                    right={
+                      <button
+                        type="button"
+                        style={{ ...blueButton, opacity: busy || !reply.trim() ? 0.55 : 1 }}
+                        disabled={busy || !reply.trim()}
+                        onClick={sendReply}
+                      >
+                        Post
+                      </button>
+                    }
+                  />
                 </div>
                 <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 3, marginTop: 3 }}>
                   {SMILEYS.map((e) => (
@@ -828,7 +832,6 @@ export default function ForumBoard({
               style={{ ...field, height: 28, margin: "3px 0 4px" }}
             />
             <label style={{ fontSize: SIZE.name, color: "#d4cab2" }}>Message:</label>
-            <ImagePicker onInsert={(t) => setBody((cur) => `${cur}${cur && !cur.endsWith("\n") ? "\n" : ""}${t}\n`)} />
             <textarea
               aria-label="Message"
               rows={6}
@@ -850,19 +853,24 @@ export default function ForumBoard({
                 </select>
               </>
             )}
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-              <button type="button" style={greyButton} onClick={() => setShowNew(false)}>
-                Cancel
-              </button>
-              <button
-                type="button"
-                style={{ ...blueButton, opacity: busy || subject.trim().length < 4 || body.trim().length < 3 ? 0.55 : 1 }}
-                disabled={busy || subject.trim().length < 4 || body.trim().length < 3}
-                onClick={createTopic}
-              >
-                Post
-              </button>
-            </div>
+            <ImagePicker
+              onInsert={(t) => setBody((cur) => `${cur}${cur && !cur.endsWith("\n") ? "\n" : ""}${t}\n`)}
+              right={
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button type="button" style={greyButton} onClick={() => setShowNew(false)}>
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    style={{ ...blueButton, opacity: busy || subject.trim().length < 4 || body.trim().length < 3 ? 0.55 : 1 }}
+                    disabled={busy || subject.trim().length < 4 || body.trim().length < 3}
+                    onClick={createTopic}
+                  >
+                    Post
+                  </button>
+                </div>
+              }
+            />
           </div>
         </>
       )}
