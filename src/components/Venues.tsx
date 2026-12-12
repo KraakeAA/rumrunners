@@ -352,7 +352,7 @@ export function CasinoSection({
           {openLeft > 0 && (
                       <div style={{ padding: "6px 8px", textAlign: "center", color: "#ddc18d", fontSize: 13, background: "rgba(0,0,0,.3)" }}>
               Closed to players for {Math.floor(openLeft / 60)}m {String(openLeft % 60).padStart(2, "0")}s. Stock it with chips.
-            </div>
+                                    </div>
           )}
           <MRow label="Owned since:">{sinceText}</MRow>
           <MRow label="Maximum bet:">{betText(casino.maxBet)}</MRow>
@@ -630,6 +630,7 @@ export function CasinoSection({
     </div>
   );
 }
+
 /* ----------------------------- Cities page ---------------------------- */
 
 const cityRegions: Record<string, string> = {
@@ -663,7 +664,7 @@ function OwnerLine({
   }
   return (
     <div style={{ lineHeight: 1.25 }}>
-      <div style={{ fontSize: 11 }}>
+            <div style={{ fontSize: 11 }}>
         {owner === "Rumrunners" ? (
           <span style={{ color: "#f7efdb" }}>{owner}</span>
         ) : (
@@ -710,10 +711,12 @@ function CityRow({ label, children }: { label: string; children: ReactNode }) {
 
 // A title banner in the casino grid: just the holder's name, centred, on a gold (Nation Don) or silver (City Don) band.
 function TitleRow({ label, name, tone }: { label: string; name: string | null; tone: "gold" | "silver" }) {
+  // Built like the game's own gold bars (same two-tone gradient, same thin edge, same soft shadow on the text),
+  // so the gold band is the house gold and the silver band is the same finish in grey.
   const t =
     tone === "gold"
-      ? { bg: "linear-gradient(180deg, #a08340, #5a4720)", line: "#c9a95a", text: "#f6e7b4", empty: "#cdb77a" }
-      : { bg: "linear-gradient(180deg, #7c868a, #424a4d)", line: "#a9b2b6", text: "#eef2f3", empty: "#b9c1c5" };
+      ? { bg: "linear-gradient(180deg, #8a7038, #4d3d1c)", line: "#b0904a", text: "#f7efdb", empty: "#d8c48a" }
+      : { bg: "linear-gradient(180deg, #7d7f7a, #43453f)", line: "#a3a59c", text: "#f1f1ec", empty: "#c3c5bc" };
   return (
     <div
       style={{
@@ -974,7 +977,7 @@ export function BulletFactorySection({
     });
     if (ok) {
       onCash(body.money);
-      onBullets(body.bullets);
+            onBullets(body.bullets);
       setMsg(`You bought ${body.quantity.toLocaleString("en-GB")} bullets for ${gbp(body.cost)}.`);
       noteWindow(body.window);
       reload();
