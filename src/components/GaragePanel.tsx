@@ -62,6 +62,16 @@ export default function GaragePanel({
     }
   }, []);
 
+  function toggleShowroom() {
+    const next = !showroom;
+    setShowroom(next);
+    try {
+      localStorage.setItem("rr-showroom", next ? "on" : "off");
+    } catch {
+      /* storage unavailable */
+    }
+  }
+
   const load = useCallback(async () => {
     try {
       const r = await fetch("/api/garage", { cache: "no-store" });
@@ -149,7 +159,32 @@ export default function GaragePanel({
       )}
       <div style={{ marginTop: page ? 0 : 6, fontSize: 11, color: "#c9bfa6", textAlign: "center", lineHeight: 1.4 }}>
         Cars here are always green and can never be found, but you can't use them. Send a shipped car here from the Cars tab. Garage {cars.length}/{slots}. Buy more places in the Store.
+        <br />
+        The garage is the same everywhere. A car you take out comes back in the city it was in when you stored it.
       </div>
+
+      {page && loaded && cars.length > 0 && (
+        <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 8 }}>
+          <button
+            type="button"
+            onClick={toggleShowroom}
+            aria-pressed={showroom}
+            style={{
+              width: 92,
+              height: 26,
+              borderRadius: 999,
+              border: showroom ? "1px solid #e4c04d" : "1px solid #3d4a41",
+              background: showroom ? "linear-gradient(180deg, #8a7038, #4d3d1c)" : "#1a221e",
+              color: showroom ? "#f7efdb" : "#a89f86",
+              fontFamily: "Georgia, serif",
+              fontSize: 12,
+              cursor: "pointer"
+            }}
+          >
+            Showroom {showroom ? "on" : "off"}
+          </button>
+        </div>
+      )}
 
       {page && showroom && loaded && showCar && (
         <CarShowroom
