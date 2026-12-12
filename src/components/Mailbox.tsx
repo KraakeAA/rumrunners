@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
+import ImagePicker from "@/components/ImagePicker";
+import { withImages } from "@/lib/imgtags";
 import { SYSTEM_SENDERS } from "@/lib/mailtext";
 
 type Sent = { id: string; to: string; body: string; createdAt: string };
@@ -41,6 +43,10 @@ const linkBtn: CSSProperties = {
 
 // [[u:Name]] becomes a bold link to that player (only the game writes these tags; a player's own are broken up when sent). In letters from the game itself, **text** becomes bold.
 function renderText(text: string, system: boolean): ReactNode {
+  return withImages(text, (c) => renderPlain(c, system), "mi");
+}
+
+function renderPlain(text: string, system: boolean): ReactNode {
   const parts: ReactNode[] = [];
   const re = /\[\[u:([^\]]+)\]\]|\*\*([^*]+)\*\*/g;
   let last = 0;
@@ -196,7 +202,6 @@ function NoticeBox({
     </div>
   );
 }
-
 const FAST = ["Thanks!", "Sounds good.", "Not right now.", "Cheers, speak soon.", "Who is this?"];
 
 // The Send Letter page: opens when you press Reply, and says so once the letter has gone.
@@ -244,6 +249,7 @@ function ComposeView({ t, onSend, onBack }: { t: Thread; onSend: (text: string) 
               <option key={f} value={f}>{f}</option>
             ))}
           </select>
+          <ImagePicker onInsert={(t) => setText((cur) => `${cur}${cur && !cur.endsWith("\n") ? "\n" : ""}${t}\n`)} />
           <textarea
             aria-label="Your reply"
             value={text}
@@ -273,6 +279,7 @@ function ComposeView({ t, onSend, onBack }: { t: Thread; onSend: (text: string) 
     </div>
   );
 }
+
 export default function MailboxSection({
   onOpenOc,
   onChanged,
