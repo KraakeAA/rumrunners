@@ -3,20 +3,21 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 
 const bar: CSSProperties = {
-  padding: "6px 8px",
+  padding: "4px 8px",
   textAlign: "center",
-  fontFamily: "Georgia, serif",
+  fontFamily: "Arial, Helvetica, sans-serif",
+  fontWeight: 400,
   fontSize: 15,
-  color: "#f7efdb",
+  color: "#ffffff",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
   borderTop: "1px solid #b0904a",
   borderBottom: "1px solid #b0904a",
   textShadow: "0 1px 2px #000"
 };
-const cell: CSSProperties = { background: "#1f2a25", border: "1px solid #6b5d3a", padding: 8 };
+const cell: CSSProperties = { background: "#1f2a25", border: "1px solid #6b5d3a", padding: 6 };
 const field: CSSProperties = {
   boxSizing: "border-box",
-  padding: 8,
+  padding: "5px 8px",
   border: "1px solid #a08340",
   borderRadius: 0,
   background: "#0e1411",
@@ -24,7 +25,7 @@ const field: CSSProperties = {
   fontSize: 16,
   minWidth: 0
 };
-const blue: CSSProperties = { padding: "5px 14px", fontSize: 13, cursor: "pointer" };
+const blue: CSSProperties = { padding: "4px 14px", fontSize: 13, cursor: "pointer" };
 
 type Friend = { username: string; dead: boolean; online: boolean };
 
@@ -78,7 +79,7 @@ export function FriendsTab() {
   const chosen = Object.keys(ticked).filter((k) => ticked[k]);
 
   return (
-    <div style={{ display: "grid", gap: 10 }}>
+    <div style={{ display: "grid", gap: 8 }}>
       {msg && (
         <div role="alert" style={{ padding: "8px 10px", textAlign: "center", fontSize: 13, color: "#fff", background: "#b3261e", border: "1px solid #7a1812" }}>
           {msg}
@@ -95,12 +96,12 @@ export function FriendsTab() {
             <label style={{ display: "grid", placeItems: "center", width: 40, borderRight: "1px solid #6b5d3a" }}>
               <input
                 type="checkbox"
-                style={{ width: 20, height: 20 }}
+                style={{ width: 18, height: 18 }}
                 checked={Boolean(ticked[f.username])}
                 onChange={() => setTicked({ ...ticked, [f.username]: !ticked[f.username] })}
               />
             </label>
-            <a href={`/profile/${encodeURIComponent(f.username)}`} style={{ flex: 1, minWidth: 0, padding: "8px 10px", color: "#f1e8d3", textDecoration: "none", overflowWrap: "anywhere" }}>
+            <a href={`/profile/${encodeURIComponent(f.username)}`} style={{ flex: 1, minWidth: 0, padding: "5px 10px", color: "#f1e8d3", textDecoration: "none", overflowWrap: "anywhere" }}>
               {f.username}
             </a>
             <div
@@ -129,7 +130,7 @@ export function FriendsTab() {
             placeholder="Player name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            style={{ ...field, flex: 1, minWidth: 120, height: 34, padding: "0 8px" }}
+            style={{ ...field, flex: 1, minWidth: 120, height: 30, padding: "0 8px" }}
           />
           <button className="button" style={{ ...blue, opacity: busy || !name.trim() ? 0.6 : 1 }} disabled={busy || !name.trim()} onClick={() => act({ action: "add", username: name })}>
             Add!
@@ -208,7 +209,7 @@ export function TimersTab() {
   const any = rows.some((g) => g.items.some((i) => i.seconds - spent > 0));
 
   return (
-    <div style={{ display: "grid", gap: 10 }}>
+    <div style={{ display: "grid", gap: 8 }}>
       <div style={bar}>Timers</div>
       {!any && <div style={{ ...cell, textAlign: "center", fontStyle: "italic", color: "#b7ad93" }}>Nothing is counting down.</div>}
       {rows.map((g) => {
