@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import ItemIcon from "@/components/ItemIcon";
-import CarsPanel from "@/components/CarsPanel";
-import GaragePanel from "@/components/GaragePanel";
 import { commas } from "@/lib/commas";
 
 type SlotItem = { type: string; name: string; kind: string; value: number };
@@ -348,17 +346,6 @@ const layerStyle: CSSProperties = {
   display: "block",
   pointerEvents: "none"
 };
-
-// One layer of the stage. If its picture is missing it simply is not drawn.
-function Layer({ src }: { src: string }) {
-  const [failed, setFailed] = useState("");
-  if (failed === src) return null;
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="" draggable={false} onError={() => setFailed(src)} style={layerStyle} />
-  );
-}
-
 function CharacterArt({
   worn,
   weapon,
@@ -524,7 +511,7 @@ export default function CharacterPanel({
     }
     setBusy(false);
   }
-  const [tab, setTab] = useState<"character" | "kit" | "cars" | "garage" | "stats" | "settings">("character");
+  const [tab, setTab] = useState<"character" | "kit" | "stats" | "settings">("character");
     const load = useCallback(async () => {
     try {
       const res = await fetch("/api/character", { cache: "no-store" });
@@ -616,7 +603,8 @@ export default function CharacterPanel({
   const foundItem = found.find((f) => f.id === foundPick) ?? null;
   const slotCol = (side: "left" | "right") =>
     (data?.slots ?? []).filter((s) => s.side === side);
-    return (
+
+  return (
     <div
       role="dialog"
       aria-modal="true"
@@ -708,8 +696,6 @@ export default function CharacterPanel({
               {([
                 { key: "character", label: "Character" },
                 { key: "kit", label: `Items (${data.kit.length + found.length})` },
-                { key: "cars", label: "Cars" },
-                { key: "garage", label: "Garage" },
                 { key: "stats", label: "Stats" },
                 { key: "settings", label: "Settings" }
               ] as const).map((t) => (
@@ -736,8 +722,7 @@ export default function CharacterPanel({
                 </button>
               ))}
             </div>
-
-            {tab === "character" && (
+                        {tab === "character" && (
             <>
             {/* STAGE: THE PICTURE, THEN THE TWO SLOTS IN A ROW UNDER IT */}
             <div style={{ background: "#0b0b0a", borderBottom: "1px solid #3a372f" }}>
@@ -858,8 +843,6 @@ export default function CharacterPanel({
             </>
             )}
 
-            {tab === "cars" && <CarsPanel />}
-            {tab === "garage" && <GaragePanel />}
                         {tab === "stats" && (
               <div style={{ padding: 8, display: "grid", gap: 4 }}>
                 {([
@@ -1018,9 +1001,7 @@ export default function CharacterPanel({
                 </div>
               </div>
             )}
-
-
-            {tab === "kit" && (
+                        {tab === "kit" && (
             <>
             {/* SELECTED ITEM */}
             <div style={{ padding: "8px 8px 0" }}>
@@ -1192,5 +1173,14 @@ export default function CharacterPanel({
         )}
       </div>
     </div>
+  );
+}
+// One layer of the stage. If its picture is missing it simply is not drawn.
+function Layer({ src }: { src: string }) {
+  const [failed, setFailed] = useState("");
+  if (failed === src) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt="" draggable={false} onError={() => setFailed(src)} style={layerStyle} />
   );
 }
