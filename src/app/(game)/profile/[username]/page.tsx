@@ -25,19 +25,19 @@ const row: CSSProperties = {
   border: "1px solid #6b5d3a",
   borderTop: 0,
   background: "#1f2a25",
-  fontSize: 12,
+  fontSize: 13,
   boxSizing: "border-box"
 };
 const label: CSSProperties = {
   width: "34%",
   flexShrink: 0,
-  padding: "3px 8px",
+  padding: "4px 8px",
   fontWeight: 700,
   color: "#d4cab2",
   borderRight: "1px solid #6b5d3a",
   background: "#17201c"
 };
-const value: CSSProperties = { flex: 1, minWidth: 0, padding: "3px 8px", overflowWrap: "anywhere" };
+const value: CSSProperties = { flex: 1, minWidth: 0, padding: "4px 8px", overflowWrap: "anywhere" };
 
 function lastSeen(at: Date, online: boolean) {
   if (online) return "Now";
@@ -160,8 +160,9 @@ export default async function PlayerProfile({
   const showPicture = Boolean(player.profilePictureUrl) && (isMe || viewer?.allowProfileImages !== false);
 
     return (
-    <div style={{ fontSize: 12 }}>
-      <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
+    <div style={{ fontSize: 13 }}>
+      {/* zoom shrinks the whole page a little without changing any of the real sizes */}
+      <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, zoom: 0.82 }}>
         <div style={bar}>Profile For {player.username}:</div>
 
         {statusLive && (
@@ -175,11 +176,10 @@ export default async function PlayerProfile({
             background: "#17201c",
             border: "1px solid #6b5d3a",
             borderTop: 0,
-            padding: 5,
+            padding: 6,
             boxSizing: "border-box"
           }}
         >
-          <div style={{ width: "62%", maxWidth: 280, margin: "0 auto" }}>
           {showPicture ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -196,14 +196,13 @@ export default async function PlayerProfile({
                 placeItems: "center",
                 background: "#0e1411",
                 fontFamily: "Georgia, serif",
-                fontSize: 60,
+                fontSize: 90,
                 color: "#d2b783"
               }}
             >
               {player.username.slice(0, 1).toUpperCase()}
             </div>
           )}
-          </div>
         </div>
 
         {level > 0 && (
@@ -231,7 +230,7 @@ export default async function PlayerProfile({
               </>
             );
             if (!available) {
-              return <div style={{ ...row, justifyContent: "center", padding: "4px 8px", background: bg }}>{state}</div>;
+              return <div style={{ ...row, justifyContent: "center", padding: "6px 8px", background: bg }}>{state}</div>;
             }
             return (
               <>
@@ -245,7 +244,7 @@ export default async function PlayerProfile({
                   style={{
                     ...row,
                     justifyContent: "center",
-                    padding: "4px 8px",
+                    padding: "6px 8px",
                     color: "inherit",
                     textDecoration: "none",
                     background: bg
@@ -260,9 +259,9 @@ export default async function PlayerProfile({
         <ProfileActions username={player.username} isMe={isMe} />
 
         {player.showProfileViews && (
-          <div style={{ ...row, display: "grid", justifyItems: "center", padding: "4px 8px", textAlign: "center" }}>
-            <div style={{ fontSize: 11, color: "#d4cab2" }}>Profile views:</div>
-            <div style={{ fontSize: 17, fontWeight: 700, color: "#f7efdb" }}>{views.toLocaleString("en-GB")}</div>
+          <div style={{ ...row, display: "grid", justifyItems: "center", padding: "6px 8px", textAlign: "center" }}>
+            <div style={{ fontSize: 13, color: "#d4cab2" }}>Profile views:</div>
+            <div style={{ fontSize: 22, fontWeight: 700, color: "#f7efdb" }}>{views.toLocaleString("en-GB")}</div>
           </div>
         )}
 
@@ -270,7 +269,13 @@ export default async function PlayerProfile({
           <div style={row}>
             <div style={label}>Name:</div>
             <div style={value}>
-              {player.username}
+              {isMe ? (
+                player.username
+              ) : (
+                <a href={`/?to=${encodeURIComponent(player.username)}`} style={{ color: "#e4c04d", textDecoration: "underline" }}>
+                  {player.username}
+                </a>
+              )}
               {seeNpc && <span style={{ marginLeft: 6, fontSize: 11, fontStyle: "italic", color: "#7fb3d5" }}>(NPC)</span>}
             </div>
           </div>
@@ -323,13 +328,13 @@ export default async function PlayerProfile({
           </div>
         </div>
 
-        <div style={{ ...bar, fontSize: 12, padding: "4px 8px", marginTop: 6 }}>Quote:</div>
+        <div style={{ ...bar, fontSize: 13, padding: "6px 8px", marginTop: 6 }}>Quote:</div>
         <div
           style={{
             ...row,
             display: "block",
-            padding: "6px 10px",
-            minHeight: 30,
+            padding: "8px 10px",
+            minHeight: 36,
             overflowWrap: "anywhere",
             lineHeight: 1.4
           }}
