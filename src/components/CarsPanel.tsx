@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
-import { heatZone, PLATE_COST, SHIP_CITIES, SHIP_MINUTES } from "@/lib/era";
+import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { heatZone, needsShipping, PLATE_COST, SHIP_CITIES, SHIP_MINUTES } from "@/lib/era";
 import { clock } from "@/components/EnergyBar";
 import { commas } from "@/lib/commas";
 
@@ -26,6 +26,8 @@ type WorkshopCar = {
   loaded: number;
   garaged: boolean;
   favourite: boolean;
+  listed: "market" | "auction" | null;
+  listing: { price: number; currency: string } | null;
   hasShipped: boolean;
   sell: number;
 };
@@ -46,13 +48,14 @@ const short = (city: string) => CITY_CODES[city] ?? city.slice(0, 3).toUpperCase
 const toolBtn: CSSProperties = {
   flex: 1,
   minWidth: 0,
-  padding: "5px 2px",
-  border: "1px solid #5a5a54",
-  borderRadius: 3,
-  background: "linear-gradient(180deg, #5b5b56, #333330)",
-  color: "#f1e8d3",
+  height: 26,
+  padding: "0 2px",
+  border: "1px solid #b0904a",
+  borderRadius: 999,
+  background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
+  color: "#f7efdb",
   fontSize: 12,
-  fontFamily: "inherit",
+  fontFamily: "Georgia, serif",
   cursor: "pointer"
 };
 
@@ -60,7 +63,7 @@ const pickStyle: CSSProperties = {
   flex: 1,
   minWidth: 0,
   padding: "3px 8px",
-  border: "1px solid #5a5a54",
+  border: "1px solid #3d4a41",
   borderRadius: 12,
   background: "#e8e8e4",
   color: "#1b1b19",
@@ -114,7 +117,15 @@ function HeatBars({ heat }: { heat: number }) {
 }
 
 // The garage, shown as the Cars tab of the Character panel.
-export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void }) {
+export default function CarsPanel({
+  onCash,
+  page = false,
+  onCounts
+}: {
+  onCash?: (cash: number) => void;
+  page?: boolean;
+  onCounts?: (c: { out: number; garaged: number; slots: number; max: number }) => void;
+}) {
   const [cars, setCars] = useState<WorkshopCar[]>([]);
   const [maxCars, setMaxCars] = useState(0);
   const [garageSlots, setGarageSlots] = useState(0);
@@ -132,6 +143,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
   const [cur, setCur] = useState<"cash" | "gold">("cash");
   const [now, setNow] = useState(() => Date.now());
   const [here, setHere] = useState("");
+  const [view, setView] = useState<"here" | "all">("here");
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -150,6 +162,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
       setGaragedCount(all.length - list.length);
       setGarageSlots(Number(d.garageSlots) || 0);
       setMaxCars(Number(d.maxCars) || 0);
+      onCounts?.({ out: list.length, garaged: all.length - list.length, slots: Number(d.garageSlots) || 0, max: Number(d.maxCars) || 0 });
       if (typeof d.currentCity === "string") setHere(d.currentCity);
       setPicked((p) => p.filter((id) => list.some((c) => c.id === id)));
       if (Array.isArray(d.notices) && d.notices.length > 0) setNotices(d.notices);
@@ -158,7 +171,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
     } finally {
       setLoaded(true);
     }
-  }, []);
+  }, [onCounts]);
 
   useEffect(() => {
     loadCars();
@@ -170,10 +183,11 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
     action === "plate" ? PLATE_COST : action === "repair" ? c.repairCost : action === "ship" ? c.shipCost : action === "sell" ? c.sell : 0;
 
   function canDo(action: Pane, c: WorkshopCar) {
+    if (c.listed) return false;
     const moving = !!c.shipArrivesAt && new Date(c.shipArrivesAt).getTime() > now;
     if (action === "drop") return !c.favourite;
-    if (action === "sell") return !moving && !c.favourite;
-    if (action === "store") return !moving && !c.equipped && c.loaded === 0 && c.hasShipped && c.city !== c.originCity;
+    if (action === "sell") return !moving && !c.favourite && !needsShipping(c);
+    if (action === "store") return !moving && !c.equipped && c.loaded === 0 && c.hasShipped && !needsShipping(c);
     if (action === "repair") return c.damage > 0 && c.canWork && !moving;
     if (action === "ship") return !moving && c.city !== shipDest;
     return c.canWork && !moving && (!c.plateChanged || heatZone(c.heat) !== "green");
@@ -183,22 +197,31 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
   function whyNot(action: Pane, c: WorkshopCar): string {
     const moving = !!c.shipArrivesAt && new Date(c.shipArrivesAt).getTime() > now;
     const tag = `${c.name} [${c.plate}]`;
+    if (c.listed) return `${tag} is ${c.listed === "market" ? "listed on the market" : "up at the auction"}. Take it off first.`;
     if (action === "ship") {
       if (moving) return `${tag} is already on the train.`;
       if (!shipDest) return "Choose a city in the Ship to box first.";
       if (c.city === shipDest) return `${tag} is already in ${shipDest}.`;
       return "";
     }
-    if (action === "store") {
+    if (action === "sell") {
       if (moving) return `${tag} is on the train. Wait for it to arrive.`;
-      if (c.city === c.originCity || !c.hasShipped) return `${tag} is still in ${c.originCity}. You need to ship it to another city first.`;
+      if (c.favourite) return `${tag} is starred. Take the star off first.`;
+      if (needsShipping(c)) return `${tag} needs shipping first. You can only sell a car once it has been shipped.`;
+      return "";
+    }
+    if (action === "store") {
+      if (garageSlots <= 0) return "You don't have a garage yet. Buy garage space in the Store.";
+      if (garagedCount >= garageSlots) return "You have no more space in your garage.";
+      if (moving) return `${tag} is on the train. Wait for it to arrive.`;
+      if (needsShipping(c) || !c.hasShipped) return `${tag} is still in ${c.originCity}. You need to ship it to another city first.`;
       if (c.equipped) return `${tag} is equipped. Unequip it first.`;
       if (c.loaded > 0) return `${tag} has booze in the boot. Sell the crates first.`;
       return "";
     }
     if (action === "plate" || action === "repair") {
       if (moving) return `${tag} is on the train to ${c.city}. Wait for it to arrive.`;
-      if (c.city === c.originCity) return `${tag} is still in ${c.originCity}. You need to ship it to another city first.`;
+      if (needsShipping(c)) return `${tag} is still in ${c.originCity}. You need to ship it to another city first.`;
       if (here && c.city !== here) return `${tag} is in ${c.city} and you are in ${here}. Travel to ${c.city} to ${action === "plate" ? "change its plate" : "repair it"}.`;
       if (action === "repair" && c.damage <= 0) return `${tag} is not damaged.`;
       if (action === "plate" && c.plateChanged && heatZone(c.heat) === "green") return `${tag} already has a false plate and is green.`;
@@ -214,7 +237,19 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
       setMsg("Tick a car first.");
       return;
     }
-    const targets = cars.filter((c) => picked.includes(c.id) && canDo(action, c));
+    let targets = cars.filter((c) => picked.includes(c.id) && canDo(action, c));
+    let note = "";
+    if (action === "store" && targets.length > 0) {
+      const space = garageSlots - garagedCount;
+      if (space <= 0) {
+        setMsg(garageSlots <= 0 ? "You don't have a garage yet. Buy garage space in the Store." : "You have no more space in your garage.");
+        return;
+      }
+      if (targets.length > space) {
+        targets = targets.slice(0, space);
+        note = `Your garage is now full, so the rest stayed out.`;
+      }
+    }
     if (targets.length === 0) {
       const first = cars.find((c) => picked.includes(c.id));
       if (first) setMsg(whyNot(action, first) || "That can't be done right now.");
@@ -283,6 +318,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
               : `${done} ${done === 1 ? "car" : "cars"} ${verb} for £${spent.toLocaleString("en-GB")}.`
       );
     }
+    if (note && done > 0) parts.push(note);
     if (failure) parts.push(failure);
     setMsg(parts.join(" "));
     if (lastMoney !== null) onCash?.(lastMoney);
@@ -340,7 +376,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
   async function toggleStar(c: WorkshopCar) {
     setCars((prev) => prev.map((x) => (x.id === c.id ? { ...x, favourite: !x.favourite } : x)));
     try {
-      const response = await fetch("/api/garage", {
+            const response = await fetch("/api/garage", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "favourite", carId: c.id })
@@ -380,6 +416,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
     setBusy(false);
   }
 
+  const shownCars = view === "here" && here ? cars.filter((c) => c.city === here) : cars;
   const chosen = cars.filter((c) => picked.includes(c.id));
   const n = (a: Pane) => chosen.filter((c) => canDo(a, c)).length;
   const total = (a: Pane) => chosen.filter((c) => canDo(a, c)).reduce((s, c) => s + costOf(a, c), 0);
@@ -396,12 +433,44 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
   const onlyPicked = picked.length === 1 ? cars.find((x) => x.id === picked[0]) : undefined;
   return (
     <div style={{ padding: 8 }}>
-      <div style={{ textAlign: "center", fontWeight: 700, fontSize: 14, paddingBottom: 6, borderBottom: "1px solid #4a4a44" }}>
-        Cars
-      </div>
+      {!page && (
+        <div style={{ textAlign: "center", fontWeight: 700, fontSize: 14, paddingBottom: 6, borderBottom: "1px solid #3d4a41" }}>
+          Cars
+        </div>
+      )}
       {here && (
-        <div style={{ textAlign: "center", fontSize: 11, color: "#c9bfa6", paddingTop: 4 }}>
-          You are in <strong style={{ color: "#e4c04d" }}>{here}</strong>. Plates and repairs are done in the city the car is in, and only once it has left the city it was stolen in.
+        <div style={{ textAlign: "center", fontSize: 11, color: "#c9bfa6", paddingTop: 2, lineHeight: 1.4 }}>
+          You are in <strong style={{ color: "#e4c04d" }}>{here}</strong>. A stolen car must be shipped out of its home city before you can plate, repair or sell it.
+        </div>
+      )}
+      {loaded && cars.length > 0 && (
+        <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+          {([
+            ["here", `In ${here || "this city"} (${cars.filter((c) => c.city === here).length})`],
+            ["all", `All cars (${cars.length})`]
+          ] as const).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => {
+                setView(k);
+                setPicked([]);
+              }}
+              style={{
+                flex: 1,
+                height: 26,
+                borderRadius: 999,
+                border: view === k ? "1px solid #e4c04d" : "1px solid #3d4a41",
+                background: view === k ? "linear-gradient(180deg, #8a7038, #4d3d1c)" : "#1a221e",
+                color: view === k ? "#f7efdb" : "#a89f86",
+                fontFamily: "Georgia, serif",
+                fontSize: 12,
+                cursor: "pointer"
+              }}
+            >
+              {label}
+            </button>
+          ))}
         </div>
       )}
 
@@ -473,7 +542,8 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
               return;
             }
             if (n("sell") === 0) {
-              setMsg("That car can't be sold right now. It may be starred or on the train.");
+              const first = chosen.find((c) => !canDo("sell", c));
+              setMsg((first && whyNot("sell", first)) || "That can't be sold right now.");
               return;
             }
             if (sellArmed) {
@@ -497,7 +567,27 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
         <button
           type="button"
           disabled={busy}
-          onClick={() => (picked.length === 0 ? setMsg("Tick a car first.") : setMarketOpen(!marketOpen))}
+          onClick={() => {
+            if (picked.length === 0) {
+              setMsg("Tick a car first.");
+              return;
+            }
+            const already = cars.find((c) => picked.includes(c.id) && c.listed);
+            if (already) {
+              setMsg(`${already.name} [${already.plate}] is already ${already.listed === "market" ? "listed" : "up at the auction"}.`);
+              return;
+            }
+            const hot = cars.find((c) => picked.includes(c.id) && heatZone(c.heat) !== "green");
+            if (hot) {
+              setMsg(
+                needsShipping(hot)
+                  ? `${hot.name} [${hot.plate}] must have green heat to be listed. It needs shipping first, then a plate change.`
+                  : `${hot.name} [${hot.plate}] must have green heat to be listed. It needs a plate change.`
+              );
+              return;
+            }
+            setMarketOpen(!marketOpen);
+          }}
           style={faded(busy)}
         >
           Market{picked.length > 0 ? ` (${picked.length})` : ""}
@@ -505,7 +595,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
       </div>
 
       {marketOpen && chosen.length > 0 && (
-        <div style={{ marginTop: 6, padding: 6, border: "1px solid #5a5a54", borderRadius: 3, background: "#1b1b19" }}>
+        <div style={{ marginTop: 6, padding: 6, border: "1px solid #3d4a41", borderRadius: 10, background: "#151d19" }}>
           <div style={{ display: "flex", gap: 4, marginBottom: 4 }}>
             {(["cash", "gold"] as const).map((k) => (
               <button key={k} type="button" onClick={() => setCur(k)} style={{ height: 24, padding: "0 10px", borderRadius: 999, border: cur === k ? "1px solid #e4c04d" : "1px solid #5a5a54", background: cur === k ? "rgba(138,112,56,0.55)" : "#232320", color: cur === k ? "#f7efdb" : "#8f8873", fontSize: 11, cursor: "pointer" }}>
@@ -554,10 +644,13 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
         </select>
         <button
           type="button"
-          onClick={() => setPicked(picked.length === cars.length ? [] : cars.map((c) => c.id))}
+          onClick={() => {
+            const free = shownCars.filter((c) => !c.listed).map((c) => c.id);
+            setPicked(picked.length === free.length ? [] : free);
+          }}
           style={{ background: "none", border: 0, color: "#f1e8d3", fontSize: 12, cursor: "pointer", fontFamily: "inherit", padding: "0 2px", flexShrink: 0 }}
         >
-          {picked.length === cars.length && cars.length > 0 ? "Clear" : "Select all"}
+          {picked.length > 0 && picked.length === shownCars.filter((c) => !c.listed).length ? "Clear" : "Select all"}
         </button>
       </div>
 
@@ -569,11 +662,13 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
       )}
       {msg && <div style={{ marginTop: 5, fontSize: 11, color: "#ddc18d" }}>{msg}</div>}
 
-      <div style={{ marginTop: 6, border: "1px solid #3a372f", background: "#111110", borderRadius: 3 }}>
+      <div style={{ marginTop: 6, border: "1px solid #3d4a41", background: "linear-gradient(180deg, #1d2823, #151d19)", borderRadius: 10, boxShadow: "0 2px 6px rgba(0,0,0,0.35)", overflow: "hidden" }}>
         {!loaded ? (
           <div style={{ padding: 10, color: "#8f8873", fontSize: 11 }}>Loading…</div>
         ) : cars.length === 0 ? (
-          <div style={{ padding: 10, color: "#8f8873", fontSize: 11, textAlign: "center" }}>No cars out on the street.</div>
+          <div style={{ padding: 10, color: "#8f8873", fontSize: 11, textAlign: "center" }}>No cars out on the street. Steal one through Auto Theft.</div>
+        ) : shownCars.length === 0 ? (
+          <div style={{ padding: 10, color: "#8f8873", fontSize: 11, textAlign: "center" }}>No cars in {here}. Tap All cars to see the rest.</div>
         ) : (
           <>
             <div
@@ -582,40 +677,86 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
                 alignItems: "center",
                 gap: 6,
                 padding: "3px 6px",
-                borderBottom: "1px solid #3a372f",
+                borderBottom: "1px solid #2a352e",
                 fontSize: 8,
                 letterSpacing: 1,
                 textTransform: "uppercase",
-                color: "#8f8770"
+                color: "#b8944a"
               }}
             >
               <span style={{ width: 15, flexShrink: 0 }} />
               <span style={{ flex: 1, minWidth: 0 }}>Car</span>
               <span style={{ width: 18, flexShrink: 0 }} />
               <span style={{ width: 56, textAlign: "center", flexShrink: 0 }}>Plate</span>
-              <span style={{ width: 46, textAlign: "center", flexShrink: 0 }}>City</span>
+              <span style={{ width: 58, textAlign: "center", flexShrink: 0 }}>Route</span>
               <span style={{ width: 26, textAlign: "right", flexShrink: 0 }}>Dmg</span>
               <span style={{ width: 19, textAlign: "center", flexShrink: 0 }}>Heat</span>
             </div>
-            <div style={{ maxHeight: 320, overflowY: "auto" }}>
-              {cars.map((c) => {
-                const on = picked.includes(c.id);
+            <div style={page ? undefined : { maxHeight: 360, overflowY: "auto" }}>
+              {shownCars.map((c) => {
+                            const on = picked.includes(c.id);
                 const left = c.exposedUntil ? Math.max(0, Math.ceil((new Date(c.exposedUntil).getTime() - now) / 1000)) : 0;
                 const transit = c.shipArrivesAt ? Math.max(0, Math.ceil((new Date(c.shipArrivesAt).getTime() - now) / 1000)) : 0;
+                const hint =
+                  c.listed || transit > 0
+                    ? ""
+                    : needsShipping(c)
+                      ? "Needs shipping first. You can't plate, repair or sell it until it has been shipped."
+                      : here !== "" && c.city !== here
+                        ? `Shipped. Travel to ${c.city} to plate or repair it.`
+                        : !c.plateChanged || heatZone(c.heat) !== "green"
+                          ? "Shipped. Needs a plate change to reach green heat (needed to list it on the market or auction)."
+                          : "";
+                const notes: ReactNode[] = [];
+                if (c.listed)
+                  notes.push(
+                    <span key="l" style={{ color: "#9fc4e4", fontWeight: 700 }}>
+                      {c.listed === "market"
+                        ? c.listing
+                          ? `LISTED ${c.listing.currency === "gold" ? `${c.listing.price.toLocaleString("en-GB")} gold` : `£${c.listing.price.toLocaleString("en-GB")}`}`
+                          : "LISTED"
+                        : "AT AUCTION"}
+                    </span>
+                  );
+                if (c.equipped)
+                  notes.push(
+                    <span key="e" style={{ color: "#e4c04d", fontWeight: 700 }}>
+                      EQUIPPED
+                    </span>
+                  );
+                if (c.loaded > 0)
+                  notes.push(
+                    <span key="b" style={{ color: "#e0a24f", fontWeight: 700 }}>
+                      BOOZE {c.loaded}
+                    </span>
+                  );
+                if (hint)
+                  notes.push(
+                    <span key="h" style={{ color: "#e0a24f" }}>
+                      {hint}
+                    </span>
+                  );
+                if (c.exposedUntil)
+                  notes.push(
+                    <span key="x" style={{ color: left > 0 ? "#e0a24f" : "#e0584f" }}>
+                      {left > 0 ? `Stolen plates! Police find it in ${clock(left)} unless you ship it out of ${c.city}.` : "Police are on to it. Refreshing..."}
+                    </span>
+                  );
                 return (
-                  <div key={c.id} style={{ borderBottom: "1px solid #2a2a27", background: on ? "#26302a" : "transparent" }}>
+                  <div key={c.id} style={{ borderBottom: "1px solid #2a352e", background: on ? "#26302a" : "transparent", opacity: c.listed ? 0.7 : 1 }}>
                     <label
-                      title={`${c.name}, in ${c.city}`}
+                      title={`${c.name}. Stolen in ${c.originCity}, now in ${c.city}.`}
                       style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 6px", cursor: "pointer" }}
                     >
                       <input
                         type="checkbox"
                         aria-label={`Select ${c.name}`}
                         checked={on}
+                        disabled={!!c.listed}
                         onChange={() => setPicked(on ? picked.filter((id) => id !== c.id) : [...picked, c.id])}
                         style={{ width: 15, height: 15, margin: 0, flexShrink: 0 }}
                       />
-                      <span style={{ flex: 1, minWidth: 0, fontSize: 11, fontWeight: 600, lineHeight: 1.15, color: "#f1e8d3" }}>
+                      <span style={{ flex: 1, minWidth: 0, fontSize: 11, fontWeight: 600, color: "#f1e8d3", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {c.name}
                       </span>
                       <button
@@ -635,7 +776,7 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
                         <span
                           title={`Shipping to ${c.city}`}
                           style={{
-                            width: 46,
+                            width: 58,
                             boxSizing: "border-box",
                             flexShrink: 0,
                             textAlign: "center",
@@ -649,15 +790,15 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
                             whiteSpace: "nowrap"
                           }}
                         >
-                          <span style={{ display: "block", fontSize: 8, color: "#7fa2c2" }}>{`>${short(c.city)}`}</span>
+                          <span style={{ display: "block", fontSize: 8, color: "#7fa2c2" }}>{`${short(c.originCity)}›${short(c.city)}`}</span>
                           {clock(transit)}
                         </span>
                       ) : (
                         <span
-                          title={`In ${c.city}`}
-                          style={{ width: 46, flexShrink: 0, textAlign: "center", fontSize: 9, whiteSpace: "nowrap", color: "#c9bfa6" }}
+                          title={`Stolen in ${c.originCity}, now in ${c.city}`}
+                          style={{ width: 58, flexShrink: 0, textAlign: "center", fontSize: 10, whiteSpace: "nowrap", color: c.city === here ? "#8fcf8f" : "#c9bfa6" }}
                         >
-                          {short(c.city)}
+                          {c.city === c.originCity ? short(c.city) : `${short(c.originCity)}›${short(c.city)}`}
                         </span>
                       )}
                       <span
@@ -674,30 +815,21 @@ export default function CarsPanel({ onCash }: { onCash?: (cash: number) => void 
                       </span>
                       <HeatBars heat={c.heat} />
                     </label>
-                    <div style={{ padding: "0 6px 2px 27px", fontSize: 10, color: "#b7ad93" }}>
-                      Stolen in <strong style={{ color: "#f1e8d3" }}>{c.originCity}</strong> · Now in{" "}
-                                            <strong style={{ color: transit > 0 ? "#9fc4e4" : c.city === here ? "#8fcf8f" : "#f1e8d3" }}>
-                        {transit > 0 ? `${c.city} (arrives ${clock(transit)})` : c.city}
-                      </strong>
-                      {transit === 0 && c.city === here ? " · with you" : ""}
-                    </div>
-                    {transit === 0 && (c.city === c.originCity || (here !== "" && c.city !== here)) && (
-                      <div style={{ padding: "0 6px 2px 27px", fontSize: 10, color: "#e0a24f" }}>
-                        {c.city === c.originCity
-                          ? `Ship it to another city first.`
-                          : `Travel to ${c.city} to plate or repair it.`}
+                    {notes.length > 0 && (
+                      <div style={{ padding: "0 6px 3px 27px", fontSize: 10, lineHeight: 1.35, color: "#b7ad93" }}>
+                        {notes.map((n, i) => (
+                          <span key={i}>
+                            {i > 0 ? " · " : ""}
+                            {n}
+                          </span>
+                        ))}
                       </div>
                     )}
-                    <div style={{ padding: "0 6px 3px 27px", fontSize: 10, color: "#8f8873" }}>
-                      {c.equipped && <span style={{ color: "#e4c04d", fontWeight: 700 }}>EQUIPPED · </span>}
-                      {c.loaded > 0 && <span style={{ color: "#e0a24f", fontWeight: 700 }}>BOOZE {c.loaded} · </span>}
-                      {c.speed} mph · Boot {c.equipped || c.loaded > 0 ? `${c.loaded}/${c.boot}` : c.boot} · Sells £{c.sell.toLocaleString("en-GB")}
-                    </div>
-                    {c.exposedUntil && (
-                      <div style={{ padding: "0 6px 3px 27px", fontSize: 10, color: left > 0 ? "#e0a24f" : "#e0584f" }}>
-                        {left > 0
-                          ? `Stolen plates! Police find it in ${clock(left)} unless you ship it out of ${c.city}.`
-                          : "Police are on to it. Refreshing..."}
+                    {on && (
+                      <div style={{ padding: "0 6px 4px 27px", fontSize: 10, color: "#8f8873" }}>
+                        {c.name} · Stolen in <strong style={{ color: "#f1e8d3" }}>{c.originCity}</strong>, now in{" "}
+                        <strong style={{ color: transit > 0 ? "#9fc4e4" : c.city === here ? "#8fcf8f" : "#f1e8d3" }}>{c.city}</strong> · {c.speed} mph · Boot{" "}
+                        {c.equipped || c.loaded > 0 ? `${c.loaded}/${c.boot}` : c.boot} · Sells £{c.sell.toLocaleString("en-GB")}
                       </div>
                     )}
                   </div>
