@@ -19,6 +19,7 @@ import {
   SHIP_MINUTES,
   currentHeat,
   makePlate,
+  needsShipping,
   MAX_HELD_CARS,
   repairCost,
   scrapFor,
@@ -57,7 +58,11 @@ export async function GET() {
       await lockPlayer(tx, userId);
       const found = await policeSweep(tx, userId);
       const list = await tx.car.findMany({
-        where: { ownerId: player.id, escrowId: null },
+        // Cars on the market or in the auction stay on the list (they still take up room), but can't be worked on.
+        where: {
+          ownerId: player.id,
+          OR: [{ escrowId: null }, { escrowId: { startsWith: "market:" } }, { escrowId: { startsWith: "auction:" } }],
+        },
         orderBy: { createdAt: "asc" },
       });
       // Give any car that has no plate yet one from the city it was stolen in.
@@ -76,15 +81,23 @@ export async function GET() {
     });
     player.money = fresh?.money ?? player.money;
 
+    // What each listed car is up for, to show on the list.
+    const listedIds = rows.filter((c) => c.escrowId?.startsWith("market:")).map((c) => c.id);
+    const listingRows = listedIds.length
+      ? await prisma.carListing.findMany({ where: { carId: { in: listedIds }, status: "active" }, select: { carId: true, price: true, currency: true } })
+      : [];
+    const listingOf = new Map(listingRows.map((l) => [l.carId, { price: l.price, currency: l.currency }]));
+
     const now = Date.now();
     const loadedCrates = cargoTotal(cargoOf(player.cargo)); // the booze rides in the equipped car
     const cars = rows.flatMap((c) => {
       const m = carModel(c.model);
       if (!m) return [];
-      const heat = c.garaged ? 0 : currentHeat(c.heat, c.heatAt, now); // a car in the garage is always green
+      const listed = c.escrowId?.startsWith("market:") ? "market" : c.escrowId?.startsWith("auction:") ? "auction" : null;
+      const heat = c.garaged || listed ? 0 : currentHeat(c.heat, c.heatAt, now); // a car in the garage or on sale is green
       const shipped = c.city !== c.originCity;
       const exposed =
-        !c.garaged && !c.plateChanged && !shipped && c.createdAt.getTime() >= HEAT_RULES_FROM;
+        !c.garaged && !listed && !c.plateChanged && !shipped && c.createdAt.getTime() >= HEAT_RULES_FROM;
       return [
         {
           id: c.id,
@@ -109,6 +122,8 @@ export async function GET() {
           equipped: c.id === player.equippedCarId,
           garaged: c.garaged,
           favourite: c.favourite,
+          listed,
+          listing: listingOf.get(c.id) ?? null,
           hasShipped: c.hasShipped,
           loaded: c.id === player.equippedCarId ? loadedCrates : cargoTotal(stashOf(c.cargo).cargo),
           sell: sellValue(m, c.damage, heat),
@@ -208,6 +223,8 @@ export async function POST(req: Request) {
 
       // A starred car can't be sold or dropped until the star is taken off.
       if ((action === "sell" || action === "drop") && car.favourite) throw new Error("FAVOURITE");
+      // A stolen car can't be sold until it has been shipped out of the city it was stolen in.
+      if (action === "sell" && needsShipping(car)) throw new Error("NOT_SHIPPED_SELL");
 
       // A car in the garage can only be taken out, sold or dropped.
       if (car.garaged && ["equip", "plate", "repair", "ship", "store"].includes(action)) {
@@ -218,11 +235,12 @@ export async function POST(req: Request) {
       if (action === "store") {
         if (inTransit) throw new Error("IN_TRANSIT");
         // A stolen car has to be shipped out of the city it was stolen in before it can be garaged.
-        if (!car.hasShipped || car.city === car.originCity) throw new Error("NOT_SHIPPED");
+        if (!car.hasShipped || needsShipping(car)) throw new Error("NOT_SHIPPED");
         if (player.equippedCarId === car.id) throw new Error("EQUIPPED");
         if (cargoTotal(stashOf(car.cargo).cargo) > 0) throw new Error("LOADED");
         if (await carInJob(tx, car.id)) throw new Error("IN_JOB");
         const stored = await tx.car.count({ where: { ownerId: player.id, garaged: true } });
+        if (player.garageSlots <= 0) throw new Error("NO_GARAGE");
         if (stored >= player.garageSlots) throw new Error("GARAGE_FULL");
         // In the garage a car is green for good, and it gets a free plate change.
         const plate = makeFalsePlate(car.originCity, car.plate);
@@ -300,7 +318,7 @@ export async function POST(req: Request) {
 
       if (action === "plate") {
         if (block) throw new Error(block);
-        const paid = await tx.player.updateMany({
+                const paid = await tx.player.updateMany({
           where: { id: player.id, money: { gte: PLATE_COST } },
           data: { money: { decrement: PLATE_COST } },
         });
@@ -331,11 +349,11 @@ export async function POST(req: Request) {
             city: destination,
             // Back to where it was stolen: red at once. First trip away on stolen plates: amber.
             // A plated car otherwise keeps the heat it has.
-            ...(destination === car.originCity
-              ? { heat: MAX_HEAT, heatAt: now }
-              : !car.plateChanged
-                ? { heat: AMBER_HEAT, heatAt: now }
-                : {}),
+            ...(car.plateChanged
+              ? {}
+              : destination === car.originCity
+                ? { heat: MAX_HEAT, heatAt: now }
+                : { heat: AMBER_HEAT, heatAt: now }),
             hasShipped: true,
             shipArrivesAt: new Date(now.getTime() + SHIP_MINUTES * 60_000),
           },
@@ -377,8 +395,10 @@ export async function POST(req: Request) {
       NOT_GARAGED: ["That car is not in the garage.", 400],
       GARAGED: ["That car is in the garage. Take it out first.", 400],
       EQUIPPED: ["Put that car away first. You can't garage the car you are driving.", 400],
-      GARAGE_FULL: ["Your garage is full, or you don't own one yet. Buy garage space in the Store.", 400],
-      HOLD_FULL: [`You can only hold ${MAX_HELD_CARS} cars outside the garage. Sell, melt or garage one first.`, 400],
+      NO_GARAGE: ["You don't have a garage yet. Buy garage space in the Store.", 400],
+      GARAGE_FULL: ["You have no more space in your garage. Buy more garage space in the Store, or take a car out first.", 400],
+      HOLD_FULL: [`You have no more space on your car list (${MAX_HELD_CARS} cars). Sell, drop or garage a car to make room before you take one out of the garage.`, 400],
+      NOT_SHIPPED_SELL: ["This car needs shipping first. You can only sell a car once it has been shipped out of the city it was stolen in.", 400],
       FAVOURITE: ["That car is starred. Take the star off first.", 400],
       LOADED: ["That car has booze in its boot. Sell the crates first.", 400],
       IN_JOB: ["That car is lined up for an organised crime job. Leave the job first.", 400],
