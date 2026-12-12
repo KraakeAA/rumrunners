@@ -137,7 +137,6 @@ export default function SendLetterSection({ initialTo = "", quote = null }: { in
               <option key={f} value={f}>{f}</option>
             ))}
           </select>
-          <ImagePicker onInsert={(t) => setText((cur) => `${cur}${cur && !cur.endsWith("\n") ? "\n" : ""}${t}\n`)} />
           <textarea
             aria-label="Message"
             value={text}
@@ -146,11 +145,13 @@ export default function SendLetterSection({ initialTo = "", quote = null }: { in
             onChange={(e) => setText(e.target.value)}
             style={{ ...field, padding: 6, resize: "vertical" }}
           />
+          <ImagePicker
+            onInsert={(t) => setText((cur) => `${cur}${cur && !cur.endsWith("\n") ? "\n" : ""}${t}\n`)}
+            right={
           <button
             type="button"
             style={{
-              justifySelf: "end",
-              padding: "4px 14px",
+                            padding: "4px 14px",
               fontSize: 13,
               border: "1px solid #6b5d3a",
               background: "#1f2a25",
@@ -164,6 +165,8 @@ export default function SendLetterSection({ initialTo = "", quote = null }: { in
           >
             Send!
           </button>
+            }
+          />
         </div>
 
         {quote && (
