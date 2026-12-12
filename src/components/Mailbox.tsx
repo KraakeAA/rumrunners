@@ -202,6 +202,7 @@ function NoticeBox({
     </div>
   );
 }
+
 const FAST = ["Thanks!", "Sounds good.", "Not right now.", "Cheers, speak soon.", "Who is this?"];
 
 // The Send Letter page: opens when you press Reply, and says so once the letter has gone.
@@ -227,7 +228,7 @@ function ComposeView({ t, onSend, onBack }: { t: Thread; onSend: (text: string) 
 
   const arial = "Arial, Helvetica, sans-serif";
   const bar: CSSProperties = { padding: "4px 8px", textAlign: "center", fontSize: 15, fontWeight: 400, fontFamily: arial, color: "#ffffff", textShadow: "0 1px 2px #000", background: "linear-gradient(180deg, #8a7038, #4d3d1c)", borderBottom: "1px solid #b0904a" };
-  const field: CSSProperties = { width: "100%", boxSizing: "border-box", border: `1px solid ${BORDER}`, background: "#e8dcc0", color: "#100d0c", fontFamily: arial, fontSize: 16 };
+  const field: CSSProperties = { width: "100%", boxSizing: "border-box", border: 0, borderRadius: 8, background: "#fff", color: "#100d0c", fontFamily: arial, fontSize: 16 };
   const label: CSSProperties = { fontSize: 12, fontWeight: 700, fontFamily: arial, color: "#e0d7c0" };
 
   return (
@@ -283,7 +284,6 @@ function ComposeView({ t, onSend, onBack }: { t: Thread; onSend: (text: string) 
     </div>
   );
 }
-
 export default function MailboxSection({
   onOpenOc,
   onChanged,
@@ -522,8 +522,9 @@ export default function MailboxSection({
               height: 24,
               padding: "0 6px",
               fontSize: 12,
-              border: `1px solid ${BORDER}`,
-              background: "#e8dcc0",
+              border: 0,
+              background: "#fff",
+              borderRadius: 8,
               color: "#100d0c"
             }}
           />
