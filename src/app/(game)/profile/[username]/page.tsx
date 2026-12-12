@@ -5,7 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { renderBB } from "@/lib/bbcode";
 import { staffLevel } from "@/lib/staff";
-import { OC_COOLDOWN_MS } from "@/lib/oc";
+import { ocWaitLeft } from "@/lib/oc";
+import { ocShaveMs } from "@/lib/brothel-server";
 import { presenceState } from "@/lib/presence";
 import ProfileActions from "@/components/ProfileActions";
 
@@ -73,6 +74,7 @@ export default async function PlayerProfile({
     where: { username },
     select: {
       id: true,
+      ocResetAt: true,
       username: true,
       rank: true,
       rankLevel: true,
@@ -136,7 +138,8 @@ export default async function PlayerProfile({
     orderBy: { createdAt: "desc" },
     select: { createdAt: true }
   });
-  const ocWaitMs = lastOc ? Math.max(0, lastOc.createdAt.getTime() + OC_COOLDOWN_MS - Date.now()) : 0;
+  // Same sum as the Organised Crime page, so clearing the wait (Gold Shop or an admin) or a Brothel shave shows here straight away.
+  const ocWaitMs = lastOc ? ocWaitLeft(lastOc.createdAt, player.ocResetAt, new Date(), await ocShaveMs(prisma, player.id, lastOc.createdAt)) * 1000 : 0;
   const ocMins = Math.ceil(ocWaitMs / 60000);
   const ocWait = `${Math.floor(ocMins / 60) > 0 ? `${Math.floor(ocMins / 60)} hour${Math.floor(ocMins / 60) === 1 ? "" : "s"} ` : ""}${ocMins % 60} minute${ocMins % 60 === 1 ? "" : "s"}`;
 
@@ -270,13 +273,13 @@ export default async function PlayerProfile({
                   {player.username}
                 </a>
               )}
-              {seeNpc && <span style={{ marginLeft: 6, fontSize: 11, fontStyle: "italic", color: "#7fb3d5" }}>(NPC)</span>}
+                            {seeNpc && <span style={{ marginLeft: 6, fontSize: 11, fontStyle: "italic", color: "#7fb3d5" }}>(NPC)</span>}
             </div>
           </div>
           <div style={row}>
             <div style={label}>Organization:</div>
             <div style={value}>
-                            {player.crew && player.showOrganization ? (
+              {player.crew && player.showOrganization ? (
                 <Link href={`/crew/${player.crew.id}`} style={{ color: "#e4c04d" }}>
                   {player.crew.name}
                 </Link>
