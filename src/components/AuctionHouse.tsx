@@ -162,7 +162,7 @@ function Lot({
       <div
         style={{
           position: "relative",
-          height: 66,
+          height: 84,
           display: "grid",
           placeItems: "center",
           background:
@@ -170,7 +170,8 @@ function Lot({
         }}
       >
         <div style={{ position: "absolute", left: "10%", right: "10%", bottom: 7, height: 6, borderRadius: "50%", background: "radial-gradient(ellipse, rgba(0,0,0,0.65), rgba(0,0,0,0) 70%)" }} />
-        <div style={{ position: "relative", width: "100%", height: "100%", display: "grid", placeItems: "center", paddingTop: 4 }}>{stage}</div>
+        {/* The car sits below the strip that holds the Lot number and tags, so nothing is written over it. */}
+        <div style={{ position: "relative", width: "100%", height: "100%", boxSizing: "border-box", display: "grid", placeItems: "center", padding: "17px 0 8px" }}>{stage}</div>
         <span
           style={{
             position: "absolute",
@@ -349,7 +350,7 @@ function CarsTab({ onCash }: { onCash: (money: number) => void }) {
               tag={
                 <span
                   title={`${heatWord(l.zone)} heat`}
-                  style={{ position: "absolute", right: 5, bottom: 5, width: 7, height: 7, borderRadius: "50%", background: heatColour(l.zone), boxShadow: `0 0 5px ${heatColour(l.zone)}` }}
+                  style={{ position: "absolute", left: "50%", top: 7, marginLeft: -3.5, width: 7, height: 7, borderRadius: "50%", background: heatColour(l.zone), boxShadow: `0 0 5px ${heatColour(l.zone)}` }}
                 />
               }
               price={l.price}
@@ -388,7 +389,7 @@ function CarsTab({ onCash }: { onCash: (money: number) => void }) {
       <Pager page={page} pages={data.pages} load={load} />
 
       <p style={footnote}>
-        Cheapest first. To sell a car, tick it on the Cars tab of your Character panel, set a price and press Market. {data.feePercent}% of every sale is taken as tax. Up to {data.maxListings} cars at once. Listing costs 1% (at least £50). Only green (cool) cars can be listed, and a car you buy arrives amber, so fit a new plate.
+        Cheapest first. To sell a car, open the Cars page, choose the car and press List. {data.feePercent}% of every sale is taken as tax. Up to {data.maxListings} cars at once. Listing costs 1% (at least £50). Only green (cool) cars can be listed, and a car you buy arrives amber, so fit a new plate.
       </p>
     </div>
   );
@@ -679,7 +680,6 @@ function PlainRoom() {
     </>
   );
 }
-
 // The lot glides in from the right while it is being introduced, and stays put once it is there.
 // If you arrive part-way through it is simply already in place.
 function Slide({ enter, children }: { enter: boolean; children: ReactNode }) {
@@ -1159,7 +1159,6 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
     </Scene>
   );
 }
-
 const TABS = ["Cars", "Items", "Live Auction"] as const;
 type Tab = (typeof TABS)[number];
 
