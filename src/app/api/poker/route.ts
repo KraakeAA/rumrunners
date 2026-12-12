@@ -60,7 +60,7 @@ export async function POST(req: Request) {
 
   try {
     const id = await prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(7770001)`; // one at a time, so the limits below hold
+            await tx.$executeRaw`SELECT pg_advisory_xact_lock(7770001)`; // one at a time, so the limits below hold
       if ((await tx.pokerRoom.count()) >= MAX_ROOMS) throw new Error("FULL");
       if (await tx.pokerRoom.findFirst({ where: { ownerId: who.player.id } })) throw new Error("OWN");
       const sb = bb / 2;
