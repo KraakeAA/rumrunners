@@ -251,25 +251,31 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
               background: "#1c2621",
             }}
           >
-            <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
-              {i.crewColor ? (
-                <span
-                  title={i.crewName ?? undefined}
-                  style={{ width: 9, height: 9, flexShrink: 0, background: i.crewColor }}
-                />
-              ) : null}
-              <Link
-                href={`/profile/${encodeURIComponent(i.username)}`}
-                style={{
-                  color: "#f7efdb",
-                  fontSize: 12,
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {i.username}
-              </Link>
+            <span style={{ display: "grid", minWidth: 0 }}>
+              <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+                {i.crewColor ? (
+                  <span
+                    title={i.crewName ?? undefined}
+                    style={{ width: 9, height: 9, flexShrink: 0, background: i.crewColor }}
+                  />
+                ) : null}
+                <Link
+                  href={`/profile/${encodeURIComponent(i.username)}`}
+                  style={{
+                    color: "#f7efdb",
+                    fontSize: 12,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {i.username}
+                </Link>
+              </span>
+              {/* Why they are inside, under their name. */}
+              <span style={{ fontSize: 10.5, color: "#b7ad93", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {i.reason}
+              </span>
             </span>
             <span style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
               <span style={{ fontSize: 11, color: "#c9bfa6", fontVariantNumeric: "tabular-nums" }}>
@@ -293,7 +299,7 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
                 >
                   Bust out
                 </button>
-              ) : null}
+                          ) : null}
             </span>
           </div>
         ))}
@@ -309,7 +315,7 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
             margin: "6px auto 0",
             padding: "4px 16px",
             border: "1px solid #b9b9b0",
-                        borderRadius: 4,
+            borderRadius: 4,
             background: "linear-gradient(180deg, #9a9a94, #5e5e58)",
             boxShadow: "inset 0 1px 0 rgba(255,255,255,0.3), 0 1px 3px rgba(0,0,0,0.5)",
             color: "#fff",
