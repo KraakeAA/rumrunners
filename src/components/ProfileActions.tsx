@@ -113,7 +113,50 @@ const cell: CSSProperties = {
 export default function ProfileActions({ username, isMe }: { username: string; isMe: boolean }) {
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const [reason, setReason] = useState("");
+  const [details, setDetails] = useState("");
+  const [reportMsg, setReportMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const enc = encodeURIComponent(username);
+
+  // Sends the report straight to the Help Desk as a "Report a Player" ticket, so staff see it in their queue.
+  async function sendReport() {
+    if (busy) return;
+    if (!reason) {
+      setReportMsg({ ok: false, text: "Choose a reason first." });
+      return;
+    }
+    if (details.trim().length < 10) {
+      setReportMsg({ ok: false, text: "Please say what happened (at least 10 characters)." });
+      return;
+    }
+    setBusy(true);
+    setReportMsg(null);
+    try {
+      const r = await fetch("/api/tickets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "create",
+          category: "report",
+          body: `Reporting ${username}.\nReason: ${reason}\n${details.trim()}`
+        })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) {
+        setReportMsg({ ok: true, text: "Report sent. Staff will look into it." });
+        setReporting(false);
+        setReason("");
+        setDetails("");
+      } else {
+        setReportMsg({ ok: false, text: String(j.error ?? "That did not work.") });
+      }
+    } catch {
+      setReportMsg({ ok: false, text: "Could not reach the server." });
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function addFriend() {
     if (busy) return;
@@ -156,7 +199,7 @@ export default function ProfileActions({ username, isMe }: { username: string; i
           const last = i === items.length - 1;
           const style = last ? { ...cell, borderRight: "none" } : cell;
           return it.href ? (
-            <a key={it.key} href={it.href} style={style} aria-label={it.label} title={it.label}>
+                        <a key={it.key} href={it.href} style={style} aria-label={it.label} title={it.label}>
               {ICONS[it.key]}
             </a>
           ) : (
@@ -167,9 +210,68 @@ export default function ProfileActions({ username, isMe }: { username: string; i
         })}
       </div>
       {!isMe && (
-        <div style={{ display: "flex", justifyContent: "center", gap: 14, padding: "4px 8px", border: "1px solid #5a5f5c", borderTop: 0, background: "#232725", fontSize: 11.5 }}>
-          <a href={`/?to=${enc}`} style={{ color: "#d4cab2" }}>Message</a>
-          <a href={`/helpdesk?report=${enc}`} style={{ color: "#d4cab2" }}>Report</a>
+        <div style={{ border: "1px solid #5a5f5c", borderTop: 0, background: "#232725", fontSize: 12 }}>
+          <button
+            type="button"
+            onClick={() => {
+              setReporting((v) => !v);
+              setReportMsg(null);
+            }}
+            style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "6px 8px", background: "transparent", border: 0, color: "#d4cab2", fontSize: 12, cursor: "pointer" }}
+          >
+            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M3 1.5v13" stroke="#b9b9b9" strokeWidth="1.6" strokeLinecap="round" />
+              <path d="M3.8 2.4h8.4l-2 3 2 3H3.8z" fill="#9a9a94" stroke="#5e5e58" strokeWidth="0.8" strokeLinejoin="round" />
+            </svg>
+            Report player
+          </button>
+          {reporting && (
+            <div style={{ padding: "6px 8px 8px", borderTop: "1px solid #3a403d", display: "grid", gap: 6 }}>
+              <select
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                style={{ width: "100%", padding: "5px 6px", fontSize: 12, background: "#1a1f1c", color: "#f1e8d3", border: "1px solid #5a5f5c", borderRadius: 3 }}
+              >
+                <option value="">Choose a reason…</option>
+                <option value="Cheating or exploiting a bug">Cheating or exploiting a bug</option>
+                <option value="Multiple accounts">Multiple accounts</option>
+                <option value="Harassment or abuse">Harassment or abuse</option>
+                <option value="Scamming or trade fraud">Scamming or trade fraud</option>
+                <option value="Offensive name or profile">Offensive name or profile</option>
+                <option value="Other">Other</option>
+              </select>
+              <textarea
+                value={details}
+                onChange={(e) => setDetails(e.target.value.slice(0, 2000))}
+                rows={3}
+                placeholder="What happened? Include dates, amounts or names if you can."
+                style={{ width: "100%", boxSizing: "border-box", padding: "5px 6px", fontSize: 12, background: "#1a1f1c", color: "#f1e8d3", border: "1px solid #5a5f5c", borderRadius: 3, resize: "vertical", fontFamily: "inherit" }}
+              />
+              <div style={{ display: "flex", gap: 6 }}>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={sendReport}
+                  style={{ flex: 1, padding: "5px 0", fontSize: 12, color: "#fff", border: "1px solid #b9b9b0", borderRadius: 3, background: "linear-gradient(180deg, #9a9a94, #5e5e58)", textShadow: "0 1px 1px rgba(0,0,0,0.6)", cursor: "pointer", opacity: busy ? 0.55 : 1 }}
+                >
+                  {busy ? "Sending…" : "Send report"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReporting(false);
+                    setReportMsg(null);
+                  }}
+                  style={{ padding: "5px 12px", fontSize: 12, color: "#d4cab2", border: "1px solid #5a5f5c", borderRadius: 3, background: "transparent", cursor: "pointer" }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+          {reportMsg && (
+            <div style={{ padding: "5px 8px", borderTop: "1px solid #3a403d", textAlign: "center", color: reportMsg.ok ? "#9fd6a8" : "#f0988a" }}>{reportMsg.text}</div>
+          )}
         </div>
       )}
       {msg && (
