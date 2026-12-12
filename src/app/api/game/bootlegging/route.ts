@@ -231,7 +231,7 @@ export async function POST(req: Request) {
     const map: Record<string, [string, number]> = {
       PLAYER_NOT_FOUND: ["Player not found.", 404],
       JAILED: ["There is no bootlegging from a prison cell.", 403],
-      NO_CAR: ["You need a car to smuggle booze. Equip one in Character, Cars (it has to be in this city).", 400],
+      NO_CAR: ["You need a car to smuggle booze. Equip one on the Cars page (it has to be in this city).", 400],
       INSUFFICIENT_FUNDS: ["You do not have enough cash.", 400],
       NOT_SOLD: ["That booze is not sold in this city.", 400],
       NOT_ENOUGH: ["You don't have that many crates of that.", 400],
