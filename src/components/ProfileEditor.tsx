@@ -3,6 +3,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { FriendsTab, TimersTab } from "@/components/ProfileTabs";
 import ReferralTab from "@/components/ReferralTab";
+import ImagePicker from "@/components/ImagePicker";
 
 type Data = {
   username: string;
@@ -30,21 +31,22 @@ const TABS = ["Profile", "Friends", "Account", "Notifications", "Referrals", "Ti
 type Tab = (typeof TABS)[number];
 
 const bar: CSSProperties = {
-  padding: "6px 8px",
+  padding: "4px 8px",
   textAlign: "center",
-  fontFamily: "Georgia, serif",
+  fontFamily: "Arial, Helvetica, sans-serif",
   fontSize: 15,
-  color: "#f7efdb",
+  fontWeight: 400,
+  color: "#ffffff",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
   borderTop: "1px solid #b0904a",
   borderBottom: "1px solid #b0904a",
   textShadow: "0 1px 2px #000"
 };
-const cell: CSSProperties = { background: "#1f2a25", border: "1px solid #6b5d3a", padding: 8 };
+const cell: CSSProperties = { background: "#1f2a25", border: "1px solid #6b5d3a", padding: 6 };
 const field: CSSProperties = {
   width: "100%",
   boxSizing: "border-box",
-  padding: 8,
+  padding: "5px 8px",
   border: "1px solid #a08340",
   borderRadius: 0,
   background: "#0e1411",
@@ -52,8 +54,8 @@ const field: CSSProperties = {
   fontSize: 16
 };
 const blue: CSSProperties = {
-  padding: "6px 18px",
-  fontSize: 15,
+  padding: "4px 14px",
+  fontSize: 13,
   cursor: "pointer"
 };
 
@@ -175,7 +177,7 @@ export default function ProfileEditor() {
           <div style={{ ...cell, textAlign: "center", color: good ? "#7fe08f" : "#f09a8c" }}>{msg}</div>
         )}
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginBottom: 6 }}>
           {TABS.map((t) => (
             <button
               key={t}
@@ -184,8 +186,8 @@ export default function ProfileEditor() {
                 setMsg("");
               }}
               style={{
-                padding: "7px 14px",
-                fontSize: 13,
+                padding: "4px 10px",
+                fontSize: 12,
                 cursor: "pointer",
                 color: "#f7efdb",
                 background: tab === t ? "#4d3d1c" : "#2a3630",
@@ -209,11 +211,11 @@ export default function ProfileEditor() {
               Select which notifications you want sent to your in-game messages.
             </div>
             <label style={{ ...cell, borderTop: 0, display: "flex", gap: 10, alignItems: "center", cursor: "pointer" }}>
-              <input type="checkbox" style={{ width: 22, height: 22 }} checked={d.bustNotices} onChange={() => flip("bustNotices")} />
+              <input type="checkbox" style={{ width: 18, height: 18 }} checked={d.bustNotices} onChange={() => flip("bustNotices")} />
               <span>Busting (in-game message)</span>
             </label>
             <label style={{ ...cell, borderTop: 0, display: "flex", gap: 10, alignItems: "center", cursor: "pointer" }}>
-              <input type="checkbox" style={{ width: 22, height: 22 }} checked={d.auctionBanner} onChange={() => flip("auctionBanner")} />
+              <input type="checkbox" style={{ width: 18, height: 18 }} checked={d.auctionBanner} onChange={() => flip("auctionBanner")} />
               <span>Auction House banner when a new lot is put up</span>
             </label>
             <div style={{ ...cell, borderTop: 0, textAlign: "center" }}>
@@ -233,7 +235,7 @@ export default function ProfileEditor() {
           <>
         <section>
           <div style={bar}>Profile Status Bar</div>
-          <div style={{ ...cell, display: "grid", gap: 8 }}>
+          <div style={{ ...cell, display: "grid", gap: 6 }}>
             <input
               style={field}
               maxLength={140}
@@ -264,9 +266,9 @@ export default function ProfileEditor() {
             Profile (View) ›
           </a>
           <div style={{ ...cell, background: "#17201c", textAlign: "center", color: "#d4cab2" }}>Quote</div>
-          <div style={{ ...cell, display: "grid", gap: 8 }}>
+          <div style={{ ...cell, display: "grid", gap: 6 }}>
             <textarea
-              style={{ ...field, minHeight: 160, resize: "vertical" }}
+              style={{ ...field, minHeight: 90, resize: "vertical" }}
               maxLength={2000}
               value={quote}
               onChange={(e) => setQuote(e.target.value)}
@@ -284,10 +286,10 @@ export default function ProfileEditor() {
 
         <section>
           <div style={bar}>Profile Picture</div>
-          <div style={{ ...cell, display: "grid", gap: 8 }}>
+          <div style={{ ...cell, display: "grid", gap: 6 }}>
             {pic && /^https:\/\//i.test(pic) && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={pic} alt="Preview" style={{ maxWidth: "100%", maxHeight: 300, margin: "0 auto", display: "block" }} />
+              <img src={pic} alt="Preview" style={{ width: 150, height: 150, objectFit: "cover", margin: "0 auto", display: "block", border: "1px solid #6b5d3a" }} />
             )}
             <input
               style={field}
@@ -296,8 +298,17 @@ export default function ProfileEditor() {
               value={pic}
               onChange={(e) => setPic(e.target.value)}
             />
+            <ImagePicker
+              onInsert={(tag) => {
+                // The picker hands back an [img] tag; the profile only needs the address inside it.
+                const m = tag.match(/https?:\/\/[^\[\s]+\/api\/img\/[A-Za-z0-9_-]+/);
+                if (!m) return;
+                setPic(m[0]);
+                void save({ action: "picture", url: m[0] });
+              }}
+            />
             <div style={{ fontSize: 12, color: "#c9bfa6" }}>
-              Paste the web address of a picture hosted elsewhere. Leave empty to remove it.
+              Upload a picture with Images (it is set as your picture at once), or paste the web address of one hosted elsewhere. Leave empty to remove it.
             </div>
             <div style={{ textAlign: "right" }}>
               <button className="button" style={{ ...blue, opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={() => save({ action: "picture", url: pic })}>
@@ -308,8 +319,7 @@ export default function ProfileEditor() {
         </section>
           </>
         )}
-
-        {tab === "Account" && (
+                {tab === "Account" && (
           <>
             <section>
               <div style={bar}>Account</div>
@@ -434,7 +444,7 @@ export default function ProfileEditor() {
               <label key={o.key} style={{ ...cell, display: "flex", gap: 10, alignItems: "center", cursor: "pointer" }}>
                 <input
                   type="checkbox"
-                  style={{ width: 22, height: 22 }}
+                  style={{ width: 18, height: 18 }}
                   checked={Boolean(d[o.key])}
                   onChange={() => flip(o.key)}
                 />
