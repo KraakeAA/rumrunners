@@ -10,7 +10,7 @@ import { getAdminCaps, givenInLastDay, logAdmin, LOG_GROUPS, saveAdminCaps } fro
 import { levelsOf, MAX_LEVEL as GYM_MAX_LEVEL, pointsKey, xpForLevel as gymPointsFor, type StatKey } from "@/lib/training";
 import { CARS, carModel, makePlate, SHIP_CITIES } from "@/lib/era";
 import { HEAD_ADMIN_USERNAME, isHeadAdmin, staffLevel } from "@/lib/staff";
-import { MIN_OWNER_MAX_BET, OPENING_WINDOW_MS } from "@/lib/venues";
+import { FACTORY, HOUSE_MAX_BET, MIN_OWNER_MAX_BET, OPENING_WINDOW_MS } from "@/lib/venues";
 import { rankFor } from "@/lib/titles";
 import { cleanEquipped, findByType, PROTECTION_CAP } from "@/lib/store";
 
@@ -273,14 +273,15 @@ export async function GET(req: Request) {
         .map(([ip, list]) => ({ ip, players: list.slice(0, 12) }));
       return NextResponse.json({ groups });
     }
-        // Trades and gold sales between players, with the ones worth a look marked: head administrator only.
+
+    // Trades and gold sales between players, with the ones worth a look marked: head administrator only.
     if (url.searchParams.get("transfers") !== null) {
       if (!admin.headAdmin) return NextResponse.json({ error: "Only the head administrator can see this." }, { status: 403 });
       const since = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
       const [escrows, sales] = await Promise.all([
         prisma.escrow.findMany({
           where: { status: "completed", completedAt: { gte: since } },
-          orderBy: { completedAt: "desc" },
+                    orderBy: { completedAt: "desc" },
           take: 100,
           include: { items: true }
         }),
@@ -473,8 +474,14 @@ export async function POST(req: Request) {
       const counts = await prisma.$transaction(async (tx) => {
         const players = await tx.player.updateMany({ data: { money: 0, bank: 0 } });
         const crews = await tx.crew.updateMany({ data: { bank: 0 } });
-        // The bankroll in chips, and the profit the owner could still take out.
-        const casinos = await tx.casino.updateMany({ data: { chips: 0, profit: 0, wagered: 0 } });
+        // Every casino goes back to the house, with its chips, profit and history cleared (no refund: the chips are wiped too).
+        const casinos = await tx.casino.updateMany({
+          data: { ownerId: null, ownedSince: null, openAt: null, escrowId: null, chips: 0, maxBet: HOUSE_MAX_BET, profit: 0, plays: 0, wagered: 0 }
+        });
+        // Every bullet factory too, with its stock and takings cleared.
+        const factories = await tx.bulletFactory.updateMany({
+          data: { ownerId: null, escrowId: null, stock: 0, pricePerBullet: FACTORY.defaultPrice, totalProduced: 0, revenue: 0, meltEarned: 0, lastProducedAt: now }
+        });
         // Money that is only being held for something else would come back out later, so it goes too.
         await tx.blackjackHand.deleteMany({});
         await tx.pokerHand.deleteMany({});
@@ -488,16 +495,17 @@ export async function POST(req: Request) {
           });
         }
         // Racket takings that have built up but not been collected start again from now.
-        await tx.playerRacket.updateMany({ data: { lastCollectAt: now } });
-        return { players: players.count, crews: crews.count, casinos: casinos.count };
+                                                       await tx.playerRacket.updateMany({ data: { lastCollectAt: now } });
+        return { players: players.count, crews: crews.count, casinos: casinos.count, factories: factories.count };
       });
-      await logAdmin(admin.id, admin.username, "wipemoney", "", `Wiped all money: ${counts.players} players, ${counts.crews} crews, ${counts.casinos} casinos.`);
+      await logAdmin(admin.id, admin.username, "wipemoney", "", `Wiped all money: ${counts.players} players, ${counts.crews} crews. Dropped ${counts.casinos} casinos and ${counts.factories} bullet factories.`);
       return NextResponse.json({
         ok: true,
-                message: `All money is gone: ${counts.players} players' cash and bank, ${counts.crews} crew banks and ${counts.casinos} casinos (chips and profit).`
+        message: `All money is gone: ${counts.players} players' cash and bank, ${counts.crews} crew banks. All ${counts.casinos} casinos and ${counts.factories} bullet factories were dropped and are back on the market.`
       });
     }
-        const username = String(body.username ?? "").trim();
+
+    const username = String(body.username ?? "").trim();
 
     const target = await prisma.player.findFirst({
       where: { username: { equals: username, mode: "insensitive" } },
@@ -669,15 +677,15 @@ export async function POST(req: Request) {
     } else if (action === "removeshield") {
       await prisma.player.update({ where: { id: target.id }, data: { shieldUntil: null } });
       message = `${target.username}'s new-player protection is gone.`;
-    } else if (action === "clearheat") {
+          } else if (action === "clearheat") {
       await prisma.player.update({ where: { id: target.id }, data: { borderHeat: 0, borderHeatAt: null } });
       message = `${target.username}'s border heat is cleared.`;
-          } else if (action === "renameplayer") {
+    } else if (action === "renameplayer") {
       const newName = String(body.newName ?? "").trim();
       if (!/^[a-zA-Z0-9_]{3,18}$/.test(newName)) throw new Refuse("A name is 3 to 18 letters, numbers or underscores.");
       if (target.user.isAdmin && !admin.headAdmin && target.id !== admin.id) throw new Refuse("Only the head administrator can rename an admin.");
       if (target.username.toLowerCase() === HEAD_ADMIN_USERNAME.toLowerCase()) throw new Refuse(`${HEAD_ADMIN_USERNAME} can't be renamed.`);
-      if (newName.toLowerCase() === HEAD_ADMIN_USERNAME.toLowerCase()) throw new Refuse(`The name ${HEAD_ADMIN_USERNAME} is kept for the head administrator.`);
+      if (newName.toLowerCase() === HEAD_ADMIN_USERNAME.toLowerCase() && !(admin.headAdmin && target.id === admin.id)) throw new Refuse(`The name ${HEAD_ADMIN_USERNAME} is kept for the head administrator.`);
       const clash = await prisma.player.findFirst({ where: { username: { equals: newName, mode: "insensitive" }, NOT: { id: target.id } }, select: { id: true } });
       const ghost = await prisma.pastLife.findFirst({ where: { username: { equals: newName, mode: "insensitive" }, NOT: { userId: target.userId } }, select: { id: true } });
       if (clash || ghost) throw new Refuse("That name is already taken.");
