@@ -43,14 +43,21 @@ export default function CarsPage({ onCash }: { onCash?: (cash: number) => void }
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, color: "#f1e8d3" }}>
       <div
         style={{
-          padding: "3px 8px",
+          // The banner picture sits inside the title bar. If the file is missing, the gold bar shows instead.
+          height: 104,
+          display: "flex",
+          alignItems: "flex-end",
+          justifyContent: "center",
+          padding: "0 8px 4px",
           textAlign: "center",
           fontFamily: "Georgia, serif",
           fontWeight: 400,
-          fontSize: 13,
-          textShadow: "0 1px 2px #000",
+          fontSize: 15,
+          letterSpacing: 1,
+          textShadow: "0 1px 3px #000, 0 0 8px #000",
           color: "#f7efdb",
-          background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
+          background:
+            "linear-gradient(180deg, rgba(0,0,0,0), rgba(0,0,0,0.6)), url(/images/banners/cars.webp) center 60% / cover no-repeat, linear-gradient(180deg, #8a7038, #4d3d1c)",
           borderRadius: "10px 10px 0 0",
           border: "1px solid #b0904a",
           borderBottom: "none"
