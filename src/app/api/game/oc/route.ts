@@ -357,8 +357,7 @@ export async function POST(req: Request) {
 
         return `You are in. You will be ${slot.oc.leader.username}'s ${roleName(posOf(slot))}. Now sort your kit.`;
       }
-
-      // ---------- CHOOSE ITEMS ----------
+            // ---------- CHOOSE ITEMS ----------
       if (action === "choose") {
         if (jailed) throw new Error("JAILED");
         if (!joined) throw new Error("NOT_IN_OC");
@@ -428,7 +427,7 @@ export async function POST(req: Request) {
         }
         return "You have walked away from the job.";
       }
-                  // Everything below belongs to the leader.
+            // Everything below belongs to the leader.
       if (!led) throw new Error("NOT_LEADER");
 
       // ---------- COMMIT ----------
@@ -621,7 +620,7 @@ export async function POST(req: Request) {
               vault: take.vault,
               amount: p.amount - p.cost
             }
-          });
+                      });
 
           await mail(
             tx,
@@ -642,7 +641,8 @@ export async function POST(req: Request) {
 
         return `Clean job. The vault held £${take.vault.toLocaleString("en-GB")}. You were on ${leaderPercent}% and walked away with £${(leaderAmount - titlesTook).toLocaleString("en-GB")}.${take.boostNote ? " " + take.boostNote : ""}`;
       }
-            // ---------- DISBAND ----------
+
+      // ---------- DISBAND ----------
       if (action === "disband") {
         const people = led.slots.filter((s) => s.playerId);
         for (const s of people) {
@@ -877,7 +877,7 @@ export async function POST(req: Request) {
       NOT_LEADER: ["Only the leader can do that.", 403],
       CHOICE_LOCKED: ["You have already bought your equipment. It can't be changed.", 400],
       BAD_CHOICE: ["Pick one of the two options.", 400],
-      NO_CAR: ["You have no car equipped here. Equip one in Character, Cars (it has to be in this city).", 400],
+      NO_CAR: ["You have no car equipped here. Equip one on the Cars page (it has to be in this city).", 400],
       DRIVER_CAR_GONE: ["The driver's car is no longer available. The driver needs to leave the job and join again.", 400],
       DRIVER_CAR_ELSEWHERE: ["The driver's car isn't in the team's city. Bring it back, or the driver can leave and rejoin.", 400],
       NOT_READY: ["Everyone has to be ready before you can commit.", 400],
