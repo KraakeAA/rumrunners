@@ -7,6 +7,7 @@ import {
   EXPOSURE_MINUTES,
   HEAT_RULES_FROM,
   MAX_SWEEPS,
+  needsShipping,
   SWEEP_MINUTES,
   sweepChance
 } from "@/lib/era";
@@ -50,7 +51,7 @@ export async function policeSweep(tx: Db, userId: string, now = new Date()): Pro
 
     const model = carModel(car.model);
     const name = model?.name ?? "stolen car";
-    const shipped = car.city !== car.originCity;
+    const shipped = !needsShipping(car);
     let found = "";
 
     const exposed =
