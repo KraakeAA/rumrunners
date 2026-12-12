@@ -9,13 +9,23 @@ type Img = { id: string; size: number; createdAt: string };
 const thisVisit = new Set<string>();
 
 const btn: CSSProperties = {
-  padding: "3px 10px",
+  padding: "4px 11px",
   fontSize: 12,
-  fontFamily: "Arial, Helvetica, sans-serif",
-  color: "#fff",
-  background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-  border: "1px solid #b0904a",
+  fontFamily: "inherit",
+  color: "#f3e6c4",
+  background: "rgba(255,255,255,0.07)",
+  border: "1px solid rgba(214,178,94,0.35)",
+  borderRadius: 999,
   cursor: "pointer"
+};
+
+const tabOn: CSSProperties = {
+  ...btn,
+  color: "#1b1608",
+  background: "linear-gradient(180deg, #f0cf7a, #c79a3a)",
+  border: "1px solid #f0cf7a",
+  fontWeight: 700,
+  boxShadow: "0 0 10px rgba(240,207,122,0.35)"
 };
 
 // Shrinks a phone photo before it is sent, so it is small and quick. GIFs are left alone.
@@ -111,17 +121,25 @@ export default function ImagePicker({ onInsert, right }: { onInsert: (tag: strin
         {right}
       </div>
       {open && (
-        <div style={{ marginTop: 4, border: "1px solid #6b5d3a", background: "#1f2a25", padding: 6, color: "#e0d7c0", fontSize: 12 }}>
-          <div style={{ display: "flex", gap: 6, marginBottom: 6 }}>
-            <button type="button" style={{ ...btn, opacity: tab === "upload" ? 1 : 0.6 }} onClick={() => setTab("upload")}>Upload New</button>
-            <button type="button" style={{ ...btn, opacity: tab === "existing" ? 1 : 0.6 }} onClick={() => setTab("existing")}>Existing</button>
+        <div style={{ marginTop: 6, border: "1px solid rgba(214,178,94,0.25)", borderRadius: 12, background: "rgba(10,14,12,0.55)", boxShadow: "0 4px 18px rgba(0,0,0,0.4)", padding: 8, color: "#e0d7c0", fontSize: 12 }}>
+          <div style={{ display: "inline-flex", gap: 2, padding: 2, marginBottom: 8, borderRadius: 999, background: "rgba(255,255,255,0.06)" }}>
+            <button type="button" style={tab === "upload" ? tabOn : { ...btn, border: "1px solid transparent", background: "none" }} onClick={() => setTab("upload")}>Upload New</button>
+            <button type="button" style={tab === "existing" ? tabOn : { ...btn, border: "1px solid transparent", background: "none" }} onClick={() => setTab("existing")}>Existing</button>
           </div>
 
           {tab === "upload" && (
             <div>
-              <input ref={fileRef} type="file" accept="image/*" onChange={(e) => void upload(e.target.files?.[0])} style={{ fontSize: 12, maxWidth: "100%" }} />
-              <div style={{ marginTop: 4, color: "#b7ad94" }}>JPG, PNG, GIF or WEBP. The link is added to your text for you.</div>
-              {busy && <div style={{ marginTop: 4 }}>Uploading…</div>}
+              <input ref={fileRef} type="file" accept="image/*" onChange={(e) => void upload(e.target.files?.[0])} style={{ display: "none" }} />
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                disabled={busy}
+                style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", padding: "12px 8px", fontSize: 13, fontFamily: "inherit", color: "#f3e6c4", background: "rgba(240,207,122,0.07)", border: "1.5px dashed rgba(240,207,122,0.55)", borderRadius: 12, cursor: "pointer" }}
+              >
+                <svg viewBox="0 0 24 24" width={18} height={18} aria-hidden="true" fill="none" stroke="#f0cf7a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2" /></svg>
+                {busy ? "Uploading…" : "Choose a picture"}
+              </button>
+              <div style={{ marginTop: 6, color: "#9d9479", fontSize: 11 }}>JPG, PNG, GIF or WEBP. The link is added to your text for you.</div>
               {lastTag && (
                 <div style={{ marginTop: 4, overflowWrap: "anywhere", color: "#ffe08a" }}>
                   {lastTag} <button type="button" style={btn} onClick={() => copy(lastTag)}>Copy</button>
@@ -136,10 +154,10 @@ export default function ImagePicker({ onInsert, right }: { onInsert: (tag: strin
               {list.map((im) => (
                 <div key={im.id} style={{ display: "flex", gap: 6, alignItems: "center" }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/api/img/${im.id}`} alt="" style={{ width: 48, height: 48, objectFit: "cover", border: "1px solid #6b5d3a" }} />
+                  <img src={`/api/img/${im.id}`} alt="" style={{ width: 44, height: 44, objectFit: "cover", borderRadius: 8, border: "1px solid rgba(214,178,94,0.35)" }} />
                   <button type="button" style={btn} onClick={() => onInsert(imgTag(im.id))}>Use</button>
                   <button type="button" style={btn} onClick={() => copy(imgTag(im.id))}>Copy</button>
-                  <button type="button" style={{ ...btn, background: "#7a2f26", borderColor: "#b0463c", marginLeft: "auto" }} onClick={() => void remove(im.id)}>Delete!</button>
+                  <button type="button" style={{ ...btn, color: "#ffb4a8", background: "rgba(176,70,60,0.18)", borderColor: "rgba(240,120,104,0.5)", marginLeft: "auto" }} onClick={() => void remove(im.id)}>Delete!</button>
                 </div>
               ))}
             </div>
