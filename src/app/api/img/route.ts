@@ -16,7 +16,25 @@ function sniff(b: Buffer): string | null {
   return null;
 }
 
-// Your own pictures, newest first.
+type Row = { id: string; size: number; createdAt: Date };
+
+// Of these pictures, the ones not used in any post, topic or letter of this player's.
+async function unused(userId: string, rows: Row[]): Promise<Row[]> {
+  if (rows.length === 0) return [];
+  const me = await prisma.player.findUnique({ where: { userId }, select: { id: true, username: true } });
+  if (!me) return rows;
+  const any = rows.map((r) => ({ body: { contains: `/api/img/${r.id}` } }));
+  const [posts, topics, mails] = await Promise.all([
+    prisma.forumPost.findMany({ where: { authorId: me.id, OR: any }, select: { body: true } }),
+    prisma.forumTopic.findMany({ where: { authorId: me.id, OR: any }, select: { body: true } }),
+    prisma.message.findMany({ where: { fromName: me.username, OR: any }, select: { body: true } })
+  ]);
+  const used = [...posts, ...topics, ...mails].map((x) => x.body).join("\n");
+  return rows.filter((r) => !used.includes(`/api/img/${r.id}`));
+}
+
+// Your own pictures that are not in any post or letter yet, newest first. The picker only shows the
+// ones uploaded since the page was opened, so after a refresh the list starts empty again.
 export async function GET() {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
@@ -26,7 +44,8 @@ export async function GET() {
     take: MAX_IMAGES,
     select: { id: true, size: true, createdAt: true }
   });
-  return NextResponse.json({ images: rows.map((r) => ({ id: r.id, size: r.size, createdAt: r.createdAt.toISOString() })) });
+  const free = await unused(userId, rows);
+  return NextResponse.json({ images: free.map((r) => ({ id: r.id, size: r.size, createdAt: r.createdAt.toISOString() })) });
 }
 
 export async function POST(req: Request) {
@@ -52,6 +71,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Only JPG, PNG, GIF and WEBP pictures are allowed." }, { status: 400 });
   }
 
+  // Tidy up: pictures that were uploaded over a day ago and never used are thrown away.
+  const old = await prisma.userImage.findMany({
+    where: { ownerId: userId, createdAt: { lt: new Date(Date.now() - 24 * 3600 * 1000) } },
+    select: { id: true, size: true, createdAt: true }
+  });
+  const stale = await unused(userId, old);
+  if (stale.length) await prisma.userImage.deleteMany({ where: { id: { in: stale.map((r) => r.id) }, ownerId: userId } });
+
   const count = await prisma.userImage.count({ where: { ownerId: userId } });
   if (count >= MAX_IMAGES) {
     return NextResponse.json({ error: `You can keep ${MAX_IMAGES} pictures. Delete one first.` }, { status: 400 });
@@ -70,6 +97,9 @@ export async function DELETE(req: Request) {
   const body = await req.json().catch(() => ({}));
   const id = String(body.id ?? "");
   if (!id) return NextResponse.json({ error: "Missing picture." }, { status: 400 });
-  await prisma.userImage.deleteMany({ where: { id, ownerId: userId } });
+  const mine = await prisma.userImage.findMany({ where: { id, ownerId: userId }, select: { id: true, size: true, createdAt: true } });
+  // A picture already in a post or letter stays, so the post doesn't break.
+  const free = await unused(userId, mine);
+  if (free.length) await prisma.userImage.deleteMany({ where: { id, ownerId: userId } });
   return NextResponse.json({ ok: true });
 }
