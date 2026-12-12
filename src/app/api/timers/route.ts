@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { CRIMES, crimeCooldownSeconds } from "@/lib/game";
 import { THEFT_COOLDOWNS, THEFT_LEVELS } from "@/lib/era";
-import { OC_COOLDOWN_MS } from "@/lib/oc";
+import { ocWaitLeft } from "@/lib/oc";
 import { jailRemaining } from "@/lib/jail";
 
 type Row = { name: string; seconds: number };
@@ -17,7 +17,7 @@ export async function GET() {
 
   const player = await prisma.player.findUnique({
     where: { userId },
-    select: { id: true, jailUntil: true, theftTimes: true, travelArrivesAt: true, travelDestination: true, driveArrivesAt: true }
+    select: { id: true, ocResetAt: true, jailUntil: true, theftTimes: true, travelArrivesAt: true, travelDestination: true, driveArrivesAt: true }
   });
   if (!player) return NextResponse.json({ error: "Player not found." }, { status: 404 });
 
@@ -62,7 +62,8 @@ export async function GET() {
 
   const others: Row[] = [];
   if (lastOc) {
-    const s = left(lastOc.createdAt.getTime() + OC_COOLDOWN_MS - (await ocShaveMs(prisma, player.id, lastOc.createdAt)));
+    // Clearing the wait (Gold Shop or an admin) ends the timer too.
+    const s = ocWaitLeft(lastOc.createdAt, player.ocResetAt, new Date(), await ocShaveMs(prisma, player.id, lastOc.createdAt));
     if (s > 0) others.push({ name: "Organised crime", seconds: s });
   }
   const jail = jailRemaining(player.jailUntil, new Date());
