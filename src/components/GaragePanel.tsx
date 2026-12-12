@@ -1,14 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import CarShowroom from "@/components/CarShowroom";
 
 type StoredCar = {
   id: string;
+  key: string;
   name: string;
   plate: string;
   city: string;
   speed: number;
   boot: number;
+  damage: number;
+  sell: number;
   garaged: boolean;
   originCity: string;
 };
@@ -47,6 +51,16 @@ export default function GaragePanel({
   const [picked, setPicked] = useState<string[]>([]);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showroom, setShowroom] = useState(true);
+  const [showId, setShowId] = useState("");
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("rr-showroom") === "off") setShowroom(false);
+    } catch {
+      /* storage unavailable */
+    }
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -72,14 +86,15 @@ export default function GaragePanel({
     load();
   }, [load]);
 
-  async function takeOut() {
-    if (busy || picked.length === 0) return;
+  async function takeOut(ids?: string[]) {
+    const want = ids ?? picked;
+    if (busy || want.length === 0) return;
     const space = maxHeld - held;
     if (space <= 0) {
       setMsg(`You have no more space on your car list (${maxHeld} cars). Sell, drop or garage a car to make room first.`);
       return;
     }
-    const going = picked.slice(0, space);
+    const going = want.slice(0, space);
     setBusy(true);
     setMsg("");
     let done = 0;
@@ -104,7 +119,7 @@ export default function GaragePanel({
     setMsg(
       [
         done > 0 ? `${done} ${done === 1 ? "car" : "cars"} taken out.` : "",
-        picked.length > going.length ? "Your car list is now full, so the rest stayed in the garage." : "",
+        want.length > going.length ? "Your car list is now full, so the rest stayed in the garage." : "",
         failure
       ]
         .filter(Boolean)
@@ -116,6 +131,12 @@ export default function GaragePanel({
   }
 
   const off = busy || picked.length === 0;
+  const showCar = cars.find((c) => c.id === showId) ?? cars[0];
+  const showIndex = showCar ? cars.indexOf(showCar) : 0;
+  const stepShow = (d: number) => {
+    if (cars.length < 2) return;
+    setShowId(cars[(showIndex + d + cars.length) % cars.length].id);
+  };
 
   return (
     <div style={{ padding: 8 }}>
@@ -128,11 +149,35 @@ export default function GaragePanel({
         Cars here are always green and can never be found, but you can't use them. Send a shipped car here from the Cars tab. Garage {cars.length}/{slots}. Buy more places in the Store.
       </div>
 
+      {page && showroom && loaded && showCar && (
+        <CarShowroom
+          carId={showCar.id}
+          backdrop="/images/cars/garage.webp"
+          modelKey={showCar.key}
+          name={showCar.name}
+          index={showIndex}
+          count={cars.length}
+          plateNode={
+            <span style={{ padding: "0 6px", background: "#141414", color: "#e8e4d4", border: "1px solid #c9c5b4", borderRadius: 2, fontFamily: "Georgia, serif", fontWeight: 700, fontSize: 10, letterSpacing: 1, lineHeight: "14px", whiteSpace: "nowrap" }}>
+              {showCar.plate}
+            </span>
+          }
+          heatNode={<span style={{ fontSize: 10, color: "#6fcf6f" }}>Safe</span>}
+          route={showCar.originCity === showCar.city ? short(showCar.city) : `${short(showCar.originCity)}›${short(showCar.city)}`}
+          routeColour="#c9bfa6"
+          badges={[{ text: "SAFE IN GARAGE", colour: "#6fcf6f" }]}
+          stats={`${showCar.speed} mph · Boot ${showCar.boot} · Damage ${showCar.damage}% · Worth £${showCar.sell.toLocaleString("en-GB")}`}
+          actions={[{ key: "out", label: "Take out", tone: "gold", onClick: () => takeOut([showCar.id]) }]}
+          onPrev={() => stepShow(-1)}
+          onNext={() => stepShow(1)}
+        />
+      )}
+
       <div style={{ display: "flex", gap: 4, marginTop: 8 }}>
         <button
           type="button"
           disabled={off}
-          onClick={takeOut}
+          onClick={() => takeOut()}
           style={{ ...toolBtn, opacity: off ? 0.45 : 1, cursor: off ? "default" : "pointer" }}
         >
           Take out{picked.length > 0 ? ` (${picked.length})` : ""}
@@ -159,6 +204,7 @@ export default function GaragePanel({
               return (
                 <label
                   key={c.id}
+                  onClick={() => setShowId(c.id)}
                   style={{
                     display: "flex",
                     alignItems: "center",
@@ -166,6 +212,7 @@ export default function GaragePanel({
                     padding: "5px 6px",
                     borderBottom: "1px solid #2a352e",
                     background: on ? "#26302a" : "transparent",
+                    boxShadow: page && showroom && showCar?.id === c.id ? "inset 3px 0 0 #e4c04d" : undefined,
                     cursor: "pointer"
                   }}
                 >
@@ -176,9 +223,9 @@ export default function GaragePanel({
                     onChange={() => setPicked(on ? picked.filter((id) => id !== c.id) : [...picked, c.id])}
                     style={{ width: 15, height: 15, margin: 0, flexShrink: 0 }}
                   />
-                  <span style={{ flex: 1, minWidth: 0, fontSize: 11, fontWeight: 600, color: "#f1e8d3", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.name}</span>
                   <span style={{ fontSize: 10, color: "#8f8873", flexShrink: 0 }}>{c.plate}</span>
                   <span style={{ fontSize: 10, color: "#c9bfa6", width: 58, textAlign: "center", flexShrink: 0 }}>{c.originCity === c.city ? short(c.city) : `${short(c.originCity)}›${short(c.city)}`}</span>
+                  <span style={{ flex: 1, minWidth: 0, fontSize: 11, fontWeight: 600, color: "#f1e8d3", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.name}</span>
                   <span style={{ fontSize: 10, color: "#6fcf6f", flexShrink: 0 }}>Safe</span>
                 </label>
               );
