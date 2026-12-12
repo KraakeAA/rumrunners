@@ -10,7 +10,7 @@ export function staffLevel(user: { isAdmin: boolean; staffRole?: string | null }
 // The head administrator is an admin (level 3) with staffRole "HEAD_ADMIN". Only they can hand out gold,
 // make other head administrators, or change one, and only their crew uses the separate Staff slot.
 // Only this player can ever be the head administrator.
-export const HEAD_ADMIN_USERNAME = "Ben";
+export const HEAD_ADMIN_USERNAME = "Lawyer";
 
 export function isHeadAdmin(user: { isAdmin: boolean; staffRole?: string | null } | null | undefined): boolean {
   return !!user && user.isAdmin && user.staffRole === "HEAD_ADMIN";
