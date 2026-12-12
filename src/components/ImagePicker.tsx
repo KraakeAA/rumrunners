@@ -23,7 +23,7 @@ async function shrink(file: File): Promise<Blob> {
   if (file.type === "image/gif" || !file.type.startsWith("image/")) return file;
   try {
     const bmp = await createImageBitmap(file);
-    const scale = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+    const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
     const w = Math.max(1, Math.round(bmp.width * scale));
     const h = Math.max(1, Math.round(bmp.height * scale));
     const canvas = document.createElement("canvas");
@@ -32,7 +32,7 @@ async function shrink(file: File): Promise<Blob> {
     const ctx = canvas.getContext("2d");
     if (!ctx) return file;
     ctx.drawImage(bmp, 0, 0, w, h);
-    const out = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/jpeg", 0.82));
+    const out = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/jpeg", 0.9));
     return out && out.size < file.size ? out : file;
   } catch {
     return file;
