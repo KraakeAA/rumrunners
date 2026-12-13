@@ -89,7 +89,8 @@ function pocketColour(m: number): { a: string; b: string; text: string } {
   return { a: "#58b3ae", b: "#1f6560", text: "#04201e" };
 }
 
-const multText = (m: number) => (m >= 10 ? String(Math.round(m)) : String(m));
+const multFull = (m: number) => (m >= 1000 ? m.toLocaleString("en-GB") : m >= 10 ? String(Math.round(m)) : String(m));
+const multText = (m: number) => (m >= 1000 ? `${Math.round(m / 100) / 10}k` : m >= 10 ? String(Math.round(m)) : String(m));
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
@@ -303,7 +304,7 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
     if (!soundRef.current) return;
     try {
       if (!audio.current) {
-                const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
         if (!Ctor) return;
         audio.current = new Ctor();
       }
@@ -543,7 +544,7 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
             floats.current.push({
               x,
               y: g.pocketY - 4,
-              text: b.win > 0 ? `+£${b.win.toLocaleString("en-GB")}` : `x${multText(b.mult)}`,
+              text: b.win > 0 ? `+£${b.win.toLocaleString("en-GB")}` : `x${multFull(b.mult)}`,
               born: now,
               colour: b.win > b.bet ? "#ffe27a" : "#e8e0d4"
             });
@@ -560,9 +561,9 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
               shake.current = now;
               const cols = ["#ffd24d", "#ff5a7a", "#7ad7ff", "#a7dc78", "#fff6c4"];
               for (let i = 0; i < 44; i++) {
-                const a = -Math.PI * (0.1 + 0.8 * Math.random());
+                                const a = -Math.PI * (0.1 + 0.8 * Math.random());
                 const sp = 90 + Math.random() * 190;
-                                sparks.current.push({ x, y: g.pocketY, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, born: now, life: 1100 + Math.random() * 700, colour: cols[i % cols.length], sq: true });
+                sparks.current.push({ x, y: g.pocketY, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, born: now, life: 1100 + Math.random() * 700, colour: cols[i % cols.length], sq: true });
               }
             }
             if (b.mult >= 2) {
@@ -578,10 +579,10 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
             setRecent((r) => [{ mult: b.mult, win: b.win > b.bet }, ...r].slice(0, 12));
             setMessage(
               b.win > b.bet
-                ? `x${multText(b.mult)}! You won £${b.win.toLocaleString("en-GB")}.`
+                ? `x${multFull(b.mult)}! You won £${b.win.toLocaleString("en-GB")}.`
                 : b.win > 0
-                  ? `x${multText(b.mult)}. You got £${b.win.toLocaleString("en-GB")} back.`
-                  : `x${multText(b.mult)}. You lost £${b.bet.toLocaleString("en-GB")}.`
+                  ? `x${multFull(b.mult)}. You got £${b.win.toLocaleString("en-GB")} back.`
+                  : `x${multFull(b.mult)}. You lost £${b.bet.toLocaleString("en-GB")}.`
             );
           }
         }
@@ -864,12 +865,12 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
           fontSize: 11,
           lineHeight: 1.3,
           color: "#f1e8d3",
-          display: "flex",
+                    display: "flex",
           alignItems: "center",
           justifyContent: "center",
           boxSizing: "border-box"
         }}
-              >
+      >
         <span style={{ fontFamily: "system-ui, sans-serif" }}>{message || "Set your bet, choose your risk and drop the ball."}</span>
       </div>
 
@@ -983,7 +984,7 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
 
       <div style={{ textAlign: "center", fontSize: 11, lineHeight: 1.4, color: "#f1e8d3", padding: "2px 8px 10px" }}>
         <div>
-          <b>Maximum bet:</b> £{limit.toLocaleString("en-GB")} &nbsp;·&nbsp; <b>Biggest win:</b> x{multText(top)} (about 1 in {chance.toLocaleString("en-GB")})
+          <b>Maximum bet:</b> £{limit.toLocaleString("en-GB")} &nbsp;·&nbsp; <b>Biggest win:</b> x{multFull(top)} (about 1 in {chance.toLocaleString("en-GB")})
         </div>
         <details style={{ marginTop: 4 }}>
           <summary style={{ cursor: "pointer", color: "#ddc18d" }}>How Plinko works</summary>
