@@ -208,17 +208,17 @@ export default function SiteMenuBar() {
               }}
             >
               <div
+                className="energy-fill"
                 style={{
                   position: "absolute",
                   left: 0,
                   top: 0,
                   bottom: 0,
                   width: `${Math.max(0, Math.min(100, (status.energy / Math.max(1, status.maxEnergy)) * 100))}%`,
-                  background: "linear-gradient(180deg, #c9a43a, #7a6016)",
                   transition: "width 0.4s"
                 }}
               />
-              <div style={{ position: "relative", textAlign: "center", fontSize: 10, lineHeight: "11px", fontWeight: 600, color: "#fff", textShadow: "0 1px 2px #000" }}>
+              <div style={{ position: "relative", textAlign: "center", fontSize: 10, lineHeight: "11px", fontWeight: 600, color: "#fff", textShadow: "0 0 2px #000, 0 1px 2px #000, 0 1px 3px #000" }}>
                 {status.energy} / {status.maxEnergy}
               </div>
             </div>
@@ -279,7 +279,7 @@ export default function SiteMenuBar() {
             Menu
           </button>
         </nav>
-      </div>
+              </div>
 
       {open && (
         <div
