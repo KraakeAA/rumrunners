@@ -25,6 +25,7 @@ import { THEFT_COOLDOWNS } from "@/lib/era";
 import { crimeForCity } from "@/lib/city-crimes";
 import { jailRemaining, sendToJail, sentenceFor } from "@/lib/jail";
 import { notifyPromotion } from "@/lib/promotion";
+import { playMajor } from "@/lib/major-play";
 
 // Energy, and how long until each job can be tried again.
 export async function GET() {
@@ -125,6 +126,9 @@ export async function POST(req: Request) {
 
   const body = await req.json().catch(() => ({}));
   const crimeId = typeof body.crimeId === "string" ? body.crimeId : "street_robbery";
+  // The Major tab: major_1 to major_4 are played by their own code, which takes all of your energy.
+  if (/^major_[1-4]$/.test(crimeId)) return playMajor(Number(crimeId.slice(6)) - 1);
+
   const crime = CRIMES.find((c) => c.id === crimeId);
 
   if (!crime) {
