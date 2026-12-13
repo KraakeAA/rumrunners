@@ -32,9 +32,11 @@ type Friend = { username: string; dead: boolean; online: boolean };
 export function FriendsTab() {
   const [friends, setFriends] = useState<Friend[]>([]);
   const [pending, setPending] = useState<{ username: string }[]>([]);
+  const [sent, setSent] = useState<{ username: string }[]>([]);
   const [ticked, setTicked] = useState<Record<string, boolean>>({});
   const [name, setName] = useState("");
   const [msg, setMsg] = useState("");
+  const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -44,6 +46,7 @@ export function FriendsTab() {
       const j = await r.json();
       setFriends(j.friends ?? []);
       setPending(j.pending ?? []);
+      setSent(j.sent ?? []);
     } catch {
       /* keep what is on screen */
     }
@@ -56,6 +59,7 @@ export function FriendsTab() {
   async function act(payload: Record<string, unknown>) {
     setBusy(true);
     setMsg("");
+    setNote("");
     try {
       const r = await fetch("/api/friends", {
         method: "POST",
@@ -67,6 +71,7 @@ export function FriendsTab() {
       else {
         setName("");
         setTicked({});
+        if (j.message) setNote(String(j.message));
       }
       await load();
     } catch {
@@ -86,9 +91,15 @@ export function FriendsTab() {
         </div>
       )}
 
+      {note && (
+        <div role="status" style={{ padding: "8px 10px", textAlign: "center", fontSize: 13, color: "#f1e8d3", background: "#2f5d3a", border: "1px solid #234a2d" }}>
+          {note} Pending until they accept.
+        </div>
+      )}
+
       <section>
         <div style={bar}>Friends</div>
-        {friends.length === 0 && (
+        {friends.length === 0 && sent.length === 0 && (
           <div style={{ ...cell, textAlign: "center", fontStyle: "italic", color: "#b7ad93" }}>You have no friends yet.</div>
         )}
         {friends.map((f) => (
@@ -117,6 +128,17 @@ export function FriendsTab() {
               }}
             >
               {f.dead ? "DEAD" : f.online ? "ONLINE" : "OFFLINE"}
+            </div>
+          </div>
+        ))}
+        {sent.map((f) => (
+          <div key={`sent-${f.username}`} style={{ display: "flex", alignItems: "stretch", border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25" }}>
+            <div style={{ width: 40, borderRight: "1px solid #6b5d3a" }} />
+            <a href={`/profile/${encodeURIComponent(f.username)}`} style={{ flex: 1, minWidth: 0, padding: "5px 10px", color: "#b7ad93", textDecoration: "none", overflowWrap: "anywhere" }}>
+              {f.username}
+            </a>
+            <div style={{ width: "28%", display: "grid", placeItems: "center", fontWeight: 700, fontSize: 12, color: "#f0c14b", background: "#17201c", borderLeft: "1px solid #6b5d3a" }}>
+              PENDING
             </div>
           </div>
         ))}
