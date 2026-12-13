@@ -1182,3 +1182,53 @@ model Ornament {
   expiresAt DateTime?
   updatedAt DateTime  @updatedAt
 }
+
+// Football betting. Fixtures and results come from football-data.org. The house (Rumrunners) takes every bet.
+// status is the feed's own: SCHEDULED, TIMED, IN_PLAY, PAUSED, FINISHED, POSTPONED, SUSPENDED, CANCELLED, AWARDED.
+model SportsMatch {
+  id        String   @id
+  comp      String
+  compName  String
+  home      String
+  away      String
+  kickoff   DateTime
+  status    String   @default("TIMED")
+  homeGoals Int?
+  awayGoals Int?
+  oddsHome  Float
+  oddsDraw  Float
+  oddsAway  Float
+  settled   Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+
+  bets SportsBet[]
+
+  @@index([kickoff])
+  @@index([settled, status])
+}
+
+// One bet on the 90 minute result. pick is home, draw or away. status: open, won, lost or void (stake given back).
+model SportsBet {
+  id        String    @id @default(cuid())
+  playerId  String
+  matchId   String
+  pick      String
+  stake     Int
+  odds      Float
+  status    String    @default("open")
+  payout    Int       @default(0)
+  createdAt DateTime  @default(now())
+  settledAt DateTime?
+
+  match SportsMatch @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@index([playerId, createdAt])
+  @@index([matchId, status])
+}
+
+// When each feed was last pulled, so the game never asks football-data.org more often than it should.
+model SportsSync {
+  key       String   @id
+  fetchedAt DateTime
+  data      Json?
+}
