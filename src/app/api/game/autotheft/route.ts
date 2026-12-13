@@ -8,7 +8,7 @@ import { rankFor } from "@/lib/titles";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
-import { energyAfterRegen, levelFromXp, maxEnergyFor } from "@/lib/game";
+import { energyAfterRegen, levelFromXp, maxEnergyFor, theftEnergy } from "@/lib/game";
 import { jailRemaining, sendToJail, sentenceFor } from "@/lib/jail";
 import { notifyPromotion } from "@/lib/promotion";
 import { policeSweep } from "@/lib/police";
@@ -121,7 +121,7 @@ export async function POST(req: Request) {
       const maxEnergy = maxEnergyFor(player.rankLevel);
       const regen = energyAfterRegen(player.energy, maxEnergy, player.lastEnergyAt, now);
       // Testing switch: with FREE_ENERGY on, jobs cost nothing.
-      const energyCost = FREE_ENERGY ? 0 : energyCostFor(level.energy, levelOf(player.staminaPts));
+      const energyCost = FREE_ENERGY ? 0 : energyCostFor(theftEnergy(level.minRank, level.level), levelOf(player.staminaPts));
       if (!admin && regen.energy < energyCost) throw new Error("NO_ENERGY");
 
       // Cars in the garage don't count: this is the room you have for cars out on the street.
