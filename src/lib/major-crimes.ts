@@ -1,9 +1,9 @@
-import { CRIMES, crimeAttemptsToMaster, crimePayRange, type CrimeDef } from "@/lib/game";
-import { energyCostFor } from "@/lib/training";
+import { CRIMES, crimeAttemptsToMaster, crimeEnergy, crimePayRange, maxEnergyFor, type CrimeDef } from "@/lib/game";
 
 // The Major tab: one big job at the end of each tier of the Crimes page.
-// It opens once you have mastered (100% chance) every crime in that tier, and it takes ALL of your energy.
-// The pay is the energy you spend times what the tier's last crime pays per energy, with a bonus on top.
+// It opens once you have mastered (100% chance) every crime in that tier.
+// It costs a set amount of energy: a full tank at the rank where the tier's last crime unlocks.
+// The pay is that energy times what the tier's last crime pays per energy, with a bonus on top.
 export const MAJOR_TABS: { from: number; to: number }[] = [
   { from: 1, to: 3 },
   { from: 4, to: 6 },
@@ -49,12 +49,12 @@ export function majorPay(tier: number, rankLevel: number, staminaLevel: number, 
   if (!base) return 0;
   const range = crimePayRange(base, rankLevel);
   const avg = (range.min + range.max) / 2;
-  const cost = Math.max(1, energyCostFor(base.energyCost, staminaLevel));
+  const cost = Math.max(1, crimeEnergy(base));
   return Math.max(0, Math.round((avg / cost) * Math.max(0, energy) * MAJOR_BONUS));
 }
 
-// The least energy needed to attempt it: what the tier's last crime costs.
-export function majorMinEnergy(tier: number, staminaLevel: number): number {
+// The energy a major job costs: the full tank you have at the rank where the tier's last crime unlocks.
+export function majorMinEnergy(tier: number, _staminaLevel?: number): number {
   const base = tierBase(tier);
-  return base ? Math.max(1, energyCostFor(base.energyCost, staminaLevel)) : 1;
+  return base ? maxEnergyFor(base.minRankLevel) : 1;
 }
