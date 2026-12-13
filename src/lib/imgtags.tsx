@@ -21,7 +21,7 @@ export function withImages(input: string, text: (chunk: string, key: string) => 
     out.push(
       <a key={`${keyBase}-p${k++}`} href={`/api/img/${m[1]}`} target="_blank" rel="noreferrer" style={{ display: "block", margin: "4px 0" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/api/img/${m[1]}`} alt="Uploaded picture" loading="lazy" style={{ maxWidth: "100%", maxHeight: 360, display: "block", border: "1px solid #6b5d3a" }} />
+        <img src={`/api/img/${m[1]}`} alt="Uploaded picture" loading="lazy" style={{ maxWidth: "min(100%, 300px)", maxHeight: 300, width: "auto", height: "auto", display: "block", border: "1px solid #6b5d3a" }} />
       </a>
     );
     last = m.index + m[0].length;
