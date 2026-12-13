@@ -41,7 +41,7 @@ type Ball = {
   landed: boolean;
 };
 
-type Spark = { x: number; y: number; vx: number; vy: number; born: number; life: number; colour: string };
+type Spark = { x: number; y: number; vx: number; vy: number; born: number; life: number; colour: string; sq?: boolean };
 type Float = { x: number; y: number; text: string; born: number; colour: string };
 
 type Geo = {
@@ -114,6 +114,117 @@ function ballAt(g: Geo, b: Ball, t: number): { x: number; y: number } {
   return { x: p0.x + (p1.x - p0.x) * u, y: p0.y + (p1.y - p0.y) * u * u - hop * 4 * u * (1 - u) };
 }
 
+// The part of the board that never moves: felt, rails, funnel, pocket trough, dividers and brass studs.
+function buildStatic(g: Geo, dpr: number): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = Math.round(g.w * dpr);
+  c.height = Math.round(g.h * dpr);
+  const x = c.getContext("2d");
+  if (!x) return c;
+  x.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const bg = x.createLinearGradient(0, 0, 0, g.h);
+  bg.addColorStop(0, "#1f6a45");
+  bg.addColorStop(0.55, "#134c2f");
+  bg.addColorStop(1, "#092819");
+  x.fillStyle = bg;
+  x.fillRect(0, 0, g.w, g.h);
+
+  // A faint art deco diamond lattice in gold
+  x.strokeStyle = "rgba(214,182,96,0.075)";
+  x.lineWidth = 1;
+  const step = g.sp * 1.1;
+  x.beginPath();
+  for (let i = -g.h; i < g.w + g.h; i += step) {
+    x.moveTo(i, 0);
+    x.lineTo(i + g.h, g.h);
+    x.moveTo(i, 0);
+    x.lineTo(i - g.h, g.h);
+  }
+  x.stroke();
+
+  // Spotlight from the top, darker corners
+  const glow = x.createRadialGradient(g.cx, 0, 4, g.cx, 0, g.w * 0.9);
+  glow.addColorStop(0, "rgba(255,240,170,0.3)");
+  glow.addColorStop(1, "rgba(255,240,170,0)");
+  x.fillStyle = glow;
+  x.fillRect(0, 0, g.w, g.h);
+  const vg = x.createRadialGradient(g.cx, g.h * 0.5, g.w * 0.32, g.cx, g.h * 0.5, g.h * 0.85);
+  vg.addColorStop(0, "rgba(0,0,0,0)");
+  vg.addColorStop(1, "rgba(0,0,0,0.5)");
+  x.fillStyle = vg;
+  x.fillRect(0, 0, g.w, g.h);
+
+  // Gold rails down both sides, following the outer pegs
+  x.lineWidth = 1.6;
+  x.strokeStyle = "rgba(236,204,112,0.4)";
+  for (const side of [0, 1]) {
+    x.beginPath();
+    for (let r = 0; r < g.rows; r++) {
+      const px = pegX(g, r, side === 0 ? 0 : r + 2);
+      const py = pegY(g, r);
+      if (r === 0) x.moveTo(px, py);
+      else x.lineTo(px, py);
+    }
+    const last = g.rows - 1;
+    x.lineTo(pegX(g, last, side === 0 ? 0 : last + 2) + (side === 0 ? -g.sp * 0.5 : g.sp * 0.5), g.pocketY - 2);
+    x.stroke();
+  }
+
+  // The brass chute the ball is dropped from
+  const chute = x.createLinearGradient(g.cx - 11, 0, g.cx + 11, 0);
+  chute.addColorStop(0, "#7a5a12");
+  chute.addColorStop(0.5, "#f1d27a");
+  chute.addColorStop(1, "#7a5a12");
+  x.fillStyle = chute;
+  x.beginPath();
+  x.moveTo(g.cx - 11, 0);
+  x.lineTo(g.cx + 11, 0);
+  x.lineTo(g.cx + 4.5, 9);
+  x.lineTo(g.cx - 4.5, 9);
+  x.closePath();
+  x.fill();
+  x.strokeStyle = "rgba(0,0,0,0.5)";
+  x.lineWidth = 1;
+  x.stroke();
+
+  // Dark trough behind the pockets, and brass dividers between them
+  const half = ((g.rows + 1) * g.sp) / 2;
+  x.fillStyle = "rgba(0,0,0,0.55)";
+  roundRect(x, g.cx - half, g.pocketY - 3, half * 2, g.pocketH + 6, 5);
+  x.fill();
+  for (let k = 0; k <= g.rows + 1; k++) {
+    const dx = g.cx + (k - g.rows / 2 - 0.5) * g.sp;
+    const dv = x.createLinearGradient(dx - 1.2, 0, dx + 1.2, 0);
+    dv.addColorStop(0, "#8a6a1c");
+    dv.addColorStop(0.5, "#f1d27a");
+    dv.addColorStop(1, "#8a6a1c");
+    x.fillStyle = dv;
+    x.fillRect(dx - 1.2, g.pocketY - 4, 2.4, g.pocketH + 8);
+  }
+
+  // Brass studs, each with a shadow and a highlight
+  for (let r = 0; r < g.rows; r++) {
+    for (let j = 0; j < r + 3; j++) {
+      const px = pegX(g, r, j);
+      const py = pegY(g, r);
+      x.fillStyle = "rgba(0,0,0,0.38)";
+      x.beginPath();
+      x.arc(px + 1.2, py + 1.8, g.pegR * 1.05, 0, Math.PI * 2);
+      x.fill();
+      const pg = x.createRadialGradient(px - g.pegR * 0.4, py - g.pegR * 0.45, g.pegR * 0.1, px, py, g.pegR * 1.1);
+      pg.addColorStop(0, "#fff7d1");
+      pg.addColorStop(0.45, "#e2bd5a");
+      pg.addColorStop(1, "#7d5c14");
+      x.fillStyle = pg;
+      x.beginPath();
+      x.arc(px, py, g.pegR, 0, Math.PI * 2);
+      x.fill();
+    }
+  }
+  return c;
+}
+
 const chipBtn = (on: boolean, off: boolean): CSSProperties => ({
   height: 22,
   minWidth: 34,
@@ -149,6 +260,9 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
   const floats = useRef<Float[]>([]);
   const pegHits = useRef<Map<string, number>>(new Map());
   const pocketHits = useRef<Map<number, number>>(new Map());
+  const flash = useRef<{ born: number; x: number; colour: string; k: number } | null>(null);
+  const shake = useRef(-9999);
+  const staticLayer = useRef<{ key: string; canvas: HTMLCanvasElement } | null>(null);
   const raf = useRef(0);
   const running = useRef(false);
   const pending = useRef(0); // requests sent that have not come back yet
@@ -189,7 +303,7 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
     if (!soundRef.current) return;
     try {
       if (!audio.current) {
-        const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+                const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
         if (!Ctor) return;
         audio.current = new Ctor();
       }
@@ -222,22 +336,21 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
       canvas.width = Math.round(g.w * dpr);
       canvas.height = Math.round(g.h * dpr);
     }
+    // The felt, the rails, the studs and the dividers never change, so they are drawn once and reused.
+    const key = `${g.w}|${g.rows}|${dpr}`;
+    if (!staticLayer.current || staticLayer.current.key !== key) staticLayer.current = { key, canvas: buildStatic(g, dpr) };
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, g.w, g.h);
+    ctx.save();
+    // A big win shakes the board for a moment.
+    const shakeAge = now - shake.current;
+    if (shakeAge < 350) {
+      const a = (1 - shakeAge / 350) * 2.6;
+      ctx.translate((Math.random() - 0.5) * a * 2, (Math.random() - 0.5) * a * 2);
+    }
+    ctx.drawImage(staticLayer.current.canvas, 0, 0, g.w, g.h);
 
-    // The board: a soft pool of light at the top, darker towards the pockets.
-    const bg = ctx.createLinearGradient(0, 0, 0, g.h);
-    bg.addColorStop(0, "#1b5a3a");
-    bg.addColorStop(1, "#0c2b1b");
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, g.w, g.h);
-    const glow = ctx.createRadialGradient(g.cx, 0, 4, g.cx, 0, g.w * 0.8);
-    glow.addColorStop(0, "rgba(255,240,170,0.22)");
-    glow.addColorStop(1, "rgba(255,240,170,0)");
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, g.w, g.h);
-
-    // Pockets
+    // Pockets: glossy tiles that dip when a ball lands, with a lamp glow above the one that was hit.
     for (let k = 0; k <= g.rows; k++) {
       const m = mults[k] ?? 0;
       const c = pocketColour(m);
@@ -248,85 +361,147 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
       const pw = g.sp - 3;
       const px = x - pw / 2;
       const py = g.pocketY + dip;
+      if (age < 900) {
+        const f = 1 - age / 900;
+        const lamp = ctx.createRadialGradient(x, py, 1, x, py, g.sp * 1.6);
+        lamp.addColorStop(0, c.a);
+        lamp.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.globalAlpha = 0.55 * f;
+        ctx.fillStyle = lamp;
+        ctx.fillRect(x - g.sp * 1.6, py - g.sp * 1.6, g.sp * 3.2, g.sp * 1.6);
+        ctx.globalAlpha = 1;
+      }
       const grad = ctx.createLinearGradient(0, py, 0, py + g.pocketH);
       grad.addColorStop(0, c.a);
       grad.addColorStop(1, c.b);
       ctx.fillStyle = grad;
       roundRect(ctx, px, py, pw, g.pocketH, 5);
       ctx.fill();
+      // Gloss on the top half, and a dark lip where the ball drops in.
+      const gloss = ctx.createLinearGradient(0, py, 0, py + g.pocketH * 0.55);
+      gloss.addColorStop(0, "rgba(255,255,255,0.38)");
+      gloss.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = gloss;
+      roundRect(ctx, px + 1, py + 1, pw - 2, g.pocketH * 0.55, 4);
+      ctx.fill();
+      ctx.fillStyle = "rgba(0,0,0,0.28)";
+      ctx.fillRect(px + 2, py, pw - 4, 2);
+      ctx.strokeStyle = "rgba(0,0,0,0.45)";
+      ctx.lineWidth = 1;
+      roundRect(ctx, px + 0.5, py + 0.5, pw - 1, g.pocketH - 1, 5);
+      ctx.stroke();
       if (age < 900) {
         ctx.fillStyle = `rgba(255,255,255,${0.7 * (1 - age / 900)})`;
         roundRect(ctx, px, py, pw, g.pocketH, 5);
         ctx.fill();
       }
-      ctx.fillStyle = c.text;
-      ctx.font = `700 ${Math.max(8, Math.min(12, g.sp * 0.4))}px system-ui, sans-serif`;
+      ctx.font = `800 ${Math.max(8, Math.min(12, g.sp * 0.4))}px system-ui, sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
+      ctx.fillStyle = "rgba(0,0,0,0.25)";
+      ctx.fillText(multText(m), x, py + g.pocketH / 2 + 1.5);
+      ctx.fillStyle = c.text;
       ctx.fillText(multText(m), x, py + g.pocketH / 2 + 0.5);
     }
 
-    // Pegs
-    for (let r = 0; r < g.rows; r++) {
-      for (let j = 0; j < r + 3; j++) {
-        const x = pegX(g, r, j);
-        const y = pegY(g, r);
-        const hitAt = pegHits.current.get(`${r},${j}`);
-        const age = hitAt === undefined ? 9999 : now - hitAt;
-        if (age < 320) {
-          const f = age / 320;
-          ctx.strokeStyle = `rgba(255,244,190,${0.8 * (1 - f)})`;
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.arc(x, y, g.pegR + 1 + f * g.pegR * 3.2, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-        const lit = age < 160;
-        ctx.fillStyle = lit ? "#ffffff" : "#e6d9a8";
-        ctx.shadowColor = lit ? "rgba(255,244,190,0.95)" : "rgba(0,0,0,0)";
-        ctx.shadowBlur = lit ? 8 : 0;
+    // Pegs that were just hit light up with a ring.
+    pegHits.current.forEach((hitAt, k) => {
+      const age = now - hitAt;
+      if (age >= 320) return;
+      const [rs, js] = k.split(",");
+      const x = pegX(g, Number(rs), Number(js));
+      const y = pegY(g, Number(rs));
+      const f = age / 320;
+      ctx.strokeStyle = `rgba(255,244,190,${0.8 * (1 - f)})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(x, y, g.pegR + 1 + f * g.pegR * 3.2, 0, Math.PI * 2);
+      ctx.stroke();
+      if (age < 160) {
+        ctx.fillStyle = "#ffffff";
+        ctx.shadowColor = "rgba(255,244,190,0.95)";
+        ctx.shadowBlur = 10;
         ctx.beginPath();
-        ctx.arc(x, y, g.pegR * (lit ? 1.25 : 1), 0, Math.PI * 2);
+        ctx.arc(x, y, g.pegR * 1.3, 0, Math.PI * 2);
         ctx.fill();
         ctx.shadowBlur = 0;
       }
-    }
+    });
 
-    // Sparks
+    // Sparks and confetti
     sparks.current = sparks.current.filter((s) => now - s.born < s.life);
-        for (const s of sparks.current) {
+    for (const s of sparks.current) {
       const t = (now - s.born) / 1000;
       const a = 1 - (now - s.born) / s.life;
       ctx.fillStyle = s.colour;
       ctx.globalAlpha = Math.max(0, a);
-      ctx.beginPath();
-      ctx.arc(s.x + s.vx * t, s.y + s.vy * t + 220 * t * t, 2, 0, Math.PI * 2);
-      ctx.fill();
+      const sx = s.x + s.vx * t;
+      const sy = s.y + s.vy * t + 220 * t * t;
+      if (s.sq) {
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(t * 9 + s.vx);
+        ctx.fillRect(-2.5, -1.5, 5, 3);
+        ctx.restore();
+      } else {
+        ctx.beginPath();
+        ctx.arc(sx, sy, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     ctx.globalAlpha = 1;
 
-    // Balls, each with a short glowing tail
+    // Balls: a soft shadow on the felt, a glowing tail, then a shiny gold ball.
     for (const b of balls.current) {
       const tail = b.trail;
       for (let i = 0; i < tail.length; i++) {
         const f = (i + 1) / (tail.length + 1);
-        ctx.fillStyle = `rgba(255,190,60,${0.28 * f})`;
+        ctx.fillStyle = `rgba(255,190,60,${0.3 * f})`;
         ctx.beginPath();
         ctx.arc(tail[i].x, tail[i].y, g.ballR * (0.35 + 0.5 * f), 0, Math.PI * 2);
         ctx.fill();
       }
       const p = ballAt(g, b, Math.min(now - b.born, b.ends[b.ends.length - 1]));
-      const grd = ctx.createRadialGradient(p.x - g.ballR * 0.35, p.y - g.ballR * 0.4, g.ballR * 0.1, p.x, p.y, g.ballR);
-      grd.addColorStop(0, "#fff8d6");
-      grd.addColorStop(0.45, "#ffc233");
-      grd.addColorStop(1, "#b36b00");
+      ctx.fillStyle = "rgba(0,0,0,0.32)";
+      ctx.beginPath();
+      ctx.ellipse(p.x + g.ballR * 0.35, p.y + g.ballR * 0.55, g.ballR * 0.95, g.ballR * 0.7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const grd = ctx.createRadialGradient(p.x - g.ballR * 0.35, p.y - g.ballR * 0.4, g.ballR * 0.08, p.x, p.y, g.ballR);
+      grd.addColorStop(0, "#fffbe6");
+      grd.addColorStop(0.35, "#ffd24d");
+      grd.addColorStop(0.8, "#c77d00");
+      grd.addColorStop(1, "#7a4300");
       ctx.shadowColor = "rgba(255,190,60,0.9)";
-      ctx.shadowBlur = 10;
+      ctx.shadowBlur = 11;
       ctx.fillStyle = grd;
       ctx.beginPath();
       ctx.arc(p.x, p.y, g.ballR, 0, Math.PI * 2);
       ctx.fill();
       ctx.shadowBlur = 0;
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.beginPath();
+      ctx.arc(p.x - g.ballR * 0.35, p.y - g.ballR * 0.4, Math.max(1, g.ballR * 0.2), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // A flash of coloured light from the pocket on a big win
+    const fl = flash.current;
+    if (fl) {
+      const fa = (now - fl.born) / 700;
+      if (fa < 1) {
+        const r = g.w * (0.2 + 0.55 * fa);
+        const gr = ctx.createRadialGradient(fl.x, g.pocketY + g.pocketH / 2, 2, fl.x, g.pocketY + g.pocketH / 2, r);
+        gr.addColorStop(0, fl.colour);
+        gr.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = fl.k * 0.5 * (1 - fa);
+        ctx.fillStyle = gr;
+        ctx.fillRect(0, 0, g.w, g.h);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = "source-over";
+      } else {
+        flash.current = null;
+      }
     }
 
     // Winnings floating up out of a pocket
@@ -344,6 +519,7 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
       ctx.shadowBlur = 0;
     }
     ctx.globalAlpha = 1;
+    ctx.restore();
   }, []);
 
   // One step of the animation: move every ball along its route, show pegs it hits, and land the ones that arrive.
@@ -376,6 +552,18 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
               const a = -Math.PI * Math.random();
               const sp = 60 + Math.random() * (b.mult >= 5 ? 170 : 90);
               sparks.current.push({ x, y: g.pocketY, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, born: now, life: 600 + Math.random() * 500, colour: i % 3 === 0 ? "#fff6c4" : c.a });
+            }
+            if (b.mult >= 5) {
+              flash.current = { born: now, x, colour: c.a, k: b.mult >= 20 ? 1 : 0.6 };
+            }
+            if (b.mult >= 20) {
+              shake.current = now;
+              const cols = ["#ffd24d", "#ff5a7a", "#7ad7ff", "#a7dc78", "#fff6c4"];
+              for (let i = 0; i < 44; i++) {
+                const a = -Math.PI * (0.1 + 0.8 * Math.random());
+                const sp = 90 + Math.random() * 190;
+                                sparks.current.push({ x, y: g.pocketY, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, born: now, life: 1100 + Math.random() * 700, colour: cols[i % cols.length], sq: true });
+              }
             }
             if (b.mult >= 2) {
               blip(520, 0.06, 110, "sine");
@@ -422,6 +610,8 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
         balls.current.length > 0 ||
         sparks.current.length > 0 ||
         floats.current.length > 0 ||
+        flash.current !== null ||
+        now - shake.current < 400 ||
         [...pocketHits.current.values()].some((t) => now - t < 950) ||
         [...pegHits.current.values()].some((t) => now - t < 340);
       if (busy) {
@@ -573,7 +763,7 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
       await new Promise((r) => window.setTimeout(r, 520));
     }
     autoRef.current = false;
-        setAuto(false);
+    setAuto(false);
   }
 
   function setBetTo(n: number) {
@@ -679,7 +869,7 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
           justifyContent: "center",
           boxSizing: "border-box"
         }}
-      >
+              >
         <span style={{ fontFamily: "system-ui, sans-serif" }}>{message || "Set your bet, choose your risk and drop the ball."}</span>
       </div>
 
