@@ -12,7 +12,7 @@ import { jailRemaining, sendToJail, sentenceFor } from "@/lib/jail";
 import { notifyPromotion } from "@/lib/promotion";
 import {
   MAJOR_CHANCE,
-  MAJOR_COOLDOWN_SECONDS,
+  majorCooldownSeconds,
   MAJOR_CRIMES,
   majorMinEnergy,
   majorPay,
@@ -56,7 +56,7 @@ export async function playMajor(tierNumber: number): Promise<NextResponse> {
         select: { createdAt: true }
       });
       if (!admin && lastTry) {
-        const left = Math.ceil(MAJOR_COOLDOWN_SECONDS - (now.getTime() - lastTry.createdAt.getTime()) / 1000);
+        const left = Math.ceil(majorCooldownSeconds(major.tier) - (now.getTime() - lastTry.createdAt.getTime()) / 1000);
         if (left > 0) throw new Error(`COOLDOWN:${left}`);
       }
 
