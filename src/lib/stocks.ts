@@ -77,9 +77,14 @@ export function priceAt(stock: StockDef, tick: number): number {
   return Math.max(0.5, Math.round(stock.base * (1 + move) * 100) / 100);
 }
 
-// How many shares of each stock a player may hold at their rank.
+// The most shares of one stock anyone may hold, admins included.
+export const MAX_HOLD = 10_000;
+
+// How many shares of each stock a player may hold at their rank: 100 at rank 1, curving up to 10,000 at rank 13.
 export function holdCap(rankLevel: number): number {
-  return Math.max(1, rankLevel) * 100;
+  const r = Math.min(12, Math.max(0, Math.floor(rankLevel) - 1));
+  const cap = 100 + (MAX_HOLD - 100) * Math.pow(r / 12, 2);
+  return Math.min(MAX_HOLD, Math.max(100, Math.round(cap / 50) * 50));
 }
 
 export const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -217,7 +222,7 @@ export function newsFeed(now: number, limit = 14): NewsItem[] {
       kind: e.kind,
       symbol: "",
       name: "The market",
-      text: e.kind === "crash" ? "Panic on Throgmorton Street: shares tumble across the board" : "A wave of confidence sweeps the City: shares surge across the board",
+            text: e.kind === "crash" ? "Panic on Throgmorton Street: shares tumble across the board" : "A wave of confidence sweeps the City: shares surge across the board",
       up: e.kind === "boom"
     });
   }
