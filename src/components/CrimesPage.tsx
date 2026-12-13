@@ -71,6 +71,7 @@ const CRIME_TABS: { from: number; to: number }[] = [
 
 // A slim picture strip for each crime. Drop art into public/images/crimes/<crime id>.webp
 // (or .jpg / .png). Until it is there the strip is plain, and the little city picture still shows.
+// The major jobs use the same strip: public/images/crimes/major_1.webp to major_4.webp.
 function CrimeBanner({
   crimeId,
   slot,
@@ -78,7 +79,7 @@ function CrimeBanner({
   locked
 }: {
   crimeId: string;
-  slot: string;
+  slot?: string;
   name: string;
   locked: boolean;
 }) {
@@ -121,7 +122,7 @@ function CrimeBanner({
           background: "linear-gradient(90deg, rgba(0,0,0,0.7), rgba(0,0,0,0.15))"
         }}
       >
-        <GameImage slot={slot} width={46} height={46} dim={locked} />
+        {slot && <GameImage slot={slot} width={46} height={46} dim={locked} />}
         <span
           style={{
             flex: 1,
@@ -295,7 +296,7 @@ export default function CrimesPage() {
 
   // How many times you have tried each crime: your chance grows with every attempt.
   const [practice, setPractice] = useState<Record<string, number>>({});
-    useEffect(() => {
+  useEffect(() => {
     if (g.busy) return;
     let alive = true;
     fetch("/api/game/crime/practice", { cache: "no-store" })
@@ -466,12 +467,10 @@ export default function CrimesPage() {
               const disabled = g.busy || !open || wait > 0 || needsEnergy || jailed;
               const label = jailed ? "Jailed" : wait > 0 ? clock(wait) : needsEnergy ? "No energy" : "Go all in";
               return (
-                <div key={m.id} style={{ borderBottom: "1px solid #3d4a40", padding: "6px 8px 7px", opacity: open ? 1 : 0.6, filter: open ? undefined : "grayscale(1)" }}>
-                  <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-                    <span style={{ fontFamily: "Georgia, serif", fontSize: 14, fontWeight: 700, color: open ? "#f7efdb" : "#a9a28a" }}>{m.name}</span>
-                    <span style={{ fontSize: 10, color: "#a89f86" }}>Tier {m.tier + 1}</span>
-                  </div>
-                  <div style={{ fontSize: 12, lineHeight: 1.3, color: open ? "#e2d8bd" : "#a89f86", margin: "2px 0 6px" }}>
+                <div key={m.id} style={{ borderBottom: "1px solid #3d4a40", opacity: open ? 1 : 0.6, filter: open ? undefined : "grayscale(1)" }}>
+                  <CrimeBanner crimeId={m.id} name={`${m.name} (Tier ${m.tier + 1})`} locked={!open} />
+                  <div style={{ padding: "5px 8px 7px" }}>
+                  <div style={{ fontSize: 12, lineHeight: 1.3, color: open ? "#e2d8bd" : "#a89f86", margin: "0 0 6px" }}>
                     {open ? m.text : `Locked. Get every Tier ${m.tier + 1} crime to 100% (${info?.mastered ?? 0} of ${info?.total ?? crimeTiers[m.tier]?.length ?? 0} done).`}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -494,6 +493,7 @@ export default function CrimesPage() {
                     >
                       {open ? label : "Locked"}
                     </button>
+                  </div>
                   </div>
                 </div>
               );
@@ -520,9 +520,9 @@ export default function CrimesPage() {
                 text={locked ? `Unlocks at ${rankForLevel(crime.minRankLevel)}` : PLAIN[crime.id] ?? crime.description}
                 locked={locked}
                 chance={crimeChance(baseCrime, practice[crime.id] ?? 0)}
-                                energy={crimeEnergy}
+                energy={crimeEnergy}
                 wait={waitShown(crimeCooldownSeconds(crime.energyCost))}
-                halved={half}
+                                halved={half}
                 needsEnergy={needsEnergy}
                 label={label}
                 disabled={disabled}
