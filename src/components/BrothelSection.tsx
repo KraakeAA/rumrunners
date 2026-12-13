@@ -198,6 +198,22 @@ export default function BrothelSection() {
   }
 
   const left = (g: Girl) => g.readyInMs - (Date.now() - fetchedAt.current);
+
+  // The bubble and the card are kept inside the part of the room that can be seen right now, so they are
+  // never cut off at the edge. The little arrow still points at the lady.
+  const seen = () => {
+    const w = wrapRef.current?.clientWidth ?? 0;
+    const t = trackRef.current?.clientWidth ?? 0;
+    if (!w || !t) return [0, 100] as const;
+    return [Math.max(0, (-x / t) * 100), Math.min(100, ((-x + w) / t) * 100)] as const;
+  };
+  const place = (spotX: number, width: number) => {
+    const [lo, hi] = seen();
+    const half = width / 2;
+    const centre = Math.max(lo + half + 1, Math.min(hi - half - 1, spotX));
+    const arrow = Math.max(12, Math.min(88, ((spotX - (centre - half)) / width) * 100));
+    return { centre, arrow };
+  };
   const halfLeft = (data?.halfMs ?? 0) - (Date.now() - fetchedAt.current);
   const gymLeft = (data?.gymMs ?? 0) - (Date.now() - fetchedAt.current);
 
@@ -252,8 +268,8 @@ export default function BrothelSection() {
                       <div
                         style={{
                           position: "absolute",
-                          left: `${spot.x}%`,
-                          bottom: `${100 - spot.y + 6}%`,
+                          left: `${place(spot.x, 21).centre}%`,
+                          bottom: "72%",
                           transform: "translateX(-50%)",
                           width: "21%",
                           padding: "6px 8px",
@@ -265,18 +281,18 @@ export default function BrothelSection() {
                           textAlign: "center",
                           boxShadow: "0 2px 8px rgba(0,0,0,0.55)",
                           pointerEvents: "none"
-                        }}
+                                                  }}
                       >
                         {g.line}
-                        <div style={{ position: "absolute", left: "50%", bottom: -6, width: 12, height: 12, background: "#fbf6ea", transform: "translateX(-50%) rotate(45deg)" }} />
+                        <div style={{ position: "absolute", left: `${place(spot.x, 21).arrow}%`, bottom: -6, width: 12, height: 12, background: "#fbf6ea", transform: "translateX(-50%) rotate(45deg)" }} />
                       </div>
                     )}
                     {on && (
                       <div
                         style={{
                           position: "absolute",
-                          left: `${spot.x}%`,
-                          top: `${spot.y + 36}%`,
+                          left: `${place(spot.x, 20).centre}%`,
+                          top: "70%",
                           transform: "translateX(-50%)",
                           width: "20%",
                           padding: "6px 6px 7px",
@@ -288,7 +304,7 @@ export default function BrothelSection() {
                         }}
                       >
                         <div style={{ fontFamily: "Georgia, serif", fontSize: 14, color: "#ffe08a" }}>{g.name}</div>
-                        <div style={{ margin: "2px 0 5px", fontSize: 10, lineHeight: 1.3, color: "#d9cfae" }}>{g.perk}</div>
+                        <div style={{ margin: "2px 0 5px", minHeight: 26, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, lineHeight: 1.3, color: "#d9cfae" }}>{g.perk}</div>
                         {resting ? (
                           <button type="button" style={{ ...pillOff, width: "100%", padding: "0 4px" }} disabled>
                             Ready in {mmss(left(g))}
