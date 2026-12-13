@@ -95,6 +95,7 @@ export function useActionStatus(initial: { energy: number; maxEnergy: number }) 
     energy,
     maxEnergy: snap.max,
     nextEnergyIn,
+    regenMs: snap.regenMs,
     unreadMail,
     crimeLeft: (id: string) => left(crimeReady, id),
     theftLeft: (level: number) => left(theftReady, level),
