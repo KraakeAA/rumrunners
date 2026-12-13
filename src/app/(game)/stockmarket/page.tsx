@@ -1,7 +1,5 @@
+import GameRoute from "@/components/GameRoute";
+
 export default function Page() {
-  return (
-    <p className="flavour">
-      Investments and the stock market.
-    </p>
-  );
+  return <GameRoute page="Stock Market" />;
 }
