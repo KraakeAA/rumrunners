@@ -23,11 +23,7 @@ export const NPC_NAMES = [
   "Lemmy2", "Drover", "Sable", "Thorne_", "bigmikey",
   "Juno", "Crispin", "Ratchet", "Wolfie", "Elm_Street",
   "Hobbs", "Kipper", "Nyx", "Stoker", "Marlowe",
-  "Fallow", "Cobb", "Tilly_B", "Ozzy", "Rook",
-  "Amberly", "Dex", "Norrie", "Pike", "Lark",
-  "Bexley", "Flint", "Gaz_88", "Nell", "Rafferty",
-  "Sully", "Venn", "Orla", "Tuck", "Hale",
-  "Mabel", "Jory", "Bracken", "Piper", "Zed"
+  "Fallow", "Cobb", "Tilly_B", "Ozzy", "Rook"
 ];
 
 // The highest rank they climb to, so real players stay ahead of them.
@@ -43,8 +39,8 @@ const nextCheck = new Map<string, number>();
 const lastCheck = new Map<string, number>();
 const REVIVE_AFTER_MS = 2 * 60_000;
 // About this many are online at once. It drifts a few either way through the day, highest in the evening.
-const ONLINE_TARGET = 50;
-const ONLINE_SWING = 4;
+const ONLINE_TARGET = 36;
+const ONLINE_SWING = 3;
 
 let lastTick = 0;
 let running = false;
@@ -133,12 +129,28 @@ async function createMissing(names: string[]) {
     }
   }
 }
+
 async function npcTick() {
   const now = new Date();
   const npcs = await prisma.player.findMany({
     where: { isNpc: true },
     select: { id: true, username: true, experience: true, rankLevel: true, health: true, diedAt: true, jailUntil: true, bustWins: true, bustFails: true }
   });
+
+  // Any computer-run account that is no longer on the list is removed, as a staff removal would do it.
+  const retired = await prisma.player.findMany({ where: { isNpc: true, username: { notIn: NPC_NAMES } }, select: { id: true, userId: true }, take: 25 });
+  for (const r of retired) {
+    try {
+      await prisma.$transaction(async (tx) => {
+        await tx.hunt.updateMany({ where: { targetId: r.id, status: { in: ["searching", "found"] } }, data: { status: "lost" } });
+        await tx.bounty.updateMany({ where: { targetId: r.id, status: "active" }, data: { status: "cancelled", resolvedAt: new Date() } });
+        await tx.user.delete({ where: { id: r.userId } });
+      });
+    } catch (e) {
+      console.error("NPC removal failed:", e);
+    }
+  }
+  if (retired.length > 0) return;
 
   const have = new Set(npcs.map((n) => n.username));
   const missing = NPC_NAMES.filter((n) => !have.has(n));
@@ -229,7 +241,7 @@ async function npcTick() {
       if (target.id !== n.id && (target.isNpc || Math.random() < 0.4)) {
         const chance = Math.min(0.7, Math.max(0.2, 0.7 - (target.jailSecurity - 1) * 0.12));
         if (Math.random() < chance) {
-          const freed = await prisma.player.updateMany({
+                    const freed = await prisma.player.updateMany({
             where: { id: target.id, jailUntil: { gt: now } },
             data: { jailUntil: null, jailReason: null }
           });
@@ -265,7 +277,8 @@ async function npcTick() {
         continue;
       }
     }
-        // Now and then one gets caught on a job they could really do at their rank, and gets the same sentence a player would:
+
+    // Now and then one gets caught on a job they could really do at their rank, and gets the same sentence a player would:
     // the job's size and their rank set the time and the prison security (see sentenceFor in src/lib/jail.ts).
     if (Math.random() < 0.25 * per) {
       const crime = pick(CRIMES.filter((c) => c.minRankLevel <= n.rankLevel));
