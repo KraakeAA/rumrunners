@@ -1,0 +1,60 @@
+import { CRIMES, crimeAttemptsToMaster, crimePayRange, type CrimeDef } from "@/lib/game";
+import { energyCostFor } from "@/lib/training";
+
+// The Major tab: one big job at the end of each tier of the Crimes page.
+// It opens once you have mastered (100% chance) every crime in that tier, and it takes ALL of your energy.
+// The pay is the energy you spend times what the tier's last crime pays per energy, with a bonus on top.
+export const MAJOR_TABS: { from: number; to: number }[] = [
+  { from: 1, to: 3 },
+  { from: 4, to: 6 },
+  { from: 7, to: 11 },
+  { from: 12, to: 13 }
+];
+
+export const MAJOR_BONUS = 1.5; // paid on top of the tier's best crime, per point of energy
+export const MAJOR_CHANCE = 0.9; // a major job can still go wrong
+export const MAJOR_COOLDOWN_SECONDS = 15 * 60;
+
+export type MajorDef = { tier: number; id: string; name: string; text: string };
+
+export const MAJOR_CRIMES: MajorDef[] = [
+  { tier: 0, id: "major_1", name: "The Pawnbroker's Vault", text: "Crack the back-room safe where every pawnbroker in the district keeps the good stuff." },
+  { tier: 1, id: "major_2", name: "The Payroll Snatch", text: "Hit the works payroll on the day the wages come in. Armed guards, big envelopes." },
+  { tier: 2, id: "major_3", name: "The Docklands Raid", text: "Empty a bonded warehouse on the quayside before the customs men turn up." },
+  { tier: 3, id: "major_4", name: "The Great Gold Robbery", text: "The job they will talk about for fifty years. Everything you have goes into it." }
+];
+
+// The crimes in one tier, in game order.
+export function tierCrimes(tier: number): CrimeDef[] {
+  const t = MAJOR_TABS[tier];
+  if (!t) return [];
+  return CRIMES.filter((c) => c.minRankLevel >= t.from && c.minRankLevel <= t.to);
+}
+
+// The tier's last crime sets the pay per point of energy.
+export function tierBase(tier: number): CrimeDef | null {
+  const list = tierCrimes(tier);
+  return list.length ? list[list.length - 1] : null;
+}
+
+// Every crime in the tier is at 100%.
+export function tierMastered(tier: number, practiceByName: Map<string, number>): boolean {
+  const list = tierCrimes(tier);
+  return list.length > 0 && list.every((c) => (practiceByName.get(c.name) ?? 0) >= crimeAttemptsToMaster(c));
+}
+
+// What a major job pays for a given amount of energy at this rank (the middle of the range, before the random wobble).
+export function majorPay(tier: number, rankLevel: number, staminaLevel: number, energy: number): number {
+  const base = tierBase(tier);
+  if (!base) return 0;
+  const range = crimePayRange(base, rankLevel);
+  const avg = (range.min + range.max) / 2;
+  const cost = Math.max(1, energyCostFor(base.energyCost, staminaLevel));
+  return Math.max(0, Math.round((avg / cost) * Math.max(0, energy) * MAJOR_BONUS));
+}
+
+// The least energy needed to attempt it: what the tier's last crime costs.
+export function majorMinEnergy(tier: number, staminaLevel: number): number {
+  const base = tierBase(tier);
+  return base ? Math.max(1, energyCostFor(base.energyCost, staminaLevel)) : 1;
+}
