@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { denyIfDead } from "@/lib/alive";
 import { jailRemaining } from "@/lib/jail";
-import { energyAfterRegen, maxEnergyFor } from "@/lib/game";
+import { energyAfterRegen, energyFactor, maxEnergyFor } from "@/lib/game";
 import {
   MAX_LEVEL,
   SESSIONS,
@@ -50,7 +50,7 @@ export async function GET() {
   return NextResponse.json({
     jailed: jailRemaining(me.jailUntil) > 0,
     maxLevel: MAX_LEVEL,
-    stats: statsView(me, await gymFactor(prisma, me.id)),
+    stats: statsView(me, (await gymFactor(prisma, me.id)) * energyFactor(me.rankLevel)),
     perks: {
       energySaved: Math.round(staminaDiscount(stamina) * 100),
       jailBonus: Math.round(agilityBonus(agility) * 100)
@@ -83,7 +83,7 @@ export async function POST(req: Request) {
       const now = new Date();
       const maxEnergy = maxEnergyFor(me.rankLevel);
       const regen = energyAfterRegen(me.energy, maxEnergy, me.lastEnergyAt, now);
-      const energyCost = Math.max(1, Math.round(session.energy * (await gymFactor(tx, me.id, now.getTime()))));
+      const energyCost = Math.max(1, Math.round(session.energy * energyFactor(me.rankLevel) * (await gymFactor(tx, me.id, now.getTime()))));
 
       if (progress(me[key]).maxed) throw new Refuse("You've reached the top level in that. There's nothing more to learn.");
       if (regen.energy < energyCost) throw new Refuse("You don't have enough energy for that session.");
