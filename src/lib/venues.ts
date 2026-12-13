@@ -49,10 +49,12 @@ export const MIN_BET = 100;
 
 // War is always run by the house and can never be bought. Its stakes and wins
 // are the way money goes into and out of the game, so its limit is higher.
-export const HOUSE_ONLY_GAMES: string[] = ["War"];
+export const HOUSE_ONLY_GAMES: string[] = ["War", "Plinko"];
 export const WAR_MAX_BET = 100_000;
+// Plinko is run by Rumrunners itself, in every city, and can never be bought.
+export const PLINKO_MAX_BET = 5_000;
 export const isHouseOnly = (game: string) => HOUSE_ONLY_GAMES.includes(game);
-export const houseMaxBet = (game: string) => (game === "War" ? WAR_MAX_BET : HOUSE_MAX_BET);
+export const houseMaxBet = (game: string) => (game === "War" ? WAR_MAX_BET : game === "Plinko" ? PLINKO_MAX_BET : HOUSE_MAX_BET);
 // An owner can set any maximum bet up to this. The top value means "no limit".
 export const ABSOLUTE_MAX_BET = 1_000_000_000_000_000;
 export const UNLIMITED_BET = ABSOLUTE_MAX_BET;
