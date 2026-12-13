@@ -14,14 +14,14 @@ import {
   TICK_MS,
   TRADE_FEE,
   eventMarks,
-  fairAt,
+  fairSmooth,
   holdCap,
   marketMood,
   newsFeed,
   nextRealEvent,
   pendingRumours,
   round2,
-  spotAt,
+  spotNow,
   stockBySymbol,
   tickNow,
   tipCost
@@ -37,6 +37,74 @@ type Trade = { qty: number; at: number };
 
 const gbp = (n: number) => n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+// What everyone sees is the same, so it is worked out once and kept for a few seconds.
+type Snapshot = {
+  at: number;
+  stocks: {
+    symbol: string;
+    name: string;
+    blurb: string;
+    price: number;
+    fair: number;
+    pressure: number;
+    demand: number;
+    change: number;
+    high: number;
+    low: number;
+    history: number[];
+    marks: { i: number; up: boolean }[];
+  }[];
+  news: ReturnType<typeof newsFeed>;
+  mood: ReturnType<typeof marketMood>;
+  waiting: number;
+};
+let snapshot: Snapshot | null = null;
+const SNAPSHOT_MS = 3000;
+
+async function marketSnapshot(nowMs: number): Promise<Snapshot> {
+  if (snapshot && nowMs - snapshot.at < SNAPSHOT_MS && nowMs >= snapshot.at) return snapshot;
+  const t = tickNow(nowMs);
+  const rows = await prisma.stockTrade.findMany({
+    where: { at: { gte: new Date(nowMs - TRADE_WINDOW_MS) } },
+    select: { symbol: true, qty: true, at: true }
+  });
+  const bySymbol = new Map<string, Trade[]>();
+  for (const r of rows) {
+    const list = bySymbol.get(r.symbol) ?? [];
+    list.push({ qty: r.qty, at: r.at.getTime() });
+    bySymbol.set(r.symbol, list);
+  }
+  const stocks = STOCKS.map((s) => {
+    const trades = bySymbol.get(s.symbol) ?? [];
+    const pressure = pressureAt(trades, nowMs);
+    const price = spotNow(s, nowMs, pressure);
+    const hourMs = nowMs - HOUR_TICKS * TICK_MS;
+    const hourAgo = spotNow(s, hourMs, pressureAt(trades, hourMs));
+    const history: number[] = [];
+    for (let i = HISTORY_POINTS - 1; i >= 1; i--) {
+      const ms = (t - i) * TICK_MS;
+      history.push(spotNow(s, ms, pressureAt(trades, ms)));
+    }
+    history.push(price);
+    return {
+      symbol: s.symbol,
+      name: s.name,
+      blurb: s.blurb,
+      price,
+      fair: fairSmooth(s, nowMs),
+      pressure: Math.round(pressure * 100) / 100,
+      demand: Math.round(impactAt(pressure) * 1000) / 10,
+      change: hourAgo > 0 ? round2(((price - hourAgo) / hourAgo) * 100) : 0,
+      high: Math.max(...history),
+      low: Math.min(...history),
+      history,
+      marks: eventMarks(s.symbol, t, HISTORY_POINTS)
+    };
+  });
+  snapshot = { at: nowMs, stocks, news: newsFeed(nowMs), mood: marketMood(t), waiting: pendingRumours(nowMs).length };
+  return snapshot;
+}
+
 // Every stock with its price now, how it has moved, the news, and what this player holds.
 export async function GET() {
   const userId = await getSessionUserId();
@@ -49,46 +117,13 @@ export async function GET() {
 
   const admin = await isAdminUser(userId);
   const nowMs = Date.now();
-  const t = tickNow(nowMs);
+  const snap = await marketSnapshot(nowMs);
   const held = await prisma.stockHolding.findMany({ where: { playerId: player.id } });
   const byHeld = new Map(held.map((h) => [h.symbol, h]));
 
-  const rows = await prisma.stockTrade.findMany({
-    where: { at: { gte: new Date(nowMs - TRADE_WINDOW_MS) } },
-    select: { symbol: true, qty: true, at: true }
-  });
-  const bySymbol = new Map<string, Trade[]>();
-  for (const r of rows) {
-    const list = bySymbol.get(r.symbol) ?? [];
-    list.push({ qty: r.qty, at: r.at.getTime() });
-    bySymbol.set(r.symbol, list);
-  }
-
-  const stocks = STOCKS.map((s) => {
-    const trades = bySymbol.get(s.symbol) ?? [];
-    const pressure = pressureAt(trades, nowMs);
-    const price = spotAt(s, t, pressure);
-    const hourAgo = spotAt(s, t - HOUR_TICKS, pressureAt(trades, (t - HOUR_TICKS) * TICK_MS));
-    const history: number[] = [];
-    for (let i = HISTORY_POINTS - 1; i >= 1; i--) history.push(spotAt(s, t - i, pressureAt(trades, (t - i) * TICK_MS)));
-    history.push(price);
+  const stocks = snap.stocks.map((s) => {
     const mine = byHeld.get(s.symbol);
-    return {
-      symbol: s.symbol,
-      name: s.name,
-      blurb: s.blurb,
-      price,
-      fair: fairAt(s, t),
-      pressure: Math.round(pressure * 100) / 100,
-      demand: Math.round(impactAt(pressure) * 1000) / 10,
-      change: hourAgo > 0 ? round2(((price - hourAgo) / hourAgo) * 100) : 0,
-      high: Math.max(...history),
-      low: Math.min(...history),
-      history,
-      marks: eventMarks(s.symbol, t, HISTORY_POINTS),
-      shares: mine?.shares ?? 0,
-      spent: mine ? round2(mine.spent) : 0
-    };
+    return { ...s, shares: mine?.shares ?? 0, spent: mine ? round2(mine.spent) : 0 };
   });
 
   const cost = tipCost(player.rankLevel);
@@ -100,9 +135,9 @@ export async function GET() {
     depth: PRESSURE_DEPTH,
     maxPush: PRESSURE_MAX,
     stocks,
-    news: newsFeed(nowMs),
-    mood: marketMood(t),
-    tip: { cost: admin ? 0 : cost, waiting: pendingRumours(nowMs).length },
+    news: snap.news,
+    mood: snap.mood,
+    tip: { cost: admin ? 0 : cost, waiting: snap.waiting },
     inside: { cost: admin ? 0 : cost * INSIDE_COST_MULTIPLIER, risk: Math.round(INSIDE_CAUGHT_CHANCE * 100) }
   });
 }
@@ -139,13 +174,12 @@ export async function POST(req: Request) {
       if (!player) throw new Error("PLAYER_NOT_FOUND");
       const admin = await isAdminUser(userId, tx);
       const nowMs = Date.now();
-      const tick = tickNow(nowMs);
       const rows = await tx.stockTrade.findMany({
         where: { symbol: stock.symbol, at: { gte: new Date(nowMs - TRADE_WINDOW_MS) } },
         select: { qty: true, at: true }
       });
       const pressure = pressureAt(rows.map((r) => ({ qty: r.qty, at: r.at.getTime() })), nowMs);
-      const fair = fairAt(stock, tick);
+      const fair = fairSmooth(stock, nowMs);
       const holding = await tx.stockHolding.findUnique({
         where: { playerId_symbol: { playerId: player.id, symbol: stock.symbol } }
       });
@@ -167,7 +201,7 @@ export async function POST(req: Request) {
           update: { shares: { increment: qty }, spent: { increment: cost } }
         });
         await tx.stockTrade.create({ data: { symbol: stock.symbol, qty } });
-        const after = spotAt(stock, tick, pressure + qty);
+        const after = spotNow(stock, nowMs, pressure + qty);
         message = `Bought ${qty.toLocaleString("en-GB")} ${stock.symbol} at an average of £${gbp(deal.average)} for £${gbp(cost)}. The price now stands at £${gbp(after)}.`;
       } else {
         if (qty > have || !holding) throw new Error("NOT_ENOUGH");
@@ -187,7 +221,7 @@ export async function POST(req: Request) {
           });
         }
         await tx.stockTrade.create({ data: { symbol: stock.symbol, qty: -qty } });
-        const after = spotAt(stock, tick, pressure - qty);
+        const after = spotNow(stock, nowMs, pressure - qty);
         message = `Sold ${qty.toLocaleString("en-GB")} ${stock.symbol} at an average of £${gbp(deal.average)}. You receive £${gbp(net)} after the £${gbp(fee)} broker fee. The price now stands at £${gbp(after)}.`;
       }
 
@@ -197,6 +231,7 @@ export async function POST(req: Request) {
       const after = await tx.player.findUnique({ where: { id: player.id }, select: { money: true } });
       return { money: after?.money ?? player.money, message };
     });
+    snapshot = null; // the trade has moved the price, so work it out afresh
     return NextResponse.json(result);
   } catch (error) {
     const m = error instanceof Error ? error.message : "";
@@ -214,7 +249,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
   }
 }
-
 // A broker will say whether a rumour is true. An insider will say what is coming next, but the exchange may catch you at it.
 async function brokerWord(userId: string, kind: "tip" | "inside") {
   try {
@@ -275,4 +309,4 @@ async function brokerWord(userId: string, kind: "tip" | "inside") {
     console.error("Broker word failed:", error);
     return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
   }
-}                     
+}
