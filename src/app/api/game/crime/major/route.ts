@@ -41,8 +41,8 @@ export async function GET() {
       tier: m.tier,
       open: admin || tierMastered(m.tier, practice),
       wait: admin ? 0 : wait,
-      minEnergy: majorMinEnergy(m.tier, staminaLevel),
-      pay: majorPay(m.tier, player.rankLevel, staminaLevel, regen.energy),
+      minEnergy: majorMinEnergy(m.tier),
+      pay: majorPay(m.tier, player.rankLevel, staminaLevel, majorMinEnergy(m.tier)),
       mastered: crimes.filter((c) => (practice.get(c.name) ?? 0) >= crimeAttemptsToMaster(c)).length,
       total: crimes.length
     });
