@@ -316,7 +316,7 @@ const BANNER_PAGES = new Set([
 const JAIL_BLOCKED = new Set([
   "Crimes", "Auto Theft", "Bootlegging", "Smuggling", "Whack", "Hitlist", "Organised Crime",
   "Rackets", "Search", "Gymnasium", "Travel", "Bullet Factory", "Store",
-  "Blackjack", "Keno", "Racetrack", "Roulette", "Slot Machines", "Jacks or Better", "Poker Rooms", "Plinko"
+  "Blackjack", "Keno", "Racetrack", "Roulette", "Slot Machines", "Jacks or Better", "Poker Rooms", "Plinko", "Sportsbook"
 ]);
 
 const menuGroups = [
@@ -356,7 +356,7 @@ const menuGroups = [
     title: "Casino",
     items: [
       "Blackjack", "Keno",
-      "Racetrack", "Roulette", "Slot Machines", "Jacks or Better", "Poker Rooms", "Plinko"
+      "Racetrack", "Roulette", "Slot Machines", "Jacks or Better", "Poker Rooms", "Plinko", "Sportsbook"
     ]
   }
 ];
@@ -1728,13 +1728,13 @@ export default function GameShell({
               }}
             >
               <div
+                className="energy-fill"
                 style={{
                   position: "absolute",
                   left: 0,
                   top: 0,
                   bottom: 0,
                   width: `${Math.max(0, Math.min(100, (energy / Math.max(1, status.maxEnergy)) * 100))}%`,
-                  background: "linear-gradient(180deg, #c9a43a, #7a6016)",
                   transition: "width 0.4s"
                 }}
               />
@@ -1746,7 +1746,7 @@ export default function GameShell({
                   lineHeight: "11px",
                   fontWeight: 600,
                   color: "#fff",
-                  textShadow: "0 1px 2px #000"
+                  textShadow: "0 0 2px #000, 0 1px 2px #000, 0 1px 3px #000"
                 }}
               >
                 {energy} / {status.maxEnergy}
@@ -1852,8 +1852,8 @@ export default function GameShell({
               background: "transparent",
               color: "#e8d7b6",
               fontSize: 22,
-                            textShadow: "0 1px 3px #000",
-              cursor: "pointer"
+              textShadow: "0 1px 3px #000",
+                            cursor: "pointer"
             }}
           >
             <TopIcon
@@ -2119,8 +2119,8 @@ export default function GameShell({
               height: 22,
               padding: 0,
               border: 0,
-                            borderRadius: "50%",
-              background: "transparent",
+              borderRadius: "50%",
+                            background: "transparent",
               color: "#d9c48f",
               fontSize: 12,
               lineHeight: "22px",
@@ -2432,7 +2432,7 @@ export default function GameShell({
             <div className="rc-line"><CashIcon width={14} />£{money.toLocaleString("en-GB")}</div>
             <div className="rc-line"><GoldIcon size={11} />{gold.toLocaleString("en-GB")}</div>
             <div className="info-bar" title="Energy">
-              <span style={{ width: `${Math.max(0, Math.min(100, (energy / Math.max(1, status.maxEnergy)) * 100))}%`, background: "linear-gradient(180deg, #c9a43a, #7a6016)" }} />
+              <span className="energy-fill" style={{ width: `${Math.max(0, Math.min(100, (energy / Math.max(1, status.maxEnergy)) * 100))}%` }} />
               <em>{energy} / {status.maxEnergy}</em>
             </div>
           </div>
