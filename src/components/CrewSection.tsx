@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import ForumBoard from "@/components/ForumBoard";
+import { GUNS, PROTECTION } from "@/lib/store";
 import { CREW_COLOURS, MAX_ANSWER_LENGTH, MAX_MOTTO_LENGTH, MAX_QUESTIONS, MAX_QUESTION_LENGTH } from "@/lib/crew";
 import { commas } from "@/lib/commas";
 
@@ -16,6 +17,7 @@ type Mine = {
   motto: string;
   questions: string[];
   bank: number;
+  tax?: number;
   isLeader: boolean;
   isCouncil: boolean;
   canManage: boolean;
@@ -27,6 +29,7 @@ type Mine = {
 type Data = {
   money: number;
   cost: number;
+  changeCost?: number;
   maxCrews: number;
   maxMembers: number;
   crewCount: number;
@@ -210,6 +213,10 @@ export default function CrewSection({
   const [questions, setQuestions] = useState<string[]>([]);
   const [confirm, setConfirm] = useState("");
   const [giveTo, setGiveTo] = useState("");
+  const [gearTo, setGearTo] = useState("");
+  const [payTo, setPayTo] = useState("");
+  const [payAmount, setPayAmount] = useState("");
+  const [newName, setNewName] = useState("");
 
   // Start the colour picker on a colour no other crew is using.
   useEffect(() => {
@@ -329,7 +336,7 @@ export default function CrewSection({
                 </div>
               </div>
             </div>
-            {applyInfo.alreadyApplied ? (
+                        {applyInfo.alreadyApplied ? (
               <p style={{ margin: 0 }}>You have already applied to this crew. The leader will get back to you by letter.</p>
             ) : applyInfo.members >= applyInfo.maxMembers ? (
               <p style={{ margin: 0 }}>This crew is full.</p>
@@ -570,7 +577,7 @@ export default function CrewSection({
           <Crest name={crew.name} color={crew.color} size={40} />
           <div style={{ minWidth: 0 }}>
             <div style={{ fontFamily: "Georgia, serif", fontSize: 19, lineHeight: 1.15, color: "#f7efdb", textShadow: "0 1px 3px #000", overflowWrap: "anywhere" }}>
-              {crew.name}
+                            {crew.name}
             </div>
             <div style={sub}>
               Led by <strong style={{ color: "#e4c04d", fontWeight: 600 }}>{crew.leaderName}</strong>
@@ -736,6 +743,93 @@ export default function CrewSection({
             </div>
             <p style={{ ...sub, margin: "8px 0 0" }}>Any member can put money in. Only the leader and council can take it out.</p>
           </Card>
+
+          {crew.isLeader && (
+            <Card title="Pay a member">
+              <div style={{ display: "grid", gap: 6 }}>
+                <select value={payTo} onChange={(e) => setPayTo(e.target.value)} style={field}>
+                  <option value="">Choose a member</option>
+                  {crew.members
+                    .filter((m) => !m.isLeader)
+                    .map((m) => (
+                      <option key={m.username} value={m.username}>
+                        {m.username}
+                      </option>
+                    ))}
+                </select>
+                <input
+                  inputMode="numeric"
+                  placeholder="Amount (£)"
+                  value={commas(payAmount)}
+                  onChange={(e) => setPayAmount(e.target.value.replace(/\D/g, ""))}
+                  style={field}
+                />
+                <button
+                  type="button"
+                  disabled={busy || !payTo || !payAmount}
+                  onClick={() => act({ action: "pay", username: payTo, amount: Number(payAmount) }, () => setPayAmount(""))}
+                  style={{ ...goldBtn, ...dim(busy || !payTo || !payAmount) }}
+                >
+                  Send from the crew bank
+                </button>
+                <p style={{ ...sub, margin: 0 }}>The game takes its usual 10% fee on money sent to a player.</p>
+              </div>
+            </Card>
+          )}
+
+          {crew.canManage && (
+            <Card title="Armoury">
+              <div style={{ display: "grid", gap: 6 }}>
+                <p style={{ ...sub, margin: 0 }}>Buy a gun or protection for a member out of the crew bank. They put it on straight away if it is better than what they wear.</p>
+                <select
+                  value={gearTo}
+                  onChange={(e) => {
+                    setGearTo(e.target.value);
+                    setConfirm("");
+                  }}
+                  style={field}
+                >
+                  <option value="">Choose a member</option>
+                  {crew.members.map((m) => (
+                    <option key={m.username} value={m.username}>
+                      {m.username}
+                    </option>
+                  ))}
+                </select>
+                {[...GUNS, ...PROTECTION]
+                  .filter((i) => !i.gold && i.price > 0)
+                  .map((i) => {
+                    const id = `gear:${i.kind}:${i.key}`;
+                    const off = busy || !gearTo || i.price > crew.bank;
+                    return (
+                      <div
+                        key={id}
+                        style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 6px", background: "rgba(0,0,0,.25)", border: "1px solid #3a3a2c", borderRadius: 3 }}
+                      >
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontSize: 13, color: "#f7efdb" }}>{i.name}</div>
+                          <div style={sub}>
+                            {gbp(i.price)} · {i.kind === "gun" ? `Attack ${i.value}, Strength ${i.strength ?? 0}` : `Protection ${i.value}`}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={off}
+                                                    onClick={() =>
+                            confirm === id
+                              ? act({ action: "gear", kind: i.kind, key: i.key, username: gearTo }, () => setConfirm(""))
+                              : setConfirm(id)
+                          }
+                          style={{ ...ghostBtn, padding: "3px 9px", fontSize: 11, flexShrink: 0, ...dim(off), ...(confirm === id ? { borderColor: "#b0904a", color: "#e4c04d" } : {}) }}
+                        >
+                          {confirm === id ? "Sure?" : "Buy"}
+                        </button>
+                      </div>
+                    );
+                  })}
+              </div>
+            </Card>
+          )}
         </>
       )}
 
@@ -806,10 +900,6 @@ export default function CrewSection({
                 />
               </label>
               <div style={{ display: "grid", gap: 4 }}>
-                <strong style={{ fontSize: 12, color: "#e4c04d" }}>Colour</strong>
-                <Swatches value={setColour} onPick={setSetColour} taken={data ? data.crews.filter((c) => c.id !== data.mine?.id).map((c) => c.color) : []} />
-              </div>
-              <div style={{ display: "grid", gap: 4 }}>
                 <strong style={{ fontSize: 12, color: "#e4c04d" }}>Application questions</strong>
                 <div style={sub}>Up to {MAX_QUESTIONS}. Leave them all empty to take applicants without questions.</div>
                 {Array.from({ length: MAX_QUESTIONS }, (_, i) => (
@@ -830,13 +920,71 @@ export default function CrewSection({
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => act({ action: "edit", motto, color: setColour, questions })}
+                onClick={() => act({ action: "edit", motto, questions })}
                 style={{ ...goldBtn, ...dim(busy) }}
               >
                 Save
               </button>
             </div>
           </Card>
+
+          {crew.isLeader && (
+            <Card title="Crew tax">
+              <div style={{ display: "grid", gap: 8 }}>
+                <p style={{ ...sub, margin: 0 }}>
+                  Take a share of every member's crime and organised crime winnings, paid straight into the crew bank. Now: {crew.tax ? `${crew.tax}%` : "off"}.
+                </p>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6 }}>
+                  {[0, 5, 10, 15].map((n) => {
+                    const on = (crew.tax ?? 0) === n;
+                    return (
+                      <button
+                        key={n}
+                        type="button"
+                        disabled={busy || on}
+                        onClick={() => act({ action: "tax", tax: n })}
+                        style={{ ...goldBtn, ...(on ? {} : { opacity: 0.75 }), ...dim(busy) }}
+                      >
+                        {n === 0 ? "Off" : `${n}%`}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </Card>
+          )}
+
+          {crew.isLeader && (
+            <Card title="Name and colour">
+              <div style={{ display: "grid", gap: 10 }}>
+                <p style={{ ...sub, margin: 0 }}>Each change costs {gbp(data.changeCost ?? 10000000)}, paid from your own cash.</p>
+                <div style={{ display: "grid", gap: 4 }}>
+                  <strong style={{ fontSize: 12, color: "#e4c04d" }}>Crew name</strong>
+                  <input value={newName} maxLength={24} placeholder={crew.name} onChange={(e) => setNewName(e.target.value)} style={field} />
+                  <button
+                    type="button"
+                    disabled={busy || !newName.trim() || newName.trim() === crew.name}
+                    onClick={() => act({ action: "rename", name: newName }, () => setNewName(""))}
+                    style={{ ...goldBtn, ...dim(busy || !newName.trim() || newName.trim() === crew.name) }}
+                  >
+                    Change name ({gbp(data.changeCost ?? 10000000)})
+                  </button>
+                </div>
+                <div style={{ display: "grid", gap: 4 }}>
+                  <strong style={{ fontSize: 12, color: "#e4c04d" }}>Crew colour</strong>
+                  <Swatches value={setColour} onPick={setSetColour} taken={data.crews.filter((c) => c.id !== crew.id).map((c) => c.color)} />
+                  <button
+                    type="button"
+                    disabled={busy || setColour === crew.color}
+                    onClick={() => act({ action: "recolour", color: setColour })}
+                    style={{ ...goldBtn, ...dim(busy || setColour === crew.color) }}
+                  >
+                    Change colour ({gbp(data.changeCost ?? 10000000)})
+                  </button>
+                </div>
+              </div>
+            </Card>
+          )}
 
           {crew.isLeader && (
             <Card title="Hand over the crew">
