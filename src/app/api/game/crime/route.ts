@@ -47,11 +47,13 @@ export async function GET() {
 
   const now = new Date();
   const maxEnergy = maxEnergyFor(player.rankLevel);
+  const staminaLvl = levelOf(player.staminaPts);
   const regen = energyAfterRegen(
     player.energy,
     maxEnergy,
     player.lastEnergyAt,
-    now
+    now,
+    staminaLvl
   );
   const unreadMail = await prisma.message.count({
     where: { toId: player.id, readAt: null, createdAt: { lte: new Date() } }
@@ -62,7 +64,7 @@ export async function GET() {
       : Math.max(
           1,
           Math.ceil(
-            (regenMsFor(maxEnergy) - (now.getTime() - regen.lastEnergyAt.getTime())) / 1000
+            (regenMsFor(maxEnergy, staminaLvl) - (now.getTime() - regen.lastEnergyAt.getTime())) / 1000
           )
         );
 
@@ -104,7 +106,7 @@ export async function GET() {
     jail: jailRemaining(player.jailUntil, now),
     energy: regen.energy,
     maxEnergy,
-    regenMs: regenMsFor(maxEnergy),
+    regenMs: regenMsFor(maxEnergy, staminaLvl),
     unreadMail,
     nextEnergyIn,
     crimes,
@@ -180,7 +182,8 @@ export async function POST(req: Request) {
         player.energy,
         maxEnergy,
         player.lastEnergyAt,
-        now
+        now,
+        levelOf(player.staminaPts)
       );
 
       // Testing switch: with FREE_ENERGY on, jobs cost nothing.
