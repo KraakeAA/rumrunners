@@ -41,5 +41,6 @@ export const money2 = (n: number) => Math.round(n * 100) / 100;
 // What buying (qty > 0) or selling (qty < 0) shares costs or pays in total, given the price with no pressure on it.
 export function tradeValue(fair: number, pressure: number, qty: number): { total: number; average: number } {
   const average = Math.max(0.5, fair * (1 + averageImpact(pressure, pressure + qty)));
-  return { total: money2(average * Math.abs(qty)), average };
+  // Cash is whole pounds, so a trade is rounded to the nearest pound (never less than £1).
+  return { total: Math.max(1, Math.round(average * Math.abs(qty))), average };
 }
