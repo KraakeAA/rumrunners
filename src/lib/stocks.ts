@@ -226,3 +226,53 @@ export function newsFeed(now: number, limit = 14): NewsItem[] {
 
 // Rumours that have been whispered but not yet settled.
 export function pendingRumours(now: number): SlotEvent[] {
+  const slotNow = Math.floor(tickNow(now) / SLOT_TICKS);
+  const out: SlotEvent[] = [];
+  for (let sl = slotNow - 1; sl <= slotNow; sl++) {
+    const e = slotEvent(sl);
+    if (e && now >= e.rumourTick * TICK_MS && now < e.effectTick * TICK_MS) out.push(e);
+  }
+  return out;
+}
+
+// The next real story that has not happened yet, within the next few hours.
+export function nextRealEvent(now: number): SlotEvent | null {
+  const slotNow = Math.floor(tickNow(now) / SLOT_TICKS);
+  for (let sl = slotNow; sl <= slotNow + 8; sl++) {
+    const e = slotEvent(sl);
+    if (e && e.real && e.effectTick * TICK_MS > now) return e;
+  }
+  return null;
+}
+
+// Real stories that landed within the chart, as positions along it (0 is the oldest point, points - 1 is now).
+export function eventMarks(symbol: string, tick: number, points: number): { i: number; up: boolean }[] {
+  const out: { i: number; up: boolean }[] = [];
+  const slotNow = Math.floor(tick / SLOT_TICKS);
+  for (let sl = slotNow - Math.ceil(points / SLOT_TICKS) - 1; sl <= slotNow; sl++) {
+    const e = slotEvent(sl);
+    if (!e || !e.real || e.symbol !== symbol) continue;
+    const i = points - 1 - (tick - e.effectTick);
+    if (i >= 1 && i <= points - 1) out.push({ i, up: e.up });
+  }
+  return out;
+}
+
+// How the whole market is doing now, if a crash or boom is still being felt.
+export function marketMood(tick: number): { kind: "crash" | "boom"; pct: number } | null {
+  const f = marketFactor(tick) - 1;
+  if (Math.abs(f) < 0.04) return null;
+  return { kind: f < 0 ? "crash" : "boom", pct: Math.round(Math.abs(f) * 100) };
+}
+
+// ---------- What the brokers charge. ----------
+
+// A broker will tell you whether a rumour is true.
+export function tipCost(rankLevel: number): number {
+  const r = Math.max(1, Math.min(13, Math.floor(rankLevel) || 1));
+  return 250 * r * r;
+}
+// An insider will tell you what is about to happen, which the exchange does not like.
+export const INSIDE_COST_MULTIPLIER = 3;
+export const INSIDE_CAUGHT_CHANCE = 0.25;
+export const INSIDE_JAIL_SECONDS = 600;
