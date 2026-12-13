@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { commas } from "@/lib/commas";
+import { GameImage } from "@/components/GameImage";
 
 type Stock = {
   symbol: string;
@@ -152,7 +153,7 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, color: "#f1e8d3" }}>
       <div
         style={{
-          padding: "3px 8px",
+                    padding: "3px 8px",
           textAlign: "center",
           fontFamily: "Georgia, serif",
           fontWeight: 400,
@@ -161,10 +162,24 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
           color: "#f7efdb",
           background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
           borderRadius: "10px 10px 0 0",
-          border: "1px solid #b0904a"
+          border: "1px solid #b0904a",
+          borderBottom: "none"
         }}
       >
         Stock Market
+      </div>
+      <div
+        style={{
+          borderRadius: "0 0 10px 10px",
+          overflow: "hidden",
+          border: "1px solid #3d4a41",
+          borderTop: "none",
+          boxShadow: "0 2px 6px rgba(0,0,0,0.45)"
+        }}
+      >
+        <div style={{ margin: "0 -1px -1px" }}>
+          <GameImage slot="banners/stock-market" width="calc(100% + 2px)" ratio={1150 / 300} bare />
+        </div>
       </div>
 
       <div style={card}>
@@ -279,7 +294,7 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
                     All mine ({s.shares.toLocaleString("en-GB")})
                   </button>
                 </div>
-                                {amount > 0 && (
+                {amount > 0 && (
                   <div style={{ marginTop: 6, color: "#c9bfa6" }}>
                     Buying costs {gbp2(amount * s.price)}. Selling pays about {gbp2(amount * s.price * (1 - data.fee))}.
                   </div>
