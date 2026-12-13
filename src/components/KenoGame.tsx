@@ -55,6 +55,8 @@ export default function KenoGame({
   }, []);
   const [editSets, setEditSets] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [auto, setAuto] = useState(false);
+  const autoRef = useRef(false);
   const [message, setMessage] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   // After a win the board is held for a moment so the win can be seen; taps do nothing until then.
@@ -63,7 +65,7 @@ export default function KenoGame({
   // Holding Enter bets again and again. One bet at a time, and a refused bet stops the run until the key is released.
   const inFlight = useRef(false);
   const halted = useRef(false);
-  const playRef = useRef<() => void>(() => {});
+  const playRef = useRef<() => Promise<boolean>>(async () => false);
   const sectionRef = useRef<HTMLElement | null>(null);
   const [hasKeyboard, setHasKeyboard] = useState(false);
 
@@ -82,7 +84,7 @@ export default function KenoGame({
   }
 
   function toggleNumber(number: number) {
-    if (busy || holding()) return;
+    if (busy || auto || holding()) return;
 
     setMessage("");
 
@@ -96,7 +98,7 @@ export default function KenoGame({
   }
 
   function clearNumbers() {
-    if (busy || holding()) return;
+    if (busy || auto || holding()) return;
     setSelected([]);
     setResult(null);
     setMessage("");
@@ -123,14 +125,14 @@ export default function KenoGame({
   }
 
   function loadSet(set: number[]) {
-    if (busy || holding()) return;
+    if (busy || auto || holding()) return;
     setSelected([...set]);
     setResult(null);
     setMessage("");
   }
 
-  async function play() {
-    if (holding() || inFlight.current) return;
+  async function play(): Promise<boolean> {
+    if (holding() || inFlight.current) return false;
     setMessage("");
 
     const stake = Number(bet);
@@ -138,17 +140,18 @@ export default function KenoGame({
     if (!Number.isSafeInteger(stake) || stake < 100) {
       halted.current = true;
       setMessage("The minimum bet is £100.");
-      return;
+      return false;
     }
 
     if (selected.length !== 10) {
       halted.current = true;
       setMessage("Choose exactly 10 numbers.");
-      return;
+      return false;
     }
 
     inFlight.current = true;
     setBusy(true);
+    let ok = false;
 
     try {
       const response = await fetch("/api/game/keno", {
@@ -182,6 +185,7 @@ export default function KenoGame({
             win: data.fullPayout ?? data.payout ?? 0,
           });
         }
+        ok = true;
       }
     } catch {
       halted.current = true;
@@ -190,7 +194,33 @@ export default function KenoGame({
       inFlight.current = false;
       setBusy(false);
     }
+    return ok;
   }
+
+  // Auto keeps betting the same numbers and stake until it is stopped, or a bet is refused (for example, out of cash).
+  async function toggleAuto() {
+    if (autoRef.current) {
+      autoRef.current = false;
+      setAuto(false);
+      return;
+    }
+    if (busy) return;
+    autoRef.current = true;
+    setAuto(true);
+    while (autoRef.current) {
+      const wait = holdUntil.current - Date.now();
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      if (!autoRef.current) break;
+      const ok = await playRef.current();
+      if (!ok) break;
+      await new Promise((r) => setTimeout(r, 450));
+    }
+    autoRef.current = false;
+    setAuto(false);
+  }
+
+  // Leaving the page stops it.
+  useEffect(() => () => { autoRef.current = false; }, []);
 
   // Always call the newest play(), so the key handler below sees the current bet and numbers.
   useEffect(() => {
@@ -216,6 +246,7 @@ export default function KenoGame({
       e.preventDefault();
       if (tag === "BUTTON") el?.blur();
 
+      if (autoRef.current) return;
       if (e.repeat && halted.current) return;
       if (!e.repeat) halted.current = false;
       playRef.current();
@@ -326,7 +357,7 @@ export default function KenoGame({
           </a>
         ) : (
           <span>Rumrunners</span>
-        )}
+                )}
       </div>
 
       <div
@@ -475,7 +506,7 @@ export default function KenoGame({
           inputMode="numeric"
           value={commas(bet)}
           onChange={(e) => setBet(e.target.value.replace(/[^0-9]/g, ""))}
-          disabled={busy}
+          disabled={busy || auto}
           placeholder="Bet"
           aria-label="Keno bet amount"
           style={{
@@ -493,8 +524,8 @@ export default function KenoGame({
 
         <button
           type="button"
-          onClick={play}
-          disabled={busy}
+          onClick={() => void play()}
+          disabled={busy || auto}
           style={{
             padding: "0 8px",
             height: 20,
@@ -511,6 +542,25 @@ export default function KenoGame({
         >
           {busy ? "…" : "Bet!"}
         </button>
+
+        <button
+          type="button"
+          onClick={() => void toggleAuto()}
+          style={{
+            padding: "0 8px",
+            height: 20,
+            borderRadius: 12,
+            background: auto ? "#c0392b" : "#2f7d4f",
+            color: "#fff",
+            fontWeight: 400,
+            border: auto ? "2px solid #ffc9c2" : "2px solid #bfe6cd",
+            fontSize: 13,
+            whiteSpace: "nowrap",
+            cursor: "pointer",
+          }}
+        >
+          {auto ? "Stop" : "Auto"}
+        </button>
       </div>
 
       <div style={{ textAlign: "center", fontSize: 11, lineHeight: 1.4, color: "#f1e8d3", padding: "1px 8px 5px" }}>
@@ -518,6 +568,7 @@ export default function KenoGame({
           <b>Maximum bet:</b> {limit >= 1_000_000_000_000_000 ? "No limit" : `£${limit.toLocaleString("en-GB")}`}
         </div>
         {hasKeyboard ? <div style={{ color: "#b7ad93" }}>Hold Enter to keep betting.</div> : null}
+        {auto ? <div style={{ color: "#b7ad93" }}>Auto is betting. Tap Stop to end it.</div> : null}
         {wealth ? (
           <div>
             <b>Wealth:</b> {wealth}
