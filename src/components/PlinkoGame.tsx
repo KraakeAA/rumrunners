@@ -559,8 +559,8 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
               const a = -Math.PI * Math.random();
               const sp = 60 + Math.random() * (b.mult >= 5 ? 170 : 90);
               sparks.current.push({ x, y: g.pocketY, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, born: now, life: 600 + Math.random() * 500, colour: i % 3 === 0 ? "#fff6c4" : c.a });
-                          }
-            if (b.mult >= 5) {
+            }
+                        if (b.mult >= 5) {
               flash.current = { born: now, x, colour: c.a, k: b.mult >= 20 ? 1 : 0.6 };
             }
             if (b.mult >= 20) {
@@ -791,13 +791,6 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
   }
 
   const stakeNow = Number(bet) || 0;
-  const top = table.length ? Math.max(...table) : 0;
-  const chance = (() => {
-    // How likely the biggest pocket is, for the fine print under the board.
-    let c = 1;
-    for (let i = 0; i < rows; i++) c *= 2;
-    return Math.round(c / 2);
-  })();
 
   return (
     <section
@@ -858,7 +851,8 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
       >
         <span>Rumrunners</span>
       </div>
-            <div
+
+      <div
         style={{
           margin: "10px auto 8px",
           width: "95%",
@@ -867,7 +861,7 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
           borderRadius: 6,
           background: "rgba(0,0,0,.35)",
           textAlign: "center",
-          fontSize: 11,
+                    fontSize: 11,
           lineHeight: 1.3,
           color: "#f1e8d3",
           display: "flex",
@@ -936,7 +930,7 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
         <button type="button" disabled={auto} onClick={() => setBetTo((stakeNow || 100) / 2)} style={chipBtn(false, auto)}>
           ½
         </button>
-        <button type="button" disabled={auto} onClick={() => setBetTo((stakeNow || 50) * 2)} style={chipBtn(false, auto)}>
+                <button type="button" disabled={auto} onClick={() => setBetTo((stakeNow || 50) * 2)} style={chipBtn(false, auto)}>
           2x
         </button>
         <button type="button" disabled={auto} onClick={() => setBetTo(Math.min(limit, Math.max(100, cash)))} style={chipBtn(false, auto)}>
@@ -999,7 +993,7 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
 
       <div style={{ textAlign: "center", fontSize: 11, lineHeight: 1.4, color: "#f1e8d3", padding: "2px 8px 10px" }}>
         <div>
-          <b>Maximum bet:</b> £{limit.toLocaleString("en-GB")} &nbsp;·&nbsp; <b>Biggest win:</b> x{multFull(top)} (about 1 in {chance.toLocaleString("en-GB")})
+          <b>Maximum bet:</b> £{limit.toLocaleString("en-GB")}
         </div>
         <details style={{ marginTop: 4 }}>
           <summary style={{ cursor: "pointer", color: "#ddc18d" }}>How Plinko works</summary>
