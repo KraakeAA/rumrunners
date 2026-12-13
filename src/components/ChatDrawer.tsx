@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
 import ChatSection from "@/components/Chat";
-import { setChatOpen, useChatMentions, useChatUnread, useCrewMentions, useCrewUnread } from "@/components/useChatUnread";
+import { setChatOpen, useChatMentions, useChatUnread, useCrewMentions, useCrewUnread, useFriendsUnread } from "@/components/useChatUnread";
 
 // Pages that are not part of the game itself (and the chat's own page), so no tab there.
 const NO_TAB = /^\/(login|register|lost-password|logout|contact|privacy|terms|reviews|screenshots|chat)(\/|$)/;
@@ -29,6 +29,7 @@ export default function ChatDrawer() {
   const crewMention = useCrewMentions(signedIn);
   const crewAt = at > 0 ? 0 : crewMention;
   const crewFresh = useCrewUnread(signedIn);
+  const friendsFresh = useFriendsUnread(signedIn);
   const drag = useRef({ startY: 0, startTop: 0, moved: false });
   const openedAt = useRef(0); // when the chat last opened, so the tap that opened it cannot also close it
 
@@ -185,7 +186,7 @@ export default function ChatDrawer() {
       sx = -1;
     };
     window.addEventListener("touchstart", down, { passive: true });
-    window.addEventListener("touchend", up, { passive: true });
+        window.addEventListener("touchend", up, { passive: true });
     return () => {
       window.removeEventListener("touchstart", down);
       window.removeEventListener("touchend", up);
@@ -216,13 +217,14 @@ export default function ChatDrawer() {
       } catch {}
     }
   };
-    return (
+
+  return (
     <>
       <style>{`
         /* Phone browser: tab on the right edge, chat slides across the whole screen. */
         .rr-chat-tab {
           position: fixed; right: 0; top: var(--rr-tab-top, 42%); z-index: 950;
-          width: 20px; height: 54px; padding: 0; opacity: 0.8; display: flex; flex-direction: column; overflow: hidden;
+          width: 20px; height: 78px; padding: 0; opacity: 0.8; display: flex; flex-direction: column; overflow: hidden;
           border: 1px solid #b0904a; border-right: 0; border-radius: 7px 0 0 7px;
           background: linear-gradient(180deg, #8a7038, #4d3d1c);
           color: #f7efdb; font-family: Georgia, serif; font-size: 15px; line-height: 1; text-align: center;
@@ -239,6 +241,7 @@ export default function ChatDrawer() {
         /* The tab stays gold. Each half only gets a little number: red for Global, blue for Crew. */
         .rr-seg-n { min-width: 14px; height: 14px; padding: 0 2px; box-sizing: border-box; border-radius: 7px; color: #fff; font: 700 9px/14px Arial, sans-serif; text-align: center; text-shadow: none; }
         .rr-seg-n.g { background: #e5483a; box-shadow: 0 0 5px rgba(255, 110, 90, 0.95); }
+        .rr-seg-n.f { background: #e07a1f; box-shadow: 0 0 5px rgba(255, 160, 70, 0.95); }
         .rr-seg-n.c { background: #2f7fd1; box-shadow: 0 0 5px rgba(90, 170, 255, 0.95); }
         .rr-chat-tab.glow {
           opacity: 1; border-color: #ffe08a;
@@ -292,7 +295,7 @@ export default function ChatDrawer() {
         /* Desktop: tab at the bottom right, chat opens as a small window you can see the page through. */
         @media (min-width: 900px) {
           .rr-chat-tab {
-            right: 18px; top: auto; bottom: 0; width: 110px; height: 28px; opacity: 1; flex-direction: row;
+            right: 18px; top: auto; bottom: 0; width: 160px; height: 28px; opacity: 1; flex-direction: row;
             border: 1px solid #b0904a; border-bottom: 0; border-radius: 8px 8px 0 0;
             font-size: 12px; letter-spacing: 1px; text-shadow: 0 1px 2px #000;
             box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.45);
@@ -320,8 +323,8 @@ export default function ChatDrawer() {
       {!open && (
         <button
           type="button"
-          className={fresh > 0 || crewFresh > 0 || at > 0 || crewAt > 0 ? "rr-chat-tab glow" : "rr-chat-tab"}
-          aria-label={at > 0 || crewAt > 0 ? "Open chat, someone mentioned you" : fresh > 0 || crewFresh > 0 ? `Open chat, ${fresh} new in Global, ${crewFresh} new in Crew` : "Open chat"}
+          className={fresh > 0 || crewFresh > 0 || friendsFresh > 0 || at > 0 || crewAt > 0 ? "rr-chat-tab glow" : "rr-chat-tab"}
+          aria-label={at > 0 || crewAt > 0 ? "Open chat, someone mentioned you" : fresh > 0 || crewFresh > 0 || friendsFresh > 0 ? `Open chat, ${fresh} new in Global, ${crewFresh} new in Crew, ${friendsFresh} new from Friends` : "Open chat"}
           title="Chat"
           style={tabTop !== null ? ({ "--rr-tab-top": `${tabTop}px` } as CSSProperties) : undefined}
           onPointerDown={onDown}
@@ -343,6 +346,10 @@ export default function ChatDrawer() {
             {crewFresh > 0 ? <span className="rr-seg-n c">{crewFresh > 9 ? "9+" : crewFresh}</span> : <span className="rr-tab-arrow rr-seg-arrow">‹</span>}
             <span className="rr-tab-word">CREW</span>
           </span>
+          <span className="rr-seg f" aria-hidden="true">
+            {friendsFresh > 0 ? <span className="rr-seg-n f">{friendsFresh > 9 ? "9+" : friendsFresh}</span> : <span className="rr-tab-arrow rr-seg-arrow">‹</span>}
+            <span className="rr-tab-word">FRIENDS</span>
+          </span>
         </button>
       )}
 
@@ -358,7 +365,7 @@ export default function ChatDrawer() {
         }}
         onTouchEnd={(e) => {
           const t = e.changedTouches[0];
-          if (window.innerWidth < 900 && t.clientX - swipe.current.x > 90 && Math.abs(t.clientY - swipe.current.y) < 45) setOpen(false);
+          if (window.innerWidth < 900 && t.clientX - swipe.current.x > 90 && Math.abs(t.clientY - swipe.current.y) < 50 + 0 - 5) setOpen(false);
         }}
       >
         {mounted && <ChatSection height="var(--rr-chat-h)" glass onClose={() => setOpen(false)} />}
