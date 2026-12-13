@@ -11,7 +11,8 @@ import { getSessionUserId } from "@/lib/session";
 import { crimeCut, rankFor } from "@/lib/titles";
 import {
   CRIMES,
-  ENERGY_REGEN_MS,
+  crimeEnergy,
+  regenMsFor,
   ENERGY_UNIT,
   maxEnergyFor,
   crimeCooldownSeconds,
@@ -61,7 +62,7 @@ export async function GET() {
       : Math.max(
           1,
           Math.ceil(
-            (ENERGY_REGEN_MS - (now.getTime() - regen.lastEnergyAt.getTime())) / 1000
+            (regenMsFor(maxEnergy) - (now.getTime() - regen.lastEnergyAt.getTime())) / 1000
           )
         );
 
@@ -103,7 +104,7 @@ export async function GET() {
     jail: jailRemaining(player.jailUntil, now),
     energy: regen.energy,
     maxEnergy,
-    regenMs: ENERGY_REGEN_MS,
+    regenMs: regenMsFor(maxEnergy),
     unreadMail,
     nextEnergyIn,
     crimes,
@@ -185,7 +186,7 @@ export async function POST(req: Request) {
       // Testing switch: with FREE_ENERGY on, jobs cost nothing.
       const energyCost = FREE_ENERGY
         ? 0
-        : energyCostFor(crime.energyCost, levelOf(player.staminaPts));
+        : energyCostFor(crimeEnergy(crime), levelOf(player.staminaPts));
 
       if (!admin && regen.energy < energyCost) {
         throw new Error("NO_ENERGY");
