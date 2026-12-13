@@ -182,6 +182,21 @@ export function spotAt(stock: StockDef, tick: number, pressure: number): number 
   return Math.max(0.5, round2(fairAt(stock, tick) * (1 + impactAt(pressure))));
 }
 
+// The price with no pressure on it at any moment, drifting smoothly from one 5 minute step to the next,
+// so a price is always on the move and a story's jump is spread over a few minutes instead of landing in one go.
+export function fairSmooth(stock: StockDef, ms: number): number {
+  const t = tickNow(ms);
+  const f = (ms - t * TICK_MS) / TICK_MS;
+  const a = fairAt(stock, t - 1);
+  const b = fairAt(stock, t);
+  return Math.max(0.5, round2(a + (b - a) * f));
+}
+
+// The price at any moment, with the push from what players have bought and sold.
+export function spotNow(stock: StockDef, ms: number, pressure: number): number {
+  return Math.max(0.5, round2(fairSmooth(stock, ms) * (1 + impactAt(pressure))));
+}
+
 export type NewsItem = {
   at: number;
   kind: "rumour" | "news" | "denied" | "crash" | "boom";
@@ -203,8 +218,8 @@ export function newsFeed(now: number, limit = 14): NewsItem[] {
     const rumourAt = e.rumourTick * TICK_MS;
     const effectAt = e.effectTick * TICK_MS;
     if (now >= rumourAt) {
-      items.push({ at: rumourAt, kind: "rumour", symbol: e.symbol, name: e.name, text: e.line, up: e.up, settlesAt: now < effectAt ? effectAt : undefined });
-    }
+    items.push({ at: rumourAt, kind: "rumour", symbol: e.symbol, name: e.name, text: e.line, up: e.up, settlesAt: now < effectAt ? effectAt : undefined });
+          }
     if (now >= effectAt) {
       items.push(
         e.real
@@ -222,7 +237,7 @@ export function newsFeed(now: number, limit = 14): NewsItem[] {
       kind: e.kind,
       symbol: "",
       name: "The market",
-            text: e.kind === "crash" ? "Panic on Throgmorton Street: shares tumble across the board" : "A wave of confidence sweeps the City: shares surge across the board",
+      text: e.kind === "crash" ? "Panic on Throgmorton Street: shares tumble across the board" : "A wave of confidence sweeps the City: shares surge across the board",
       up: e.kind === "boom"
     });
   }
