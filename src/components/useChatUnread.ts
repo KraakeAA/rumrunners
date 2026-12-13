@@ -14,6 +14,7 @@ let count = 0;
 let mentions = 0;
 let crewMentions = 0;
 let crewCount = 0;
+let friendsCount = 0;
 let chatOpen = false;
 let users = 0;
 let running = false;
@@ -22,6 +23,8 @@ const subs = new Set<(n: number) => void>();
 const msubs = new Set<(n: number) => void>();
 const csubs = new Set<(n: number) => void>();
 const ccsubs = new Set<(n: number) => void>();
+const fsubs = new Set<(n: number) => void>();
+const FRIENDS_KEY = "rr-friends-seen";
 
 function emit(n: number) {
   if (n === count) return;
@@ -45,6 +48,12 @@ function emitCrewCount(n: number) {
   if (n === crewCount) return;
   crewCount = n;
   ccsubs.forEach((f) => f(n));
+}
+
+function emitFriendsCount(n: number) {
+  if (n === friendsCount) return;
+  friendsCount = n;
+  fsubs.forEach((f) => f(n));
 }
 
 function readSeen() {
@@ -90,6 +99,7 @@ export function setChatOpen(open: boolean) {
     emitMentions(0);
     emitCrew(0);
     emitCrewCount(0);
+    emitFriendsCount(0);
   }
 }
 
@@ -109,12 +119,20 @@ async function check() {
       markCrewSeen(); // first time: start counting from now
       crewSince = new Date().toISOString();
     }
+    let friendsSince = "";
+    try {
+      friendsSince = localStorage.getItem(FRIENDS_KEY) ?? "";
+      if (!friendsSince) {
+        friendsSince = new Date().toISOString(); // first time: start counting from now
+        localStorage.setItem(FRIENDS_KEY, friendsSince);
+      }
+    } catch {}
     // A reply that never comes must not stall the checks for good, so give up after 8 seconds.
     const ctl = new AbortController();
     const cut = window.setTimeout(() => ctl.abort(), 8000);
     let r: Response;
     try {
-      r = await fetch(`/api/chat/peek?since=${encodeURIComponent(since)}&crewSince=${encodeURIComponent(crewSince)}`, { cache: "no-store", signal: ctl.signal });
+      r = await fetch(`/api/chat/peek?since=${encodeURIComponent(since)}&crewSince=${encodeURIComponent(crewSince)}&friendsSince=${encodeURIComponent(friendsSince)}`, { cache: "no-store", signal: ctl.signal });
     } finally {
       window.clearTimeout(cut);
     }
@@ -125,6 +143,7 @@ async function check() {
       emitMentions(Math.max(0, Number(d.mentions) || 0));
       emitCrew(Math.max(0, Number(d.crewMentions) || 0));
       emitCrewCount(Math.max(0, Number(d.crewCount) || 0));
+      emitFriendsCount(Math.max(0, Number(d.friendsCount) || 0));
     }
   } catch {
     // Try again next time.
@@ -213,6 +232,22 @@ export function useCrewUnread(enabled: boolean) {
     setN(crewCount);
     return () => {
       ccsubs.delete(setN);
+    };
+  }, [enabled]);
+
+  return enabled ? n : 0;
+}
+
+// How many unseen private lines your friends have sent you. Also runs through useChatUnread.
+export function useFriendsUnread(enabled: boolean) {
+  const [n, setN] = useState(friendsCount);
+
+  useEffect(() => {
+    if (!enabled) return;
+    fsubs.add(setN);
+    setN(friendsCount);
+    return () => {
+      fsubs.delete(setN);
     };
   }, [enabled]);
 
