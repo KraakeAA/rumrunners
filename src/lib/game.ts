@@ -1,3 +1,5 @@
+import { staminaRegenBoost } from "@/lib/training";
+
 // Money is scarce: every crime payout (and fine) is multiplied by this.
 export const MONEY_SCALE = 0.05;
 
@@ -21,13 +23,16 @@ export function energyFactor(rankLevel: number): number {
 }
 
 // How long one point of energy takes to come back for a tank of this size.
-export function regenMsFor(maximum: number): number {
+// A full tank takes 1,600 seconds (about 27 minutes) at Rank 1, growing to 7,200 seconds (2 hours) at the top rank.
+export const FULL_REFILL_START_S = 1600;
+export const FULL_REFILL_TOP_S = 7200;
+export function regenMsFor(maximum: number, staminaLevel = 0): number {
   let rank = 1;
   for (let l = 1; l <= 13; l++) {
     if (Math.abs(maxEnergyFor(l) - maximum) < Math.abs(maxEnergyFor(rank) - maximum)) rank = l;
   }
-  const oldMax = 400 + (rank - 1) * 50;
-  return Math.max(1, Math.round((ENERGY_REGEN_MS * oldMax) / Math.max(1, maximum)));
+  const fullSeconds = FULL_REFILL_START_S + ((FULL_REFILL_TOP_S - FULL_REFILL_START_S) * (rank - 1)) / 12;
+  return Math.max(1, Math.round((fullSeconds * 1000) / Math.max(1, maximum) / staminaRegenBoost(staminaLevel)));
 }
 
 // Each job has its own cooldown. Bigger jobs take longer to recover from.
@@ -265,7 +270,7 @@ export const CRIMES: CrimeDef[] = [
         setup: "A wholesaler by the canal keeps the week's takings in an office above the stockroom.",
         win: "The office door yields. The takings and a few good coats are yours.",
         messy: "The stairs creak. You take the cash tin and skip the coats.",
-        fail: "Someone is whistling in the yard below.",
+                fail: "Someone is whistling in the yard below.",
         risk: -0.06,
         pay: 1.35
       }
@@ -282,7 +287,7 @@ export const CRIMES: CrimeDef[] = [
     maxCash: 1300,
     xpSuccess: 48,
     xpFail: 9,
-        heat: 5,
+    heat: 5,
     scenes: [
       {
         title: "The Crown & Anchor's landlord",
@@ -555,13 +560,13 @@ export const CRIMES: CrimeDef[] = [
         pay: 1
       },
       {
-        title: "The boat train's bullion carriage",
+                title: "The boat train's bullion carriage",
         setup: "The boat train carries a bullion carriage, locked and lightly guarded.",
         win: "The padlock gives and the bars are yours.",
         messy: "The train brakes hard. A bar drops to the tracks and you have to leave it.",
         fail: "A steward is moving through the train.",
         risk: -0.06,
-                pay: 1.4
+        pay: 1.4
       }
     ]
   },
@@ -887,9 +892,10 @@ export function energyAfterRegen(
   current: number,
   maximum: number,
   lastAt: Date,
-  now = new Date()
+  now = new Date(),
+  staminaLevel = 0
 ) {
-  const step = regenMsFor(maximum);
+  const step = regenMsFor(maximum, staminaLevel);
   const intervals = Math.floor(
     (now.getTime() - lastAt.getTime()) / step
   );
@@ -907,7 +913,6 @@ export function energyAfterRegen(
         : lastAt
   };
 }
-
 export function rollCrime(crime: CrimeDef, rankLevel: number) {
   const successChance = Math.min(
     0.92,
@@ -924,7 +929,7 @@ export function rollCrime(crime: CrimeDef, rankLevel: number) {
             MONEY_SCALE
         )
       )
-        : 0;
+    : 0;
 
   return {
     success,
