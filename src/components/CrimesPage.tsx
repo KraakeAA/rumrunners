@@ -10,6 +10,7 @@ import HalfTimerBadge, { useHalfTimers } from "@/components/HalfTimerBadge";
 import { energyCostFor } from "@/lib/training";
 import { FREE_ENERGY } from "@/lib/testing";
 import { CRIMES, crimeChance, crimeCooldownSeconds } from "@/lib/game";
+import { MAJOR_CRIMES, MAJOR_COOLDOWN_SECONDS, MAJOR_CHANCE } from "@/lib/major-crimes";
 
 const titleBarStyle = {
   padding: "3px 8px",
@@ -282,6 +283,7 @@ function TallCrime({
     </div>
   );
 }
+
 // The Crimes page, at /crimes.
 export default function CrimesPage() {
   const g = useGame();
@@ -294,7 +296,7 @@ export default function CrimesPage() {
   // How many times you have tried each crime: your chance grows with every attempt.
   const [practice, setPractice] = useState<Record<string, number>>({});
   useEffect(() => {
-    if (g.busy) return;
+        if (g.busy) return;
     let alive = true;
     fetch("/api/game/crime/practice", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
@@ -319,13 +321,32 @@ export default function CrimesPage() {
     0,
     crimeTiers.reduce((n, t, i) => (t[0].minRankLevel <= g.rankLevel ? i : n), 0)
   );
-  const activeTier = crimeTier === -1 ? topOpenTier : Math.min(crimeTier, crimeTiers.length - 1);
+  // The Major tab sits after the last tier.
+  const majorIndex = crimeTiers.length;
+  const activeTier = crimeTier === -1 ? topOpenTier : Math.min(crimeTier, majorIndex);
+  const onMajor = activeTier === majorIndex;
+
+  // The four major jobs: open once every crime in their tier is at 100%.
+  const [majors, setMajors] = useState<{ id: string; tier: number; open: boolean; wait: number; minEnergy: number; pay: number; mastered: number; total: number }[]>([]);
+  useEffect(() => {
+    if (!onMajor || g.busy) return;
+    let alive = true;
+    fetch("/api/game/crime/major", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (alive && d && Array.isArray(d.jobs)) setMajors(d.jobs);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [onMajor, g.busy, g.energy]);
 
   // Put a finger on a tier button and slide it along the row: whichever tier is under the finger opens.
   const [slide, setSlide] = useState(0);
   const tabsRef = useRef<HTMLDivElement | null>(null);
   function goTier(i: number) {
-    if (i < 0 || i >= crimeTiers.length || i === activeTier) return;
+    if (i < 0 || i > majorIndex || i === activeTier) return;
     setSlide(i > activeTier ? 1 : -1);
     setCrimeTier(i);
   }
@@ -334,8 +355,8 @@ export default function CrimesPage() {
     const row = tabsRef.current;
     if (!t || !row) return;
     const box = row.getBoundingClientRect();
-    const i = Math.floor(((t.clientX - box.left) / box.width) * crimeTiers.length);
-    goTier(Math.max(0, Math.min(crimeTiers.length - 1, i)));
+    const i = Math.floor(((t.clientX - box.left) / box.width) * (crimeTiers.length + 1));
+    goTier(Math.max(0, Math.min(majorIndex, i)));
   }
 
   return (
@@ -399,6 +420,22 @@ export default function CrimesPage() {
             </button>
           );
         })}
+        <button
+          type="button"
+          onClick={() => goTier(majorIndex)}
+          style={{
+            flex: 1,
+            minWidth: 0,
+            padding: "4px 0",
+            fontSize: 13,
+            border: onMajor ? "1px solid #f0b3a8" : "1px solid #7a3a30",
+            background: onMajor ? "linear-gradient(180deg, #a3392b, #5a1a12)" : "linear-gradient(180deg, #6e2b21, #3d130d)",
+            color: "#f7efdb",
+            cursor: "pointer"
+          }}
+        >
+          Major
+        </button>
       </div>
 
       <div style={{ height: 4 }} />
@@ -415,7 +452,55 @@ export default function CrimesPage() {
           animation: slide === 0 ? undefined : `${slide > 0 ? "crimeInR" : "crimeInL"} 0.2s ease-out`
         }}
       >
-        {crimeTiers[activeTier].map((baseCrime) => {
+        {onMajor && (
+          <div>
+            <div style={{ padding: "5px 8px", fontSize: 11, lineHeight: 1.35, color: "#e2d8bd", background: "#2a1612", borderBottom: "1px solid #6b3a30" }}>
+              One big job for each tier. It opens once every crime in that tier is at 100%, and it uses <b>all</b> of your energy. The more you have, the more it pays. Wait {Math.round(MAJOR_COOLDOWN_SECONDS / 60)} min between jobs. {Math.round(MAJOR_CHANCE * 100)}% chance of success.
+            </div>
+            {MAJOR_CRIMES.map((m) => {
+              const info = majors.find((j) => j.tier === m.tier);
+              const open = g.isAdmin || !!info?.open;
+              const wait = g.isAdmin ? 0 : info?.wait ?? 0;
+              const needsEnergy = !g.isAdmin && !FREE_ENERGY && !!info && g.energy < info.minEnergy;
+              const jailed = !g.isAdmin && g.jailLeft > 0;
+              const disabled = g.busy || !open || wait > 0 || needsEnergy || jailed;
+              const label = jailed ? "Jailed" : wait > 0 ? clock(wait) : needsEnergy ? "No energy" : "Go all in";
+              return (
+                <div key={m.id} style={{ borderBottom: "1px solid #3d4a40", padding: "6px 8px 7px", opacity: open ? 1 : 0.6, filter: open ? undefined : "grayscale(1)" }}>
+                  <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
+                    <span style={{ fontFamily: "Georgia, serif", fontSize: 14, fontWeight: 700, color: open ? "#f7efdb" : "#a9a28a" }}>{m.name}</span>
+                    <span style={{ fontSize: 10, color: "#a89f86" }}>Tier {m.tier + 1}</span>
+                  </div>
+                  <div style={{ fontSize: 12, lineHeight: 1.3, color: open ? "#e2d8bd" : "#a89f86", margin: "2px 0 6px" }}>
+                    {open ? m.text : `Locked. Get every Tier ${m.tier + 1} crime to 100% (${info?.mastered ?? 0} of ${info?.total ?? crimeTiers[m.tier]?.length ?? 0} done).`}
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <span title="Uses all your energy" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 13, fontWeight: 700, color: needsEnergy ? "#f09a8c" : "#f2cf5a", whiteSpace: "nowrap", flexShrink: 0 }}>
+                      <BoltIcon color={needsEnergy ? "#e0735f" : "#f2cf5a"} />
+                      All
+                    </span>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 13, color: "#d8cfb6", whiteSpace: "nowrap", flexShrink: 0 }}>
+                      <ClockIcon />
+                      {Math.round(MAJOR_COOLDOWN_SECONDS / 60)} min
+                    </span>
+                    <span style={{ flex: 1, minWidth: 0, fontSize: 12, color: "#a6f09c", textAlign: "right", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      {open && info ? `Pays about £${info.pay.toLocaleString("en-GB")} now` : ""}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => g.commitCrime(m.id)}
+                      style={{ ...btn, width: 72, padding: "3px 0", fontSize: 12, flexShrink: 0, opacity: disabled ? 0.5 : 1, cursor: disabled ? "default" : "pointer" }}
+                    >
+                      {open ? label : "Locked"}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {!onMajor && crimeTiers[activeTier].map((baseCrime) => {
           const crime = crimeForCity(baseCrime, g.currentCity);
           const slot = `crimes/${slugify(g.currentCity)}/${crime.id}`;
           const locked = !g.isAdmin && crime.minRankLevel > g.rankLevel;
@@ -435,7 +520,7 @@ export default function CrimesPage() {
                 text={locked ? `Unlocks at ${rankForLevel(crime.minRankLevel)}` : PLAIN[crime.id] ?? crime.description}
                 locked={locked}
                 chance={crimeChance(baseCrime, practice[crime.id] ?? 0)}
-                energy={crimeEnergy}
+                                energy={crimeEnergy}
                 wait={waitShown(crimeCooldownSeconds(crime.energyCost))}
                 halved={half}
                 needsEnergy={needsEnergy}
@@ -496,7 +581,7 @@ export default function CrimesPage() {
           );
         })}
         {/* A tier you haven't unlocked sits behind a grey smoke screen: you can just make out what is under it. */}
-        {!g.isAdmin && crimeTiers[activeTier][0].minRankLevel > g.rankLevel && (
+        {!onMajor && !g.isAdmin && crimeTiers[activeTier][0].minRankLevel > g.rankLevel && (
           <div
             style={{
               position: "absolute",
