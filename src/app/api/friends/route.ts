@@ -4,6 +4,11 @@ import { getSessionUserId } from "@/lib/session";
 
 const ONLINE_MS = 5 * 60 * 1000;
 
+// A short letter in the other player's mailbox, so they know without having to look.
+async function tell(toId: string, fromName: string, subject: string, body: string) {
+  await prisma.message.create({ data: { toId, fromName, subject, body } }).catch(() => {});
+}
+
 async function me() {
   const userId = await getSessionUserId();
   if (!userId) return null;
@@ -76,10 +81,17 @@ export async function POST(req: Request) {
       }
       // They had already asked you: adding them back accepts it.
       await prisma.friend.update({ where: { id: existing.id }, data: { accepted: true } });
+      await tell(other.id, player.username, "Friend request accepted", `${player.username} has accepted your friend request. You can now chat in the Friends tab.`);
       return NextResponse.json({ ok: true });
     }
     await prisma.friend.create({ data: { fromId: player.id, toId: other.id } });
-    return NextResponse.json({ ok: true });
+    await tell(
+      other.id,
+      player.username,
+      "Friend request",
+      `${player.username} has invited you to be their friend. Open your profile and go to the Friends tab to accept or decline.`
+    );
+    return NextResponse.json({ ok: true, message: `Friend request sent to ${other.username}.` });
   }
 
   if (action === "accept" || action === "decline") {
@@ -87,8 +99,10 @@ export async function POST(req: Request) {
     if (!other) return NextResponse.json({ error: "No player has that name." }, { status: 404 });
     const link = await prisma.friend.findFirst({ where: { fromId: other.id, toId: player.id, accepted: false } });
     if (!link) return NextResponse.json({ error: "That request is no longer there." }, { status: 404 });
-    if (action === "accept") await prisma.friend.update({ where: { id: link.id }, data: { accepted: true } });
-    else await prisma.friend.delete({ where: { id: link.id } });
+    if (action === "accept") {
+      await prisma.friend.update({ where: { id: link.id }, data: { accepted: true } });
+      await tell(other.id, player.username, "Friend request accepted", `${player.username} has accepted your friend request. You can now chat in the Friends tab.`);
+    } else await prisma.friend.delete({ where: { id: link.id } });
     return NextResponse.json({ ok: true });
   }
 
