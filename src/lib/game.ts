@@ -23,10 +23,10 @@ export function energyFactor(rankLevel: number): number {
 }
 
 // How long one point of energy takes to come back for a tank of this size.
-// Energy per minute rises smoothly with rank: +15 at Rank 1 up to +38 at the top rank
-// (so the full-refill time is just tank / rate). Stamina then speeds it up a little.
+// Energy per minute eases from +15 at Rank 1 down to +12.5 at the top rank, while the tank grows to 4,500,
+// so a full tank takes about 27 minutes at Rank 1 and 6 hours at the top rank (tank / rate). Stamina speeds it up a little.
 export const REGEN_PER_MIN_START = 15;
-export const REGEN_PER_MIN_TOP = 38;
+export const REGEN_PER_MIN_TOP = 12.5;
 export function regenMsFor(maximum: number, staminaLevel = 0): number {
   let rank = 1;
   for (let l = 1; l <= 13; l++) {
