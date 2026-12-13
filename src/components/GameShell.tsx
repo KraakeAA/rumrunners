@@ -13,6 +13,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { GameContext } from "@/components/GameContext";
 import JailSection from "@/components/Jail";
 import { useActionStatus, clock } from "@/components/EnergyBar";
+import SnowToggle from "@/components/SnowToggle";
 import CharacterPanel from "@/components/CharacterPanel";
 import { CashIcon, GoldIcon } from "@/components/CurrencyIcons";
 import CrimePopup from "@/components/CrimePopup";
@@ -314,7 +315,7 @@ const BANNER_PAGES = new Set([
 const JAIL_BLOCKED = new Set([
   "Crimes", "Auto Theft", "Bootlegging", "Smuggling", "Whack", "Hitlist", "Organised Crime",
   "Rackets", "Search", "Gymnasium", "Travel", "Bullet Factory", "Store",
-  "Blackjack", "Keno", "Racetrack", "Roulette", "Slot Machines", "Jacks or Better", "Poker Rooms"
+  "Blackjack", "Keno", "Racetrack", "Roulette", "Slot Machines", "Jacks or Better", "Poker Rooms", "Plinko"
 ]);
 
 const menuGroups = [
@@ -354,7 +355,7 @@ const menuGroups = [
     title: "Casino",
     items: [
       "Blackjack", "Keno",
-      "Racetrack", "Roulette", "Slot Machines", "Jacks or Better", "Poker Rooms"
+      "Racetrack", "Roulette", "Slot Machines", "Jacks or Better", "Poker Rooms", "Plinko"
     ]
   }
 ];
@@ -2484,6 +2485,7 @@ export default function GameShell({
         </aside>
       </div>
 
+      <SnowToggle />
       <footer className="footer">
         RUMRUNNERS · A CITY WITH ITS OWN RULES
       </footer>
