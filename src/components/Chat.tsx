@@ -582,7 +582,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     stick.current = true;
     setFresh(0);
     inputRef.current?.focus();
-    const extraArgs = channel === "friends" ? { with: friend } : {};
+    const extraArgs: Record<string, string> = channel === "friends" ? { with: friend } : {};
     const ok = await act(quoted ? { action: "send", body: t, channel, replyTo: quoted.id, ...extraArgs } : { action: "send", body: t, channel, ...extraArgs }, "");
     setPending((p) => p.filter((x) => x.id !== tmp));
     // If it didn't go, put the words back so nothing is lost.
