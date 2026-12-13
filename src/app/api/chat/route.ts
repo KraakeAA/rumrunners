@@ -34,6 +34,23 @@ function spamReason(text: string): string {
 // The same line again, or nearly, so repeating it with a tweak doesn't get round the check.
 const squash = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
 
+// The key shared by the two players in a private chat.
+const dmKeyOf = (a: string, b: string) => (a < b ? `${a}:${b}` : `${b}:${a}`);
+
+// The other player, if they are an accepted friend of this one.
+async function friendNamed(myId: string, name: string) {
+  const other = await prisma.player.findFirst({
+    where: { username: { equals: name.trim(), mode: "insensitive" } },
+    select: { id: true, username: true, health: true }
+  });
+  if (!other || other.id === myId) return null;
+  const link = await prisma.friend.findFirst({
+    where: { accepted: true, OR: [{ fromId: myId, toId: other.id }, { fromId: other.id, toId: myId }] },
+    select: { id: true }
+  });
+  return link ? other : null;
+}
+
 async function who(userId: string) {
   const me = await prisma.player.findUnique({
     where: { userId },
@@ -51,8 +68,56 @@ export async function GET(req: Request) {
   if (!me) return NextResponse.json({ error: "Player not found." }, { status: 404 });
 
   const staff = staffLevel(me.user);
-  const isCrew = new URL(req.url).searchParams.get("channel") === "crew";
+  const params = new URL(req.url).searchParams;
+  const isCrew = params.get("channel") === "crew";
+  const isFriends = params.get("channel") === "friends";
   const canPostBase = Boolean(me.user.emailVerifiedAt) || staff >= 2;
+
+  // Private chats with friends: with no name, the list of friends; with a name, the lines between the two of you.
+  let dmKey: string | null = null;
+  if (isFriends) {
+    const withName = params.get("with") ?? "";
+    if (!withName) {
+      const links = await prisma.friend.findMany({
+        where: { accepted: true, OR: [{ fromId: me.id }, { toId: me.id }] },
+        include: {
+          from: { select: { id: true, username: true, health: true, updatedAt: true } },
+          to: { select: { id: true, username: true, health: true, updatedAt: true } }
+        }
+      });
+      const others = links.map((l) => (l.fromId === me.id ? l.to : l.from));
+      const keys = others.map((o) => dmKeyOf(me.id, o.id));
+      const recent = keys.length
+        ? await prisma.chatMessage.findMany({
+            where: { dmKey: { in: keys } },
+            orderBy: { createdAt: "desc" },
+            take: 300,
+            select: { dmKey: true, authorId: true, createdAt: true }
+          })
+        : [];
+      const lastBy = new Map<string, { at: string; mine: boolean }>();
+      for (const r of recent) if (r.dmKey && !lastBy.has(r.dmKey)) lastBy.set(r.dmKey, { at: r.createdAt.toISOString(), mine: r.authorId === me.id });
+      const now = Date.now();
+      const friends = others
+        .map((o) => {
+          const last = lastBy.get(dmKeyOf(me.id, o.id));
+          return {
+            username: o.username,
+            dead: o.health <= 0,
+            online: now - o.updatedAt.getTime() < 5 * 60 * 1000,
+            last: last?.at ?? "",
+            lastMine: last?.mine ?? false
+          };
+        })
+        .sort((a, b) => (b.last || "").localeCompare(a.last || "") || a.username.localeCompare(b.username));
+      return NextResponse.json({ canPost: canPostBase, staff, me: me.username, friends, messages: [] }, { headers: { "Cache-Control": "no-store, max-age=0" } });
+    }
+    const friend = await friendNamed(me.id, withName);
+    if (!friend) {
+      return NextResponse.json({ canPost: canPostBase, staff, me: me.username, noFriend: true, messages: [] }, { headers: { "Cache-Control": "no-store, max-age=0" } });
+    }
+    dmKey = dmKeyOf(me.id, friend.id);
+  }
 
   // The crew chat is only ever read with your own crew's id. No crew, nothing to read, whoever you are.
   if (isCrew && !me.crewId) {
@@ -68,6 +133,7 @@ export async function GET(req: Request) {
   const rows = await prisma.chatMessage.findMany({
     where: {
       crewId: isCrew ? me.crewId : null,
+      dmKey,
       ...(blockedIds.length ? { authorId: { notIn: blockedIds } } : {})
     },
     orderBy: { createdAt: "desc" },
@@ -177,7 +243,7 @@ export async function POST(req: Request) {
           select: { body: true }
         });
         const mine = squash(text);
-        if (mine && recent.some((r) => squash(r.body) === mine)) reason = "You just said that.";
+                if (mine && recent.some((r) => squash(r.body) === mine)) reason = "You just said that.";
       }
       if (reason) {
         if (tooMany(`chat-strike:${me.id}`, 5, 60_000)) muted.set(me.id, Date.now() + MUTE_MS);
@@ -192,10 +258,20 @@ export async function POST(req: Request) {
     }
     const room = toCrew ? me.crewId : null;
 
+    // A private line to a friend: only accepted friends, and not if they have blocked you.
+    let dmKey: string | null = null;
+    if (String(body.channel ?? "") === "friends") {
+      const friend = await friendNamed(me.id, String(body.with ?? ""));
+      if (!friend) return NextResponse.json({ error: "You can only chat privately with a friend." }, { status: 403 });
+      const blocked = await prisma.mailBlock.findFirst({ where: { blockerId: friend.id, blockedId: me.id }, select: { id: true } });
+      if (blocked) return NextResponse.json({ error: "You can't message that player." }, { status: 403 });
+      dmKey = dmKeyOf(me.id, friend.id);
+    }
+
     // A reply points at an earlier line in the same room. If that line has gone, it is simply sent as a normal line.
     const replyId = String(body.replyTo ?? "");
     const replyTo = replyId
-      ? await prisma.chatMessage.findFirst({ where: { id: replyId, crewId: room }, select: { id: true } })
+      ? await prisma.chatMessage.findFirst({ where: { id: replyId, crewId: room, dmKey }, select: { id: true } })
       : null;
 
     // Keep a running total of lines sent, so deleting or clearing out lines never lowers it. Lines already in the table when this was added are counted in too.
@@ -205,7 +281,7 @@ export async function POST(req: Request) {
     ]);
     await prisma.player.update({ where: { id: me.id }, data: { chatSent: Math.max(tally?.chatSent ?? 0, kept) + 1 } });
 
-    await prisma.chatMessage.create({ data: { authorId: me.id, body: text, crewId: room, ...(replyTo ? { replyToId: replyTo.id } : {}) } });
+    await prisma.chatMessage.create({ data: { authorId: me.id, body: text, crewId: room, dmKey, ...(replyTo ? { replyToId: replyTo.id } : {}) } });
 
     // Now and then, clear out old lines so the table stays small.
     if (Math.random() < 0.02) {
@@ -218,7 +294,10 @@ export async function POST(req: Request) {
 
   if (action === "report") {
     const id = String(body.id ?? "");
-    const msg = await prisma.chatMessage.findUnique({ where: { id }, select: { id: true, authorId: true, crewId: true } });
+    const msg = await prisma.chatMessage.findUnique({ where: { id }, select: { id: true, authorId: true, crewId: true, dmKey: true } });
+    if (msg?.dmKey && !msg.dmKey.split(":").includes(me.id)) {
+      return NextResponse.json({ error: "That line has gone." }, { status: 404 });
+    }
     if (!msg || (msg.crewId && msg.crewId !== me.crewId && staff < 2)) {
       return NextResponse.json({ error: "That line has gone." }, { status: 404 });
     }
@@ -238,7 +317,7 @@ export async function POST(req: Request) {
   // Blocking hides a player's chat lines and stops their letters (it is the same block list as the mailbox).
   if (action === "block") {
     const target = await prisma.player.findFirst({
-            where: { username: { equals: String(body.name ?? ""), mode: "insensitive" } },
+      where: { username: { equals: String(body.name ?? ""), mode: "insensitive" } },
       select: { id: true, user: { select: { isAdmin: true, staffRole: true } } }
     });
     if (!target) return NextResponse.json({ error: "There is no player with that name." }, { status: 404 });
