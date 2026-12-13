@@ -17,7 +17,7 @@ export async function GET(req: Request) {
   const skip = [me.id, ...blocks.map((b) => b.blockedId)];
 
   const count = await prisma.chatMessage.count({
-    where: { createdAt: { gt: since }, authorId: { notIn: skip }, crewId: null },
+    where: { createdAt: { gt: since }, authorId: { notIn: skip }, crewId: null, dmKey: null },
     take: 20
   });
 
@@ -27,6 +27,7 @@ export async function GET(req: Request) {
       createdAt: { gt: since },
       authorId: { notIn: skip },
       crewId: null,
+      dmKey: null,
       OR: [{ body: { contains: `@${me.username}`, mode: "insensitive" } }, { replyTo: { authorId: me.id } }]
     },
     orderBy: { createdAt: "desc" },
@@ -59,5 +60,15 @@ export async function GET(req: Request) {
     crewMentions = crewRows.filter((c) => c.replyTo?.authorId === me.id || tag.test(c.body)).length;
   }
 
-  return NextResponse.json({ count: Math.min(count, 20), mentions, crewMentions, crewCount: Math.min(crewCount, 20) }, { headers: { "Cache-Control": "no-store, max-age=0" } });
+  // Private lines from friends, newer than the last time the Friends tab was looked at.
+  let friendsCount = 0;
+  const friendsSince = new Date(new URL(req.url).searchParams.get("friendsSince") ?? "");
+  if (!Number.isNaN(friendsSince.getTime())) {
+    friendsCount = await prisma.chatMessage.count({
+      where: { createdAt: { gt: friendsSince }, authorId: { notIn: skip }, dmKey: { contains: me.id } },
+      take: 20
+    });
+  }
+
+  return NextResponse.json({ count: Math.min(count, 20), mentions, crewMentions, crewCount: Math.min(crewCount, 20), friendsCount: Math.min(friendsCount, 20) }, { headers: { "Cache-Control": "no-store, max-age=0" } });
 }
