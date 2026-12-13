@@ -237,6 +237,8 @@ model Crew {
   // The questions an applicant must answer, set by the leader: a list of strings.
   questions Json?
   bank      Float      @default(0)
+  // Percent of every member's crime and organised crime winnings that goes to the bank: 0, 5, 10 or 15.
+  tax       Int        @default(0)
   leaderId  String   @unique
   createdAt DateTime @default(now())
 
@@ -1156,7 +1158,7 @@ model PokerRoom {
   bigBlind     Float
   smallBlind   Float
   minBuyIn     Float
-    maxBuyIn     Float
+  maxBuyIn     Float
   state        Json
   rev          Int      @default(0)
   playerIds    String[]
@@ -1165,6 +1167,7 @@ model PokerRoom {
 
   @@index([lastActiveAt])
 }
+
 // Christmas event: a player's ornaments, and the one ornament that is currently hanging on their screen (if any).
 // The server decides when one turns up and what it is worth, so nobody can make their own.
 model Ornament {
