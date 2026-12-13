@@ -69,6 +69,9 @@ const CRIME_TABS: { from: number; to: number }[] = [
   { from: 12, to: 13 }
 ];
 
+// Every crime card is at least this tall, and a tier panel is four cards tall, so no tier looks bigger or smaller than another.
+const CARD_H = 128;
+
 // A slim picture strip for each crime. Drop art into public/images/crimes/<crime id>.webp
 // (or .jpg / .png). Until it is there the strip is plain, and the little city picture still shows.
 function CrimeBanner({
@@ -292,8 +295,7 @@ export default function CrimesPage() {
   // The wait shown on each crime: halved (and marked) while Dolly's favour is running.
   const waitShown = (secs: number) => waitWords(half ? secs / 2 : secs);
   const [crimeTier, setCrimeTier] = useState(-1);
-
-  // How many times you have tried each crime: your chance grows with every attempt.
+    // How many times you have tried each crime: your chance grows with every attempt.
   const [practice, setPractice] = useState<Record<string, number>>({});
   useEffect(() => {
     if (g.busy) return;
@@ -361,7 +363,7 @@ export default function CrimesPage() {
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-      <style>{`@keyframes crimeInR { from { opacity: 0; transform: translateX(36px); } to { opacity: 1; transform: none; } } @keyframes crimeInL { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }`}</style>
+      <style>{`@keyframes crimeInR { from { opacity: 0; } to { opacity: 1; } } @keyframes crimeInL { from { opacity: 0; } to { opacity: 1; } }`}</style>
       <div style={titleBarStyle}>Crimes</div>
       <HalfTimerBadge what="crime" />
 
@@ -449,7 +451,8 @@ export default function CrimesPage() {
           color: "#f1e8d3",
           fontSize: 12,
           marginBottom: 6,
-          animation: slide === 0 ? undefined : `${slide > 0 ? "crimeInR" : "crimeInL"} 0.2s ease-out`
+          minHeight: onMajor ? undefined : CARD_H * 4 + 2,
+          animation: slide === 0 ? undefined : `${slide > 0 ? "crimeInR" : "crimeInL"} 0.15s ease-out`
         }}
       >
         {onMajor && (
@@ -469,7 +472,7 @@ export default function CrimesPage() {
                 <div key={m.id} style={{ borderBottom: "1px solid #3d4a40", opacity: open ? 1 : 0.6, filter: open ? undefined : "grayscale(1)" }}>
                   <CrimeBanner crimeId={m.id} name={`${m.name} (Tier ${m.tier + 1})`} locked={!open} />
                   <div style={{ padding: "5px 8px 7px" }}>
-                  <div style={{ fontSize: 12, lineHeight: 1.3, color: open ? "#e2d8bd" : "#a89f86", margin: "0 0 6px" }}>
+                  <div style={{ fontSize: 12, lineHeight: "16px", minHeight: 32, color: open ? "#e2d8bd" : "#a89f86", margin: "0 0 6px" }}>
                     {open ? m.text : `Locked. Get every Tier ${m.tier + 1} crime to 100% (${info?.mastered ?? 0} of ${info?.total ?? crimeTiers[m.tier]?.length ?? 0} done).`}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -520,9 +523,9 @@ export default function CrimesPage() {
                 locked={locked}
                 chance={crimeChance(baseCrime, practice[crime.id] ?? 0)}
                 energy={crimeEnergy}
-                wait={waitShown(crimeCooldownSeconds(crime.energyCost))}
+                                wait={waitShown(crimeCooldownSeconds(crime.energyCost))}
                 halved={half}
-                                needsEnergy={needsEnergy}
+                needsEnergy={needsEnergy}
                 label={label}
                 disabled={disabled}
                 onClick={() => g.commitCrime(crime.id)}
@@ -531,7 +534,7 @@ export default function CrimesPage() {
           }
 
           return (
-            <div key={crime.id} style={{ position: "relative", borderBottom: "1px solid #3d4a40" }}>
+            <div key={crime.id} style={{ position: "relative", borderBottom: "1px solid #3d4a40", minHeight: CARD_H }}>
               <CrimeBanner
                 crimeId={crime.id}
                 slot={slot}
@@ -539,7 +542,7 @@ export default function CrimesPage() {
                 locked={locked}
               />
               <div style={{ padding: "5px 8px 6px", opacity: locked ? 0.55 : 1, filter: locked ? "grayscale(1)" : undefined }}>
-                <div style={{ fontSize: 12, lineHeight: 1.3, color: locked ? "#a89f86" : "#e2d8bd", marginBottom: 7 }}>
+                <div style={{ fontSize: 12, lineHeight: "16px", minHeight: 32, color: locked ? "#a89f86" : "#e2d8bd", marginBottom: 7 }}>
                   {locked ? `Unlocks at ${rankForLevel(crime.minRankLevel)}` : PLAIN[crime.id] ?? crime.description}
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
