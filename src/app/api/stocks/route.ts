@@ -9,6 +9,7 @@ import {
   INSIDE_CAUGHT_CHANCE,
   INSIDE_COST_MULTIPLIER,
   INSIDE_JAIL_SECONDS,
+  MAX_HOLD,
   STOCKS,
   TICK_MS,
   TRADE_FEE,
@@ -93,7 +94,7 @@ export async function GET() {
   const cost = tipCost(player.rankLevel);
   return NextResponse.json({
     money: player.money,
-    cap: admin ? null : holdCap(player.rankLevel),
+    cap: admin ? MAX_HOLD : holdCap(player.rankLevel),
     fee: TRADE_FEE,
     nextIn: Math.ceil((TICK_MS - (nowMs % TICK_MS)) / 1000),
     depth: PRESSURE_DEPTH,
@@ -152,8 +153,8 @@ export async function POST(req: Request) {
       let message = "";
 
       if (action === "buy") {
-        const cap = holdCap(player.rankLevel);
-        if (!admin && have + qty > cap) {
+        const cap = admin ? MAX_HOLD : holdCap(player.rankLevel);
+        if (have + qty > cap) {
           throw new Error(`CAP:${Math.max(0, cap - have)}:${cap}`);
         }
         const deal = tradeValue(fair, pressure, qty);
@@ -234,7 +235,7 @@ async function brokerWord(userId: string, kind: "tip" | "inside") {
         if (cost > 0) await tx.player.update({ where: { id: player.id }, data: { money: { decrement: cost } } });
         const words = waiting.map((e) =>
           e.real
-                      ? `${e.name}: it's true, the price is going ${e.up ? "up" : "down"}.`
+            ? `${e.name}: it's true, the price is going ${e.up ? "up" : "down"}.`
             : `${e.name}: there's nothing in it.`
         );
         return { money: player.money - cost, message: `Your broker says: ${words.join(" ")}`, jailed: false };
@@ -274,4 +275,4 @@ async function brokerWord(userId: string, kind: "tip" | "inside") {
     console.error("Broker word failed:", error);
     return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
   }
-}                        
+}                     
