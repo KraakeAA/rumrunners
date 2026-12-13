@@ -109,8 +109,20 @@ export async function GET() {
       (a, b) => pin(a) - pin(b) || since(a) - since(b) || a.username.localeCompare(b.username)
     );
 
+    // The viewer's accepted friends, so the list can show them in orange.
+    const links = await prisma.player.findUnique({ where: { userId }, select: { id: true } }).then((me) =>
+      me
+        ? prisma.friend.findMany({
+            where: { accepted: true, OR: [{ fromId: me.id }, { toId: me.id }] },
+            select: { from: { select: { username: true } }, to: { select: { username: true } } }
+          })
+        : []
+    );
+    const friendNames = new Set(links.flatMap((l) => [l.from.username, l.to.username]));
+
     return NextResponse.json({
       players: players.map((p) => ({
+        friend: friendNames.has(p.username),
         username: p.username,
         rank: p.rank,
         rankLevel: p.rankLevel,
