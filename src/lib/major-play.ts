@@ -7,7 +7,7 @@ import { denyIfDead } from "@/lib/alive";
 import { FREE_ENERGY } from "@/lib/testing";
 import { levelOf } from "@/lib/training";
 import { crimeCut, rankFor } from "@/lib/titles";
-import { ENERGY_UNIT, energyAfterRegen, levelFromXp, maxEnergyFor } from "@/lib/game";
+import { ENERGY_UNIT, crimeEnergy, energyAfterRegen, levelFromXp, maxEnergyFor } from "@/lib/game";
 import { jailRemaining, sendToJail, sentenceFor } from "@/lib/jail";
 import { notifyPromotion } from "@/lib/promotion";
 import {
@@ -63,11 +63,12 @@ export async function playMajor(tierNumber: number): Promise<NextResponse> {
       const maxEnergy = maxEnergyFor(player.rankLevel);
       const regen = energyAfterRegen(player.energy, maxEnergy, player.lastEnergyAt, now);
       const staminaLevel = levelOf(player.staminaPts);
-      const need = FREE_ENERGY ? 0 : majorMinEnergy(major.tier, staminaLevel);
-      if (!admin && regen.energy < need) throw new Error("NO_ENERGY");
+      const cost = majorMinEnergy(major.tier);
+      const free = FREE_ENERGY || admin;
+      if (!free && regen.energy < cost) throw new Error("NO_ENERGY");
 
-      // The job takes everything you have. With FREE_ENERGY (testing) it pays as if the tank were full.
-      const spent = FREE_ENERGY ? maxEnergy : regen.energy;
+      // The job costs a set amount of energy (free for admins and in testing, but it pays the same).
+      const spent = cost;
       const won = admin ? true : Math.random() < MAJOR_CHANCE;
       const wobble = 0.9 + Math.random() * 0.2;
       const gross = won ? Math.max(1, Math.round(majorPay(major.tier, player.rankLevel, staminaLevel, spent) * wobble)) : 0;
@@ -75,7 +76,7 @@ export async function playMajor(tierNumber: number): Promise<NextResponse> {
       const net = gross - cut;
 
       const xp = won
-        ? Math.max(1, Math.round((base.xpSuccess * spent) / Math.max(1, majorMinEnergy(major.tier, staminaLevel))))
+        ? Math.max(1, Math.round((base.xpSuccess * spent) / Math.max(1, crimeEnergy(base))))
         : Math.max(1, base.xpFail);
       const newXp = player.experience + xp;
       const newLevel = Math.max(player.rankLevel, levelFromXp(newXp));
@@ -84,7 +85,7 @@ export async function playMajor(tierNumber: number): Promise<NextResponse> {
       const updated = await tx.player.update({
         where: { id: player.id },
         data: {
-          energy: FREE_ENERGY ? regen.energy : 0,
+          energy: free ? regen.energy : regen.energy - cost,
           maxEnergy: maxEnergyFor(newLevel),
           lastEnergyAt: now,
           money: { increment: net },
@@ -123,7 +124,7 @@ export async function playMajor(tierNumber: number): Promise<NextResponse> {
         tier: won ? "clean" : "caught",
         label: won ? "Major job done" : "Major job failed",
         sceneTitle: major.name,
-        setup: `${major.text} You put all ${spent} of your energy into it.`,
+        setup: `${major.text} It cost you ${spent} energy.`,
         result: won
           ? `It went off without a hitch. You walk away with £${net.toLocaleString("en-GB")}.`
           : "It all went wrong. The police were waiting and you have nothing to show for it.",
