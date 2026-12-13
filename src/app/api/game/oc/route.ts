@@ -14,6 +14,7 @@ import { carModel, currentHeat } from "@/lib/era";
 import { driverCost, driverOdds, driverVaultBonus, driverVaultMultiplier, policeBackedOdds } from "@/lib/cars";
 import { equippedCar } from "@/lib/cars-server";
 import { ocCut, rankFor } from "@/lib/titles";
+import { crewTax } from "@/lib/crew-tax";
 import {
   OC_CHOICES,
   OC_ITEMS,
@@ -295,7 +296,7 @@ export async function POST(req: Request) {
 
         await tx.organisedCrime.create({
           data: {
-            leaderId: me.id,
+                        leaderId: me.id,
             city: me.currentCity,
             slots: { create: OC_ROLES.map((r) => ({ role: r.key })) }
           }
@@ -357,7 +358,8 @@ export async function POST(req: Request) {
 
         return `You are in. You will be ${slot.oc.leader.username}'s ${roleName(posOf(slot))}. Now sort your kit.`;
       }
-            // ---------- CHOOSE ITEMS ----------
+
+      // ---------- CHOOSE ITEMS ----------
       if (action === "choose") {
         if (jailed) throw new Error("JAILED");
         if (!joined) throw new Error("NOT_IN_OC");
@@ -526,7 +528,7 @@ export async function POST(req: Request) {
             let wornDown = 0;
             const wearer = await tx.player.findUnique({ where: { id: p.playerId }, select: { equipped: true } });
             const armourKey = cleanEquipped(wearer?.equipped).protection;
-            if (armourKey) {
+                        if (armourKey) {
               const armour = await tx.inventoryItem.findUnique({
                 where: { playerId_itemType: { playerId: p.playerId, itemType: armourKey } }
               });
@@ -583,7 +585,11 @@ export async function POST(req: Request) {
 
         // Rank comes from experience: each person earns XP by their own rank (see ocXp), so low ranks climb fast.
         const chance = jobChanceFromOdds(members.map(oddsOf));
-                for (const p of payouts) {
+        let leaderTax = 0;
+        for (const p of payouts) {
+          // Each person's crew takes its tax off their share, into that crew's bank.
+          const crewTook = await crewTax(tx, p.playerId, Math.max(0, p.amount));
+          if (p.role === "leader") leaderTax = crewTook;
           const before = await tx.player.findUnique({ where: { id: p.playerId }, select: { experience: true, rankLevel: true } });
           const xp = ocXp(before?.rankLevel ?? 1, chance);
           const newXp = (before?.experience ?? 0) + xp;
@@ -602,9 +608,9 @@ export async function POST(req: Request) {
           await tx.player.update({
             where: { id: p.playerId },
             data: {
-              money: { increment: Math.max(0, p.amount) },
+              money: { increment: Math.max(0, p.amount) - crewTook },
               ocsDone: { increment: 1 },
-              ocEarned: { increment: Math.max(0, p.amount) },
+              ocEarned: { increment: Math.max(0, p.amount) - crewTook },
               ...(p.role === "leader" ? { ocsLed: { increment: 1 } } : {})
             }
           });
@@ -618,9 +624,9 @@ export async function POST(req: Request) {
               role: p.role,
               percent: p.percent,
               vault: take.vault,
-              amount: p.amount - p.cost
+              amount: p.amount - crewTook - p.cost
             }
-                      });
+          });
 
           await mail(
             tx,
@@ -630,7 +636,7 @@ export async function POST(req: Request) {
             [
               `Organised Crime:`,
               ``,
-              `Your team successfully committed the organised crime! There was **£${take.vault.toLocaleString("en-GB")}** in the vault. You received **£${p.amount.toLocaleString("en-GB")}** (**${p.percent}%**) of the profit.`
+              `Your team successfully committed the organised crime! There was **£${take.vault.toLocaleString("en-GB")}** in the vault. You received **£${p.amount.toLocaleString("en-GB")}** (**${p.percent}%**) of the profit.${crewTook > 0 ? ` Your crew took **£${crewTook.toLocaleString("en-GB")}** for the crew bank.` : ""}`
             ]
               .filter((line, i, all) => line !== "" || all[i - 1] !== "")
               .join("\n")
@@ -639,7 +645,7 @@ export async function POST(req: Request) {
 
         await tx.organisedCrime.delete({ where: { id: led.id } });
 
-        return `Clean job. The vault held £${take.vault.toLocaleString("en-GB")}. You were on ${leaderPercent}% and walked away with £${(leaderAmount - titlesTook).toLocaleString("en-GB")}.${take.boostNote ? " " + take.boostNote : ""}`;
+        return `Clean job. The vault held £${take.vault.toLocaleString("en-GB")}. You were on ${leaderPercent}% and walked away with £${(leaderAmount - titlesTook - leaderTax).toLocaleString("en-GB")}.${leaderTax > 0 ? ` Your crew took £${leaderTax.toLocaleString("en-GB")} for its bank.` : ""}${take.boostNote ? " " + take.boostNote : ""}`;
       }
 
       // ---------- DISBAND ----------
@@ -747,7 +753,7 @@ export async function POST(req: Request) {
         const target = await tx.player.findFirst({
           where: { username: { equals: name, mode: "insensitive" } },
           select: { id: true, username: true, isNpc: true, jailUntil: true }
-        });
+                  });
         if (!target) throw new Error("NO_SUCH_PLAYER");
         if (target.id === me.id) throw new Error("SELF_INVITE");
         if (me.currentCity !== led.city) throw new Error("LEADER_AWAY");
