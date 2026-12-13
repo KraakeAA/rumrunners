@@ -171,7 +171,7 @@ function Lot({
       >
         <div style={{ position: "absolute", left: "10%", right: "10%", bottom: 7, height: 6, borderRadius: "50%", background: "radial-gradient(ellipse, rgba(0,0,0,0.65), rgba(0,0,0,0) 70%)" }} />
         {/* The car sits below the strip that holds the Lot number and tags, so nothing is written over it. */}
-        <div style={{ position: "relative", width: "100%", height: "100%", boxSizing: "border-box", display: "grid", placeItems: "center", padding: "17px 0 8px" }}>{stage}</div>
+        <div style={{ position: "absolute", left: 0, right: 0, top: 17, bottom: 8, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>{stage}</div>
         <span
           style={{
             position: "absolute",
@@ -296,7 +296,7 @@ function useAuction<T extends { page: number; money: number }>(url: string, onCa
       setBusy(false);
     }
     return ok;
-  }
+      }
 
   return { data, page, busy, message, good, load, act };
 }
@@ -394,6 +394,7 @@ function CarsTab({ onCash }: { onCash: (money: number) => void }) {
     </div>
   );
 }
+
 const digits = (v: string) => v.replace(/\D/g, "");
 
 
@@ -555,7 +556,7 @@ type LiveLot = {
   damage?: number;
   city?: string;
   zone?: string;
-  type?: string;
+    type?: string;
   line?: string;
   state?: string;
 };
@@ -680,6 +681,7 @@ function PlainRoom() {
     </>
   );
 }
+
 // The lot glides in from the right while it is being introduced, and stays put once it is there.
 // If you arrive part-way through it is simply already in place.
 function Slide({ enter, children }: { enter: boolean; children: ReactNode }) {
@@ -785,7 +787,7 @@ function LotArt({ lot, size }: { lot: LiveLot; size: number }) {
 // Money for a small button: £1.2k, £3.4m.
 const shortGbp = (n: number, c?: string) => {
   const short = n >= 1_000_000 ? `${+(n / 1_000_000).toFixed(2)}m` : n >= 10_000 ? `${+(n / 1000).toFixed(1)}k` : n.toLocaleString("en-GB");
-  return c === "gold" ? `${short} gold` : n >= 10_000 ? `£${short}` : gbp(n);
+    return c === "gold" ? `${short} gold` : n >= 10_000 ? `£${short}` : gbp(n);
 };
 // Round a quick-bid amount up so it reads as a tidy number.
 const niceUp = (n: number) => {
@@ -827,6 +829,7 @@ const chipBtn = (on: boolean, active: boolean): CSSProperties => ({
   lineHeight: 1.15,
   cursor: on ? "pointer" : "default"
 });
+
 function LiveTab({ onCash }: { onCash: (money: number) => void }) {
   const [data, setData] = useState<LiveData | null>(null);
   const [skew, setSkew] = useState(0);
@@ -1004,7 +1007,7 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
                       type="button"
                       disabled={!canBid || !custom}
                       style={{ ...mainBtn(canBid && !!custom, false), width: 84, height: 30, fontSize: 13 }}
-                      onClick={async () => {
+                                            onClick={async () => {
                         const ok = await bidNow(Number(custom));
                         if (ok) setCustom("");
                       }}
@@ -1159,6 +1162,7 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
     </Scene>
   );
 }
+
 const TABS = ["Cars", "Items", "Live Auction"] as const;
 type Tab = (typeof TABS)[number];
 
@@ -1217,7 +1221,7 @@ export default function AuctionHouse({ onCash }: { onCash: (money: number) => vo
         <div style={{ borderRadius: "0 0 10px 10px", overflow: "hidden", border: "1px solid #3d4a41", borderTop: "none", boxShadow: "0 2px 6px rgba(0,0,0,0.45)" }}>
           <div style={{ margin: "0 -1px -1px" }}>
             <GameImage slot="banners/auction-house" width="calc(100% + 2px)" ratio={1150 / 300} bare />
-          </div>
+                      </div>
         </div>
       )}
 
