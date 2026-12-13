@@ -202,6 +202,7 @@ model Player {
   chatMessages       ChatMessage[]
   // Every chat line this player has ever sent. Deleted or cleared-out lines still count, so the profile's Messages total never drops.
   chatSent           Int      @default(0)
+  stockHoldings      StockHolding[]
   chatReports        ChatReport[]
 
   bjHand        BlackjackHand?
@@ -226,7 +227,6 @@ model Player {
 
   @@index([crewId])
 }
-
 // A crew (gang). Only ten can exist at once. Members pay into the crew bank; only the leader can take money out.
 model Crew {
   id        String   @id @default(cuid())
@@ -537,6 +537,23 @@ model MailBlock {
 }
 
 // A line in the global chat.
+// Shares a player holds in the made-up stock market. The prices live in code, not here.
+model StockHolding {
+  id        String   @id @default(cuid())
+  playerId  String
+  symbol    String
+  shares    Int      @default(0)
+  // What the shares in hand cost in total, so profit can be shown.
+  spent     Float    @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@unique([playerId, symbol])
+  @@index([playerId])
+}
+
 model ChatMessage {
   id        String   @id @default(cuid())
   authorId  String
@@ -548,6 +565,8 @@ model ChatMessage {
   replyToId String?
   // Empty for the global chat. Otherwise the crew whose private chat this line belongs to: only that crew's members can ever see it.
   crewId    String?
+  // Set for a private chat between two friends: their two player ids, in order, joined by a colon. Empty for the global and crew rooms.
+  dmKey     String?
 
   author     Player        @relation(fields: [authorId], references: [id], onDelete: Cascade)
   reportRows ChatReport[]
@@ -556,6 +575,7 @@ model ChatMessage {
 
   @@index([createdAt])
   @@index([crewId, createdAt])
+  @@index([dmKey, createdAt])
 }
 
 // One player's report of one chat line (a player can report a line once).
@@ -933,7 +953,7 @@ model PlayerRacket {
 
 // When each Brothel hostess can next be booked by a player. key points into src/lib/brothel.ts.
 model BrothelVisit {
-  id       String   @id @default(cuid())
+  id       String @id @default(cuid())
   playerId String
   key      String
   readyAt  DateTime
