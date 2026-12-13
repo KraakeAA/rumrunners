@@ -240,3 +240,73 @@ export default function SportsbookGame() {
             <button
               type="button"
               onClick={() => void place()}
+              disabled={busy}
+              style={{ padding: "0 18px", height: 30, borderRadius: 15, background: "linear-gradient(180deg, #6aa5ff 0%, #2f6ae0 50%, #1c3f9a 100%)", color: "#fff", border: "1px solid #d5e5ff", fontFamily: "system-ui, sans-serif", fontWeight: 700, fontSize: 13, opacity: busy ? 0.55 : 1, cursor: busy ? "default" : "pointer", touchAction: "manipulation" }}
+            >
+              Place bet
+            </button>
+            <button type="button" onClick={() => setSel(null)} style={{ ...chip(false), height: 30, borderRadius: 15, padding: "0 16px", fontSize: 13 }}>
+              Clear
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div style={{ textAlign: "center", fontSize: 13, color: "#f1e8d3", paddingBottom: 6 }}>£{Math.round(money).toLocaleString("en-GB")}</div>
+
+      {feed && feed.configured === false && (
+        <div style={{ margin: "0 auto 10px", width: "95%", textAlign: "center", fontSize: 12, color: "#d4cab2", fontFamily: "system-ui, sans-serif" }}>The bookmakers are not open yet. Check back soon.</div>
+      )}
+      {feed && feed.configured !== false && matches.length === 0 && (
+        <div style={{ margin: "0 auto 10px", width: "95%", textAlign: "center", fontSize: 12, color: "#d4cab2", fontFamily: "system-ui, sans-serif" }}>No matches to bet on right now. Check back later.</div>
+      )}
+      {!feed && <div style={{ margin: "0 auto 10px", textAlign: "center", fontSize: 12, color: "#d4cab2" }}>Loading...</div>}
+
+      {groups.map((g) => (
+        <div key={g.comp} style={{ margin: "0 auto 8px", width: "95%" }}>
+          <div style={{ fontFamily: "system-ui, sans-serif", fontSize: 11, fontWeight: 700, letterSpacing: 0.3, color: "#ddc18d", padding: "2px 2px 4px", borderBottom: "1px solid rgba(185,163,106,.45)", marginBottom: 4 }}>{g.comp}</div>
+          {g.list.map((m) => (
+            <div key={m.id} style={{ padding: "5px 0", borderBottom: "1px solid rgba(255,255,255,.07)" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontFamily: "system-ui, sans-serif", fontSize: 12, lineHeight: 1.3, marginBottom: 4 }}>
+                <span style={{ color: "#f7efdb" }}>
+                  {m.home} v {m.away}
+                </span>
+                <span style={{ color: m.open ? "#d4cab2" : "#e58a80", whiteSpace: "nowrap", fontSize: 11 }}>{m.open ? when(m.kickoff) : "Closed"}</span>
+              </div>
+              <div style={{ display: "flex", gap: 5 }}>
+                {oddsBtn(m, "home", "1")}
+                {oddsBtn(m, "draw", "X")}
+                {oddsBtn(m, "away", "2")}
+              </div>
+            </div>
+          ))}
+        </div>
+      ))}
+
+      {bets.length > 0 && (
+        <div style={{ margin: "6px auto 0", width: "95%" }}>
+          <div style={{ fontFamily: "system-ui, sans-serif", fontSize: 11, fontWeight: 700, letterSpacing: 0.3, color: "#ddc18d", padding: "2px 2px 4px", borderBottom: "1px solid rgba(185,163,106,.45)", marginBottom: 4 }}>My bets</div>
+          {bets.map((b) => (
+            <div key={b.id} style={{ padding: "5px 0", borderBottom: "1px solid rgba(255,255,255,.07)", fontFamily: "system-ui, sans-serif", fontSize: 11, lineHeight: 1.35 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                <span style={{ color: "#f7efdb" }}>
+                  {b.home} v {b.away}
+                  {b.score ? ` (${b.score})` : ""}
+                </span>
+                <b style={{ color: statusColour(b.status), textTransform: "capitalize" }}>{b.status}</b>
+              </div>
+              <div style={{ color: "#d4cab2" }}>
+                {pickLabel(b.pick, b.home, b.away)} at {b.odds.toFixed(2)}, stake {gbp(b.stake)}
+                {b.status === "won" ? `, paid ${gbp(b.payout)}` : b.status === "void" ? ", refunded" : b.status === "open" ? `, returns ${gbp(Math.floor(b.stake * b.odds))}` : ""}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div style={{ textAlign: "center", fontSize: 11, lineHeight: 1.4, color: "#f1e8d3", padding: "10px 8px 10px" }}>
+        <b>Maximum bet:</b> {gbp(SPORTS_MAX_BET)}
+      </div>
+    </section>
+  );
+}
