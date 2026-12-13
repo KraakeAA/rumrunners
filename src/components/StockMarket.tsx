@@ -1,22 +1,49 @@
 "use client";
 
-import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { commas } from "@/lib/commas";
+import { impactAt, tradeValue } from "@/lib/stock-math";
 import { GameImage } from "@/components/GameImage";
 
+type Mark = { i: number; up: boolean };
 type Stock = {
   symbol: string;
   name: string;
   blurb: string;
   price: number;
+  fair: number;
+  pressure: number;
+  demand: number;
   change: number;
   high: number;
   low: number;
   history: number[];
+  marks: Mark[];
   shares: number;
   spent: number;
 };
-type Market = { money: number; cap: number | null; fee: number; nextIn: number; stocks: Stock[] };
+type News = {
+  at: number;
+  kind: "rumour" | "news" | "denied" | "crash" | "boom";
+  symbol: string;
+  name: string;
+  text: string;
+  up: boolean;
+  settlesAt?: number;
+};
+type Market = {
+  money: number;
+  cap: number | null;
+  fee: number;
+  nextIn: number;
+  depth: number;
+  maxPush: number;
+  stocks: Stock[];
+  news: News[];
+  mood: { kind: "crash" | "boom"; pct: number } | null;
+  tip: { cost: number; waiting: number };
+  inside: { cost: number; risk: number };
+};
 
 const GREEN = "#6fcf6f";
 const RED = "#e0584f";
@@ -75,6 +102,97 @@ function Spark({ points, up }: { points: number[]; up: boolean }) {
   );
 }
 
+const smallPill: CSSProperties = { ...pill, height: 24, padding: "0 10px", fontSize: 11 };
+const smallPillOff: CSSProperties = { ...pillOff, height: 24, padding: "0 10px", fontSize: 11 };
+
+const ago = (ms: number) => {
+  const m = Math.max(0, Math.round((Date.now() - ms) / 60000));
+  return m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)}h ${m % 60}m ago`;
+};
+
+// The ticker tape: every price running along in one slim strip.
+function Ticker({ stocks }: { stocks: Stock[] }) {
+  const run = (tag: string) =>
+    stocks.map((s) => (
+      <span key={tag + s.symbol} style={{ paddingRight: 22 }}>
+        <strong style={{ color: "#f7efdb" }}>{s.symbol}</strong> {s.price.toFixed(2)}{" "}
+        <span style={{ color: s.change >= 0 ? GREEN : RED }}>
+          {s.change >= 0 ? "▲" : "▼"}
+          {Math.abs(s.change).toFixed(1)}
+        </span>
+      </span>
+    ));
+  return (
+    <div style={{ overflow: "hidden", whiteSpace: "nowrap", marginTop: 6, padding: "3px 0", borderTop: "1px solid #3d4a41", borderBottom: "1px solid #3d4a41", background: "#0e1411", fontSize: 11, color: "#c9bfa6" }}>
+      <style>{`@keyframes rrTicker{from{transform:translateX(0)}to{transform:translateX(-50%)}}@media (prefers-reduced-motion: reduce){.rrTicker{animation:none!important}}`}</style>
+      <div className="rrTicker" style={{ display: "inline-block", animation: "rrTicker 45s linear infinite" }}>
+        {run("a")}
+        {run("b")}
+      </div>
+    </div>
+  );
+}
+
+// The price chart for the last three hours. Touch or drag along it to read a price. Dots are news that moved it.
+function Chart({ points, marks }: { points: number[]; marks: Mark[] }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const n = points.length;
+  if (n < 2) return null;
+  const W = 320;
+  const H = 118;
+  const padX = 6;
+  const padT = 12;
+  const padB = 16;
+  const min = Math.min(...points);
+  const max = Math.max(...points);
+  const span = max - min || 1;
+  const x = (i: number) => padX + (i / (n - 1)) * (W - padX * 2);
+  const y = (v: number) => padT + (1 - (v - min) / span) * (H - padT - padB);
+  const line = points.map((p, i) => `${x(i).toFixed(1)},${y(p).toFixed(1)}`).join(" ");
+  const area = `M${x(0).toFixed(1)},${H - padB} L${line.split(" ").join(" L")} L${x(n - 1).toFixed(1)},${H - padB} Z`;
+  const up = points[n - 1] >= points[0];
+  const colour = up ? GREEN : RED;
+  const pick = (e: ReactPointerEvent<SVGSVGElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    if (r.width <= 0) return;
+    const f = ((e.clientX - r.left) / r.width) * W;
+    setHover(Math.max(0, Math.min(n - 1, Math.round(((f - padX) / (W - padX * 2)) * (n - 1)))));
+  };
+  const hv = hover === null ? null : points[hover];
+  return (
+    <svg
+      viewBox={`0 0 ${W} ${H}`}
+      width="100%"
+      style={{ display: "block", marginTop: 6, background: "#0e1411", border: "1px solid #2c3a31", borderRadius: 6, touchAction: "pan-y", userSelect: "none" }}
+      onPointerDown={pick}
+      onPointerMove={pick}
+      onPointerLeave={() => setHover(null)}
+      onPointerUp={() => setHover(null)}
+      onPointerCancel={() => setHover(null)}
+    >
+      <line x1={padX} x2={W - padX} y1={y(max)} y2={y(max)} stroke="#2c3a31" strokeDasharray="3 3" />
+      <line x1={padX} x2={W - padX} y1={y(min)} y2={y(min)} stroke="#2c3a31" strokeDasharray="3 3" />
+      <path d={area} fill={colour} opacity="0.12" />
+      <polyline points={line} fill="none" stroke={colour} strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
+      {marks.map((m) => (
+        <circle key={m.i} cx={x(m.i)} cy={y(points[m.i])} r="3.2" fill={m.up ? GREEN : RED} stroke="#f7efdb" strokeWidth="0.8" />
+      ))}
+      <circle cx={x(n - 1)} cy={y(points[n - 1])} r="2.6" fill="#f7efdb" />
+      {hover !== null && hv !== null && (
+        <>
+          <line x1={x(hover)} x2={x(hover)} y1={padT - 4} y2={H - padB} stroke="#b0904a" strokeWidth="0.8" />
+          <circle cx={x(hover)} cy={y(hv)} r="3" fill="#f7efdb" stroke="#b0904a" />
+        </>
+      )}
+      <text x={padX + 2} y="9" fontSize="8" fill="#a89f86">
+        {hover !== null && hv !== null ? `£${hv.toFixed(2)}  ${hover === n - 1 ? "now" : `${(n - 1 - hover) * 5} min ago`}` : `High £${max.toFixed(2)}`}
+      </text>
+      <text x={padX + 2} y={H - 4} fontSize="8" fill="#a89f86">{`Low £${min.toFixed(2)}`}</text>
+      <text x={W - padX - 2} y={H - 4} fontSize="8" fill="#a89f86" textAnchor="end">3 hours ago to now</text>
+    </svg>
+  );
+}
+
 function Line({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "2px 0" }}>
@@ -90,6 +208,7 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
   const [open, setOpen] = useState("");
   const [qty, setQty] = useState("");
   const [busy, setBusy] = useState(false);
+  const [moreNews, setMoreNews] = useState(false);
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
 
   const load = useCallback(async () => {
@@ -115,7 +234,7 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
     return () => window.clearInterval(t);
   }, [load]);
 
-  async function trade(action: "buy" | "sell", symbol: string, amount: number) {
+  async function send(payload: Record<string, unknown>) {
     if (busy) return;
     setBusy(true);
     setMsg(null);
@@ -123,13 +242,13 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
       const r = await fetch("/api/stocks", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, symbol, qty: amount })
+        body: JSON.stringify(payload)
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {
         setMsg({ text: d.error ?? "That didn't go through.", ok: false });
       } else {
-        setMsg({ text: d.message, ok: true });
+        setMsg({ text: d.message, ok: !d.jailed });
         if (typeof d.money === "number") onCash(d.money);
         setQty("");
         await load();
@@ -141,6 +260,8 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
     }
   }
 
+  const trade = (action: "buy" | "sell", symbol: string, amount: number) => send({ action, symbol, qty: amount });
+
   if (error && !data) return <p className="flavour">{error}</p>;
   if (!data) return <p className="flavour">Opening the exchange...</p>;
 
@@ -148,12 +269,21 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
   const spent = data.stocks.reduce((n, s) => n + s.spent, 0);
   const profit = worth - spent;
   const amount = Number(qty) || 0;
+  const shownNews = moreNews ? data.news : data.news.slice(0, 5);
+
+  const chip = (n: News): { label: string; colour: string } => {
+    if (n.kind === "rumour") return { label: n.settlesAt ? "RUMOUR?" : "RUMOUR", colour: "#c9a24a" };
+    if (n.kind === "denied") return { label: "FALSE", colour: "#8a8470" };
+    if (n.kind === "crash") return { label: "CRASH", colour: RED };
+    if (n.kind === "boom") return { label: "BOOM", colour: GREEN };
+        return { label: n.up ? "NEWS ▲" : "NEWS ▼", colour: n.up ? GREEN : RED };
+  };
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, color: "#f1e8d3" }}>
       <div
         style={{
-                    padding: "3px 8px",
+          padding: "3px 8px",
           textAlign: "center",
           fontFamily: "Georgia, serif",
           fontWeight: 400,
@@ -182,6 +312,30 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
         </div>
       </div>
 
+      <Ticker stocks={data.stocks} />
+
+      {data.mood && (
+        <div
+          role="status"
+          style={{
+            marginTop: 6,
+            padding: "5px 8px",
+            textAlign: "center",
+            fontSize: 12,
+            fontWeight: 700,
+            letterSpacing: 0.5,
+            color: "#f7efdb",
+            background: data.mood.kind === "crash" ? "linear-gradient(180deg, #8a2f27, #5a1d18)" : "linear-gradient(180deg, #3d7a3f, #254d27)",
+            border: `1px solid ${data.mood.kind === "crash" ? "#d4584c" : "#6fcf6f"}`,
+            borderRadius: 8
+          }}
+        >
+          {data.mood.kind === "crash"
+            ? `MARKET CRASH: shares are down about ${data.mood.pct}% across the board`
+            : `MARKET BOOM: shares are up about ${data.mood.pct}% across the board`}
+        </div>
+      )}
+
       <div style={card}>
         <Line label="Cash on hand">
           <strong>{gbp2(data.money)}</strong>
@@ -198,8 +352,61 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
           </Line>
         )}
         <div style={{ marginTop: 4, color: "#7d7663", lineHeight: 1.4 }}>
-          Prices change every 5 minutes. {data.cap ? `At your rank you can hold up to ${data.cap.toLocaleString("en-GB")} shares of each stock. ` : ""}
+          Prices change every 5 minutes, and what players buy and sell moves them too. {data.cap ? `At your rank you can hold up to ${data.cap.toLocaleString("en-GB")} shares of each stock. ` : ""}
           Selling costs a {Math.round(data.fee * 100)}% broker fee.
+        </div>
+      </div>
+
+      <div style={card}>
+        <div style={{ fontFamily: "Georgia, serif", fontSize: 13, color: "#f7efdb", marginBottom: 4 }}>The City News</div>
+        {shownNews.length === 0 && <div style={{ color: "#7d7663" }}>All quiet in the City.</div>}
+        {shownNews.map((n) => {
+          const c = chip(n);
+          const clickable = !!n.symbol;
+          return (
+            <div
+              key={`${n.kind}-${n.at}-${n.symbol}`}
+              onClick={clickable ? () => { setOpen(n.symbol); setQty(""); } : undefined}
+              style={{ display: "flex", gap: 6, alignItems: "flex-start", padding: "3px 0", borderTop: "1px solid #26332b", cursor: clickable ? "pointer" : "default" }}
+            >
+              <span style={{ flexShrink: 0, minWidth: 62, padding: "1px 4px", textAlign: "center", fontSize: 9, fontWeight: 700, letterSpacing: 0.5, color: c.colour, border: `1px solid ${c.colour}`, borderRadius: 4 }}>
+                {c.label}
+              </span>
+              <span style={{ flex: 1, minWidth: 0, lineHeight: 1.35, color: n.kind === "denied" ? "#8a8470" : "#e6dcc3" }}>
+                {n.text}
+                <span style={{ color: "#7d7663", fontSize: 10 }}>
+                  {" "}
+                  {n.settlesAt ? `· settled in ${Math.max(1, Math.round((n.settlesAt - Date.now()) / 60000))} min` : `· ${ago(n.at)}`}
+                </span>
+              </span>
+            </div>
+          );
+        })}
+        {data.news.length > 5 && (
+          <button type="button" onClick={() => setMoreNews(!moreNews)} style={{ marginTop: 4, padding: 0, border: 0, background: "transparent", color: "#b0904a", fontSize: 11, cursor: "pointer", fontFamily: "inherit" }}>
+            {moreNews ? "Show less" : "Older news"}
+          </button>
+        )}
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+          <button
+            type="button"
+            disabled={busy || data.tip.waiting < 1}
+            style={busy || data.tip.waiting < 1 ? smallPillOff : smallPill}
+            onClick={() => send({ action: "tip" })}
+          >
+            {data.tip.waiting < 1 ? "Ask a broker (no rumours now)" : `Ask a broker (${gbp2(data.tip.cost).replace(".00", "")})`}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            style={busy ? smallPillOff : { ...smallPill, border: "1px solid #b3584c", background: "linear-gradient(180deg, #8a3a30, #4d1d17)" }}
+            onClick={() => send({ action: "inside" })}
+          >
+            Inside word ({gbp2(data.inside.cost).replace(".00", "")})
+          </button>
+        </div>
+        <div style={{ marginTop: 4, color: "#7d7663", fontSize: 10, lineHeight: 1.4 }}>
+          Rumours are whispered 15 minutes before they are settled, and some are false. A broker tells you which. Inside word tells you what is coming next, but {data.inside.risk}% of the time the exchange catches you and you go to jail.
         </div>
       </div>
 
@@ -227,7 +434,32 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
         const value = s.shares * s.price;
         const gain = value - s.spent;
         const room = data.cap === null ? Infinity : Math.max(0, data.cap - s.shares);
-        const maxBuy = Math.max(0, Math.min(room, Math.floor(data.money / s.price)));
+
+        // What a trade would cost or pay now. The same sums the exchange does.
+        let maxBuy = 0;
+        let buyQuote = { total: 0, average: s.price };
+        let sellQuote = { total: 0, average: s.price };
+        let pushUp = 0;
+        let pushDown = 0;
+        if (isOpen) {
+          let lo = 0;
+          let hi = Math.min(room, Math.floor(data.money / Math.max(0.01, s.price)));
+          while (lo < hi) {
+            const mid = Math.ceil((lo + hi) / 2);
+            if (tradeValue(s.fair, s.pressure, mid).total * 1.003 <= data.money) lo = mid;
+            else hi = mid - 1;
+          }
+          maxBuy = lo;
+          if (amount > 0) {
+            buyQuote = tradeValue(s.fair, s.pressure, amount);
+            sellQuote = tradeValue(s.fair, s.pressure, -Math.min(amount, Math.max(1, s.shares)));
+            const here = 1 + impactAt(s.pressure);
+            pushUp = ((1 + impactAt(s.pressure + amount)) / here - 1) * 100;
+            pushDown = (1 - (1 + impactAt(s.pressure - Math.min(amount, s.shares))) / here) * 100;
+          }
+        }
+        const sellAmount = Math.min(amount, s.shares);
+        const sellNet = sellQuote.total * (1 - data.fee);
         return (
           <div key={s.symbol} style={card}>
             <button
@@ -256,24 +488,33 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
 
             {isOpen && (
               <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid #3d4a41" }}>
-                <div style={{ marginBottom: 6, color: "#b7ad93", lineHeight: 1.4 }}>{s.blurb}</div>
-                <Line label="3 hour high / low">
-                  {gbp2(s.high)} / {gbp2(s.low)}
-                </Line>
-                {s.shares > 0 && (
-                  <>
-                    <Line label="Your shares worth">{gbp2(value)}</Line>
-                    <Line label="Profit or loss">
-                      <span style={{ color: gain >= 0 ? GREEN : RED }}>
-                        {gain >= 0 ? "+" : "-"}
-                        {gbp2(Math.abs(gain))}
+                <div style={{ marginBottom: 2, color: "#b7ad93", lineHeight: 1.4 }}>{s.blurb}</div>
+                <Chart points={s.history} marks={s.marks} />
+                <div style={{ marginTop: 6 }}>
+                  <Line label="Traders">
+                    {Math.abs(s.demand) < 0.5 ? (
+                      <span style={{ color: "#a89f86" }}>Quiet</span>
+                    ) : (
+                      <span style={{ color: s.demand > 0 ? GREEN : RED }}>
+                        {s.demand > 0 ? `Buying is pushing it up ${s.demand.toFixed(1)}%` : `Selling is pushing it down ${Math.abs(s.demand).toFixed(1)}%`}
                       </span>
-                    </Line>
-                  </>
-                )}
+                    )}
+                  </Line>
+                  {s.shares > 0 && (
+                    <>
+                      <Line label="Your shares worth">{gbp2(value)}</Line>
+                      <Line label="Profit or loss">
+                        <span style={{ color: gain >= 0 ? GREEN : RED }}>
+                          {gain >= 0 ? "+" : "-"}
+                          {gbp2(Math.abs(gain))}
+                        </span>
+                      </Line>
+                    </>
+                  )}
+                </div>
                 <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 8 }}>
                   <input
-                    style={qtyInput}
+                                        style={qtyInput}
                     inputMode="numeric"
                     placeholder="Shares"
                     value={commas(qty)}
@@ -295,8 +536,14 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
                   </button>
                 </div>
                 {amount > 0 && (
-                  <div style={{ marginTop: 6, color: "#c9bfa6" }}>
-                    Buying costs {gbp2(amount * s.price)}. Selling pays about {gbp2(amount * s.price * (1 - data.fee))}.
+                  <div style={{ marginTop: 6, color: "#c9bfa6", lineHeight: 1.4 }}>
+                    Buying {amount.toLocaleString("en-GB")} costs {gbp2(buyQuote.total)} (average {gbp2(buyQuote.average)}) and pushes the price up about {pushUp.toFixed(1)}%.
+                    {s.shares > 0 && (
+                      <>
+                        {" "}
+                        Selling {sellAmount.toLocaleString("en-GB")} pays about {gbp2(sellNet)} after the fee and pushes it down about {Math.max(0, pushDown).toFixed(1)}%.
+                      </>
+                    )}
                   </div>
                 )}
               </div>
