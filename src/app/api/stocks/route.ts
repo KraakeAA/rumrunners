@@ -35,6 +35,7 @@ const TRADE_KEEP_MS = 10 * 3_600_000; // older trades are thrown away
 
 type Trade = { qty: number; at: number };
 
+const gbp0 = (n: number) => Math.round(n).toLocaleString("en-GB");
 const gbp = (n: number) => n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 // What everyone sees is the same, so it is worked out once and kept for a few seconds.
@@ -115,6 +116,13 @@ export async function GET() {
   });
   if (!player) return NextResponse.json({ error: "Player not found." }, { status: 404 });
 
+  // Trades are whole pounds now. Tidy up any pennies an older trade left behind.
+  if (player.money % 1 !== 0) {
+    const whole = Math.round(player.money);
+    await prisma.player.updateMany({ where: { id: player.id, money: player.money }, data: { money: whole } }).catch(() => {});
+    player.money = whole;
+  }
+
   const admin = await isAdminUser(userId);
   const nowMs = Date.now();
   const snap = await marketSnapshot(nowMs);
@@ -123,12 +131,12 @@ export async function GET() {
 
   const stocks = snap.stocks.map((s) => {
     const mine = byHeld.get(s.symbol);
-    return { ...s, shares: mine?.shares ?? 0, spent: mine ? round2(mine.spent) : 0 };
+    return { ...s, shares: mine?.shares ?? 0, spent: mine ? Math.round(mine.spent) : 0 };
   });
 
   const cost = tipCost(player.rankLevel);
   return NextResponse.json({
-    money: player.money,
+    money: Math.round(player.money),
     cap: admin ? MAX_HOLD : holdCap(player.rankLevel),
     fee: TRADE_FEE,
     nextIn: Math.ceil((TICK_MS - (nowMs % TICK_MS)) / 1000),
@@ -202,15 +210,15 @@ export async function POST(req: Request) {
         });
         await tx.stockTrade.create({ data: { symbol: stock.symbol, qty } });
         const after = spotNow(stock, nowMs, pressure + qty);
-        message = `Bought ${qty.toLocaleString("en-GB")} ${stock.symbol} at an average of £${gbp(deal.average)} for £${gbp(cost)}. The price now stands at £${gbp(after)}.`;
+        message = `Bought ${qty.toLocaleString("en-GB")} ${stock.symbol} at an average of £${gbp(deal.average)} for £${gbp0(cost)}. The price now stands at £${gbp(after)}.`;
       } else {
         if (qty > have || !holding) throw new Error("NOT_ENOUGH");
         const deal = tradeValue(fair, pressure, -qty);
         const gross = deal.total;
-        const fee = round2(gross * TRADE_FEE);
-        const net = round2(gross - fee);
+        const fee = Math.round(gross * TRADE_FEE);
+        const net = gross - fee;
         // Cost basis leaves in proportion to the shares sold.
-        const basisOut = qty === have ? holding.spent : round2((holding.spent * qty) / have);
+        const basisOut = qty === have ? holding.spent : Math.round((holding.spent * qty) / have);
         await tx.player.update({ where: { id: player.id }, data: { money: { increment: net } } });
         if (qty === have) {
           await tx.stockHolding.delete({ where: { id: holding.id } });
@@ -222,7 +230,7 @@ export async function POST(req: Request) {
         }
         await tx.stockTrade.create({ data: { symbol: stock.symbol, qty: -qty } });
         const after = spotNow(stock, nowMs, pressure - qty);
-        message = `Sold ${qty.toLocaleString("en-GB")} ${stock.symbol} at an average of £${gbp(deal.average)}. You receive £${gbp(net)} after the £${gbp(fee)} broker fee. The price now stands at £${gbp(after)}.`;
+        message = `Sold ${qty.toLocaleString("en-GB")} ${stock.symbol} at an average of £${gbp(deal.average)}. You receive £${gbp0(net)} after the £${gbp0(fee)} broker fee. The price now stands at £${gbp(after)}.`;
       }
 
       // Old trades no longer move anything, so they can go.
