@@ -227,6 +227,7 @@ model Player {
 
   @@index([crewId])
 }
+
 // A crew (gang). Only ten can exist at once. Members pay into the crew bank; only the leader can take money out.
 model Crew {
   id        String   @id @default(cuid())
@@ -552,6 +553,19 @@ model StockHolding {
 
   @@unique([playerId, symbol])
   @@index([playerId])
+}
+
+// One buy or sell on the stock market, kept for a few hours. Heavy buying pushes a price up and heavy selling pushes it down,
+// and the push fades away as the trades get older. Nobody's name is kept here.
+model StockTrade {
+  id     String   @id @default(cuid())
+  symbol String
+  // Shares bought (positive) or sold (negative).
+  qty    Int
+  at     DateTime @default(now())
+
+  @@index([symbol, at])
+  @@index([at])
 }
 
 model ChatMessage {
@@ -953,7 +967,7 @@ model PlayerRacket {
 
 // When each Brothel hostess can next be booked by a player. key points into src/lib/brothel.ts.
 model BrothelVisit {
-  id       String @id @default(cuid())
+  id       String   @id @default(cuid())
   playerId String
   key      String
   readyAt  DateTime
@@ -1142,12 +1156,4 @@ model PokerRoom {
   bigBlind     Float
   smallBlind   Float
   minBuyIn     Float
-  maxBuyIn     Float
-  state        Json
-  rev          Int      @default(0)
-  playerIds    String[]
-  lastActiveAt DateTime @default(now())
-  createdAt    DateTime @default(now())
-
-  @@index([lastActiveAt])
-}
+  maxBuy
