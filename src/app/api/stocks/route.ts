@@ -4,13 +4,39 @@ import { getSessionUserId } from "@/lib/session";
 import { isAdminUser } from "@/lib/admin-bypass";
 import { lockPlayer } from "@/lib/lock";
 import { denyIfDead } from "@/lib/alive";
-import { STOCKS, TICK_MS, TRADE_FEE, holdCap, priceAt, round2, stockBySymbol, tickNow } from "@/lib/stocks";
+import { jailRemaining, sendToJail } from "@/lib/jail";
+import {
+  INSIDE_CAUGHT_CHANCE,
+  INSIDE_COST_MULTIPLIER,
+  INSIDE_JAIL_SECONDS,
+  STOCKS,
+  TICK_MS,
+  TRADE_FEE,
+  eventMarks,
+  fairAt,
+  holdCap,
+  marketMood,
+  newsFeed,
+  nextRealEvent,
+  pendingRumours,
+  round2,
+  spotAt,
+  stockBySymbol,
+  tickNow,
+  tipCost
+} from "@/lib/stocks";
+import { PRESSURE_DEPTH, PRESSURE_MAX, impactAt, pressureAt, tradeValue } from "@/lib/stock-math";
 
-const HISTORY_POINTS = 36; // 36 points, one per 5 minute tick: the last three hours
-const HISTORY_STEP = 1;
+const HISTORY_POINTS = 36; // one per 5 minute tick: the last three hours, ending with the price right now
 const HOUR_TICKS = 12;
+const TRADE_WINDOW_MS = 8 * 3_600_000; // how far back trades still count for prices
+const TRADE_KEEP_MS = 10 * 3_600_000; // older trades are thrown away
 
-// Every stock with its price now, how it has moved, and what this player holds.
+type Trade = { qty: number; at: number };
+
+const gbp = (n: number) => n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// Every stock with its price now, how it has moved, the news, and what this player holds.
 export async function GET() {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
@@ -21,40 +47,66 @@ export async function GET() {
   if (!player) return NextResponse.json({ error: "Player not found." }, { status: 404 });
 
   const admin = await isAdminUser(userId);
+  const nowMs = Date.now();
+  const t = tickNow(nowMs);
   const held = await prisma.stockHolding.findMany({ where: { playerId: player.id } });
   const byHeld = new Map(held.map((h) => [h.symbol, h]));
-  const t = tickNow();
+
+  const rows = await prisma.stockTrade.findMany({
+    where: { at: { gte: new Date(nowMs - TRADE_WINDOW_MS) } },
+    select: { symbol: true, qty: true, at: true }
+  });
+  const bySymbol = new Map<string, Trade[]>();
+  for (const r of rows) {
+    const list = bySymbol.get(r.symbol) ?? [];
+    list.push({ qty: r.qty, at: r.at.getTime() });
+    bySymbol.set(r.symbol, list);
+  }
 
   const stocks = STOCKS.map((s) => {
-    const price = priceAt(s, t);
-    const hourAgo = priceAt(s, t - HOUR_TICKS);
+    const trades = bySymbol.get(s.symbol) ?? [];
+    const pressure = pressureAt(trades, nowMs);
+    const price = spotAt(s, t, pressure);
+    const hourAgo = spotAt(s, t - HOUR_TICKS, pressureAt(trades, (t - HOUR_TICKS) * TICK_MS));
     const history: number[] = [];
-    for (let i = HISTORY_POINTS - 1; i >= 0; i--) history.push(priceAt(s, t - i * HISTORY_STEP));
+    for (let i = HISTORY_POINTS - 1; i >= 1; i--) history.push(spotAt(s, t - i, pressureAt(trades, (t - i) * TICK_MS)));
+    history.push(price);
     const mine = byHeld.get(s.symbol);
     return {
       symbol: s.symbol,
       name: s.name,
       blurb: s.blurb,
       price,
+      fair: fairAt(s, t),
+      pressure: Math.round(pressure * 100) / 100,
+      demand: Math.round(impactAt(pressure) * 1000) / 10,
       change: hourAgo > 0 ? round2(((price - hourAgo) / hourAgo) * 100) : 0,
       high: Math.max(...history),
       low: Math.min(...history),
       history,
+      marks: eventMarks(s.symbol, t, HISTORY_POINTS),
       shares: mine?.shares ?? 0,
       spent: mine ? round2(mine.spent) : 0
     };
   });
 
+  const cost = tipCost(player.rankLevel);
   return NextResponse.json({
     money: player.money,
     cap: admin ? null : holdCap(player.rankLevel),
     fee: TRADE_FEE,
-    nextIn: Math.ceil((TICK_MS - (Date.now() % TICK_MS)) / 1000),
-    stocks
+    nextIn: Math.ceil((TICK_MS - (nowMs % TICK_MS)) / 1000),
+    depth: PRESSURE_DEPTH,
+    maxPush: PRESSURE_MAX,
+    stocks,
+    news: newsFeed(nowMs),
+    mood: marketMood(t),
+    tip: { cost: admin ? 0 : cost, waiting: pendingRumours(nowMs).length },
+    inside: { cost: admin ? 0 : cost * INSIDE_COST_MULTIPLIER, risk: Math.round(INSIDE_CAUGHT_CHANCE * 100) }
   });
 }
 
-// Buy or sell shares at the current price.
+// Buy or sell shares, or pay a broker for word on a rumour.
 export async function POST(req: Request) {
   const __dead = await denyIfDead();
   if (__dead) return __dead;
@@ -63,6 +115,11 @@ export async function POST(req: Request) {
   if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
 
   const body = await req.json().catch(() => ({}));
+
+  if (body.action === "tip" || body.action === "inside") {
+    return brokerWord(userId, body.action);
+  }
+
   const action = body.action === "sell" ? "sell" : body.action === "buy" ? "buy" : "";
   const stock = stockBySymbol(String(body.symbol ?? ""));
   const qty = Number(body.qty);
@@ -74,10 +131,20 @@ export async function POST(req: Request) {
   try {
     const result = await prisma.$transaction(async (tx) => {
       await lockPlayer(tx, userId);
+      // One trade at a time on each stock, so two players can't both be paid the same price.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"stock:" + stock.symbol}))`;
+
       const player = await tx.player.findUnique({ where: { userId }, select: { id: true, money: true, rankLevel: true } });
       if (!player) throw new Error("PLAYER_NOT_FOUND");
       const admin = await isAdminUser(userId, tx);
-      const price = priceAt(stock, tickNow());
+      const nowMs = Date.now();
+      const tick = tickNow(nowMs);
+      const rows = await tx.stockTrade.findMany({
+        where: { symbol: stock.symbol, at: { gte: new Date(nowMs - TRADE_WINDOW_MS) } },
+        select: { qty: true, at: true }
+      });
+      const pressure = pressureAt(rows.map((r) => ({ qty: r.qty, at: r.at.getTime() })), nowMs);
+      const fair = fairAt(stock, tick);
       const holding = await tx.stockHolding.findUnique({
         where: { playerId_symbol: { playerId: player.id, symbol: stock.symbol } }
       });
@@ -89,7 +156,8 @@ export async function POST(req: Request) {
         if (!admin && have + qty > cap) {
           throw new Error(`CAP:${Math.max(0, cap - have)}:${cap}`);
         }
-        const cost = round2(price * qty);
+        const deal = tradeValue(fair, pressure, qty);
+        const cost = deal.total;
         if (!admin && player.money < cost) throw new Error("NO_MONEY");
         await tx.player.update({ where: { id: player.id }, data: { money: { decrement: admin ? 0 : cost } } });
         await tx.stockHolding.upsert({
@@ -97,10 +165,13 @@ export async function POST(req: Request) {
           create: { playerId: player.id, symbol: stock.symbol, shares: qty, spent: cost },
           update: { shares: { increment: qty }, spent: { increment: cost } }
         });
-        message = `Bought ${qty.toLocaleString("en-GB")} ${stock.symbol} at £${price.toFixed(2)} for £${cost.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`;
+        await tx.stockTrade.create({ data: { symbol: stock.symbol, qty } });
+        const after = spotAt(stock, tick, pressure + qty);
+        message = `Bought ${qty.toLocaleString("en-GB")} ${stock.symbol} at an average of £${gbp(deal.average)} for £${gbp(cost)}. The price now stands at £${gbp(after)}.`;
       } else {
         if (qty > have || !holding) throw new Error("NOT_ENOUGH");
-        const gross = round2(price * qty);
+        const deal = tradeValue(fair, pressure, -qty);
+        const gross = deal.total;
         const fee = round2(gross * TRADE_FEE);
         const net = round2(gross - fee);
         // Cost basis leaves in proportion to the shares sold.
@@ -114,8 +185,13 @@ export async function POST(req: Request) {
             data: { shares: { decrement: qty }, spent: { decrement: basisOut } }
           });
         }
-        message = `Sold ${qty.toLocaleString("en-GB")} ${stock.symbol} at £${price.toFixed(2)}. You receive £${net.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} after the £${fee.toFixed(2)} broker fee.`;
+        await tx.stockTrade.create({ data: { symbol: stock.symbol, qty: -qty } });
+        const after = spotAt(stock, tick, pressure - qty);
+        message = `Sold ${qty.toLocaleString("en-GB")} ${stock.symbol} at an average of £${gbp(deal.average)}. You receive £${gbp(net)} after the £${gbp(fee)} broker fee. The price now stands at £${gbp(after)}.`;
       }
+
+      // Old trades no longer move anything, so they can go.
+      await tx.stockTrade.deleteMany({ where: { at: { lt: new Date(nowMs - TRADE_KEEP_MS) } } });
 
       const after = await tx.player.findUnique({ where: { id: player.id }, select: { money: true } });
       return { money: after?.money ?? player.money, message };
@@ -137,3 +213,65 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
   }
 }
+
+// A broker will say whether a rumour is true. An insider will say what is coming next, but the exchange may catch you at it.
+async function brokerWord(userId: string, kind: "tip" | "inside") {
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      await lockPlayer(tx, userId);
+      const player = await tx.player.findUnique({ where: { userId }, select: { id: true, money: true, rankLevel: true, jailUntil: true } });
+      if (!player) throw new Error("PLAYER_NOT_FOUND");
+      const admin = await isAdminUser(userId, tx);
+      const now = new Date();
+      const nowMs = now.getTime();
+      if (!admin && jailRemaining(player.jailUntil, now) > 0) throw new Error("JAILED");
+
+      if (kind === "tip") {
+        const waiting = pendingRumours(nowMs);
+        if (waiting.length === 0) throw new Error("NO_RUMOUR");
+        const cost = admin ? 0 : tipCost(player.rankLevel);
+        if (player.money < cost) throw new Error("NO_MONEY");
+        if (cost > 0) await tx.player.update({ where: { id: player.id }, data: { money: { decrement: cost } } });
+        const words = waiting.map((e) =>
+          e.real
+                      ? `${e.name}: it's true, the price is going ${e.up ? "up" : "down"}.`
+            : `${e.name}: there's nothing in it.`
+        );
+        return { money: player.money - cost, message: `Your broker says: ${words.join(" ")}`, jailed: false };
+      }
+
+      // Inside word
+      const ev = nextRealEvent(nowMs);
+      if (!ev) throw new Error("NOTHING");
+      const cost = admin ? 0 : tipCost(player.rankLevel) * INSIDE_COST_MULTIPLIER;
+      if (player.money < cost) throw new Error("NO_MONEY");
+      if (cost > 0) await tx.player.update({ where: { id: player.id }, data: { money: { decrement: cost } } });
+      const money = player.money - cost;
+      if (!admin && Math.random() < INSIDE_CAUGHT_CHANCE) {
+        await sendToJail(tx, player.id, INSIDE_JAIL_SECONDS, 2, "Insider dealing on the Stock Exchange", now);
+        return {
+          money,
+          message: "The Stock Exchange committee caught you buying inside word. Your money is gone, you learned nothing, and you are in a cell for insider dealing.",
+          jailed: true
+        };
+      }
+      const mins = Math.max(1, Math.round((ev.effectTick * 5 * 60_000 - nowMs) / 60_000));
+      const band = ev.size < 0.06 ? "a small move" : ev.size < 0.11 ? "a solid move" : "a big move";
+      return {
+        money,
+        message: `Inside word: ${ev.name} will go ${ev.up ? "up" : "down"}, ${band}, in about ${mins} minute${mins === 1 ? "" : "s"}. Keep it to yourself.`,
+        jailed: false
+      };
+    });
+    return NextResponse.json(result);
+  } catch (error) {
+    const m = error instanceof Error ? error.message : "";
+    if (m === "JAILED") return NextResponse.json({ error: "You can't meet a broker from a prison cell." }, { status: 403 });
+    if (m === "NO_MONEY") return NextResponse.json({ error: "You can't afford his fee." }, { status: 400 });
+    if (m === "NO_RUMOUR") return NextResponse.json({ error: "There are no rumours going round to check right now." }, { status: 400 });
+    if (m === "NOTHING") return NextResponse.json({ error: "Nobody has anything to tell you right now. Try again later." }, { status: 400 });
+    if (m === "PLAYER_NOT_FOUND") return NextResponse.json({ error: "Player not found." }, { status: 404 });
+    console.error("Broker word failed:", error);
+    return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
+  }
+}                        
