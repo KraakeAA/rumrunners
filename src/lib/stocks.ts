@@ -12,37 +12,70 @@ export type StockDef = {
   base: number; // the price it wanders around
   vol: number; // how far it swings, as a share of the base
   seed: number;
+  slot: number; // which of the eight places on the board it fills
   // What the papers print when something happens to it.
   up: string[];
   down: string[];
 };
 
-export const STOCKS: StockDef[] = [
-  { symbol: "NML", name: "Northern Mills", blurb: "Cotton and wool from the Pennine mills. Steady as a clock.", base: 15, vol: 0.07, seed: 11,
+// The eight companies the exchange opens with. Each place on the board is later filled by a second company when the first goes bust.
+export const FIRST_STOCKS: StockDef[] = [
+  { symbol: "NML", name: "Northern Mills", blurb: "Cotton and wool from the Pennine mills. Steady as a clock.", base: 15, vol: 0.07, seed: 11, slot: 0,
     up: ["Northern Mills lands a big Army uniform contract", "Cheap cotton fattens the profits at Northern Mills"],
     down: ["Fire breaks out at a Northern Mills works in Oldham", "Weavers strike at Northern Mills"] },
-  { symbol: "LGL", name: "London Gas Light", blurb: "Lamps and gas mains for half the capital.", base: 30, vol: 0.09, seed: 23,
+  { symbol: "LGL", name: "London Gas Light", blurb: "Lamps and gas mains for half the capital.", base: 30, vol: 0.09, seed: 23, slot: 1,
     up: ["London Gas Light wins the new Hammersmith lighting contract", "A cold snap sends gas sales soaring"],
     down: ["A gas main bursts under Holborn", "Electric companies steal London Gas Light's customers"] },
-  { symbol: "RTW", name: "Royal Tobacco Works", blurb: "Cigarettes for the whole Empire.", base: 45, vol: 0.12, seed: 37,
+  { symbol: "RTW", name: "Royal Tobacco Works", blurb: "Cigarettes for the whole Empire.", base: 45, vol: 0.12, seed: 37, slot: 2,
     up: ["Royal Tobacco Works opens new markets in India", "Cigarette sales hit a record"],
     down: ["The Chancellor puts a heavy new duty on tobacco", "Customs seize a Royal Tobacco Works warehouse"] },
-  { symbol: "THB", name: "Thames Brewery", blurb: "Ale for the pubs. Prohibition talk abroad does it no harm at home.", base: 60, vol: 0.14, seed: 41,
+  { symbol: "THB", name: "Thames Brewery", blurb: "Ale for the pubs. Prohibition talk abroad does it no harm at home.", base: 60, vol: 0.14, seed: 41, slot: 3,
     up: ["Thames Brewery named supplier to half the pubs of the East End", "A hot spell sends ale sales through the roof"],
     down: ["Temperance campaigners march on Thames Brewery", "A hops shortage hits Thames Brewery"] },
-  { symbol: "CLS", name: "Clydeside Steel", blurb: "Ships and rails. Rises and falls with the order books.", base: 80, vol: 0.18, seed: 53,
+  { symbol: "CLS", name: "Clydeside Steel", blurb: "Ships and rails. Rises and falls with the order books.", base: 80, vol: 0.18, seed: 53, slot: 4,
     up: ["Clydeside Steel wins a big Admiralty order", "A new railway contract goes to Clydeside Steel"],
     down: ["A shipbuilders' strike halts the Clydeside yards", "Foreign steel undercuts Clydeside Steel"] },
-  { symbol: "MSC", name: "Mersey Shipping Co.", blurb: "Cargo from Liverpool to everywhere. Weather and rumours move it.", base: 120, vol: 0.2, seed: 67,
+  { symbol: "MSC", name: "Mersey Shipping Co.", blurb: "Cargo from Liverpool to everywhere. Weather and rumours move it.", base: 120, vol: 0.2, seed: 67, slot: 5,
     up: ["Mersey Shipping Co. signs a rich Atlantic freight deal", "The docks run smooth and Mersey cargoes pile up"],
     down: ["A Mersey Shipping Co. freighter is lost in a gale", "Dockers down tools at Liverpool"] },
-  { symbol: "ALM", name: "Albion Motors", blurb: "Motor cars for those who can afford them. Jumpy.", base: 200, vol: 0.24, seed: 79,
+  { symbol: "ALM", name: "Albion Motors", blurb: "Motor cars for those who can afford them. Jumpy.", base: 200, vol: 0.24, seed: 79, slot: 6,
     up: ["Albion Motors unveils a handsome new saloon", "Buyers queue at the Albion Motors showrooms"],
     down: ["Albion Motors recalls a faulty batch of cars", "A petrol duty rise hits Albion Motors"] },
-  { symbol: "IMR", name: "Imperial Rubber", blurb: "Plantation rubber. Cheap, wild and not for the faint-hearted.", base: 8, vol: 0.3, seed: 97,
+  { symbol: "IMR", name: "Imperial Rubber", blurb: "Plantation rubber. Cheap, wild and not for the faint-hearted.", base: 8, vol: 0.3, seed: 97, slot: 7,
     up: ["Imperial Rubber plantations report yields far above forecast", "American demand sends rubber prices leaping"],
     down: ["Blight sweeps an Imperial Rubber plantation", "A rubber glut sends Imperial Rubber tumbling"] }
 ];
+// The companies that replace them. Each place on the board swaps between its first and its second company.
+export const NEXT_STOCKS: StockDef[] = [
+  { symbol: "WYL", name: "Wessex Linen", blurb: "Linen and sheeting from the West Country. Quiet and sensible.", base: 14, vol: 0.08, seed: 113, slot: 0,
+    up: ["Wessex Linen wins the contract to fit out a new liner", "Hospitals queue for Wessex Linen sheeting"],
+    down: ["A mill flood stops the looms at Wessex Linen", "Wessex Linen loses a big hotel customer"] },
+  { symbol: "SGC", name: "Southern Gas & Coke", blurb: "Gas and coke for the South Coast towns.", base: 28, vol: 0.1, seed: 127, slot: 1,
+    up: ["Southern Gas & Coke signs up three new seaside towns", "A hard frost sends coke sales soaring"],
+    down: ["A coke oven explodes at Southern Gas & Coke", "Southern Gas & Coke loses its Brighton contract"] },
+  { symbol: "IFC", name: "Imperial Fine Cigars", blurb: "Cigars for gentlemen of means. Rises when the rich feel rich.", base: 48, vol: 0.13, seed: 131, slot: 2,
+    up: ["Imperial Fine Cigars is named supplier to a famous club", "Cigar sales boom in the West End"],
+    down: ["A shipment of Imperial Fine Cigars is lost at sea", "The Chancellor takes aim at luxury tobacco"] },
+  { symbol: "BUR", name: "Burton Ales", blurb: "Pale ale from the Trent. The pubs cannot get enough.", base: 58, vol: 0.15, seed: 137, slot: 3,
+    up: ["Burton Ales wins a rich contract with the railway hotels", "A sunny weekend drains the Burton Ales barrels"],
+    down: ["Burton Ales hit by a bad barley harvest", "Temperance marchers picket Burton Ales"] },
+  { symbol: "SHR", name: "Sheffield Rolling Mills", blurb: "Plate and rail from the steel city. Follows the order books.", base: 85, vol: 0.19, seed: 149, slot: 4,
+    up: ["Sheffield Rolling Mills lands a huge girder order", "A new bridge contract goes to Sheffield Rolling Mills"],
+    down: ["Sheffield Rolling Mills lays off a thousand men", "Cheap imports hit Sheffield Rolling Mills"] },
+  { symbol: "HCL", name: "Humber Cargo Line", blurb: "Cargo across the North Sea. Moves with the weather and the rumours.", base: 115, vol: 0.21, seed: 151, slot: 5,
+    up: ["Humber Cargo Line signs a rich Baltic timber deal", "Humber docks are busy as never before"],
+    down: ["A Humber Cargo Line steamer runs aground", "Fog closes the Humber and the cargoes pile up"] },
+  { symbol: "CRA", name: "Crewe Aircraft", blurb: "Aeroplanes for the new age. Very jumpy.", base: 190, vol: 0.25, seed: 163, slot: 6,
+    up: ["Crewe Aircraft wins an Air Ministry order", "A Crewe Aircraft machine sets a new speed record"],
+    down: ["A Crewe Aircraft prototype crashes on trials", "The Air Ministry cancels a Crewe Aircraft order"] },
+  { symbol: "MLR", name: "Malayan Latex & Rubber", blurb: "Cheap rubber shares, wild swings. Not for the faint-hearted.", base: 9, vol: 0.31, seed: 173, slot: 7,
+    up: ["Malayan Latex & Rubber taps a rich new plantation", "Motor makers rush to buy Malayan rubber"],
+    down: ["Floods wash out a Malayan Latex & Rubber estate", "A rubber glut sinks Malayan Latex & Rubber"] }
+];
+
+export const STOCKS: StockDef[] = FIRST_STOCKS; // kept so older code still finds the first eight
+const BOARD_SIZE = 8;
+
 
 export const TICK_MS = 5 * 60_000; // prices move every 5 minutes
 export const TRADE_FEE = 0.02; // taken from what you receive when you sell
@@ -55,12 +88,93 @@ function hash01(a: number, b: number): number {
   return ((h >>> 0) % 100000) / 100000;
 }
 
-export function stockBySymbol(symbol: string): StockDef | undefined {
-  return STOCKS.find((s) => s.symbol === symbol);
-}
-
 export function tickNow(now: number = Date.now()): number {
   return Math.floor(now / TICK_MS);
+}
+
+// ---------- Companies come and go. Each place on the board has a run of lives, worked out from the clock. ----------
+// A company is listed for a while (about 4 to 20 days), has a spell of trouble, then goes bust and is delisted. Its shares
+// are worth nothing. The next company takes its place straight away. The two companies for a place swap round for ever.
+
+const BOARD_START_TICK = Math.floor(Date.UTC(2026, 11, 15) / TICK_MS); // the first company is safe until after this day
+
+function lifeLength(slot: number, n: number): number {
+  return Math.round(DAY_TICKS * (4 + 16 * Math.pow(hash01(slot * 37 + n * 101 + 5, 8801), 1.3)));
+}
+
+// How long before the end the trouble starts: a sudden collapse (half an hour), three hours, or six hours.
+function troubleLength(slot: number, n: number): number {
+  const r = hash01(slot * 37 + n * 101 + 5, 8802);
+  return r < 0.25 ? 6 : r < 0.65 ? 36 : 72;
+}
+
+const lifeEnds: number[][] = [];
+function lifeEnd(slot: number, n: number): number {
+  const ends = (lifeEnds[slot] ??= []);
+  while (ends.length <= n) {
+    const k = ends.length;
+    ends.push((k === 0 ? BOARD_START_TICK : ends[k - 1]) + lifeLength(slot, k));
+  }
+  return ends[n];
+}
+
+function companyFor(slot: number, n: number): StockDef {
+  return n % 2 === 0 ? FIRST_STOCKS[slot] : NEXT_STOCKS[slot];
+}
+
+export type Listing = {
+  stock: StockDef;
+  slot: number;
+  n: number;
+  startTick: number; // when it was listed (0 for the first companies, which were always there)
+  endTick: number; // when it goes bust
+  troubleTick: number; // when the trouble starts
+};
+
+function lifeAt(slot: number, tick: number): Listing {
+  let n = 0;
+  while (tick >= lifeEnd(slot, n)) n++;
+  const endTick = lifeEnd(slot, n);
+  return {
+    stock: companyFor(slot, n),
+    slot,
+    n,
+    startTick: n === 0 ? 0 : lifeEnd(slot, n - 1),
+    endTick,
+    troubleTick: endTick - troubleLength(slot, n)
+  };
+}
+
+function lifeNumber(slot: number, n: number): Listing {
+  const endTick = lifeEnd(slot, n);
+  return { stock: companyFor(slot, n), slot, n, startTick: n === 0 ? 0 : lifeEnd(slot, n - 1), endTick, troubleTick: endTick - troubleLength(slot, n) };
+}
+
+// The eight companies on the board at a tick.
+export function listings(tick: number = tickNow()): Listing[] {
+  return Array.from({ length: BOARD_SIZE }, (_, slot) => lifeAt(slot, tick));
+}
+
+export function listingBySymbol(symbol: string, tick: number = tickNow()): Listing | undefined {
+  return listings(tick).find((l) => l.stock.symbol === symbol);
+}
+
+// A company that is on the board now.
+export function stockBySymbol(symbol: string, tick: number = tickNow()): StockDef | undefined {
+  return listingBySymbol(symbol, tick)?.stock;
+}
+
+// Any company there has ever been, listed or not.
+export function companyBySymbol(symbol: string): StockDef | undefined {
+  return [...FIRST_STOCKS, ...NEXT_STOCKS].find((s) => s.symbol === symbol);
+}
+
+// How far a failing company's price has fallen: 1 while all is well, down to a few pence in the pound by the end.
+function troubleFactor(stock: StockDef, tick: number): number {
+  const l = lifeAt(stock.slot, tick);
+  if (l.stock.symbol !== stock.symbol || tick < l.troubleTick) return 1;
+  const p = Math.min(1, (tick - l.troubleTick) / Math.max(1, l.endTick - l.troubleTick));
+  return 0.04 + 0.96 * Math.pow(1 - p, 2.2);
 }
 
 // The price of one share at a given 5 minute tick.
@@ -113,7 +227,13 @@ export type SlotEvent = {
 export function slotEvent(slot: number): SlotEvent | null {
   const h = hash01(slot, 901);
   if (h >= REAL_CHANCE + BLUFF_CHANCE) return null;
-  const stock = STOCKS[Math.floor(hash01(slot, 902) * STOCKS.length) % STOCKS.length];
+  const place = Math.floor(hash01(slot, 902) * BOARD_SIZE) % BOARD_SIZE;
+  const rumourTick = slot * SLOT_TICKS;
+  const effectTick = rumourTick + EFFECT_DELAY;
+  const life = lifeAt(place, rumourTick);
+  // A company that is about to fail, or about to be replaced, has no ordinary news.
+  if (effectTick >= life.troubleTick) return null;
+  const stock = life.stock;
   const up = hash01(slot, 903) < 0.5;
   const size = (0.04 + hash01(slot, 904) * 0.12) * (0.5 + stock.vol * 2);
   const lines = up ? stock.up : stock.down;
@@ -126,8 +246,8 @@ export function slotEvent(slot: number): SlotEvent | null {
     size,
     real: h < REAL_CHANCE,
     line,
-    rumourTick: slot * SLOT_TICKS,
-    effectTick: slot * SLOT_TICKS + EFFECT_DELAY
+    rumourTick,
+    effectTick
   };
 }
 
@@ -174,7 +294,7 @@ export function marketFactor(tick: number): number {
 
 // The price of one share at a tick with no buying or selling pressure on it: the waves, the news and the mood of the market.
 export function fairAt(stock: StockDef, tick: number): number {
-  return Math.max(0.5, round2(priceAt(stock, tick) * newsFactor(stock.symbol, tick) * marketFactor(tick)));
+  return Math.max(0.5, round2(priceAt(stock, tick) * newsFactor(stock.symbol, tick) * marketFactor(tick) * troubleFactor(stock, tick)));
 }
 
 // The price with the push from what players have bought and sold.
@@ -199,7 +319,7 @@ export function spotNow(stock: StockDef, ms: number, pressure: number): number {
 
 export type NewsItem = {
   at: number;
-  kind: "rumour" | "news" | "denied" | "crash" | "boom";
+  kind: "rumour" | "news" | "denied" | "crash" | "boom" | "trouble" | "bust" | "ipo";
   symbol: string;
   name: string;
   text: string;
@@ -208,7 +328,7 @@ export type NewsItem = {
   settlesAt?: number;
 };
 
-export function newsFeed(now: number, limit = 14): NewsItem[] {
+export function newsFeed(now: number, limit = 18): NewsItem[] {
   const tick = tickNow(now);
   const slotNow = Math.floor(tick / SLOT_TICKS);
   const items: NewsItem[] = [];
@@ -218,14 +338,44 @@ export function newsFeed(now: number, limit = 14): NewsItem[] {
     const rumourAt = e.rumourTick * TICK_MS;
     const effectAt = e.effectTick * TICK_MS;
     if (now >= rumourAt) {
-    items.push({ at: rumourAt, kind: "rumour", symbol: e.symbol, name: e.name, text: e.line, up: e.up, settlesAt: now < effectAt ? effectAt : undefined });
-          }
+      items.push({ at: rumourAt, kind: "rumour", symbol: e.symbol, name: e.name, text: e.line, up: e.up, settlesAt: now < effectAt ? effectAt : undefined });
+    }
     if (now >= effectAt) {
       items.push(
         e.real
           ? { at: effectAt, kind: "news", symbol: e.symbol, name: e.name, text: e.line, up: e.up }
           : { at: effectAt, kind: "denied", symbol: e.symbol, name: e.name, text: `The rumour about ${e.name} was false`, up: e.up }
       );
+    }
+  }
+  // Companies in trouble, gone bust, or newly floated, over the last day.
+  const dayAgo = now - 24 * 3_600_000;
+  for (let slot = 0; slot < BOARD_SIZE; slot++) {
+    const cur = lifeAt(slot, tick);
+    for (let n = Math.max(0, cur.n - 2); n <= cur.n; n++) {
+      const l = lifeNumber(slot, n);
+      const listed = n === cur.n;
+      const sym = listed ? l.stock.symbol : "";
+      const troubleAt = l.troubleTick * TICK_MS;
+      const sudden = l.endTick - l.troubleTick <= 6;
+      if (troubleAt <= now && troubleAt >= dayAgo) {
+        items.push({
+          at: troubleAt,
+          kind: "trouble",
+          symbol: sym,
+          name: l.stock.name,
+          text: sudden ? `Fraud uncovered at ${l.stock.name}: its shares are collapsing` : `Creditors are circling ${l.stock.name}: the City whispers it is in deep trouble`,
+          up: false
+        });
+      }
+      const endAt = l.endTick * TICK_MS;
+      if (endAt <= now && endAt >= dayAgo) {
+        items.push({ at: endAt, kind: "bust", symbol: "", name: l.stock.name, text: `${l.stock.name} has gone bust. Its shares are worthless`, up: false });
+      }
+      const startAt = l.startTick * TICK_MS;
+      if (n > 0 && startAt <= now && startAt >= dayAgo) {
+        items.push({ at: startAt, kind: "ipo", symbol: sym, name: l.stock.name, text: `${l.stock.name} is floated on the Stock Exchange`, up: true });
+      }
     }
   }
   const day = Math.floor(tick / DAY_TICKS);
@@ -271,7 +421,7 @@ export function eventMarks(symbol: string, tick: number, points: number): { i: n
   const slotNow = Math.floor(tick / SLOT_TICKS);
   for (let sl = slotNow - Math.ceil(points / SLOT_TICKS) - 1; sl <= slotNow; sl++) {
     const e = slotEvent(sl);
-    if (!e || !e.real || e.symbol !== symbol) continue;
+        if (!e || !e.real || e.symbol !== symbol) continue;
     const i = points - 1 - (tick - e.effectTick);
     if (i >= 1 && i <= points - 1) out.push({ i, up: e.up });
   }
