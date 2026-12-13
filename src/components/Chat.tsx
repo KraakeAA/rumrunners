@@ -23,6 +23,38 @@ const tiny: CSSProperties = {
   fontFamily: "inherit"
 };
 
+// When the Friends tab (and each friend's chat) was last looked at, kept on this device.
+const FRIENDS_SEEN = "rr-friends-seen";
+const friendsSeenAt = () => {
+  try {
+    let v = localStorage.getItem(FRIENDS_SEEN);
+    if (!v) {
+      v = new Date().toISOString();
+      localStorage.setItem(FRIENDS_SEEN, v);
+    }
+    return v;
+  } catch {
+    return new Date().toISOString();
+  }
+};
+const markFriendsSeen = () => {
+  try {
+    localStorage.setItem(FRIENDS_SEEN, new Date().toISOString());
+  } catch {}
+};
+const friendSeenAt = (name: string) => {
+  try {
+    return localStorage.getItem(`rr-friend-seen:${name.toLowerCase()}`) ?? "";
+  } catch {
+    return "";
+  }
+};
+const markFriendSeen = (name: string, iso: string) => {
+  try {
+    localStorage.setItem(`rr-friend-seen:${name.toLowerCase()}`, iso);
+  } catch {}
+};
+
 const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
 
@@ -123,6 +155,11 @@ const CSS = `
   .rr-cv-tabs button.glow { color: #ffe9a6; animation: rr-cv-pulse 1.6s ease-in-out infinite; --g: 228, 192, 77; }
   .rr-cv-tabs button.glow.tag { color: #ffb4a8; --g: 224, 80, 60; }
   .rr-cv-tabs button.glow.crewtag { color: #bfe0ff; --g: 100, 175, 255; }
+  .rr-cv-tabs button.glow.friendtag { color: #ffd2a0; --g: 240, 144, 58; }
+  .rr-cv-badge.friend { background: #e07a1f; box-shadow: 0 0 6px rgba(224,122,31,0.7); }
+  .rr-cv-flist button { display: flex; align-items: center; gap: 9px; width: 100%; padding: 9px 12px; text-align: left; font-family: inherit; font-size: 14px; color: #f1e8d3; background: transparent; border: 0; border-bottom: 1px solid rgba(176,144,74,0.22); cursor: pointer; }
+  .rr-cv-flist button:active { background: rgba(217,185,95,0.15); }
+  .rr-cv-back { display: flex; align-items: center; gap: 6px; width: 100%; padding: 6px 12px; font-size: 12px; font-family: inherit; color: #e4c76f; background: rgba(0,0,0,0.25); border: 0; border-bottom: 1px solid rgba(176,144,74,0.3); cursor: pointer; text-align: left; }
   @keyframes rr-cv-pulse { 0%, 100% { box-shadow: inset 0 -10px 12px -8px rgba(var(--g), 0.15); } 50% { box-shadow: inset 0 -12px 14px -6px rgba(var(--g), 0.75), 0 0 8px rgba(var(--g), 0.5); } }
   .rr-cv-tabs button.on { color: #f3e6bd; background: linear-gradient(180deg, #4a3d1c, #2a2314); border-bottom-color: #e4c04d; }
   .rr-cv-body { position: relative; border: 1px solid #b0904a; border-top: 0; border-radius: 0 0 12px 12px; overflow: hidden; color: #f1e8d3; }
@@ -154,7 +191,7 @@ const CSS = `
   @keyframes rr-flash { 0% { filter: brightness(1.9); } 100% { filter: none; } }
   .rr-cv-row.pop { animation: rr-pop 0.16s ease-out; }
   @keyframes rr-pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-  .rr-cv-ment { position: absolute; left: 0; right: 0; bottom: 42px; z-index: 5; border: 1px solid #b0904a; border-radius: 10px; overflow: hidden; background: #141b17; box-shadow: 0 4px 14px rgba(0,0,0,0.6); }
+    .rr-cv-ment { position: absolute; left: 0; right: 0; bottom: 42px; z-index: 5; border: 1px solid #b0904a; border-radius: 10px; overflow: hidden; background: #141b17; box-shadow: 0 4px 14px rgba(0,0,0,0.6); }
   .rr-cv-ment button { display: block; width: 100%; text-align: left; padding: 8px 12px; font-size: 13px; font-family: inherit; color: #f1e8d3; background: transparent; border: 0; border-top: 1px solid rgba(176,144,74,0.25); cursor: pointer; }
   .rr-cv-ment button:first-child { border-top: 0; }
   .rr-cv-ment button:active { background: rgba(217,185,95,0.2); }
@@ -176,6 +213,7 @@ const CSS = `
   .rr-cv-close { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 0; background: transparent; color: #f3e6bd; font-size: 14px; cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
   .rr-cv-close span { width: 22px; height: 22px; border-radius: 50%; border: 1px solid #b0904a; background: rgba(0,0,0,0.35); display: grid; place-items: center; font-size: 11px; }
 `;
+
 // The global chat: everyone in the game, one room. Lines are fetched every few seconds while the page is open.
 export default function ChatSection({ height, onClose, glass = false }: { height?: string; onClose?: () => void; glass?: boolean } = {}) {
   const [lines, setLines] = useState<Line[]>([]);
@@ -195,13 +233,19 @@ export default function ChatSection({ height, onClose, glass = false }: { height
   const [replying, setReplying] = useState<{ id: string; name: string; body: string } | null>(null);
   const [extra, setExtra] = useState<string[]>([]);
   // Two rooms: everyone, or only your own crew.
-  const [channel, setChannel] = useState<"global" | "crew">("global");
+  const [channel, setChannel] = useState<"global" | "crew" | "friends">("global");
+  // Friends room: the friend whose private chat is open (empty shows the list of friends).
+  const [friend, setFriend] = useState("");
+  const friendRef = useRef("");
+  friendRef.current = friend;
+  const [friendList, setFriendList] = useState<{ username: string; dead: boolean; online: boolean; last: string; lastMine: boolean }[]>([]);
+  const [friendsLoaded, setFriendsLoaded] = useState(false);
   const [noCrew, setNoCrew] = useState(false);
   const [crewName, setCrewName] = useState("");
-  const channelRef = useRef<"global" | "crew">("global");
+  const channelRef = useRef<"global" | "crew" | "friends">("global");
   channelRef.current = channel;
   // What is waiting in each room since you last looked: new lines, and lines that tag you.
-  const [waiting, setWaiting] = useState({ g: 0, gTag: 0, c: 0, cTag: 0 });
+  const [waiting, setWaiting] = useState({ g: 0, gTag: 0, c: 0, cTag: 0, f: 0 });
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const autoUntil = useRef(0);
@@ -211,19 +255,33 @@ export default function ChatSection({ height, onClose, glass = false }: { height
   const lastSig = useRef("");
 
   const loading = useRef(false);
+  // Asked for while one was still running (a room or friend was just opened): run again the moment it ends, so a switch never waits for the next tick.
+  const again = useRef(false);
+  const loadRef = useRef<() => void>(() => {});
   const load = useCallback(async () => {
     // Never run two at once: waking the page fires several events together, and slow replies used to pile up.
-    if (loading.current) return;
+    if (loading.current) {
+      again.current = true;
+      return;
+    }
     loading.current = true;
     const ctl = new AbortController();
     const timeout = window.setTimeout(() => ctl.abort(), 8000);
     try {
       const asked = channel;
-      const res = await fetch(`/api/chat?channel=${asked}&t=${Date.now()}`, { cache: "no-store", signal: ctl.signal });
+      const askedFriend = asked === "friends" ? friendRef.current : "";
+      const withFriend = askedFriend ? `&with=${encodeURIComponent(askedFriend)}` : "";
+      const res = await fetch(`/api/chat?channel=${asked}${withFriend}&t=${Date.now()}`, { cache: "no-store", signal: ctl.signal });
       if (!res.ok) return;
       const d = await res.json();
       // The player switched rooms while this was on its way: drop it.
       if (asked !== channelRef.current) return;
+      // Same for a friend's chat: a reply meant for the list, or for another friend, is dropped.
+      if (asked === "friends" && askedFriend !== friendRef.current) return;
+      if (asked === "friends") {
+        setFriendsLoaded(true);
+        if (Array.isArray(d.friends)) setFriendList(d.friends);
+      }
       const next: Line[] = d.messages ?? [];
       // Only redraw the list when something in it has actually changed.
       const sig = next.map((m) => `${m.id}:${m.reports}`).join("|");
@@ -234,11 +292,16 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       setCanPost(Boolean(d.canPost));
       setStaff(Number(d.staff) || 0);
       if (typeof d.me === "string") setMe(d.me);
+      if (asked === "friends" && d.noFriend) setFriend("");
       setNoCrew(Boolean(d.noCrew));
       if (typeof d.crewName === "string") setCrewName(d.crewName);
       if (next.length > 0 && document.visibilityState === "visible") {
         if (asked === "global") markChatSeen(next[next.length - 1].at);
-        else markCrewSeen(next[next.length - 1].at);
+        else if (asked === "crew") markCrewSeen(next[next.length - 1].at);
+        else if (friendRef.current) {
+          markFriendSeen(friendRef.current, next[next.length - 1].at);
+          markFriendsSeen();
+        }
       }
       if (!stick.current && next.length > lastCount.current) setFresh((n) => n + (next.length - lastCount.current));
       lastCount.current = next.length;
@@ -247,13 +310,21 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     } finally {
       window.clearTimeout(timeout);
       loading.current = false;
+      if (again.current) {
+        again.current = false;
+        window.setTimeout(() => loadRef.current(), 0);
+      }
     }
   }, [channel]);
+  loadRef.current = load;
 
   // Changing room starts from a clean list, so lines from one room never show in the other.
-  const switchTo = (next: "global" | "crew") => {
-    if (next === channel) return;
+  const switchTo = (next: "global" | "crew" | "friends", withFriend = "") => {
+    if (next === channel && withFriend === friend) return;
     channelRef.current = next;
+    friendRef.current = withFriend;
+    setFriend(withFriend);
+    if (next === "friends" && !withFriend) markFriendsSeen();
     lastSig.current = "";
     lastCount.current = 0;
     prevLen.current = 0;
@@ -267,6 +338,8 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     setFound([]);
     setText("");
     setChannel(next);
+    // Staying in the Friends room but opening or leaving a friend's chat: fetch straight away instead of waiting for the next tick.
+    if (next === channel) window.setTimeout(() => loadRef.current(), 0);
   };
 
   // Makes the Global and Crew tabs glow when the room you are not looking at has something new.
@@ -276,6 +349,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     const peek = async () => {
       if (document.visibilityState !== "visible") return;
       let { since, crewSince } = seenMoments();
+      const friendsSince = friendsSeenAt();
       // Never looked at one of the rooms yet: count from now on, and remember that moment.
       if (!since) {
         markChatSeen();
@@ -289,10 +363,10 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       const ctl = new AbortController();
       const cut = window.setTimeout(() => ctl.abort(), 8000);
       try {
-        const r = await fetch(`/api/chat/peek?since=${encodeURIComponent(since)}&crewSince=${encodeURIComponent(crewSince)}`, { cache: "no-store", signal: ctl.signal });
+        const r = await fetch(`/api/chat/peek?since=${encodeURIComponent(since)}&crewSince=${encodeURIComponent(crewSince)}&friendsSince=${encodeURIComponent(friendsSince)}`, { cache: "no-store", signal: ctl.signal });
         if (!r.ok || !live) return;
         const d = await r.json();
-        setWaiting({ g: Number(d.count) || 0, gTag: Number(d.mentions) || 0, c: Number(d.crewCount) || 0, cTag: Number(d.crewMentions) || 0 });
+        setWaiting({ g: Number(d.count) || 0, gTag: Number(d.mentions) || 0, c: Number(d.crewCount) || 0, cTag: Number(d.crewMentions) || 0, f: Number(d.friendsCount) || 0 });
       } catch {
       } finally {
         window.clearTimeout(cut);
@@ -304,7 +378,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       if (live) timer = window.setTimeout(loop, 6000);
     };
     loop();
-    return () => {
+        return () => {
       live = false;
       window.clearTimeout(timer);
     };
@@ -508,7 +582,8 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     stick.current = true;
     setFresh(0);
     inputRef.current?.focus();
-    const ok = await act(quoted ? { action: "send", body: t, channel, replyTo: quoted.id } : { action: "send", body: t, channel }, "");
+    const extraArgs = channel === "friends" ? { with: friend } : {};
+    const ok = await act(quoted ? { action: "send", body: t, channel, replyTo: quoted.id, ...extraArgs } : { action: "send", body: t, channel, ...extraArgs }, "");
     setPending((p) => p.filter((x) => x.id !== tmp));
     // If it didn't go, put the words back so nothing is lost.
     if (!ok) {
@@ -518,7 +593,8 @@ export default function ChatSection({ height, onClose, glass = false }: { height
   };
 
   const panel = glass ? "rgba(6, 14, 9, 0.55)" : "rgba(10, 15, 12, 0.85)";
-    return (
+
+  return (
     <div className="rr-cv">
       <style>{CSS}</style>
 
@@ -528,7 +604,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
           <div className="rr-cv-title">The Speakeasy</div>
           <div className="rr-cv-sub">
             <span className="rr-cv-dot" aria-hidden="true" />
-            {channel === "crew" ? `Crew chat · ${crewName || "your crew"} only` : "Global chat · everyone"}
+            {channel === "crew" ? `Crew chat · ${crewName || "your crew"} only` : channel === "friends" ? (friend ? `Private chat · ${friend}` : "Friends · private chats") : "Global chat · everyone"}
           </div>
         </div>
         <span className="rr-cv-orn" aria-hidden="true">◆</span>
@@ -564,6 +640,14 @@ export default function ChatSection({ height, onClose, glass = false }: { height
           Crew
           {channel !== "crew" && waiting.c > 0 && <span className="rr-cv-badge crew">{waiting.c > 9 ? "9+" : waiting.c}</span>}
         </button>
+        <button
+          type="button"
+          className={channel === "friends" ? "on" : waiting.f > 0 ? "glow friendtag" : ""}
+          onClick={() => switchTo("friends")}
+        >
+          Friends
+          {channel !== "friends" && waiting.f > 0 && <span className="rr-cv-badge friend">{waiting.f > 9 ? "9+" : waiting.f}</span>}
+        </button>
       </div>
 
       <div className={glass ? "rr-cv-body" : "rr-cv-body solid"}>
@@ -579,7 +663,40 @@ export default function ChatSection({ height, onClose, glass = false }: { height
           }}
           style={height ? { height, minHeight: 120 } : undefined}
         >
-          {channel === "crew" && noCrew ? (
+          {channel === "friends" && !friend ? (
+                      <div className="rr-cv-flist">
+              {friendsLoaded && friendList.length === 0 && (
+                <div className="rr-cv-empty">
+                  <div style={{ fontSize: 26 }} aria-hidden="true">🤝</div>
+                  <b>No friends yet</b>
+                  Add friends from your profile, then chat with them here.
+                </div>
+              )}
+              {friendList.map((f) => {
+                const unread = f.last && !f.lastMine && f.last > friendSeenAt(f.username);
+                return (
+                  <button key={f.username} type="button" onClick={() => switchTo("friends", f.username)}>
+                    <span style={{ width: 8, height: 8, borderRadius: "50%", flexShrink: 0, background: f.dead ? "#8b4a4a" : f.online ? "#5fd37a" : "#6b7068" }} />
+                    <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", color: "#f0903a", fontWeight: 700 }}>{f.username}</span>
+                    <span style={{ fontSize: 10, color: "#a89a6d" }}>{f.dead ? "dead" : f.online ? "online" : "offline"}</span>
+                    {unread && <span className="rr-cv-badge friend">new</span>}
+                  </button>
+                );
+              })}
+            </div>
+          ) : channel === "friends" && friend ? (
+            <>
+              <button type="button" className="rr-cv-back" onClick={() => switchTo("friends")}>
+                ‹ Friends &nbsp;·&nbsp; <b style={{ color: "#f0903a" }}>{friend}</b>
+              </button>
+              {shown.length === 0 && (
+                <div className="rr-cv-empty" style={{ paddingTop: 30 }}>
+                  <b>Just you two</b>
+                  Say hello to {friend}. Only the two of you can read this.
+                </div>
+              )}
+            </>
+          ) : channel === "crew" && noCrew ? (
             <div className="rr-cv-empty">
               <div style={{ fontSize: 26 }} aria-hidden="true">🔒</div>
               <b>Crew only</b>
@@ -751,10 +868,10 @@ export default function ChatSection({ height, onClose, glass = false }: { height
               </div>
               <button type="button" aria-label="Cancel reply" onClick={() => setReplying(null)}>
                 ✕
-              </button>
+                              </button>
             </div>
           )}
-          {channel === "crew" && noCrew ? (
+          {channel === "friends" && !friend ? null : channel === "crew" && noCrew ? (
             <div style={{ fontSize: 12, color: GOLD, textAlign: "center", padding: "6px 4px", lineHeight: 1.4 }}>
               The crew chat is for crew members only.
             </div>
@@ -782,7 +899,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   maxLength={MAX_LEN}
-                  placeholder={channel === "crew" ? "Message your crew..." : "Say something..."}
+                  placeholder={channel === "crew" ? "Message your crew..." : channel === "friends" ? `Message ${friend}...` : "Say something..."}
                   aria-label="Chat message"
                   autoComplete="off"
                   enterKeyHint="send"
