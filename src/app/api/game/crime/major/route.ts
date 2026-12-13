@@ -5,7 +5,7 @@ import { isAdminUser } from "@/lib/admin-bypass";
 import { levelOf } from "@/lib/training";
 import { crimeAttemptsToMaster, energyAfterRegen, maxEnergyFor } from "@/lib/game";
 import { playMajor } from "@/lib/major-play";
-import { MAJOR_COOLDOWN_SECONDS, MAJOR_CRIMES, majorMinEnergy, majorPay, tierCrimes, tierMastered } from "@/lib/major-crimes";
+import { majorCooldownSeconds, MAJOR_CRIMES, majorMinEnergy, majorPay, tierCrimes, tierMastered } from "@/lib/major-crimes";
 
 // Which major jobs are open to this player, how long each has to wait, and what each would pay with the energy on hand.
 export async function GET() {
@@ -33,7 +33,7 @@ export async function GET() {
       select: { createdAt: true }
     });
     const wait = last
-      ? Math.max(0, Math.ceil(MAJOR_COOLDOWN_SECONDS - (now.getTime() - last.createdAt.getTime()) / 1000))
+      ? Math.max(0, Math.ceil(majorCooldownSeconds(m.tier) - (now.getTime() - last.createdAt.getTime()) / 1000))
       : 0;
     const crimes = tierCrimes(m.tier);
     jobs.push({
