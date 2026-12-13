@@ -22,8 +22,8 @@ export async function GET() {
     _count: { _all: true }
   });
   const practice = new Map(groups.map((g) => [g.crimeType, g._count._all]));
-  const regen = energyAfterRegen(player.energy, maxEnergyFor(player.rankLevel), player.lastEnergyAt, now);
   const staminaLevel = levelOf(player.staminaPts);
+  const regen = energyAfterRegen(player.energy, maxEnergyFor(player.rankLevel), player.lastEnergyAt, now, staminaLevel);
 
   const jobs = [];
   for (const m of MAJOR_CRIMES) {
