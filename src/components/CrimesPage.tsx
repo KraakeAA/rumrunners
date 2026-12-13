@@ -9,7 +9,7 @@ import { useGame } from "@/components/GameContext";
 import HalfTimerBadge, { useHalfTimers } from "@/components/HalfTimerBadge";
 import { energyCostFor } from "@/lib/training";
 import { FREE_ENERGY } from "@/lib/testing";
-import { CRIMES, crimeChance, crimeCooldownSeconds } from "@/lib/game";
+import { CRIMES, crimeChance, crimeCooldownSeconds, crimeEnergy as crimeEnergyOf } from "@/lib/game";
 import { MAJOR_CRIMES, MAJOR_COOLDOWN_SECONDS, MAJOR_CHANCE } from "@/lib/major-crimes";
 
 const titleBarStyle = {
@@ -295,8 +295,8 @@ export default function CrimesPage() {
 
   // How many times you have tried each crime: your chance grows with every attempt.
   const [practice, setPractice] = useState<Record<string, number>>({});
-  useEffect(() => {
-        if (g.busy) return;
+    useEffect(() => {
+    if (g.busy) return;
     let alive = true;
     fetch("/api/game/crime/practice", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
@@ -455,7 +455,7 @@ export default function CrimesPage() {
         {onMajor && (
           <div>
             <div style={{ padding: "5px 8px", fontSize: 11, lineHeight: 1.35, color: "#e2d8bd", background: "#2a1612", borderBottom: "1px solid #6b3a30" }}>
-              One big job for each tier. It opens once every crime in that tier is at 100%, and it uses <b>all</b> of your energy. The more you have, the more it pays. Wait {Math.round(MAJOR_COOLDOWN_SECONDS / 60)} min between jobs. {Math.round(MAJOR_CHANCE * 100)}% chance of success.
+              One big job for each tier. It opens once every crime in that tier is at 100%, and it costs a big set chunk of energy, shown on each job. Wait {Math.round(MAJOR_COOLDOWN_SECONDS / 60)} min between jobs. {Math.round(MAJOR_CHANCE * 100)}% chance of success.
             </div>
             {MAJOR_CRIMES.map((m) => {
               const info = majors.find((j) => j.tier === m.tier);
@@ -475,16 +475,16 @@ export default function CrimesPage() {
                     {open ? m.text : `Locked. Get every Tier ${m.tier + 1} crime to 100% (${info?.mastered ?? 0} of ${info?.total ?? crimeTiers[m.tier]?.length ?? 0} done).`}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <span title="Uses all your energy" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 13, fontWeight: 700, color: needsEnergy ? "#f09a8c" : "#f2cf5a", whiteSpace: "nowrap", flexShrink: 0 }}>
+                    <span title="Energy cost" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 13, fontWeight: 700, color: needsEnergy ? "#f09a8c" : "#f2cf5a", whiteSpace: "nowrap", flexShrink: 0 }}>
                       <BoltIcon color={needsEnergy ? "#e0735f" : "#f2cf5a"} />
-                      All
+                      {info ? info.minEnergy : ""}
                     </span>
                     <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 13, color: "#d8cfb6", whiteSpace: "nowrap", flexShrink: 0 }}>
                       <ClockIcon />
                       {Math.round(MAJOR_COOLDOWN_SECONDS / 60)} min
                     </span>
                     <span style={{ flex: 1, minWidth: 0, fontSize: 12, color: "#a6f09c", textAlign: "right", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                      {open && info ? `Pays about £${info.pay.toLocaleString("en-GB")} now` : ""}
+                      {open && info ? `Pays about £${info.pay.toLocaleString("en-GB")}` : ""}
                     </span>
                     <button
                       type="button"
@@ -505,7 +505,7 @@ export default function CrimesPage() {
           const slot = `crimes/${slugify(g.currentCity)}/${crime.id}`;
           const locked = !g.isAdmin && crime.minRankLevel > g.rankLevel;
           const wait = g.isAdmin ? 0 : g.crimeLeft(crime.id);
-          const crimeEnergy = FREE_ENERGY ? 0 : energyCostFor(crime.energyCost, g.staminaLevel);
+          const crimeEnergy = FREE_ENERGY ? 0 : energyCostFor(crimeEnergyOf(baseCrime), g.staminaLevel);
           const needsEnergy = !g.isAdmin && !FREE_ENERGY && g.energy < crimeEnergy;
           const jailed = !g.isAdmin && g.jailLeft > 0;
           const disabled = g.busy || locked || wait > 0 || needsEnergy || jailed;
