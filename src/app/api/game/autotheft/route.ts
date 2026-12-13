@@ -119,7 +119,7 @@ export async function POST(req: Request) {
       }
 
       const maxEnergy = maxEnergyFor(player.rankLevel);
-      const regen = energyAfterRegen(player.energy, maxEnergy, player.lastEnergyAt, now);
+      const regen = energyAfterRegen(player.energy, maxEnergy, player.lastEnergyAt, now, levelOf(player.staminaPts));
       // Testing switch: with FREE_ENERGY on, jobs cost nothing.
       const energyCost = FREE_ENERGY ? 0 : energyCostFor(theftEnergy(level.minRank, level.level), levelOf(player.staminaPts));
       if (!admin && regen.energy < energyCost) throw new Error("NO_ENERGY");
