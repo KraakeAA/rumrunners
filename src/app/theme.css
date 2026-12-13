@@ -289,10 +289,10 @@ html[data-view="desktop"] .top-nav { display: none !important; }
 .rc-ico b { position: absolute; top: -6px; right: -6px; min-width: 14px; height: 14px; padding: 0 3px; box-sizing: border-box; border-radius: 8px; background: #c0392b; color: #fff; font: 700 9px/14px system-ui, sans-serif; }
 
 /* Energy bar: bright yellow with electricity running through it */
-.energy-fill { background: linear-gradient(180deg, #fffc6b 0%, #ffee00 45%, #e8c800 100%); box-shadow: 0 0 6px 1px rgba(255, 238, 0, .75); overflow: hidden; animation: energy-glow 1.6s ease-in-out infinite; }
-.energy-fill::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; right: 0; background: repeating-linear-gradient(110deg, rgba(255,255,255,0) 0 10px, rgba(255,255,255,.85) 12px, rgba(255,255,255,0) 15px 26px); background-size: 52px 100%; animation: energy-run .7s linear infinite; mix-blend-mode: soft-light; }
-.energy-fill::after { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 40%; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.95), rgba(255,255,255,0)); animation: energy-zap 1.3s ease-in-out infinite; }
+.energy-fill { background: linear-gradient(180deg, #e9d83a 0%, #d4bd12 50%, #a99200 100%); box-shadow: 0 0 4px rgba(230, 205, 20, .4); overflow: hidden; animation: energy-glow 1.6s ease-in-out infinite; }
+.energy-fill::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; right: 0; background: repeating-linear-gradient(110deg, rgba(255,255,255,0) 0 10px, rgba(255,255,255,.4) 12px, rgba(255,255,255,0) 15px 26px); background-size: 52px 100%; animation: energy-run .7s linear infinite; mix-blend-mode: soft-light; }
+.energy-fill::after { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 40%; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.45), rgba(255,255,255,0)); animation: energy-zap 1.3s ease-in-out infinite; }
 @keyframes energy-run { from { background-position: 0 0; } to { background-position: 52px 0; } }
 @keyframes energy-zap { 0% { left: -40%; opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { left: 110%; opacity: 0; } }
-@keyframes energy-glow { 0%, 100% { filter: brightness(1); } 8% { filter: brightness(1.35); } 12% { filter: brightness(.95); } 50% { filter: brightness(1.12); } 54% { filter: brightness(1.4); } 58% { filter: brightness(1); } }
+@keyframes energy-glow { 0%, 100% { filter: brightness(1); } 8% { filter: brightness(1.12); } 12% { filter: brightness(.97); } 50% { filter: brightness(1.05); } 54% { filter: brightness(1.14); } 58% { filter: brightness(1); } }
 @media (prefers-reduced-motion: reduce) { .energy-fill, .energy-fill::before, .energy-fill::after { animation: none; } }
