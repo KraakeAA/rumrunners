@@ -9,6 +9,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { crimeCut, rankFor } from "@/lib/titles";
+import { crewTax } from "@/lib/crew-tax";
 import {
   CRIMES,
   crimeEnergy,
@@ -220,7 +221,10 @@ export async function POST(req: Request) {
         attempts
       );
       // Guv'nor of the city and the Boss of Britain take a cut of a successful crime, out of the criminal's cash.
-      const cutTaken = roll.cash > 0 ? await crimeCut(tx, player.id, player.currentCity, roll.cash) : 0;
+      const titlesCut = roll.cash > 0 ? await crimeCut(tx, player.id, player.currentCity, roll.cash) : 0;
+      // The crew takes its tax off what is left, into the crew bank.
+      const crewTook = roll.cash > 0 ? await crewTax(tx, player.id, roll.cash - titlesCut) : 0;
+      const cutTaken = titlesCut + crewTook;
       const newXp = player.experience + roll.xp;
       // Never demote: a player keeps the rank they already hold.
       const newLevel = Math.max(player.rankLevel, levelFromXp(newXp));
