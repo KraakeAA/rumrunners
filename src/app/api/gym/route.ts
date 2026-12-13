@@ -82,7 +82,7 @@ export async function POST(req: Request) {
 
       const now = new Date();
       const maxEnergy = maxEnergyFor(me.rankLevel);
-      const regen = energyAfterRegen(me.energy, maxEnergy, me.lastEnergyAt, now);
+      const regen = energyAfterRegen(me.energy, maxEnergy, me.lastEnergyAt, now, progress(me.staminaPts).level);
       const energyCost = Math.max(1, Math.round(session.energy * energyFactor(me.rankLevel) * (await gymFactor(tx, me.id, now.getTime()))));
 
       if (progress(me[key]).maxed) throw new Refuse("You've reached the top level in that. There's nothing more to learn.");
