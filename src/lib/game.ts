@@ -23,16 +23,17 @@ export function energyFactor(rankLevel: number): number {
 }
 
 // How long one point of energy takes to come back for a tank of this size.
-// A full tank takes 1,600 seconds (about 27 minutes) at Rank 1, growing to 7,200 seconds (2 hours) at the top rank.
-export const FULL_REFILL_START_S = 1600;
-export const FULL_REFILL_TOP_S = 7200;
+// Energy per minute rises smoothly with rank: +15 at Rank 1 up to +38 at the top rank
+// (so the full-refill time is just tank / rate). Stamina then speeds it up a little.
+export const REGEN_PER_MIN_START = 15;
+export const REGEN_PER_MIN_TOP = 38;
 export function regenMsFor(maximum: number, staminaLevel = 0): number {
   let rank = 1;
   for (let l = 1; l <= 13; l++) {
     if (Math.abs(maxEnergyFor(l) - maximum) < Math.abs(maxEnergyFor(rank) - maximum)) rank = l;
   }
-  const fullSeconds = FULL_REFILL_START_S + ((FULL_REFILL_TOP_S - FULL_REFILL_START_S) * (rank - 1)) / 12;
-  return Math.max(1, Math.round((fullSeconds * 1000) / Math.max(1, maximum) / staminaRegenBoost(staminaLevel)));
+  const perMinute = REGEN_PER_MIN_START + ((REGEN_PER_MIN_TOP - REGEN_PER_MIN_START) * (rank - 1)) / 12;
+  return Math.max(1, Math.round(60000 / perMinute / staminaRegenBoost(staminaLevel)));
 }
 
 // Each job has its own cooldown. Bigger jobs take longer to recover from.
@@ -269,8 +270,8 @@ export const CRIMES: CrimeDef[] = [
         title: "A clothing wholesaler by the canal",
         setup: "A wholesaler by the canal keeps the week's takings in an office above the stockroom.",
         win: "The office door yields. The takings and a few good coats are yours.",
-        messy: "The stairs creak. You take the cash tin and skip the coats.",
-                fail: "Someone is whistling in the yard below.",
+                messy: "The stairs creak. You take the cash tin and skip the coats.",
+        fail: "Someone is whistling in the yard below.",
         risk: -0.06,
         pay: 1.35
       }
@@ -555,12 +556,12 @@ export const CRIMES: CrimeDef[] = [
         setup: "A payroll carriage leaves Euston with a mountain of wage packets.",
         win: "The coupling slips and the carriage rolls into a siding, quiet as you like.",
         messy: "A coupling jams and the carriage stops short. You carry off what you can.",
-        fail: "A signalman picks up his telephone.",
+                fail: "A signalman picks up his telephone.",
         risk: 0,
         pay: 1
       },
       {
-                title: "The boat train's bullion carriage",
+        title: "The boat train's bullion carriage",
         setup: "The boat train carries a bullion carriage, locked and lightly guarded.",
         win: "The padlock gives and the bars are yours.",
         messy: "The train brakes hard. A bar drops to the tracks and you have to leave it.",
@@ -909,10 +910,11 @@ export function energyAfterRegen(
     energy: current + gained,
     lastEnergyAt:
       gained > 0
-        ? new Date(lastAt.getTime() + gained * step)
+            ? new Date(lastAt.getTime() + gained * step)
         : lastAt
   };
 }
+
 export function rollCrime(crime: CrimeDef, rankLevel: number) {
   const successChance = Math.min(
     0.92,
