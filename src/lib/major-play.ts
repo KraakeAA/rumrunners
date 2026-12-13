@@ -7,6 +7,7 @@ import { denyIfDead } from "@/lib/alive";
 import { FREE_ENERGY } from "@/lib/testing";
 import { levelOf } from "@/lib/training";
 import { crimeCut, rankFor } from "@/lib/titles";
+import { crewTax } from "@/lib/crew-tax";
 import { ENERGY_UNIT, crimeEnergy, energyAfterRegen, levelFromXp, maxEnergyFor } from "@/lib/game";
 import { jailRemaining, sendToJail, sentenceFor } from "@/lib/jail";
 import { notifyPromotion } from "@/lib/promotion";
@@ -73,7 +74,9 @@ export async function playMajor(tierNumber: number): Promise<NextResponse> {
       const wobble = 0.9 + Math.random() * 0.2;
       const gross = won ? Math.max(1, Math.round(majorPay(major.tier, player.rankLevel, staminaLevel, spent) * wobble)) : 0;
       const cut = gross > 0 ? await crimeCut(tx, player.id, player.currentCity, gross) : 0;
-      const net = gross - cut;
+      // The crew takes its tax off what is left, into the crew bank.
+      const crewTook = gross > 0 ? await crewTax(tx, player.id, gross - cut) : 0;
+      const net = gross - cut - crewTook;
 
       const xp = won
         ? Math.max(1, Math.round((base.xpSuccess * spent) / Math.max(1, crimeEnergy(base))))
