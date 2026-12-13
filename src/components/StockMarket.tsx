@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { commas } from "@/lib/commas";
 import { impactAt, tradeValue } from "@/lib/stock-math";
 import { GameImage } from "@/components/GameImage";
@@ -209,6 +209,9 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
   const [qty, setQty] = useState("");
   const [busy, setBusy] = useState(false);
   const [moreNews, setMoreNews] = useState(false);
+  // A price that has just moved flashes green or red. n restarts the flash each time.
+  const [flash, setFlash] = useState<Record<string, { up: boolean; n: number }>>({});
+  const lastPrices = useRef<Record<string, number>>({});
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
 
   const load = useCallback(async () => {
@@ -220,6 +223,13 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
         return;
       }
       setError("");
+      const moved: Record<string, { up: boolean; n: number }> = {};
+      for (const s of (d.stocks ?? []) as Stock[]) {
+        const before = lastPrices.current[s.symbol];
+        if (before !== undefined && before !== s.price) moved[s.symbol] = { up: s.price > before, n: Date.now() };
+        lastPrices.current[s.symbol] = s.price;
+      }
+      if (Object.keys(moved).length > 0) setFlash((f) => ({ ...f, ...moved }));
       setData(d);
     } catch {
       // Try again on the next tick.
@@ -230,7 +240,7 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
     load();
     const t = window.setInterval(() => {
       if (document.visibilityState === "visible") load();
-    }, 15000);
+    }, 6000);
     return () => window.clearInterval(t);
   }, [load]);
 
@@ -264,8 +274,7 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
 
   if (error && !data) return <p className="flavour">{error}</p>;
   if (!data) return <p className="flavour">Opening the exchange...</p>;
-
-  const worth = data.stocks.reduce((n, s) => n + s.shares * s.price, 0);
+    const worth = data.stocks.reduce((n, s) => n + s.shares * s.price, 0);
   const spent = data.stocks.reduce((n, s) => n + s.spent, 0);
   const profit = worth - spent;
   const amount = Number(qty) || 0;
@@ -276,7 +285,7 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
     if (n.kind === "denied") return { label: "FALSE", colour: "#8a8470" };
     if (n.kind === "crash") return { label: "CRASH", colour: RED };
     if (n.kind === "boom") return { label: "BOOM", colour: GREEN };
-        return { label: n.up ? "NEWS ▲" : "NEWS ▼", colour: n.up ? GREEN : RED };
+    return { label: n.up ? "NEWS ▲" : "NEWS ▼", colour: n.up ? GREEN : RED };
   };
 
   return (
@@ -296,7 +305,9 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
           borderBottom: "none"
         }}
       >
-        Stock Market
+        <style>{`@keyframes rrLive{0%,100%{opacity:1}50%{opacity:0.25}}@keyframes rrFlashUp{0%{color:#b6ffb6;text-shadow:0 0 6px #6fcf6f}100%{color:inherit;text-shadow:none}}@keyframes rrFlashDown{0%{color:#ffb3ac;text-shadow:0 0 6px #e0584f}100%{color:inherit;text-shadow:none}}@media (prefers-reduced-motion: reduce){.rrLive,.rrFlash{animation:none!important}}`}</style>
+        Stock Market{" "}
+        <span className="rrLive" title="Live prices" style={{ display: "inline-block", width: 6, height: 6, marginLeft: 4, borderRadius: "50%", background: "#6fcf6f", verticalAlign: "middle", animation: "rrLive 1.6s ease-in-out infinite" }} />
       </div>
       <div
         style={{
@@ -352,7 +363,7 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
           </Line>
         )}
         <div style={{ marginTop: 4, color: "#7d7663", lineHeight: 1.4 }}>
-          Prices change every 5 minutes, and what players buy and sell moves them too. {data.cap ? `At your rank you can hold up to ${data.cap.toLocaleString("en-GB")} shares of each stock. ` : ""}
+          Prices are always moving, and what players buy and sell moves them too. {data.cap ? `At your rank you can hold up to ${data.cap.toLocaleString("en-GB")} shares of each stock. ` : ""}
           Selling costs a {Math.round(data.fee * 100)}% broker fee.
         </div>
       </div>
@@ -479,10 +490,16 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
               </div>
               <Spark points={s.history} up={up} />
               <div style={{ textAlign: "right", minWidth: 70 }}>
-                <div style={{ fontSize: 14, fontWeight: 700 }}>{gbp2(s.price)}</div>
+                <div
+                  key={`${s.symbol}-${flash[s.symbol]?.n ?? 0}`}
+                  className="rrFlash"
+                  style={{ fontSize: 14, fontWeight: 700, animation: flash[s.symbol] ? `${flash[s.symbol].up ? "rrFlashUp" : "rrFlashDown"} 1.2s ease-out` : undefined }}
+                >
+                  {gbp2(s.price)}
+                </div>
                 <div style={{ fontSize: 11, color: up ? GREEN : RED }}>
                   {up ? "▲" : "▼"} {Math.abs(s.change).toFixed(2)}%
-                </div>
+                                  </div>
               </div>
             </button>
 
@@ -514,7 +531,7 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
                 </div>
                 <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 8 }}>
                   <input
-                                        style={qtyInput}
+                    style={qtyInput}
                     inputMode="numeric"
                     placeholder="Shares"
                     value={commas(qty)}
