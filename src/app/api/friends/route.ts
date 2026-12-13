@@ -32,6 +32,7 @@ export async function GET() {
   const now = Date.now();
   const friends: { username: string; dead: boolean; online: boolean }[] = [];
   const pending: { username: string }[] = [];
+  const sent: { username: string }[] = [];
   for (const l of links) {
     const other = l.fromId === player.id ? l.to : l.from;
     if (l.accepted) {
@@ -42,10 +43,12 @@ export async function GET() {
       });
     } else if (l.toId === player.id) {
       pending.push({ username: other.username });
+    } else if (l.fromId === player.id) {
+      sent.push({ username: other.username });
     }
   }
   friends.sort((a, b) => a.username.localeCompare(b.username));
-  return NextResponse.json({ friends, pending });
+  return NextResponse.json({ friends, pending, sent });
 }
 
 export async function POST(req: Request) {
