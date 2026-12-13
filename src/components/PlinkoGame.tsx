@@ -256,6 +256,7 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
   const [flying, setFlying] = useState(0);
   const [auto, setAuto] = useState(false);
   const [sound, setSound] = useState(false);
+  const [info, setInfo] = useState(false);
   const [message, setMessage] = useState("");
   const [recent, setRecent] = useState<{ mult: number; win: boolean }[]>([]);
   const [width, setWidth] = useState(340);
@@ -828,15 +829,25 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
           aria-pressed={sound}
           aria-label={sound ? "Sound on" : "Sound off"}
           title={sound ? "Sound on" : "Sound off"}
-          style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", width: 30, height: 30, padding: 0, border: 0, background: "transparent", color: "#f4dfb7", fontSize: 16, cursor: "pointer", opacity: sound ? 1 : 0.55 }}
+          style={{ position: "absolute", left: 8, top: "50%", transform: "translateY(-50%)", width: 30, height: 30, padding: 0, border: 0, background: "transparent", color: "#f4dfb7", fontSize: 16, cursor: "pointer", opacity: sound ? 1 : 0.55 }}
         >
           {sound ? "🔊" : "🔈"}
+        </button>
+        <button
+          type="button"
+          onClick={() => setInfo((v) => !v)}
+          aria-expanded={info}
+          aria-label="How to play"
+          title="How to play"
+          style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", width: 24, height: 24, padding: 0, borderRadius: 12, border: "1px solid rgba(244,223,183,.7)", background: info ? "rgba(244,223,183,.25)" : "transparent", color: "#f4dfb7", fontSize: 14, fontWeight: 700, fontFamily: "Georgia, serif", cursor: "pointer" }}
+        >
+          i
         </button>
       </div>
 
       <div
         style={{
-          minHeight: 21,
+                    minHeight: 21,
           padding: "3px 8px",
           boxSizing: "border-box",
           display: "flex",
@@ -852,6 +863,22 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
         <span>Rumrunners</span>
       </div>
 
+      {info && (
+        <div style={{ margin: "8px auto 0", width: "95%", boxSizing: "border-box", padding: "8px 10px", borderRadius: 6, background: "rgba(0,0,0,.42)", border: "1px solid rgba(185,163,106,.55)", fontFamily: "system-ui, sans-serif", fontSize: 12, lineHeight: 1.45, color: "#f1e8d3" }}>
+          <div style={{ fontWeight: 700, color: "#ddc18d", marginBottom: 4 }}>How to play</div>
+          <ol style={{ margin: 0, paddingLeft: 18 }}>
+            <li>Type your bet, or use ½, 2x and Max.</li>
+            <li>Pick a risk. Low pays small wins often. High loses more but the edge pockets pay far more.</li>
+            <li>Pick the rows. More rows means bigger top prizes.</li>
+            <li>Press Drop ball. It bounces down the pegs and lands in a pocket.</li>
+            <li>You are paid your bet times the number on that pocket. Under 1x is a loss, over 1x is a win.</li>
+          </ol>
+          <div style={{ marginTop: 4, color: "#d4cab2" }}>
+            Up to {MAX_BALLS} balls can fall at once. Auto keeps dropping until you stop it. The speaker button turns sound on and off.
+          </div>
+        </div>
+      )}
+
       <div
         style={{
           margin: "10px auto 8px",
@@ -861,7 +888,7 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
           borderRadius: 6,
           background: "rgba(0,0,0,.35)",
           textAlign: "center",
-                    fontSize: 11,
+          fontSize: 11,
           lineHeight: 1.3,
           color: "#f1e8d3",
           display: "flex",
@@ -995,13 +1022,6 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
         <div>
           <b>Maximum bet:</b> £{limit.toLocaleString("en-GB")}
         </div>
-        <details style={{ marginTop: 4 }}>
-          <summary style={{ cursor: "pointer", color: "#ddc18d" }}>How Plinko works</summary>
-          <div style={{ marginTop: 4, color: "#d4cab2" }}>
-            Pick a risk and the number of rows, set your bet and drop the ball. It bounces off the pegs and lands in a pocket. You are paid your bet times the number on that pocket.
-            Low risk pays a little most of the time. High risk loses more often but the pockets at the edges pay far more. Up to {MAX_BALLS} balls can fall at once. Auto keeps dropping until you stop it.
-          </div>
-        </details>
       </div>
     </section>
   );
