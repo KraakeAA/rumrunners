@@ -45,6 +45,10 @@ const dayLabel = (iso: string) => {
   if (k === dateKey(new Date(now + 86_400_000).toISOString())) return "Tomorrow";
   return new Date(iso).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short", timeZone: TZ });
 };
+const dayShort = (iso: string) => {
+  const l = dayLabel(iso);
+  return l === "Today" || l === "Tomorrow" ? l : new Date(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", timeZone: TZ });
+};
 const whenShort = (iso: string) => `${dayLabel(iso)} ${timeOf(iso)}`;
 
 const chip = (on: boolean, off = false): CSSProperties => ({
@@ -71,6 +75,8 @@ export default function SportsbookGame() {
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState(false);
   const [tab, setTab] = useState<"matches" | "bets">("matches");
+  const [openComp, setOpenComp] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState<Record<string, boolean>>({});
 
   const load = useCallback(async () => {
     try {
@@ -162,8 +168,8 @@ export default function SportsbookGame() {
         aria-pressed={on}
         aria-label={`${pickLabel(p, m.home, m.away)} at ${oddsOf(m, p).toFixed(2)}`}
         style={{
-          width: 54,
-          height: 38,
+          width: 50,
+          height: 32,
           flexShrink: 0,
           borderRadius: 7,
           border: on ? "1px solid #ffeeb0" : "1px solid rgba(214,182,96,.3)",
@@ -178,7 +184,7 @@ export default function SportsbookGame() {
           touchAction: "manipulation"
         }}
       >
-        <span style={{ display: "block", fontSize: 9, opacity: 0.7, marginBottom: 1 }}>{label}</span>
+        <span style={{ display: "block", fontSize: 8, opacity: 0.65 }}>{label}</span>
         <b>{oddsOf(m, p).toFixed(2)}</b>
       </button>
     );
@@ -256,11 +262,11 @@ export default function SportsbookGame() {
       <div style={{ margin: "8px auto 0", width: "95%", display: "flex", alignItems: "center", gap: 6 }}>
         {tabBtn("matches", "Matches")}
         {tabBtn("bets", openBets > 0 ? `My bets (${openBets})` : "My bets")}
-        <div style={{ flexShrink: 0, height: 30, padding: "0 10px", display: "flex", alignItems: "center", borderRadius: 15, background: "rgba(0,0,0,.4)", border: "1px solid rgba(214,182,96,.3)", fontFamily: SANS, fontSize: 12, fontWeight: 700, color: "#f4e9c8" }}>{gbp(money)}</div>
+                <div style={{ flexShrink: 0, height: 30, padding: "0 10px", display: "flex", alignItems: "center", borderRadius: 15, background: "rgba(0,0,0,.4)", border: "1px solid rgba(214,182,96,.3)", fontFamily: SANS, fontSize: 12, fontWeight: 700, color: "#f4e9c8" }}>{gbp(money)}</div>
       </div>
 
       {message && (
-              <button
+        <button
           type="button"
           onClick={() => setMessage("")}
           style={{ display: "block", margin: "8px auto 0", width: "95%", padding: "6px 8px", borderRadius: 6, background: "rgba(0,0,0,.4)", border: "1px solid rgba(214,182,96,.35)", textAlign: "center", fontSize: 12, lineHeight: 1.3, color: "#f1e8d3", boxSizing: "border-box", fontFamily: SANS, cursor: "pointer" }}
@@ -279,30 +285,56 @@ export default function SportsbookGame() {
           )}
           {!feed && <div style={{ margin: "0 auto 10px", textAlign: "center", fontSize: 12, color: "#d4cab2" }}>Loading...</div>}
 
-          {groups.map((g) => (
-            <div key={g.comp} style={{ margin: "0 auto 10px", width: "95%", borderRadius: 8, overflow: "hidden", border: "1px solid rgba(185,163,106,.4)", background: "rgba(0,0,0,.22)" }}>
-              <div style={{ padding: "5px 10px", fontFamily: "Georgia, serif", fontSize: 13, fontWeight: 700, color: "#2a1c02", background: "linear-gradient(180deg, #e6c460, #a98228)" }}>{g.comp}</div>
-              {g.days.map((d) => (
-                <div key={d.key}>
-                  <div style={{ padding: "3px 10px", fontFamily: SANS, fontSize: 10, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", color: "#cfc3a3", background: "rgba(0,0,0,.28)" }}>{d.label}</div>
-                  {d.list.map((m) => (
-                    <div key={m.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 8px 7px 10px", borderTop: "1px solid rgba(255,255,255,.06)" }}>
-                      <div style={{ flexShrink: 0, width: 38, textAlign: "center", fontFamily: SANS, fontSize: 11, lineHeight: 1.2, color: m.open ? "#d4cab2" : "#e58a80" }}>{m.open ? timeOf(m.kickoff) : "Closed"}</div>
-                      <div style={{ flex: 1, minWidth: 0, fontFamily: SANS, fontSize: 12.5, lineHeight: 1.35, color: "#f7efdb" }}>
+          {groups.map((g) => {
+            const isOpen = (openComp ?? groups[0]?.comp) === g.comp;
+            const all = g.days.flatMap((d) => d.list);
+            const shown = showAll[g.comp] ? all : all.slice(0, 6);
+            return (
+              <div key={g.comp} style={{ margin: "0 auto 6px", width: "95%", borderRadius: 8, overflow: "hidden", border: "1px solid rgba(185,163,106,.4)", background: "rgba(0,0,0,.22)" }}>
+                <button
+                  type="button"
+                  onClick={() => setOpenComp(isOpen ? "" : g.comp)}
+                  aria-expanded={isOpen}
+                  style={{ display: "flex", width: "100%", alignItems: "center", justifyContent: "space-between", padding: "6px 10px", border: 0, fontFamily: "Georgia, serif", fontSize: 13, fontWeight: 700, color: "#2a1c02", background: "linear-gradient(180deg, #e6c460, #a98228)", cursor: "pointer", textAlign: "left" }}
+                >
+                  <span>{g.comp}</span>
+                  <span style={{ fontFamily: SANS, fontSize: 11 }}>
+                    {all.length} {isOpen ? "▴" : "▾"}
+                  </span>
+                </button>
+                {isOpen &&
+                  shown.map((m) => (
+                    <div key={m.id} style={{ display: "flex", alignItems: "center", gap: 6, padding: "5px 6px 5px 8px", borderTop: "1px solid rgba(255,255,255,.06)" }}>
+                      <div style={{ flexShrink: 0, width: 46, textAlign: "center", fontFamily: SANS, fontSize: 10, lineHeight: 1.25, color: m.open ? "#d4cab2" : "#e58a80" }}>
+                        {m.open ? (
+                          <>
+                            {dayShort(m.kickoff)}
+                            <br />
+                            <b style={{ fontSize: 11, color: "#f1e8d3" }}>{timeOf(m.kickoff)}</b>
+                          </>
+                        ) : (
+                          "Closed"
+                        )}
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0, fontFamily: SANS, fontSize: 12, lineHeight: 1.3, color: "#f7efdb" }}>
                         <div style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{m.home}</div>
                         <div style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{m.away}</div>
                       </div>
-                      <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
+                      <div style={{ display: "flex", gap: 3, flexShrink: 0 }}>
                         {oddsBtn(m, "home", "1")}
                         {oddsBtn(m, "draw", "X")}
                         {oddsBtn(m, "away", "2")}
                       </div>
                     </div>
                   ))}
-                </div>
-              ))}
-            </div>
-          ))}
+                {isOpen && all.length > 6 && (
+                  <button type="button" onClick={() => setShowAll((v) => ({ ...v, [g.comp]: !v[g.comp] }))} style={{ display: "block", width: "100%", height: 26, border: 0, borderTop: "1px solid rgba(255,255,255,.06)", background: "rgba(0,0,0,.25)", color: "#ddc18d", fontFamily: SANS, fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
+                    {showAll[g.comp] ? "Show fewer" : `Show all ${all.length}`}
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
 
