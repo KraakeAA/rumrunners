@@ -13,7 +13,6 @@ export const MAJOR_TABS: { from: number; to: number }[] = [
 
 export const MAJOR_BONUS = 1.5; // paid on top of the tier's best crime, per point of energy
 export const MAJOR_CHANCE = 0.9; // a major job can still go wrong
-export const MAJOR_COOLDOWN_SECONDS = 15 * 60;
 
 export type MajorDef = { tier: number; id: string; name: string; text: string };
 
@@ -57,4 +56,19 @@ export function majorPay(tier: number, rankLevel: number, staminaLevel: number, 
 export function majorMinEnergy(tier: number, _staminaLevel?: number): number {
   const base = tierBase(tier);
   return base ? maxEnergyFor(base.minRankLevel) : 1;
+}
+
+// The wait between tries, by tier: 2 hours, 6 hours, 12 hours, 24 hours.
+const MAJOR_COOLDOWN_HOURS = [2, 6, 12, 24];
+export function majorCooldownSeconds(tier: number): number {
+  return (MAJOR_COOLDOWN_HOURS[tier] ?? 2) * 3600;
+}
+
+// "2 hr", "24 hr"
+export function majorCooldownText(tier: number): string {
+  const mins = Math.round(majorCooldownSeconds(tier) / 60);
+  if (mins < 60) return `${mins} min`;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return m ? `${h} hr ${m} min` : `${h} hr`;
 }
