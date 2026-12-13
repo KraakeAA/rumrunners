@@ -227,15 +227,21 @@ function buildStatic(g: Geo, dpr: number): HTMLCanvasElement {
 }
 
 const chipBtn = (on: boolean, off: boolean): CSSProperties => ({
-  height: 22,
-  minWidth: 34,
-  padding: "0 8px",
-  borderRadius: 11,
-  border: on ? "2px solid #fff" : "1px solid rgba(0,0,0,.55)",
-  background: on ? "linear-gradient(180deg, #d9b45a, #8f6d1f)" : "linear-gradient(180deg, #2e6b4b, #174030)",
-  color: on ? "#1b1405" : "#e8e0d4",
+  height: 24,
+  minWidth: 36,
+  padding: "0 10px",
+  borderRadius: 12,
+  border: on ? "1px solid #ffeeb0" : "1px solid rgba(214,182,96,.35)",
+  background: on ? "linear-gradient(180deg, #f3d37a 0%, #c99a2e 55%, #8f6d1f 100%)" : "linear-gradient(180deg, #357a56 0%, #1d4d37 55%, #143626 100%)",
+  boxShadow: on
+    ? "0 0 9px rgba(255,210,90,.55), inset 0 1px 0 rgba(255,255,255,.65), 0 1px 2px rgba(0,0,0,.5)"
+    : "inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(0,0,0,.5)",
+  color: on ? "#2a1c02" : "#efe6d2",
+  fontFamily: "system-ui, -apple-system, Arial, sans-serif",
   fontSize: 12,
-  fontWeight: 600,
+  fontWeight: 700,
+  letterSpacing: 0.2,
+  textShadow: on ? "0 1px 0 rgba(255,255,255,.35)" : "0 1px 1px rgba(0,0,0,.6)",
   cursor: off ? "default" : "pointer",
   opacity: off && !on ? 0.5 : 1,
   boxSizing: "border-box",
@@ -243,7 +249,7 @@ const chipBtn = (on: boolean, off: boolean): CSSProperties => ({
 });
 
 export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
-  const limit = maxBet ?? 5000;
+  const limit = maxBet ?? 100000;
   const [bet, setBet] = useState("");
   const [rows, setRows] = useState(12);
   const [risk, setRisk] = useState<PlinkoRisk>("medium");
@@ -553,7 +559,7 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
               const a = -Math.PI * Math.random();
               const sp = 60 + Math.random() * (b.mult >= 5 ? 170 : 90);
               sparks.current.push({ x, y: g.pocketY, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, born: now, life: 600 + Math.random() * 500, colour: i % 3 === 0 ? "#fff6c4" : c.a });
-            }
+                          }
             if (b.mult >= 5) {
               flash.current = { born: now, x, colour: c.a, k: b.mult >= 20 ? 1 : 0.6 };
             }
@@ -561,7 +567,7 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
               shake.current = now;
               const cols = ["#ffd24d", "#ff5a7a", "#7ad7ff", "#a7dc78", "#fff6c4"];
               for (let i = 0; i < 44; i++) {
-                                const a = -Math.PI * (0.1 + 0.8 * Math.random());
+                const a = -Math.PI * (0.1 + 0.8 * Math.random());
                 const sp = 90 + Math.random() * 190;
                 sparks.current.push({ x, y: g.pocketY, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, born: now, life: 1100 + Math.random() * 700, colour: cols[i % cols.length], sq: true });
               }
@@ -852,8 +858,7 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
       >
         <span>Rumrunners</span>
       </div>
-
-      <div
+            <div
         style={{
           margin: "10px auto 8px",
           width: "95%",
@@ -865,7 +870,7 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
           fontSize: 11,
           lineHeight: 1.3,
           color: "#f1e8d3",
-                    display: "flex",
+          display: "flex",
           alignItems: "center",
           justifyContent: "center",
           boxSizing: "border-box"
@@ -945,17 +950,21 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
           onClick={() => void dropBall()}
           disabled={auto || flying >= MAX_BALLS}
           style={{
-            padding: "0 16px",
-            height: 26,
-            borderRadius: 13,
-            background: "linear-gradient(180deg, #4b8dff, #2459c4)",
+            padding: "0 22px",
+            height: 32,
+            borderRadius: 16,
+            background: "linear-gradient(180deg, #6aa5ff 0%, #2f6ae0 50%, #1c3f9a 100%)",
+            boxShadow: "0 0 10px rgba(80,140,255,.45), inset 0 1px 0 rgba(255,255,255,.55), 0 2px 3px rgba(0,0,0,.55)",
             color: "#fff",
-            fontWeight: 600,
-            border: "2px solid #cfe0ff",
-            fontSize: 13,
+            fontFamily: "system-ui, -apple-system, Arial, sans-serif",
+            fontWeight: 700,
+            letterSpacing: 0.3,
+            textShadow: "0 1px 2px rgba(0,0,0,.55)",
+            border: "1px solid #d5e5ff",
+            fontSize: 14,
             whiteSpace: "nowrap",
             cursor: auto || flying >= MAX_BALLS ? "default" : "pointer",
-            opacity: auto || flying >= MAX_BALLS ? 0.6 : 1,
+            opacity: auto || flying >= MAX_BALLS ? 0.55 : 1,
             touchAction: "manipulation"
           }}
         >
@@ -965,14 +974,20 @@ export default function PlinkoGame({ cash, onCash, maxBet }: Props) {
           type="button"
           onClick={() => void toggleAuto()}
           style={{
-            padding: "0 14px",
-            height: 26,
-            borderRadius: 13,
-            background: auto ? "linear-gradient(180deg, #d9534a, #8a2a22)" : "linear-gradient(180deg, #d9b45a, #8f6d1f)",
-            color: auto ? "#fff" : "#1b1405",
-            fontWeight: 600,
-            border: "2px solid rgba(255,255,255,.7)",
-            fontSize: 13,
+            padding: "0 20px",
+            height: 32,
+            borderRadius: 16,
+            background: auto ? "linear-gradient(180deg, #f07a70 0%, #c63a30 50%, #7e1f19 100%)" : "linear-gradient(180deg, #f3d37a 0%, #c99a2e 55%, #8f6d1f 100%)",
+            boxShadow: auto
+              ? "0 0 10px rgba(240,90,80,.5), inset 0 1px 0 rgba(255,255,255,.45), 0 2px 3px rgba(0,0,0,.55)"
+              : "0 0 10px rgba(255,210,90,.4), inset 0 1px 0 rgba(255,255,255,.65), 0 2px 3px rgba(0,0,0,.55)",
+            color: auto ? "#fff" : "#2a1c02",
+            fontFamily: "system-ui, -apple-system, Arial, sans-serif",
+            fontWeight: 700,
+            letterSpacing: 0.3,
+            textShadow: auto ? "0 1px 2px rgba(0,0,0,.55)" : "0 1px 0 rgba(255,255,255,.35)",
+            border: "1px solid rgba(255,244,200,.85)",
+            fontSize: 14,
             whiteSpace: "nowrap",
             cursor: "pointer",
             touchAction: "manipulation"
