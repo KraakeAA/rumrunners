@@ -22,6 +22,7 @@ import SendLetterSection from "@/components/SendLetter";
 import WhackSection from "@/components/WhackSection";
 import { TravelSection } from "@/components/Travel";
 import { BulletFactorySection } from "@/components/Venues";
+import StockMarketSection from "@/components/StockMarket";
 
 export type GamePage =
   | "Admin"
@@ -40,6 +41,7 @@ export type GamePage =
   | "Organised Crime"
   | "Travel"
   | "Send Letter"
+  | "Stock Market"
   | "Whack";
 
 // A page that needs more from the game frame than cash, for example /travel.
@@ -66,6 +68,7 @@ export default function GameRoute({ page, tab }: { page: GamePage; tab?: GoldTab
       />
     );
   }
+  if (page === "Stock Market") return <StockMarketSection onCash={g.setMoney} />;
   if (page === "Bullet Factory") {
     return <BulletFactorySection onCash={g.setMoney} onBullets={g.setBullets} />;
   }
