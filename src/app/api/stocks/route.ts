@@ -10,12 +10,14 @@ import {
   INSIDE_COST_MULTIPLIER,
   INSIDE_JAIL_SECONDS,
   MAX_HOLD,
-  STOCKS,
   TICK_MS,
   TRADE_FEE,
   eventMarks,
   fairSmooth,
+  companyBySymbol,
   holdCap,
+  listingBySymbol,
+  listings,
   marketMood,
   newsFeed,
   nextRealEvent,
@@ -75,15 +77,17 @@ async function marketSnapshot(nowMs: number): Promise<Snapshot> {
     list.push({ qty: r.qty, at: r.at.getTime() });
     bySymbol.set(r.symbol, list);
   }
-  const stocks = STOCKS.map((s) => {
+  const stocks = listings(t).map((l) => {
+    const s = l.stock;
+    const listedMs = l.startTick * TICK_MS; // before it was listed there is no price to show
     const trades = bySymbol.get(s.symbol) ?? [];
     const pressure = pressureAt(trades, nowMs);
     const price = spotNow(s, nowMs, pressure);
-    const hourMs = nowMs - HOUR_TICKS * TICK_MS;
+    const hourMs = Math.max(listedMs, nowMs - HOUR_TICKS * TICK_MS);
     const hourAgo = spotNow(s, hourMs, pressureAt(trades, hourMs));
     const history: number[] = [];
     for (let i = HISTORY_POINTS - 1; i >= 1; i--) {
-      const ms = (t - i) * TICK_MS;
+      const ms = Math.max(listedMs, (t - i) * TICK_MS);
       history.push(spotNow(s, ms, pressureAt(trades, ms)));
     }
     history.push(price);
@@ -127,7 +131,21 @@ export async function GET() {
   const nowMs = Date.now();
   const snap = await marketSnapshot(nowMs);
   const held = await prisma.stockHolding.findMany({ where: { playerId: player.id } });
-  const byHeld = new Map(held.map((h) => [h.symbol, h]));
+
+  // Shares in a company that has gone bust are worth nothing. They are taken off the player here, once, and he is told.
+  const tick = tickNow(nowMs);
+  const dead = held.filter((h) => {
+    const l = listingBySymbol(h.symbol, tick);
+    return !l || h.createdAt.getTime() < l.startTick * TICK_MS;
+  });
+  const liquidated: { symbol: string; name: string; shares: number; spent: number }[] = [];
+  if (dead.length > 0) {
+    await prisma.stockHolding.deleteMany({ where: { id: { in: dead.map((h) => h.id) } } }).catch(() => {});
+    for (const h of dead) {
+      liquidated.push({ symbol: h.symbol, name: companyBySymbol(h.symbol)?.name ?? h.symbol, shares: h.shares, spent: Math.round(h.spent) });
+    }
+  }
+  const byHeld = new Map(held.filter((h) => !dead.includes(h)).map((h) => [h.symbol, h]));
 
   const stocks = snap.stocks.map((s) => {
     const mine = byHeld.get(s.symbol);
@@ -143,6 +161,7 @@ export async function GET() {
     depth: PRESSURE_DEPTH,
     maxPush: PRESSURE_MAX,
     stocks,
+    liquidated,
     news: snap.news,
     mood: snap.mood,
     tip: { cost: admin ? 0 : cost, waiting: snap.waiting },
@@ -167,7 +186,7 @@ export async function POST(req: Request) {
   const action = body.action === "sell" ? "sell" : body.action === "buy" ? "buy" : "";
   const stock = stockBySymbol(String(body.symbol ?? ""));
   const qty = Number(body.qty);
-  if (!action || !stock) return NextResponse.json({ error: "Unknown stock." }, { status: 400 });
+  if (!action || !stock) return NextResponse.json({ error: "That company is not on the board." }, { status: 400 });
   if (!Number.isSafeInteger(qty) || qty < 1) {
     return NextResponse.json({ error: "Enter a whole number of shares." }, { status: 400 });
   }
@@ -188,9 +207,15 @@ export async function POST(req: Request) {
       });
       const pressure = pressureAt(rows.map((r) => ({ qty: r.qty, at: r.at.getTime() })), nowMs);
       const fair = fairSmooth(stock, nowMs);
-      const holding = await tx.stockHolding.findUnique({
+      let holding = await tx.stockHolding.findUnique({
         where: { playerId_symbol: { playerId: player.id, symbol: stock.symbol } }
       });
+      // Shares left over from an earlier company with the same name are worthless.
+      const listing = listingBySymbol(stock.symbol, tickNow(nowMs));
+      if (holding && listing && holding.createdAt.getTime() < listing.startTick * TICK_MS) {
+        await tx.stockHolding.delete({ where: { id: holding.id } });
+        holding = null;
+      }
       const have = holding?.shares ?? 0;
       let message = "";
 
@@ -228,7 +253,7 @@ export async function POST(req: Request) {
             data: { shares: { decrement: qty }, spent: { decrement: basisOut } }
           });
         }
-        await tx.stockTrade.create({ data: { symbol: stock.symbol, qty: -qty } });
+                await tx.stockTrade.create({ data: { symbol: stock.symbol, qty: -qty } });
         const after = spotNow(stock, nowMs, pressure - qty);
         message = `Sold ${qty.toLocaleString("en-GB")} ${stock.symbol} at an average of £${gbp(deal.average)}. You receive £${gbp0(net)} after the £${gbp0(fee)} broker fee. The price now stands at £${gbp(after)}.`;
       }
@@ -257,6 +282,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
   }
 }
+
 // A broker will say whether a rumour is true. An insider will say what is coming next, but the exchange may catch you at it.
 async function brokerWord(userId: string, kind: "tip" | "inside") {
   try {
