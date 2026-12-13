@@ -10,6 +10,35 @@ export const KENO_PAYOUTS: Record<number, number> = {
   10: 10000,
 };
 
+// How often each number of matches turns up, against a plain fair draw. 5 and 6 come up a bit more
+// often and 7 and above a bit less (the rest take up the slack), so the game pays back about 94%.
+const KENO_SHAPE: Record<number, number> = { 5: 1.4, 6: 1.4, 7: 0.5, 8: 0.5, 9: 0.5, 10: 0.5 };
+
+function kenoChances(): number[] {
+  const comb = (n: number, k: number) => {
+    let r = 1;
+    for (let i = 1; i <= k; i++) r = (r * (n - k + i)) / i;
+    return r;
+  };
+  const total = comb(80, 20);
+  const fair = Array.from({ length: 11 }, (_, k) => (comb(10, k) * comb(70, 20 - k)) / total);
+  const shaped = fair.map((p, k) => p * (KENO_SHAPE[k] ?? 1));
+  const high = shaped.slice(5).reduce((a, b) => a + b, 0);
+  const lowFair = fair.slice(0, 5).reduce((a, b) => a + b, 0);
+  const scale = (1 - high) / lowFair;
+  return shaped.map((p, k) => (k < 5 ? fair[k] * scale : p));
+}
+const KENO_CHANCES = kenoChances();
+
+function shuffled<T>(list: T[]): T[] {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
 export function drawKeno(selected: number[]) {
   if (
     selected.length !== 10 ||
@@ -23,22 +52,28 @@ export function drawKeno(selected: number[]) {
     );
   }
 
-  const pool = Array.from({ length: 80 }, (_, i) => i + 1);
-
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = randomInt(i + 1);
-    [pool[i], pool[j]] = [pool[j], pool[i]];
+  // Pick how many numbers match first, then lay out 20 balls to show it.
+  const roll = randomInt(1_000_000_000) / 1_000_000_000;
+  let matches = 0;
+  let acc = 0;
+  for (let k = 0; k <= 10; k++) {
+    acc += KENO_CHANCES[k];
+    if (roll < acc) {
+      matches = k;
+      break;
+    }
+    matches = k;
   }
 
-  const drawn = pool.slice(0, 20).sort((a, b) => a - b);
-  const matches = selected.filter((n) => drawn.includes(n)).length;
+  const others = Array.from({ length: 80 }, (_, i) => i + 1).filter((n) => !selected.includes(n));
+  const drawn = [...shuffled(selected).slice(0, matches), ...shuffled(others).slice(0, 20 - matches)].sort((a, b) => a - b);
   const multiplier = KENO_PAYOUTS[matches] ?? 0;
 
   return { drawn, matches, multiplier };
 }
 
 // Slots work like a real machine: the result is picked first from the table below, then three
-// reels are laid out to show it. Chances are out of 1,000,000 and the machine pays back 90% overall.
+// reels are laid out to show it. Chances are out of 1,000,000 and the machine pays back 96% overall.
 // The wins come in layers so a player is never left without something for long:
 //   Common (a win about every 7 spins): two cherries 2x (1 in 8.8) · a 7 on the first reel only 5x (1 in 35)
 //   Fairly easy: 7 7 on the first two reels 10x (1 in 120) · three cherries 20x (1 in 250)
@@ -60,13 +95,13 @@ const SLOT_TABLE: { upTo: number; multiplier: number; combination: string; make:
     total += chance;
     SLOT_TABLE.push({ upTo: total, multiplier, combination, make });
   };
-  add(200, 500, "777", () => ["7", "7", "7"]);
-  add(1_667, 100, "BAR BAR BAR", () => ["BAR", "BAR", "BAR"]);
-  add(2_000, 50, "Orange Orange Orange", () => ["🍊", "🍊", "🍊"]);
-  add(4_000, 20, "Cherry Cherry Cherry", () => ["🍒", "🍒", "🍒"]);
-  add(8_333, 10, "77", () => ["7", "7", pickOf(others)]);
-  add(28_571, 5, "A 7", () => ["7", pickOf(others), pickOf(others)]);
-  add(113_558, 2, "Two cherries", () => shuffle(["🍒", "🍒", pickOf(["🍊", "BAR"])]));
+  add(213, 500, "777", () => ["7", "7", "7"]);
+  add(1_778, 100, "BAR BAR BAR", () => ["BAR", "BAR", "BAR"]);
+  add(2_133, 50, "Orange Orange Orange", () => ["🍊", "🍊", "🍊"]);
+  add(4_267, 20, "Cherry Cherry Cherry", () => ["🍒", "🍒", "🍒"]);
+  add(8_889, 10, "77", () => ["7", "7", pickOf(others)]);
+  add(30_476, 5, "A 7", () => ["7", pickOf(others), pickOf(others)]);
+  add(121_220, 2, "Two cherries", () => shuffle(["🍒", "🍒", pickOf(["🍊", "BAR"])]));
 }
 
 // A losing spin: no 7, no three of a kind and at most one cherry.
@@ -223,7 +258,7 @@ export const POKER_PAYS: { key: string; label: string; mult: number }[] = [
 ];
 
 export function evalPoker(hand: Card[]) {
-  const ranks = hand.map((c) => c.r).sort((a, b) => a - b);
+    const ranks = hand.map((c) => c.r).sort((a, b) => a - b);
   const flush = hand.every((c) => c.s === hand[0].s);
   const counts = new Map<number, number>();
   for (const r of ranks) counts.set(r, (counts.get(r) ?? 0) + 1);
@@ -312,16 +347,16 @@ export function blackjackResult(player: Card[], dealer: Card[]) {
 /* -------------------------------- Racetrack ------------------------------- */
 
 // The colour you back wins a little under 1 time in its payout (2x = just under 1 in 2 ... 11x = just under
-// 1 in 11), so every colour pays back 94% on average. When you lose, another colour is shown winning
+// 1 in 11), so every colour pays back 96% on average. When you lose, another colour is shown winning
 // (27720 is the lowest number every payout from 2 to 11 divides into).
 const RACE_DENOM = 27720 * 50; // chances are out of this
-const RACE_RETURN = 47; // 47 out of 50 = pays back 94%
+const RACE_RETURN = 48; // 48 out of 50 = pays back 96%
 
 export function runRace(pick: string) {
   const colours = RACE_COLOURS;
   const picked = colours.find((c) => c.key === pick);
   if (!picked) throw new Error("Choose a colour.");
-  // Your colour wins 94% of 1 time in its payout: pays 2x wins just under 1 in 2, pays 11x just under 1 in 11.
+  // Your colour wins 96% of 1 time in its payout: pays 2x wins just under 1 in 2, pays 11x just under 1 in 11.
   const win = randomInt(RACE_DENOM) < (27720 * RACE_RETURN) / picked.mult;
   let winner = picked;
   if (!win) {
