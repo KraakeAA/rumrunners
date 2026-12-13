@@ -13,7 +13,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { GameContext } from "@/components/GameContext";
 import JailSection from "@/components/Jail";
 import { useActionStatus, clock } from "@/components/EnergyBar";
-import SnowToggle from "@/components/SnowToggle";
+import Christmas from "@/christmas/Christmas";
+import { christmasOn } from "@/christmas/config";
 import CharacterPanel from "@/components/CharacterPanel";
 import { CashIcon, GoldIcon } from "@/components/CurrencyIcons";
 import CrimePopup from "@/components/CrimePopup";
@@ -411,9 +412,9 @@ function skyFor(clockText: string) {
   while (i < SKY_POINTS.length - 2 && mins >= SKY_POINTS[i + 1][0]) i++;
   const [t0, a1, a2, a3, l0] = SKY_POINTS[i];
   const [t1, b1, b2, b3, l1] = SKY_POINTS[i + 1];
-  const t = t1 > t0 ? Math.min(1, Math.max(0, (mins - t0) / (t1 - t0))) : 0;
+    const t = t1 > t0 ? Math.min(1, Math.max(0, (mins - t0) / (t1 - t0))) : 0;
   return {
-        background: `linear-gradient(180deg, ${mixHex(a1, b1, t)} 0%, ${mixHex(a2, b2, t)} 55%, ${mixHex(a3, b3, t)} 100%)`,
+    background: `linear-gradient(180deg, ${mixHex(a1, b1, t)} 0%, ${mixHex(a2, b2, t)} 55%, ${mixHex(a3, b3, t)} 100%)`,
     lights: l0 + (l1 - l0) * t
   };
 }
@@ -589,9 +590,11 @@ export default function GameShell({
   // Guv'nor / Boss of Britain: the Office page shows only to a title holder or someone with an offer.
   const [office, setOffice] = useState<{ on: boolean; offer: string | null }>({ on: false, offer: null });
   const extra = [...(staffLevel >= 2 ? ["Admin"] : []), ...(office.on ? ["Office"] : [])];
-  const groups = extra.length > 0
+  const baseGroups = extra.length > 0
     ? menuGroups.map((g) => (g.title === "Main" ? { ...g, items: [...g.items.filter((i) => i !== "Logout"), ...extra, "Logout"] } : g))
     : menuGroups;
+  // Every December there is a Christmas folder in the menu, for the Ornament Store.
+  const groups = christmasOn() ? [...baseGroups, { title: "Christmas", items: ["Ornament Store"] }] : baseGroups;
   const router = useRouter();
   const pathname = usePathname() ?? "/";
   const search = useSearchParams();
@@ -685,7 +688,7 @@ export default function GameShell({
       else if (m.getAttribute("content") !== want) m.setAttribute("content", want);
     };
     keep();
-    const t = window.setTimeout(keep, 200);
+        const t = window.setTimeout(keep, 200);
     const mo = new MutationObserver(keep);
     mo.observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ["content"] });
     return () => {
@@ -693,7 +696,7 @@ export default function GameShell({
       mo.disconnect();
     };
   }, [view, pathname]);
-    // Right-hand column (desktop): the gun and protection worn, and the casinos owned.
+  // Right-hand column (desktop): the gun and protection worn, and the casinos owned.
   const [side, setSide] = useState<{ gun: string | null; vest: string | null; casinos: OwnedCasino[] }>({
     gun: null,
     vest: null,
@@ -939,14 +942,14 @@ export default function GameShell({
     let alive = true;
     let inFlight = false;
     async function check() {
-      if (inFlight || document.hidden) return;
+            if (inFlight || document.hidden) return;
       inFlight = true;
       try {
         const r = await fetch("/api/balance", { cache: "no-store" });
         if (!r.ok || !alive) return;
         const d = await r.json();
         if (typeof d.money === "number" && !isBalanceHeld()) setMoney(d.money);
-                if (typeof d.bank === "number") setBank(d.bank);
+        if (typeof d.bank === "number") setBank(d.bank);
         if (typeof d.gold === "number") setGold(d.gold);
         if (typeof d.bullets === "number") setBullets(d.bullets);
         if (typeof d.rank === "string" && typeof d.rankLevel === "number") noteRankRef.current(d.rank, d.rankLevel);
@@ -1292,14 +1295,14 @@ export default function GameShell({
     setNotice("");
     setMenuGroup("");
     setMenuOpen((open) => !open);
-  }
+      }
 
   function renderStatistics() {
     const attempts = crimeByType.reduce((n, c) => n + c.attempts, 0);
     const succeeded = crimeByType.reduce((n, c) => n + c.successes, 0);
     const failed = attempts - succeeded;
     const cashEarned = crimeByType.reduce((n, c) => n + c.cashEarned, 0);
-        const pct = (won: number, total: number) =>
+    const pct = (won: number, total: number) =>
       total > 0 ? `${Math.round((won / total) * 1000) / 10}%` : "0%";
 
     const theftTotal = stats.theftWins + stats.theftFails;
@@ -1529,7 +1532,7 @@ export default function GameShell({
     const sky = skyFor(ukClock);
   // Shown under the energy bar only while it is not full: the next 10 points and when they arrive.
   const energyGain = Math.min(10, status.maxEnergy - energy);
-  const energyWait = status.nextEnergyIn + Math.max(0, Math.round(((energyGain - 1) * status.regenMs) / 1000));
+    const energyWait = status.nextEnergyIn + Math.max(0, Math.round(((energyGain - 1) * status.regenMs) / 1000));
 
   return (
     <GameContext.Provider
@@ -1544,7 +1547,7 @@ export default function GameShell({
         setBullets,
         energy,
         setEnergy,
-                rankLevel,
+        rankLevel,
         setExperience,
         noteRank,
         staminaLevel,
@@ -1849,7 +1852,7 @@ export default function GameShell({
               background: "transparent",
               color: "#e8d7b6",
               fontSize: 22,
-              textShadow: "0 1px 3px #000",
+                            textShadow: "0 1px 3px #000",
               cursor: "pointer"
             }}
           >
@@ -1861,7 +1864,7 @@ export default function GameShell({
             <svg
               aria-hidden="true"
               width="18"
-                            height="32"
+              height="32"
               viewBox="0 0 18 32"
               style={{
                 filter:
@@ -2116,7 +2119,7 @@ export default function GameShell({
               height: 22,
               padding: 0,
               border: 0,
-              borderRadius: "50%",
+                            borderRadius: "50%",
               background: "transparent",
               color: "#d9c48f",
               fontSize: 12,
@@ -2129,7 +2132,7 @@ export default function GameShell({
           </button>
         </div>
       )}
-            {!outcome && promotion && <PromotionPopup rank={promotion} onClose={() => setPromotion(null)} />}
+      {!outcome && promotion && <PromotionPopup rank={promotion} onClose={() => setPromotion(null)} />}
       {!outcome && !promotion && brokeOut && <BreakoutPopup onClose={() => setBrokeOut(false)} />}
 
       {/* LOCATION AND TIME — ONLY WHILE THE MENU IS OPEN */}
@@ -2405,11 +2408,11 @@ export default function GameShell({
               <small style={{ marginTop: 4 }}>Overcast</small>
             </div>
              <div className="rc-icons">
-              <button type="button" className="rc-ico" title="Auction House" onClick={openLiveAuction}>
+                             <button type="button" className="rc-ico" title="Auction House" onClick={openLiveAuction}>
                 🔨{auctionLots > 0 && <b>{auctionLots > 99 ? "99+" : auctionLots}</b>}
               </button>
               <button type="button" className="rc-ico" title="Messages" onClick={() => navigate("Mailbox")}>
-                                ✉{(liveUnread ?? status.unreadMail) > 0 && <b>{(liveUnread ?? status.unreadMail) > 99 ? "99+" : (liveUnread ?? status.unreadMail)}</b>}
+                ✉{(liveUnread ?? status.unreadMail) > 0 && <b>{(liveUnread ?? status.unreadMail) > 99 ? "99+" : (liveUnread ?? status.unreadMail)}</b>}
               </button>
               <button type="button" className="rc-ico" title="Jail" onClick={() => navigate("Jail")}>
                 ⛓{jailCount > 0 && <b>{jailCount > 99 ? "99+" : jailCount}</b>}
@@ -2485,7 +2488,7 @@ export default function GameShell({
         </aside>
       </div>
 
-      <SnowToggle />
+      <Christmas />
       <footer className="footer">
         RUMRUNNERS · A CITY WITH ITS OWN RULES
       </footer>
