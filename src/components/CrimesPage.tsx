@@ -10,7 +10,7 @@ import HalfTimerBadge, { useHalfTimers } from "@/components/HalfTimerBadge";
 import { energyCostFor } from "@/lib/training";
 import { FREE_ENERGY } from "@/lib/testing";
 import { CRIMES, crimeChance, crimeCooldownSeconds, crimeEnergy as crimeEnergyOf } from "@/lib/game";
-import { MAJOR_CRIMES, majorCooldownText, MAJOR_CHANCE } from "@/lib/major-crimes";
+import { MAJOR_CRIMES, majorCooldownText } from "@/lib/major-crimes";
 
 const titleBarStyle = {
   padding: "3px 8px",
@@ -457,9 +457,6 @@ export default function CrimesPage() {
       >
         {onMajor && (
           <div>
-            <div style={{ padding: "5px 8px", fontSize: 11, lineHeight: 1.35, color: "#e2d8bd", background: "#2a1612", borderBottom: "1px solid #6b3a30" }}>
-              One big job for each tier. It opens once every crime in that tier is at 100%, and it costs a big set chunk of energy, shown on each job. Each job has a long wait before you can run it again, shown on it. {Math.round(MAJOR_CHANCE * 100)}% chance of success.
-            </div>
             {MAJOR_CRIMES.map((m) => {
               const info = majors.find((j) => j.tier === m.tier);
               const open = g.isAdmin || !!info?.open;
@@ -469,11 +466,11 @@ export default function CrimesPage() {
               const disabled = g.busy || !open || wait > 0 || needsEnergy || jailed;
               const label = jailed ? "Jailed" : wait > 0 ? clock(wait) : needsEnergy ? "No energy" : "Go all in";
               return (
-                <div key={m.id} style={{ borderBottom: "1px solid #3d4a40", opacity: open ? 1 : 0.6, filter: open ? undefined : "grayscale(1)" }}>
+                <div key={m.id} style={{ position: "relative", borderBottom: "1px solid #3d4a40" }}>
                   <CrimeBanner crimeId={m.id} name={`${m.name} (Tier ${m.tier + 1})`} locked={!open} />
                   <div style={{ padding: "5px 8px 7px" }}>
                   <div style={{ fontSize: 12, lineHeight: "16px", minHeight: 32, color: open ? "#e2d8bd" : "#a89f86", margin: "0 0 6px" }}>
-                    {open ? m.text : `Locked. Get every Tier ${m.tier + 1} crime to 100% (${info?.mastered ?? 0} of ${info?.total ?? crimeTiers[m.tier]?.length ?? 0} done).`}
+                    {m.text}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <span title="Energy cost" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 13, fontWeight: 700, color: needsEnergy ? "#f09a8c" : "#f2cf5a", whiteSpace: "nowrap", flexShrink: 0 }}>
@@ -497,6 +494,33 @@ export default function CrimesPage() {
                     </button>
                   </div>
                   </div>
+                  {/* A major job that is not open yet sits behind the same grey smoke screen as a locked tier. */}
+                  {!open && (
+                    <div
+                      style={{
+                        position: "absolute",
+                        inset: 0,
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 2,
+                        background: "radial-gradient(ellipse at 50% 40%, rgba(150,150,150,0.5), rgba(70,70,70,0.62))",
+                        backdropFilter: "blur(3px)",
+                        WebkitBackdropFilter: "blur(3px)",
+                        fontFamily: "Georgia, serif",
+                        letterSpacing: 0.5,
+                        color: "rgba(255,255,255,0.8)",
+                        textShadow: "0 1px 6px rgba(0,0,0,0.6)",
+                        textAlign: "center"
+                      }}
+                    >
+                      <span style={{ fontSize: 15 }}>Unlocks at 100% completion</span>
+                      <span style={{ fontSize: 11 }}>
+                        Tier {m.tier + 1}: {info?.mastered ?? 0} of {info?.total ?? crimeTiers[m.tier]?.length ?? 0} crimes done
+                      </span>
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -508,7 +532,7 @@ export default function CrimesPage() {
           const locked = !g.isAdmin && crime.minRankLevel > g.rankLevel;
           const wait = g.isAdmin ? 0 : g.crimeLeft(crime.id);
           const crimeEnergy = FREE_ENERGY ? 0 : energyCostFor(crimeEnergyOf(baseCrime), g.staminaLevel);
-          const needsEnergy = !g.isAdmin && !FREE_ENERGY && g.energy < crimeEnergy;
+                  const needsEnergy = !g.isAdmin && !FREE_ENERGY && g.energy < crimeEnergy;
           const jailed = !g.isAdmin && g.jailLeft > 0;
           const disabled = g.busy || locked || wait > 0 || needsEnergy || jailed;
           const label = jailed ? "Jailed" : wait > 0 ? clock(wait) : needsEnergy ? "No energy" : "Commit!";
@@ -523,7 +547,7 @@ export default function CrimesPage() {
                 locked={locked}
                 chance={crimeChance(baseCrime, practice[crime.id] ?? 0)}
                 energy={crimeEnergy}
-                                wait={waitShown(crimeCooldownSeconds(crime.energyCost))}
+                wait={waitShown(crimeCooldownSeconds(crime.energyCost))}
                 halved={half}
                 needsEnergy={needsEnergy}
                 label={label}
