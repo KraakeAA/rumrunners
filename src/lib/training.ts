@@ -2,14 +2,14 @@
 //
 //  Strength: the heavier guns can't be held until your Strength is high enough. It also sets how many cases
 //            of cigarettes and cigars you can carry (5 at level 0, up to 450 at level 30).
-//  Stamina:  less energy spent on crimes and auto theft.
+//  Stamina:  less energy spent on crimes and auto theft, and energy regenerates faster (up to 15% at level 30).
 //  Agility:  better odds when breaking someone out of jail (or yourself).
 
 export type StatKey = "strength" | "stamina" | "agility";
 
 export const STATS: { key: StatKey; label: string; blurb: string }[] = [
   { key: "strength", label: "Strength", blurb: "Needed for the heavier guns at the Store. Also sets how many cases of cigarettes and cigars you can carry." },
-  { key: "stamina", label: "Stamina", blurb: "Crimes and auto theft cost you less energy." },
+  { key: "stamina", label: "Stamina", blurb: "Crimes and auto theft cost you less energy, and your energy comes back faster." },
   { key: "agility", label: "Agility", blurb: "Better odds of busting someone out of jail." }
 ];
 
@@ -51,6 +51,12 @@ export const STAMINA_MAX_DISCOUNT = 0.3;
 
 export function staminaDiscount(staminaLevel: number): number {
   return Math.min(STAMINA_MAX_DISCOUNT, Math.max(0, staminaLevel) * STAMINA_PER_LEVEL);
+}
+
+// Stamina also speeds up how fast energy comes back: 0.5% faster per level, so 15% faster at level 30.
+export const STAMINA_REGEN_PER_LEVEL = 0.005;
+export function staminaRegenBoost(staminaLevel: number): number {
+  return 1 + Math.min(MAX_LEVEL, Math.max(0, staminaLevel)) * STAMINA_REGEN_PER_LEVEL;
 }
 
 export function energyCostFor(base: number, staminaLevel: number): number {
