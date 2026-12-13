@@ -24,7 +24,7 @@ type Stock = {
 };
 type News = {
   at: number;
-  kind: "rumour" | "news" | "denied" | "crash" | "boom";
+  kind: "rumour" | "news" | "denied" | "crash" | "boom" | "trouble" | "bust" | "ipo";
   symbol: string;
   name: string;
   text: string;
@@ -39,6 +39,7 @@ type Market = {
   depth: number;
   maxPush: number;
   stocks: Stock[];
+  liquidated?: { symbol: string; name: string; shares: number; spent: number }[];
   news: News[];
   mood: { kind: "crash" | "boom"; pct: number } | null;
   tip: { cost: number; waiting: number };
@@ -47,6 +48,7 @@ type Market = {
 
 const GREEN = "#6fcf6f";
 const RED = "#e0584f";
+const gbp0 = (n: number) => `£${Math.round(n).toLocaleString("en-GB")}`;
 const gbp2 = (n: number) => `£${n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const card: CSSProperties = {
@@ -230,6 +232,16 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
         lastPrices.current[s.symbol] = s.price;
       }
       if (Object.keys(moved).length > 0) setFlash((f) => ({ ...f, ...moved }));
+      // A company the player held has gone bust: its shares were taken off him, so tell him.
+      const gone = (d.liquidated ?? []) as { name: string; shares: number; spent: number }[];
+      if (gone.length > 0) {
+        setMsg({
+          text: gone
+            .map((g) => `${g.name} has gone bust. Your ${g.shares.toLocaleString("en-GB")} shares are worthless${g.spent > 0 ? ` and the £${g.spent.toLocaleString("en-GB")} you paid is gone` : ""}.`)
+            .join(" "),
+          ok: false
+        });
+      }
       setData(d);
     } catch {
       // Try again on the next tick.
@@ -255,7 +267,7 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
         body: JSON.stringify(payload)
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) {
+            if (!r.ok) {
         setMsg({ text: d.error ?? "That didn't go through.", ok: false });
       } else {
         setMsg({ text: d.message, ok: !d.jailed });
@@ -274,7 +286,8 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
 
   if (error && !data) return <p className="flavour">{error}</p>;
   if (!data) return <p className="flavour">Opening the exchange...</p>;
-    const worth = data.stocks.reduce((n, s) => n + s.shares * s.price, 0);
+
+  const worth = data.stocks.reduce((n, s) => n + s.shares * s.price, 0);
   const spent = data.stocks.reduce((n, s) => n + s.spent, 0);
   const profit = worth - spent;
   const amount = Number(qty) || 0;
@@ -285,6 +298,9 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
     if (n.kind === "denied") return { label: "FALSE", colour: "#8a8470" };
     if (n.kind === "crash") return { label: "CRASH", colour: RED };
     if (n.kind === "boom") return { label: "BOOM", colour: GREEN };
+    if (n.kind === "trouble") return { label: "TROUBLE", colour: "#e0a040" };
+    if (n.kind === "bust") return { label: "BUST", colour: RED };
+    if (n.kind === "ipo") return { label: "NEW", colour: "#6fb0cf" };
     return { label: n.up ? "NEWS ▲" : "NEWS ▼", colour: n.up ? GREEN : RED };
   };
 
@@ -349,21 +365,21 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
 
       <div style={card}>
         <Line label="Cash on hand">
-          <strong>{gbp2(data.money)}</strong>
+          <strong>{gbp0(data.money)}</strong>
         </Line>
         <Line label="Shares worth">
-          <strong>{gbp2(worth)}</strong>
+          <strong>{gbp0(worth)}</strong>
         </Line>
         {spent > 0 && (
           <Line label="Profit or loss">
             <strong style={{ color: profit >= 0 ? GREEN : RED }}>
               {profit >= 0 ? "+" : "-"}
-              {gbp2(Math.abs(profit))}
+              {gbp0(Math.abs(profit))}
             </strong>
           </Line>
         )}
         <div style={{ marginTop: 4, color: "#7d7663", lineHeight: 1.4 }}>
-          Prices are always moving, and what players buy and sell moves them too. {data.cap ? `At your rank you can hold up to ${data.cap.toLocaleString("en-GB")} shares of each stock. ` : ""}
+          Prices are always moving, and what players buy and sell moves them too. Any company can go bust, and shares in one that does are worthless. {data.cap ? `At your rank you can hold up to ${data.cap.toLocaleString("en-GB")} shares of each stock. ` : ""}
           Selling costs a {Math.round(data.fee * 100)}% broker fee.
         </div>
       </div>
@@ -405,7 +421,7 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
             style={busy || data.tip.waiting < 1 ? smallPillOff : smallPill}
             onClick={() => send({ action: "tip" })}
           >
-            {data.tip.waiting < 1 ? "Ask a broker (no rumours now)" : `Ask a broker (${gbp2(data.tip.cost).replace(".00", "")})`}
+            {data.tip.waiting < 1 ? "Ask a broker (no rumours now)" : `Ask a broker (${gbp0(data.tip.cost)})`}
           </button>
           <button
             type="button"
@@ -413,7 +429,7 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
             style={busy ? smallPillOff : { ...smallPill, border: "1px solid #b3584c", background: "linear-gradient(180deg, #8a3a30, #4d1d17)" }}
             onClick={() => send({ action: "inside" })}
           >
-            Inside word ({gbp2(data.inside.cost).replace(".00", "")})
+            Inside word ({gbp0(data.inside.cost)})
           </button>
         </div>
         <div style={{ marginTop: 4, color: "#7d7663", fontSize: 10, lineHeight: 1.4 }}>
@@ -470,7 +486,7 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
           }
         }
         const sellAmount = Math.min(amount, s.shares);
-        const sellNet = sellQuote.total * (1 - data.fee);
+        const sellNet = sellQuote.total - Math.round(sellQuote.total * data.fee);
         return (
           <div key={s.symbol} style={card}>
             <button
@@ -483,7 +499,7 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
               style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", padding: 0, border: 0, background: "transparent", color: "inherit", textAlign: "left", cursor: "pointer", fontFamily: "inherit" }}
             >
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontFamily: "Georgia, serif", fontSize: 14, color: "#f7efdb" }}>
+                                <div style={{ fontFamily: "Georgia, serif", fontSize: 14, color: "#f7efdb" }}>
                   <strong>{s.symbol}</strong> <span style={{ fontSize: 11, color: "#b7ad93" }}>{s.name}</span>
                 </div>
                 <div style={{ fontSize: 11, color: "#a89f86" }}>{s.shares > 0 ? `You hold ${s.shares.toLocaleString("en-GB")}` : "None held"}</div>
@@ -499,7 +515,7 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
                 </div>
                 <div style={{ fontSize: 11, color: up ? GREEN : RED }}>
                   {up ? "▲" : "▼"} {Math.abs(s.change).toFixed(2)}%
-                                  </div>
+                </div>
               </div>
             </button>
 
@@ -519,11 +535,11 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
                   </Line>
                   {s.shares > 0 && (
                     <>
-                      <Line label="Your shares worth">{gbp2(value)}</Line>
+                      <Line label="Your shares worth">{gbp0(value)}</Line>
                       <Line label="Profit or loss">
                         <span style={{ color: gain >= 0 ? GREEN : RED }}>
                           {gain >= 0 ? "+" : "-"}
-                          {gbp2(Math.abs(gain))}
+                          {gbp0(Math.abs(gain))}
                         </span>
                       </Line>
                     </>
@@ -554,11 +570,11 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
                 </div>
                 {amount > 0 && (
                   <div style={{ marginTop: 6, color: "#c9bfa6", lineHeight: 1.4 }}>
-                    Buying {amount.toLocaleString("en-GB")} costs {gbp2(buyQuote.total)} (average {gbp2(buyQuote.average)}) and pushes the price up about {pushUp.toFixed(1)}%.
+                    Buying {amount.toLocaleString("en-GB")} costs {gbp0(buyQuote.total)} (average {gbp2(buyQuote.average)}) and pushes the price up about {pushUp.toFixed(1)}%.
                     {s.shares > 0 && (
                       <>
                         {" "}
-                        Selling {sellAmount.toLocaleString("en-GB")} pays about {gbp2(sellNet)} after the fee and pushes it down about {Math.max(0, pushDown).toFixed(1)}%.
+                        Selling {sellAmount.toLocaleString("en-GB")} pays about {gbp0(sellNet)} after the fee and pushes it down about {Math.max(0, pushDown).toFixed(1)}%.
                       </>
                     )}
                   </div>
