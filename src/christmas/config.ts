@@ -29,13 +29,13 @@ export const ORNAMENT_KINDS: Record<OrnamentKind, { name: string; value: number;
 
 // An ornament turns up on nearly every new screen. To stop anyone flicking through pages to farm them:
 // at least this long between two, a chance each time, and a limit per day.
-export const SCREEN_CHANCE = 0.85;
-export const MIN_GAP_MS = 6_000;
-export const DAILY_SPAWNS = 150;
+export const SCREEN_CHANCE = 0.3;
+export const MIN_GAP_MS = 45_000;
+export const DAILY_SPAWNS = 1_000_000;
 // It hangs about for half a minute, and stays put (it just moves) when you change screen.
 export const ORNAMENT_LIFE_MS = 30_000;
 
 // What an ornament is worth in the store.
-export const CASH_PER_ORNAMENT = 1_000;
+export const CASH_PER_ORNAMENT = 500;
 export const ENERGY_REFILL_COST = 50;
 export const BULLET_PACK = { cost: 20, bullets: 50 };
