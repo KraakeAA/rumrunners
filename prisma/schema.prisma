@@ -1156,4 +1156,12 @@ model PokerRoom {
   bigBlind     Float
   smallBlind   Float
   minBuyIn     Float
-  maxBuy
+    maxBuyIn     Float
+  state        Json
+  rev          Int      @default(0)
+  playerIds    String[]
+  lastActiveAt DateTime @default(now())
+  createdAt    DateTime @default(now())
+
+  @@index([lastActiveAt])
+}
