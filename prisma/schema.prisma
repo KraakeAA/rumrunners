@@ -1165,3 +1165,17 @@ model PokerRoom {
 
   @@index([lastActiveAt])
 }
+// Christmas event: a player's ornaments, and the one ornament that is currently hanging on their screen (if any).
+// The server decides when one turns up and what it is worth, so nobody can make their own.
+model Ornament {
+  playerId  String    @id
+  count     Int       @default(0)
+  ever      Int       @default(0)
+  // When the last one turned up, and how many have turned up today (day is a date like 2026-12-14).
+  lastAt    DateTime?
+  day       String?
+  dayCount  Int       @default(0)
+  kind      String?
+  expiresAt DateTime?
+  updatedAt DateTime  @updatedAt
+}
