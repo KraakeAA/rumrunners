@@ -12,7 +12,8 @@ export const WEALTH_LEVELS: Wealth[] = [
   { min: 10_000_000, name: "Excessively Rich" },
   { min: 30_000_000, name: "Incredibly Rich" },
   { min: 100_000_000, name: "Dangerously Rich" },
-  { min: 300_000_000, name: "Notoriously Rich" }
+  { min: 300_000_000, name: "Notoriously Rich" },
+  { min: 1_000_000_000, name: "Billionaire" }
 ];
 
 // Being this rich makes you a target: it breaks the new-player shield.
