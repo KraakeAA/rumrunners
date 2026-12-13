@@ -12,6 +12,7 @@ type OnlinePlayer = {
   staffRole?: string;
   isNpc?: boolean;
   incognito?: boolean;
+  friend?: boolean;
 };
 
 // Name colours: admins red, moderators green, help desk operators yellow, everyone else white.
@@ -23,6 +24,7 @@ function roleOf(p: OnlinePlayer): "admin" | "mod" | "helper" | "npc" | "user" {
   return "user";
 }
 // NPCs are only flagged for admins; the server never sends the flag to anyone else.
+const FRIEND_COLOUR = "#f0903a";
 const ROLE_COLOUR = { admin: "#e0584f", mod: "#6fcf6f", helper: "#e4c04d", npc: "#7fb3d5", user: "#f1e8d3" };
 const ROLE_TITLE = { admin: "Admin", mod: "Moderator", helper: "Help desk", npc: "NPC", user: "" };
 
@@ -110,8 +112,8 @@ export default function UsersOnlinePage() {
                     href={`/profile/${encodeURIComponent(player.username)}`}
                     title={roleOf(player) !== "user" ? ROLE_TITLE[roleOf(player)] : `${player.rank} (${player.rankLevel})`}
                     style={{
-                      color: ROLE_COLOUR[roleOf(player)],
-                      fontWeight: roleOf(player) !== "user" && roleOf(player) !== "npc" ? 700 : 400,
+                      color: player.friend && roleOf(player) === "user" ? FRIEND_COLOUR : ROLE_COLOUR[roleOf(player)],
+                      fontWeight: (roleOf(player) !== "user" && roleOf(player) !== "npc") || player.friend ? 700 : 400,
                       fontStyle: roleOf(player) === "npc" ? "italic" : "normal",
                       textDecoration: "none"
                     }}
@@ -144,6 +146,7 @@ export default function UsersOnlinePage() {
           <span style={{ color: ROLE_COLOUR.admin, fontWeight: 700 }}>Admin</span>
           <span style={{ color: ROLE_COLOUR.mod, fontWeight: 700 }}>Moderator</span>
           <span style={{ color: ROLE_COLOUR.helper, fontWeight: 700 }}>Help desk</span>
+          <span style={{ color: FRIEND_COLOUR, fontWeight: 700 }}>Friend</span>
           <span style={{ color: ROLE_COLOUR.user }}>Player</span>
           {showNpc && <span style={{ color: ROLE_COLOUR.npc, fontStyle: "italic" }}>NPC</span>}
         </div>
