@@ -10,7 +10,7 @@ import HalfTimerBadge, { useHalfTimers } from "@/components/HalfTimerBadge";
 import { energyCostFor } from "@/lib/training";
 import { FREE_ENERGY } from "@/lib/testing";
 import { CRIMES, crimeChance, crimeCooldownSeconds, crimeEnergy as crimeEnergyOf } from "@/lib/game";
-import { MAJOR_CRIMES, MAJOR_COOLDOWN_SECONDS, MAJOR_CHANCE } from "@/lib/major-crimes";
+import { MAJOR_CRIMES, majorCooldownText, MAJOR_CHANCE } from "@/lib/major-crimes";
 
 const titleBarStyle = {
   padding: "3px 8px",
@@ -71,7 +71,6 @@ const CRIME_TABS: { from: number; to: number }[] = [
 
 // A slim picture strip for each crime. Drop art into public/images/crimes/<crime id>.webp
 // (or .jpg / .png). Until it is there the strip is plain, and the little city picture still shows.
-// The major jobs use the same strip: public/images/crimes/major_1.webp to major_4.webp.
 function CrimeBanner({
   crimeId,
   slot,
@@ -456,7 +455,7 @@ export default function CrimesPage() {
         {onMajor && (
           <div>
             <div style={{ padding: "5px 8px", fontSize: 11, lineHeight: 1.35, color: "#e2d8bd", background: "#2a1612", borderBottom: "1px solid #6b3a30" }}>
-              One big job for each tier. It opens once every crime in that tier is at 100%, and it costs a big set chunk of energy, shown on each job. Wait {Math.round(MAJOR_COOLDOWN_SECONDS / 60)} min between jobs. {Math.round(MAJOR_CHANCE * 100)}% chance of success.
+              One big job for each tier. It opens once every crime in that tier is at 100%, and it costs a big set chunk of energy, shown on each job. Each job has a long wait before you can run it again, shown on it. {Math.round(MAJOR_CHANCE * 100)}% chance of success.
             </div>
             {MAJOR_CRIMES.map((m) => {
               const info = majors.find((j) => j.tier === m.tier);
@@ -480,7 +479,7 @@ export default function CrimesPage() {
                     </span>
                     <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 13, color: "#d8cfb6", whiteSpace: "nowrap", flexShrink: 0 }}>
                       <ClockIcon />
-                      {Math.round(MAJOR_COOLDOWN_SECONDS / 60)} min
+                      {majorCooldownText(m.tier)}
                     </span>
                     <span style={{ flex: 1, minWidth: 0, fontSize: 12, color: "#a6f09c", textAlign: "right", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                       {open && info ? `Pays about £${info.pay.toLocaleString("en-GB")}` : ""}
@@ -522,8 +521,8 @@ export default function CrimesPage() {
                 chance={crimeChance(baseCrime, practice[crime.id] ?? 0)}
                 energy={crimeEnergy}
                 wait={waitShown(crimeCooldownSeconds(crime.energyCost))}
-                                halved={half}
-                needsEnergy={needsEnergy}
+                halved={half}
+                                needsEnergy={needsEnergy}
                 label={label}
                 disabled={disabled}
                 onClick={() => g.commitCrime(crime.id)}
