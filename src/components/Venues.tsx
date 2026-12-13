@@ -7,7 +7,7 @@ import { GameImage } from "@/components/GameImage";
 import RaceGame from "@/components/RaceGame";
 import TableGames from "@/components/TableGames";
 import SlotsMachine from "@/components/SlotsMachine";
-import { betText, FACTORY, isHouseOnly, UNLIMITED_BET, type CasinoGameKey, type CasinoView, type FactoryView, type VenueData } from "@/lib/venues";
+import { betText, FACTORY, isHouseOnly, PLINKO_MAX_BET, UNLIMITED_BET, type CasinoGameKey, type CasinoView, type FactoryView, type VenueData } from "@/lib/venues";
 import { commas } from "@/lib/commas";
 
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
@@ -319,7 +319,7 @@ export function CasinoSection({
       border: 0,
       borderRadius: 4,
       background: "#f1e8d3",
-      color: "#1b1b18",
+            color: "#1b1b18",
       fontSize: 16,
     };
     const mBtn: CSSProperties = {
@@ -352,7 +352,7 @@ export function CasinoSection({
           {openLeft > 0 && (
                       <div style={{ padding: "6px 8px", textAlign: "center", color: "#ddc18d", fontSize: 13, background: "rgba(0,0,0,.3)" }}>
               Closed to players for {Math.floor(openLeft / 60)}m {String(openLeft % 60).padStart(2, "0")}s. Stock it with chips.
-                                    </div>
+            </div>
           )}
           <MRow label="Owned since:">{sinceText}</MRow>
           <MRow label="Maximum bet:">{betText(casino.maxBet)}</MRow>
@@ -587,7 +587,7 @@ export function CasinoSection({
           maxBet={casino.maxBet}
           onPlayed={onPlayed}
         />
-      ) : (
+            ) : (
         <TableGames
           key={gameKey}
           game={game}
@@ -664,7 +664,7 @@ function OwnerLine({
   }
   return (
     <div style={{ lineHeight: 1.25 }}>
-            <div style={{ fontSize: 11 }}>
+      <div style={{ fontSize: 11 }}>
         {owner === "Rumrunners" ? (
           <span style={{ color: "#f7efdb" }}>{owner}</span>
         ) : (
@@ -838,6 +838,9 @@ export function CitiesSection() {
                     {casinoRow("Blackjack")}
                     {casinoRow("Keno")}
                     {casinoRow("Poker")}
+                    <CityRow label="Plinko Owner">
+                      <OwnerLine owner="Rumrunners" figure={betText(PLINKO_MAX_BET)} wealth={null} />
+                    </CityRow>
                   </>
                 );
               })()}
@@ -871,7 +874,7 @@ export function BulletFactorySection({
   const [qty, setQty] = useState("100");
   const [priceInput, setPriceInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const [confirmDrop, setConfirmDrop] = useState(false);
+    const [confirmDrop, setConfirmDrop] = useState(false);
   const [tab, setTab] = useState<"buy" | "melt">("buy");
   const [now, setNow] = useState(() => Date.now());
   // Where this player stands in the 30 second buying window: bullets still allowed, and when it resets.
@@ -977,7 +980,7 @@ export function BulletFactorySection({
     });
     if (ok) {
       onCash(body.money);
-            onBullets(body.bullets);
+      onBullets(body.bullets);
       setMsg(`You bought ${body.quantity.toLocaleString("en-GB")} bullets for ${gbp(body.cost)}.`);
       noteWindow(body.window);
       reload();
@@ -1153,7 +1156,7 @@ export function BulletFactorySection({
             >
               Drop factory
             </button>
-          </div>
+                      </div>
         </>
       )}
 
