@@ -61,8 +61,8 @@ export async function playMajor(tierNumber: number): Promise<NextResponse> {
       }
 
       const maxEnergy = maxEnergyFor(player.rankLevel);
-      const regen = energyAfterRegen(player.energy, maxEnergy, player.lastEnergyAt, now);
       const staminaLevel = levelOf(player.staminaPts);
+      const regen = energyAfterRegen(player.energy, maxEnergy, player.lastEnergyAt, now, staminaLevel);
       const cost = majorMinEnergy(major.tier);
       const free = FREE_ENERGY || admin;
       if (!free && regen.energy < cost) throw new Error("NO_ENERGY");
