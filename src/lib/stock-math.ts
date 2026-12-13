@@ -5,7 +5,7 @@
 // and a trade is paid at the average price across the push it causes. That way buying and selling straight back
 // costs nothing but the broker fee: there is no way to pump a price with your own money and sell into it.
 
-export const PRESSURE_DEPTH = 1000; // shares it takes to move a price most of the way to its limit
+export const PRESSURE_DEPTH = 4000; // shares it takes to move a price most of the way to its limit
 export const PRESSURE_MAX = 0.3; // buying and selling can move a price by at most 30% either way
 export const PRESSURE_HALF_LIFE_MS = 45 * 60_000; // old trades count half as much after 45 minutes
 
