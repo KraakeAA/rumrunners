@@ -6,9 +6,28 @@ export const ENERGY_REGEN_MS = 4_000;
 // Job costs are written in energy points; one "unit" of effort is 10 points.
 export const ENERGY_UNIT = 10;
 
-// Everyone starts with 400 energy, and every rank adds 50 more.
+// Everyone starts with 400 energy. The tank grows slowly at first and faster at the higher ranks, up to 4,500 at the top.
+export const TOP_ENERGY = 4500;
 export function maxEnergyFor(rankLevel: number): number {
-  return 400 + Math.max(0, rankLevel - 1) * 50;
+  const r = Math.min(12, Math.max(0, rankLevel - 1));
+  return Math.round((400 + (TOP_ENERGY - 400) * Math.pow(r / 12, 2)) / 5) * 5;
+}
+
+// The tank used to grow by 50 a rank. Job costs and the refill speed are scaled by how much bigger
+// the tank is now, so a full tank still buys the same number of jobs and refills in the same time.
+export function energyFactor(rankLevel: number): number {
+  const r = Math.min(12, Math.max(0, rankLevel - 1));
+  return maxEnergyFor(rankLevel) / (400 + r * 50);
+}
+
+// How long one point of energy takes to come back for a tank of this size.
+export function regenMsFor(maximum: number): number {
+  let rank = 1;
+  for (let l = 1; l <= 13; l++) {
+    if (Math.abs(maxEnergyFor(l) - maximum) < Math.abs(maxEnergyFor(rank) - maximum)) rank = l;
+  }
+  const oldMax = 400 + (rank - 1) * 50;
+  return Math.max(1, Math.round((ENERGY_REGEN_MS * oldMax) / Math.max(1, maximum)));
 }
 
 // Each job has its own cooldown. Bigger jobs take longer to recover from.
@@ -238,7 +257,7 @@ export const CRIMES: CrimeDef[] = [
         win: "You load the van in silence and drive off with the lot.",
         messy: "The van's engine coughs loudly. You leave a third of the load behind.",
         fail: "A lamp swings across the yard.",
-        risk: 0,
+                risk: 0,
         pay: 1
       },
       {
@@ -263,7 +282,7 @@ export const CRIMES: CrimeDef[] = [
     maxCash: 1300,
     xpSuccess: 48,
     xpFail: 9,
-    heat: 5,
+        heat: 5,
     scenes: [
       {
         title: "The Crown & Anchor's landlord",
@@ -378,7 +397,7 @@ export const CRIMES: CrimeDef[] = [
       }
     ]
   },
-    {
+  {
     id: "jewellery",
     name: "Jewellery Heist",
     description: "Diamonds, pearls and a very quiet exit.",
@@ -478,7 +497,7 @@ export const CRIMES: CrimeDef[] = [
       {
         title: "A provincial branch with a weak lock",
         setup: "A small-town branch has a famously weak lock and a manager who sleeps heavily.",
-        win: "The vault door swings open. By dawn you're two counties away.",
+                win: "The vault door swings open. By dawn you're two counties away.",
         messy: "The vault door sticks. You empty one drawer and leave the rest.",
         fail: "A night watchman checks his round early.",
         risk: 0.03,
@@ -542,7 +561,7 @@ export const CRIMES: CrimeDef[] = [
         messy: "The train brakes hard. A bar drops to the tracks and you have to leave it.",
         fail: "A steward is moving through the train.",
         risk: -0.06,
-        pay: 1.4
+                pay: 1.4
       }
     ]
   },
@@ -713,12 +732,26 @@ export function successChance(
 // Your chance at a crime starts at 0% and grows with every attempt you make at that crime,
 // reaching 100%. The better the crime, the more attempts it takes to master it.
 export const CRIME_START_CHANCE = 0;
+// What a crime costs in energy, before Stamina. It is a share of the full tank at the rank where the crime unlocks,
+// and the share rises from 3% (Pickpocket) to 8% (the top heists), so harder jobs take more out of you
+// and you climb slowly. It does not change as you rank up, so old jobs get cheaper next to your growing tank.
+export function crimeEnergy(crime: CrimeDef): number {
+  const i = Math.max(0, CRIMES.findIndex((c) => c.id === crime.id));
+  const share = 0.03 + (0.05 * i) / Math.max(1, CRIMES.length - 1);
+  return Math.max(5, Math.round((maxEnergyFor(crime.minRankLevel) * share) / 5) * 5);
+}
+
+// Auto theft: 5% of the tank at the rank each job opens, rising 1% a job.
+export function theftEnergy(minRank: number, level: number): number {
+  return Math.max(5, Math.round((maxEnergyFor(minRank) * (0.05 + 0.01 * (level - 1))) / 5) * 5);
+}
+
 export function crimeAttemptsToMaster(crime: CrimeDef): number {
   const i = Math.max(0, CRIMES.findIndex((c) => c.id === crime.id));
   return 25 + i * 12;
 }
 export function crimeChance(crime: CrimeDef, attempts: number): number {
-  const m = Math.min(1, Math.max(0, attempts) / crimeAttemptsToMaster(crime));
+    const m = Math.min(1, Math.max(0, attempts) / crimeAttemptsToMaster(crime));
   return CRIME_START_CHANCE + (1 - CRIME_START_CHANCE) * m;
 }
 
@@ -745,6 +778,7 @@ function pick<T>(items: T[], rng: () => number): T {
 function tidy(amount: number) {
   return amount >= 100 ? Math.round(amount / 5) * 5 : Math.round(amount);
 }
+
 export function playCrime(
   crime: CrimeDef,
   rankLevel: number,
@@ -855,8 +889,9 @@ export function energyAfterRegen(
   lastAt: Date,
   now = new Date()
 ) {
+  const step = regenMsFor(maximum);
   const intervals = Math.floor(
-    (now.getTime() - lastAt.getTime()) / ENERGY_REGEN_MS
+    (now.getTime() - lastAt.getTime()) / step
   );
 
   const gained = Math.min(
@@ -868,7 +903,7 @@ export function energyAfterRegen(
     energy: current + gained,
     lastEnergyAt:
       gained > 0
-        ? new Date(lastAt.getTime() + gained * ENERGY_REGEN_MS)
+        ? new Date(lastAt.getTime() + gained * step)
         : lastAt
   };
 }
@@ -889,7 +924,7 @@ export function rollCrime(crime: CrimeDef, rankLevel: number) {
             MONEY_SCALE
         )
       )
-    : 0;
+        : 0;
 
   return {
     success,
