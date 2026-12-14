@@ -76,6 +76,10 @@ const css = `
 .bj-hand.dealer .bj-card.flip { animation-duration: .24s; }
 .bj-card { position: relative; width: calc(11 * var(--u)); height: calc(15.4 * var(--u)); border-radius: calc(1.1 * var(--u)); background: #fbf7ec; border: 1px solid #b9ad8a; box-shadow: 0 1px 3px rgba(0,0,0,.6); font-family: Georgia, serif; animation: bjDeal .42s cubic-bezier(.2,.7,.3,1) both; flex-shrink: 0; }
 .bj-card.flip { animation: bjFlip .4s ease-out both; }
+/* On a split, the second card slides across the felt to start the new hand (no spin). */
+.bj-card.slide { animation: bjSlide .45s cubic-bezier(.2,.7,.3,1) both; }
+/* A doubled hand's last card is dealt sideways, like at a real table. */
+.bj-card.dbl { animation-name: bjDealSide; margin-left: calc(-3.6 * var(--u)); margin-top: calc(2.2 * var(--u)); }
 .bj-card + .bj-card { margin-left: calc(-7.4 * var(--u)); }
 .bj-back { background: repeating-linear-gradient(45deg, #8c2f2f 0 calc(1.1 * var(--u)), #6a2020 calc(1.1 * var(--u)) calc(2.2 * var(--u))); border: calc(.55 * var(--u)) solid #fbf7ec; box-sizing: border-box; }
 .bj-card.img { background: transparent; border: 0; box-shadow: none; border-radius: calc(.7 * var(--u)); }
@@ -119,6 +123,13 @@ const css = `
   15% { opacity: 1; }
   72% { transform: translate(-.8cqw, .6cqw) rotate(-3deg) scale(1); opacity: 1; }
   100% { transform: none; opacity: 1; }
+}
+@keyframes bjSlide { 0% { transform: translate(var(--fx, 20cqw), var(--fy, 0)); } 100% { transform: none; } }
+@keyframes bjDealSide {
+  0% { transform: translate(var(--fx, 40cqw), var(--fy, -20cqw)) rotate(28deg) scale(.85); opacity: 0; }
+  15% { opacity: 1; }
+  72% { transform: rotate(84deg); opacity: 1; }
+  100% { transform: rotate(90deg); opacity: 1; }
 }
 @keyframes bjFlip { 0% { transform: perspective(60cqw) rotateY(90deg) scale(1.05); opacity: .4; } 100% { transform: none; opacity: 1; } }
 @keyframes bjChipDrop { 0% { transform: translateY(-9cqw) scale(1.25); opacity: 0; } 60% { transform: translateY(.6cqw) scale(1); opacity: 1; } 100% { transform: none; opacity: 1; } }
@@ -198,13 +209,14 @@ function ChipStack({
   );
 }
 
-function CardView({ card, delay = 0, flip = false, from }: { card?: Card; delay?: number; flip?: boolean; from?: [string, string] }) {
+function CardView({ card, delay = 0, flip = false, from, side = false }: { card?: Card; delay?: number; flip?: boolean; from?: [string, string]; side?: boolean }) {
   const style: CSSProperties = delay ? { animationDelay: `${delay}s` } : {};
   if (from) Object.assign(style, { ["--fx"]: from[0], ["--fy"]: from[1] });
+  const slide = !!from;
   if (!card) return <PlayingCard src={CARD_BACK_SRC} className="bj-card bj-back" style={style} />;
   const red = card.s === 1 || card.s === 2;
   return (
-    <PlayingCard src={cardSrc(card.r, card.s)} className={`bj-card${flip ? " flip" : ""}`} style={{ ...style, color: red ? "#b3261e" : "#1a1a1a" }}>
+    <PlayingCard src={cardSrc(card.r, card.s)} className={`bj-card${flip ? " flip" : ""}${side ? " dbl" : ""}${slide ? " slide" : ""}`} style={{ ...style, color: red ? "#b3261e" : "#1a1a1a" }}>
       <span className="rk">
         {RANKS[card.r]}
         <span className="st">{SUITS[card.s]}</span>
@@ -253,7 +265,9 @@ export default function BlackjackTable({
       .then((d) => {
         if (d?.inPlay) {
           setView(d);
-          setBet(String(d.hands.reduce((n: number, h: HandView) => n + (h.doubled ? h.bet / 2 : h.bet), 0)));
+          // The bet they started with: one hand's stake (before any double), even after a split.
+          const first: HandView | undefined = d.hands[0];
+          if (first) setBet(String(first.doubled ? first.bet / 2 : first.bet));
         }
       })
       .catch(() => {});
@@ -390,7 +404,8 @@ export default function BlackjackTable({
                       key={`p${i}-${j}-${c.r}-${c.s}`}
                       card={c}
                       delay={split && h.cards.length === 2 ? (j === 0 ? 0 : 0.4 + i * 0.3) : h.cards.length <= 2 ? j * 0.18 : 0}
-                      from={split && i === 1 && j === 0 && h.cards.length === 2 ? ["20cqw", "0cqw"] : undefined}
+                      from={split && i === 1 && j === 0 && h.cards.length === 2 ? ["30cqw", "0cqw"] : undefined}
+                      side={h.doubled && j === h.cards.length - 1}
                     />
                   ))}
                   <div className={`bj-chips ${split ? "top" : "side"}`}>
