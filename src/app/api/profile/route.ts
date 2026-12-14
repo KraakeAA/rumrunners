@@ -4,6 +4,7 @@ import { dropCasinosOf } from "@/lib/death";
 import { cancelLedOc } from "@/lib/oc";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
+import { cleanCountry } from "@/lib/countries";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -35,7 +36,8 @@ export async function GET() {
       showProfileViews: true,
       showOrganization: true,
       bustNotices: true,
-      auctionBanner: true
+      auctionBanner: true,
+      country: true
     }
   });
   if (!p) return NextResponse.json({ error: "Player not found." }, { status: 404 });
@@ -79,6 +81,15 @@ export async function POST(req: Request) {
     }
     await prisma.player.update({ where: { id: me.id }, data: { profilePictureUrl: url } });
     return NextResponse.json({ ok: true, message: "Your picture has been updated." });
+  }
+
+  // The flag shown by your name on your profile. An empty choice takes it off.
+  if (action === "country") {
+    const raw = String(body.country ?? "").trim();
+    const country = raw === "" ? null : cleanCountry(raw);
+    if (raw !== "" && !country) return NextResponse.json({ error: "Pick a country from the list." }, { status: 400 });
+    await prisma.player.update({ where: { id: me.id }, data: { country } });
+    return NextResponse.json({ ok: true, message: country ? "Your country has been updated." : "Your flag has been removed." });
   }
 
   if (action === "status") {
