@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { renderBB } from "@/lib/bbcode";
+import { IMG_TAG, withImages } from "@/lib/imgtags";
 import { staffLevel } from "@/lib/staff";
 import { ocWaitLeft } from "@/lib/oc";
 import { ocShaveMs } from "@/lib/brothel-server";
@@ -353,7 +354,16 @@ export default async function PlayerProfile({
             lineHeight: 1.4
           }}
         >
-          {player.profileQuote ? renderBB(player.profileQuote) : <span style={{ color: "#8f8873" }}>No quote yet.</span>}
+          {player.profileQuote ? (
+            // Pictures in the quote show full width. Anyone who turned off "See pictures in other players' profiles?" sees the words only.
+            isMe || viewer?.allowProfileImages !== false ? (
+              withImages(player.profileQuote, (chunk, key) => <span key={key}>{renderBB(chunk)}</span>, "quote", "full")
+            ) : (
+              renderBB(player.profileQuote.replace(new RegExp(IMG_TAG.source, "gi"), "").trim())
+            )
+          ) : (
+            <span style={{ color: "#8f8873" }}>No quote yet.</span>
+          )}
         </div>
       </div>
     </div>
