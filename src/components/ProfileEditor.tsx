@@ -4,7 +4,6 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { FriendsTab, TimersTab } from "@/components/ProfileTabs";
 import ReferralTab from "@/components/ReferralTab";
 import ImagePicker from "@/components/ImagePicker";
-import { COUNTRIES, flagUrl } from "@/lib/countries";
 
 type Data = {
   username: string;
@@ -18,7 +17,6 @@ type Data = {
   showOrganization: boolean;
   bustNotices: boolean;
   auctionBanner: boolean;
-  country: string | null;
 };
 
 const OPTIONS: { key: keyof Data; label: string }[] = [
@@ -72,7 +70,6 @@ export default function ProfileEditor() {
   const [d, setD] = useState<Data | null>(null);
   const [quote, setQuote] = useState("");
   const [pic, setPic] = useState("");
-  const [country, setCountry] = useState("");
   const [status, setStatus] = useState("");
   const [mins, setMins] = useState(0);
   const [msg, setMsg] = useState("");
@@ -93,7 +90,6 @@ export default function ProfileEditor() {
         setD(j);
         setQuote(j.profileQuote ?? "");
         setPic(j.profilePictureUrl ?? "");
-        setCountry(j.country ?? "");
         setStatus(j.profileStatus ?? "");
       })
       .catch(() => {});
@@ -288,41 +284,6 @@ export default function ProfileEditor() {
           </div>
         </section>
                     <section>
-          <div style={bar}>Country</div>
-          <div style={{ ...cell, display: "grid", gap: 6 }}>
-            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              {country && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={flagUrl(country)} alt="" width={26} height={17} style={{ objectFit: "cover", border: "1px solid #6b5d3a", flexShrink: 0 }} />
-              )}
-              <select style={{ ...field, flex: 1, minWidth: 0 }} value={country} onChange={(e) => setCountry(e.target.value)}>
-                <option value="">No flag</option>
-                <optgroup label="United Kingdom">
-                  {COUNTRIES.slice(0, 5).map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.name}
-                    </option>
-                  ))}
-                </optgroup>
-                <optgroup label="Everywhere else">
-                  {COUNTRIES.slice(5).map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.name}
-                    </option>
-                  ))}
-                </optgroup>
-              </select>
-            </div>
-            <div style={{ fontSize: 12, color: "#c9bfa6" }}>Your flag shows next to your name on your profile.</div>
-            <div style={{ textAlign: "right" }}>
-              <button className="button" style={{ ...blue, opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={() => save({ action: "country", country })}>
-                Update!
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <section>
           <div style={bar}>Profile Picture</div>
           <div style={{ ...cell, display: "grid", gap: 6 }}>
             {pic && /^https:\/\//i.test(pic) && (
