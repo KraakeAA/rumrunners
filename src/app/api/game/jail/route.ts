@@ -187,7 +187,9 @@ export async function POST(req: Request) {
           });
           if (freed.count === 0) throw new Error("ALREADY_FREE");
 
-          const xp = 4 + security * 4;
+          // XP for a bust: more for a tougher cell, and a little more as you climb the ranks (up to half as much again).
+          // Security 1 to 5 gives 12 to 36 XP at Scum, and 17 to 53 at the top rank.
+          const xp = Math.round((6 + security * 6) * (1 + (Math.min(13, Math.max(1, me.rankLevel)) - 1) * 0.04));
           const newXp = me.experience + xp;
           const newLevel = Math.max(me.rankLevel, levelFromXp(newXp));
           const streak = me.bustStreak > 0 ? me.bustStreak + 1 : 1;
