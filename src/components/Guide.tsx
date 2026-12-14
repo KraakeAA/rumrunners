@@ -127,7 +127,7 @@ const CHAPTERS: Chapter[] = [
       { rows: [
         ["Full Health", "15 gold"],
         ["50 Bullets", "1 gold"],
-        ["Get Out of Jail", "gold, price shown in the shop"],
+        ["Get Out of Jail", "1 gold"],
         ["Reset Organised Crime wait", "60 gold, only when 6 hours or less are left"],
         ["Reset Travel wait", "10 gold"],
         ["Reset Travel and Border Heat", "20 gold"]
@@ -296,7 +296,7 @@ const CHAPTERS: Chapter[] = [
       ] }
     ]
   },
-  {
+    {
     id: "gym",
     title: "The Gymnasium",
     blocks: [
@@ -416,7 +416,7 @@ const CHAPTERS: Chapter[] = [
         "Each member picks a kit, and pays for their own. The cheap kit gives a 70% chance their part goes right. The high kit gives 99% but costs more.",
         "The driver brings their equipped car. A faster car gives better odds, from 70% to 99%. A bigger boot makes the vault larger, up to half again. Damage and a red-hot car take some off.",
         "The job only works if every member's part goes right. Four people at 99% give a high chance, but one weak link lowers the lot.",
-        "The vault is random, shaped by your gear and the ranks of everyone on the team. At the top rank it is roughly £360,000 to £660,000 before gear and luck. Lucky breaks can make it much bigger: 15% of the time it is half as big again, and 5% of the time it is three times as big.",
+        "The vault is random, shaped by your gear and the ranks of everyone on the team. At the top rank it is roughly £190,000 to £300,000 before luck. Lucky breaks can make it much bigger: 15% of the time it is half as big again, and 5% of the time it is three times as big.",
         "The take is split four ways equally unless the leader agrees otherwise.",
         "You can only take part in one organised crime every 8 hours, and a failed one counts too. The Gold Shop can clear the wait for 60 gold once 6 hours or less are left. The Brothel's Vera takes 2 hours off.",
         "A riskier job earns more XP."
@@ -447,7 +447,7 @@ const CHAPTERS: Chapter[] = [
       { rows: [
         ["Slot Machines", "Three sevens pays 500 times your bet, and three bars 100 times. Smaller prizes are far more common: two cherries come about once in 9 spins."],
         ["Keno", "Pick your numbers and see how many come up. The top prize is 10,000 times your bet."],
-        ["Blackjack", "Beat the dealer without going over 21. The dealer stands on all 17s. A win pays 1 to 1 and blackjack pays 3 to 2. You can split, double (but not after a split) and take insurance."],
+        ["Blackjack", "Beat the dealer without going over 21. The dealer stands on all 17s. A win pays 1 to 1 and blackjack pays 3 to 2. You can split, double (after a split too) and take insurance."],
         ["Roulette", "A single-zero wheel from 0 to 36. A single number pays 36 times."],
         ["Jacks or Better", "Video poker. Five cards are dealt, you keep any and the rest are replaced once. The top prize is 800 times."],
         ["Racetrack", "Back a colour. A colour that pays N times wins a little under 1 race in N, so yellow wins just under 1 in 2 and green just under 1 in 11. The top payout is 11 times."]
