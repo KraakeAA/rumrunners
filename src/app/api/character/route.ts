@@ -3,12 +3,19 @@ import { isAdminUser, strengthFor } from "@/lib/admin-bypass";
 import { TESTER_GEAR } from "@/lib/testing";
 import { denyIfDead } from "@/lib/alive";
 import { NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { wealthStatus } from "@/lib/wealth";
 import { carModel } from "@/lib/era";
 import { equippedCar } from "@/lib/cars-server";
 import { cargoOf, cargoTotal } from "@/lib/booze";
+import { lockPlayer } from "@/lib/lock";
+import { energyAfterRegen, maxEnergyFor } from "@/lib/game";
+import { SUPPLIES, effectText, isSupplyType, rollLoot, supplyImage, supplyOf, supplyType, supplyWaitLeft } from "@/lib/supplies";
+import { regenHealth } from "@/lib/whack";
+import { jailRemaining } from "@/lib/jail";
+import { STATION_JAIL_REASON } from "@/lib/borderheat";
 import {
   SLOTS,
   cleanEquipped,
@@ -74,6 +81,20 @@ async function view(playerId: string) {
     })
     .filter((x): x is NonNullable<typeof x> => x !== null);
 
+  // Items found on crimes, with how many uses are left and the wait before the next use.
+  const supplies = SUPPLIES.map((s) => ({
+    type: supplyType(s.key),
+    key: s.key,
+    name: s.name,
+    note: s.note,
+    effect: effectText(s),
+    button: s.button,
+    image: supplyImage(s),
+    uses: s.uses,
+    quantity: owned.find((o) => o.itemType === supplyType(s.key))?.quantity ?? 0,
+    waitLeft: supplyWaitLeft(player.suppliesUsedAt, s)
+  })).filter((s) => s.quantity > 0);
+
   return {
     name: player.username,
     rank: player.rank,
@@ -110,7 +131,8 @@ async function view(playerId: string) {
         item: item && typeKey ? { type: typeKey, name: item.name, kind: item.kind, value: item.value } : null
       };
     }),
-    kit
+    kit,
+    supplies
   };
 }
 
@@ -128,7 +150,6 @@ export async function GET() {
     return NextResponse.json({ error: "Your character could not be loaded." }, { status: 500 });
   }
 }
-
 export async function POST(req: Request) {
   const __dead = await denyIfDead();
   if (__dead) return __dead;
@@ -143,6 +164,109 @@ export async function POST(req: Request) {
 
     const me = await prisma.player.findUnique({ where: { userId } });
     if (!me) return NextResponse.json({ error: "Player not found." }, { status: 404 });
+
+    // Using an item found on a crime. Each kind does its own thing; see src/lib/supplies.ts.
+    if (action === "use") {
+      const supply = isSupplyType(typeKey) ? supplyOf(typeKey) : undefined;
+      if (!supply) return NextResponse.json({ error: "That can't be used." }, { status: 400 });
+      const result = await prisma.$transaction(async (tx) => {
+        await lockPlayer(tx, userId);
+        const p = await tx.player.findUnique({ where: { id: me.id } });
+        if (!p) throw new Error("NOT_FOUND");
+        const now = new Date();
+        const wait = supplyWaitLeft(p.suppliesUsedAt, supply, now.getTime());
+        if (wait > 0) throw new Error(`WAIT:${wait}`);
+
+        const data: Prisma.PlayerUpdateInput = {};
+        let text = "";
+        let energyNow: number | null = null;
+        const e = supply.effect;
+        if (e.kind === "energy") {
+          const max = maxEnergyFor(p.rankLevel);
+          const regen = energyAfterRegen(p.energy, max, p.lastEnergyAt, now, levelOf(p.staminaPts));
+          if (regen.energy >= max) throw new Error("ENERGY_FULL");
+          const energy = Math.min(max, regen.energy + e.amount);
+          data.energy = energy;
+          data.maxEnergy = max;
+          // A full tank has no running clock; otherwise the clock keeps running from where it was.
+          data.lastEnergyAt = energy >= max ? now : regen.lastEnergyAt;
+          energyNow = energy;
+          text = `+${(energy - regen.energy).toLocaleString("en-GB")} energy.`;
+        } else if (e.kind === "health") {
+          const h = regenHealth(p.health, p.healthAt, now.getTime());
+          if (h.health >= 100) throw new Error("HEALTH_FULL");
+          const health = Math.min(100, h.health + e.amount);
+          data.health = health;
+          data.healthAt = health >= 100 ? null : h.healthAt ?? now;
+          text = `+${health - h.health} health.`;
+        } else if (e.kind === "jail") {
+          const left = jailRemaining(p.jailUntil, now);
+          if (left <= 0) throw new Error("NOT_JAILED");
+          if (p.jailReason === STATION_JAIL_REASON) throw new Error("STATION_CELL");
+          const keep = Math.max(1, Math.ceil(left * (1 - e.share)));
+          data.jailUntil = new Date(now.getTime() + keep * 1000);
+          text = `Your time inside drops to ${keep >= 60 ? `${Math.ceil(keep / 60)} minutes` : `${keep} seconds`}.`;
+        } else if (e.kind === "travel") {
+          const waiting =
+            (!!p.travelArrivesAt && p.travelArrivesAt.getTime() > now.getTime()) ||
+            (!!p.driveArrivesAt && p.driveArrivesAt.getTime() > now.getTime());
+          if (!waiting) throw new Error("NO_TRAVEL_WAIT");
+          data.travelArrivesAt = null;
+          data.driveArrivesAt = null;
+          text = "Your travel wait is cleared. You can travel straight away.";
+        } else {
+          const prize = rollLoot(p.rankLevel);
+          if (prize.kind === "cash") {
+            data.money = { increment: prize.amount };
+            text = `Inside: £${prize.amount.toLocaleString("en-GB")} in cash.`;
+          } else if (prize.kind === "bullets") {
+            data.bullets = { increment: prize.amount };
+            text = `Inside: ${prize.amount.toLocaleString("en-GB")} bullets.`;
+          } else {
+            data.gold = { increment: prize.amount };
+            text = `Inside: ${prize.amount} gold!`;
+          }
+        }
+
+        const taken = await tx.inventoryItem.updateMany({
+          where: { playerId: p.id, itemType: supplyType(supply.key), quantity: { gte: 1 } },
+          data: { quantity: { decrement: 1 } }
+        });
+        if (taken.count !== 1) throw new Error("NONE");
+        await tx.inventoryItem.deleteMany({ where: { playerId: p.id, itemType: supplyType(supply.key), quantity: { lte: 0 } } });
+        if (supply.waitMs > 0) {
+          const prev = (p.suppliesUsedAt && typeof p.suppliesUsedAt === "object" ? p.suppliesUsedAt : {}) as Record<string, string>;
+          data.suppliesUsedAt = { ...prev, [supply.wait]: now.toISOString() };
+        }
+        await tx.player.update({ where: { id: p.id }, data });
+        return { text, energy: energyNow };
+      }).catch((err: unknown) => {
+        const m = err instanceof Error ? err.message : "";
+        if (m.startsWith("WAIT:")) {
+          const secs = Number(m.slice(5));
+          const h = Math.floor(secs / 3600);
+          const mins = Math.ceil((secs % 3600) / 60);
+          return { error: `You can use that again in ${h > 0 ? `${h}h ` : ""}${mins}m.` };
+        }
+        const errors: Record<string, string> = {
+          ENERGY_FULL: "Your energy is already full. Save it for later.",
+          HEALTH_FULL: "You're already in full health. Save it for later.",
+          NOT_JAILED: "Save it for when you're locked up. It halves your time inside.",
+          STATION_CELL: "Nothing gets you out of a station cell quicker. Sit it out.",
+          NO_TRAVEL_WAIT: "You have no travel wait to clear. Save it for later.",
+          NONE: "You haven't got one of those."
+        };
+        if (errors[m]) return { error: errors[m] };
+        throw err;
+      });
+      if ("error" in result) return NextResponse.json({ error: result.error }, { status: 400 });
+      return NextResponse.json({
+        ok: true,
+        message: `${supply.name}: ${result.text}`,
+        energy: result.energy,
+        ...(await view(me.id))
+      });
+    }
 
     const equipped = cleanEquipped(me.equipped);
     const slot = slotOf(typeKey);
