@@ -36,8 +36,8 @@ const PAY_LEFT = [
   { key: "royal", name: "ROYAL FLUSH", mult: 800 },
   { key: "straightflush", name: "STRAIGHT FLUSH", mult: 50 },
   { key: "four", name: "FOUR OF A KIND", mult: 25 },
-  { key: "fullhouse", name: "FULL HOUSE", mult: 8 },
-  { key: "flush", name: "FLUSH", mult: 5 }
+  { key: "fullhouse", name: "FULL HOUSE", mult: 9 },
+  { key: "flush", name: "FLUSH", mult: 6 }
 ];
 const PAY_RIGHT = [
   { key: "straight", name: "STRAIGHT", mult: 4 },
