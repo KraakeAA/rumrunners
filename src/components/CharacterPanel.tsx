@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import ItemIcon from "@/components/ItemIcon";
 import { commas } from "@/lib/commas";
+import LootboxReveal, { type LootReveal } from "@/components/LootboxReveal";
 
 type SlotItem = { type: string; name: string; kind: string; value: number };
 type Slot = { key: string; label: string; side: "left" | "right"; item: SlotItem | null };
@@ -459,6 +460,8 @@ export default function CharacterPanel({
   const [found, setFound] = useState<{ kind: string; id: string; name: string; line: string; state: string }[]>([]);
   const [foundPick, setFoundPick] = useState("");
   const [supplyPick, setSupplyPick] = useState("");
+  // The prizes from a loot box just opened, shown full screen.
+  const [loot, setLoot] = useState<LootReveal[] | null>(null);
   const [sellPrice, setSellPrice] = useState("");
   const [sellCur, setSellCur] = useState<"cash" | "gold">("cash");
   const [busy, setBusy] = useState(false);
@@ -631,6 +634,7 @@ export default function CharacterPanel({
         setData(d);
         setMessage(d.message ?? "");
         if (typeof d.energy === "number") window.dispatchEvent(new CustomEvent("rr:energy", { detail: d.energy }));
+        if (Array.isArray(d.loot) && d.loot.length > 0) setLoot(d.loot);
         if (!(d.supplies ?? []).some((x: Supply) => x.type === type)) setSupplyPick("");
       }
     } catch {
@@ -1276,6 +1280,7 @@ export default function CharacterPanel({
           </>
         )}
       </div>
+      {loot && <LootboxReveal loot={loot} onClose={() => setLoot(null)} />}
     </div>
   );
 }
