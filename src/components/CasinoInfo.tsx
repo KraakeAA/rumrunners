@@ -50,7 +50,7 @@ const RULES: Record<InfoGame, { title: string; intro: string[]; lines?: string[]
   },
   Blackjack: {
     title: "Blackjack",
-    intro: ["Get closer to 21 than the dealer without going over. Hit to take a card, stand to keep your hand. The dealer stands on all 17s. Double down for one more card on a doubled bet, or split a pair into two hands (once). You cannot double after a split. If the dealer shows an ace you can take insurance for half your bet."],
+    intro: ["Get closer to 21 than the dealer without going over. Hit to take a card, stand to keep your hand. The dealer stands on all 17s. Double down for one more card on a doubled bet, or split a pair into two hands (once). You can double on each hand after a split (not on split aces). If the dealer shows an ace you can take insurance for half your bet."],
     lines: ["Blackjack will pay out your bet x 2.5", "A winning hand will pay out your bet x 2", "A push returns your bet", "Insurance is offered when the dealer shows an Ace. It costs half your bet, on top of your bet, and pays 2 to 1 if the dealer has blackjack. You need enough cash to cover it", "A 21 after a split is not a blackjack"]
   },
   Racetrack: {
@@ -80,8 +80,8 @@ const RULES: Record<InfoGame, { title: string; intro: string[]; lines?: string[]
       "Royal Flush pays out your bet x 800",
       "Straight Flush pays out your bet x 50",
       "Four of a Kind pays out your bet x 25",
-      "Full House pays out your bet x 8",
-      "Flush pays out your bet x 5",
+      "Full House pays out your bet x 9",
+      "Flush pays out your bet x 6",
       "Straight pays out your bet x 4",
       "Three of a Kind pays out your bet x 3",
       "Two Pair pays out your bet x 2",
