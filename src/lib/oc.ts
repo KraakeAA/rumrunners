@@ -46,10 +46,11 @@ export const OC_ITEMS: Record<OcRole, Record<OcChoice, string>> = {
 // ---- The vault ----
 // A job pays a random vault. The gear the team brought changes how big it is,
 // and now and then the take is boosted by a lucky break.
-export const VAULT_MIN = 180000;
-export const VAULT_MAX = 330000;
+// At the top rank a vault holds £190,000 to £300,000 (lower ranks get less), before any lucky break or car bonus.
+export const VAULT_MIN = 190000;
+export const VAULT_MAX = 300000;
 // Every vault is this many times bigger. Only the money changes: XP, kit costs and odds are worked out as before.
-export const VAULT_SCALE = 2;
+export const VAULT_SCALE = 1;
 
 // What each person pays for their own kit, charged to them when the leader commits the job.
 // The driver pays running costs (fuel, false plates, bribes) by the class of car they bring.
@@ -102,20 +103,14 @@ export function ocWaitLeft(last: Date | null | undefined, resetAt: Date | null |
 }
 
 // Rank comes from experience, and a job's XP is set by how far along the rank ladder each person is,
-// so ranking by organised crime has the same pace for everyone:
-//   Scum / Mug: one job is worth two ranks.   Thug: one job is one rank.   Crook: two jobs a rank.
-//   Villain: two jobs.  Gunman: three.  Gangster: four.  After that one more job per rank each time.
+// so ranking by organised crime has the same pace for everyone. The number of jobs a rank takes is the
+// rank's own number: Scum 1 job, Mug 2, Thug 3, Crook 4, Villain 5, Gunman 6, Gangster 7, and so on.
+// From Scum to Gangster is 21 jobs, about a week at one job every 8 hours (before any crimes).
 // A risky team earns up to double (1 + the chance of failure). The size of the vault doesn't change XP.
-const OC_JOBS_PER_RANK = [0, 0, 0, 1, 2, 2, 3, 4]; // by level (index = level); levels above this use level - 3
 export function ocXp(level: number, chancePercent: number): number {
   const lv = Math.max(1, Math.min(MAX_LEVEL - 1, Math.floor(level)));
   const risk = 1 - Math.min(100, Math.max(0, chancePercent)) / 100;
-  let base: number;
-  if (lv <= 2) base = xpForLevel(3); // Scum and Mug: two ranks from nothing
-  else {
-    const jobs = lv < OC_JOBS_PER_RANK.length ? OC_JOBS_PER_RANK[lv] : lv - 3;
-    base = (xpForLevel(lv + 1) - xpForLevel(lv)) / jobs;
-  }
+  const base = (xpForLevel(lv + 1) - xpForLevel(lv)) / lv;
   return Math.max(1, Math.round(base * (1 + risk)));
 }
 
