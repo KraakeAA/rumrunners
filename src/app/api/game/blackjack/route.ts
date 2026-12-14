@@ -93,7 +93,8 @@ function view(st: BJState, dealer: Card[], money: number, done: boolean) {
     dealer: shown,
     dealerTotal: handValue(shown),
     hidden: !done,
-    canDouble: Boolean(playing && !st.split && active.cards.length === 2 && money >= active.bet),
+    // Double on any two cards, including each hand after a split (split aces are dealt one card and stand).
+    canDouble: Boolean(playing && active.cards.length === 2 && money >= active.bet),
     canSplit: Boolean(
       playing &&
         !st.split &&
@@ -342,7 +343,7 @@ export async function POST(req: Request) {
       } else if (action === "stand") {
         hand.done = true;
       } else if (action === "double") {
-        if (st.split || hand.cards.length !== 2) throw new Error("BAD_MOVE");
+        if (hand.cards.length !== 2) throw new Error("BAD_MOVE");
         await takeExtra(tx, playerId, hand.bet);
         hand.bet = hand.bet * 2;
         hand.doubled = true;
