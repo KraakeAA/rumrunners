@@ -326,7 +326,7 @@ const CHAPTERS: Chapter[] = [
       { p: "A sentence gets longer with the size of the job and a little with your rank. A cell has a security level from 1 to 5. A top-rank bullion heist is only a couple of minutes." },
       { rows: [
         ["Break yourself out", "Once per sentence. The base chance is 35%, minus 6% for each security level above 1 (never below 10%), plus your Agility bonus. A failed try adds time: half of what is left, at least 5 seconds."],
-        ["Break someone else out", "Base chance 70%, minus 12% for each security level above 1 (never below 20%), plus your Agility bonus. You earn XP. If you are caught you are locked up too."],
+        ["Break someone else out", "Hard when you are new: about 15% at Scum in the easiest cell, and only 6% in the toughest. Every rank and every level of Agility makes you better, up to 70% at the top rank with Agility 30 (28% in the toughest cell). You earn XP. If you are caught you are locked up too."],
         ["Gold", "The Gold Shop sells a Get Out of Jail card."]
       ] },
       { tip: "Some cells cannot be broken out of, such as the one you land in when police seize your smuggled cigarettes." }
