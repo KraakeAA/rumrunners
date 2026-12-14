@@ -13,6 +13,7 @@ import { HEAD_ADMIN_USERNAME, isHeadAdmin, staffLevel } from "@/lib/staff";
 import { FACTORY, HOUSE_MAX_BET, MIN_OWNER_MAX_BET, OPENING_WINDOW_MS } from "@/lib/venues";
 import { rankFor } from "@/lib/titles";
 import { cleanEquipped, findByType, PROTECTION_CAP } from "@/lib/store";
+import { wipeEverything } from "@/lib/wipe";
 
 class Refuse extends Error {}
 
@@ -281,7 +282,7 @@ export async function GET(req: Request) {
       const [escrows, sales] = await Promise.all([
         prisma.escrow.findMany({
           where: { status: "completed", completedAt: { gte: since } },
-                    orderBy: { completedAt: "desc" },
+          orderBy: { completedAt: "desc" },
           take: 100,
           include: { items: true }
         }),
@@ -409,7 +410,6 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "That could not be loaded." }, { status: 500 });
   }
 }
-
 export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => ({}));
@@ -495,7 +495,7 @@ export async function POST(req: Request) {
           });
         }
         // Racket takings that have built up but not been collected start again from now.
-                                                       await tx.playerRacket.updateMany({ data: { lastCollectAt: now } });
+        await tx.playerRacket.updateMany({ data: { lastCollectAt: now } });
         return { players: players.count, crews: crews.count, casinos: casinos.count, factories: factories.count };
       });
       await logAdmin(admin.id, admin.username, "wipemoney", "", `Wiped all money: ${counts.players} players, ${counts.crews} crews. Dropped ${counts.casinos} casinos and ${counts.factories} bullet factories.`);
@@ -503,6 +503,17 @@ export async function POST(req: Request) {
         ok: true,
         message: `All money is gone: ${counts.players} players' cash and bank, ${counts.crews} crew banks. All ${counts.casinos} casinos and ${counts.factories} bullet factories were dropped and are back on the market.`
       });
+    }
+
+    // Resets the whole game: every player back to the start with nothing. Head administrator only, confirmed by typing.
+    if (action === "wipeall") {
+      if (!admin.headAdmin) throw new Refuse("Only the head administrator can reset the whole game.");
+      if (String(body.confirm ?? "") !== "RESET EVERYTHING") throw new Refuse("Type RESET EVERYTHING to confirm.");
+      const wipeGold = body.wipeGold === true;
+      const c = await wipeEverything({ wipeGold });
+      const text = `Reset the whole game: ${c.players} players back to Scum with nothing${wipeGold ? " (gold included)" : " (gold kept)"}, ${c.crews} crews disbanded, ${c.cars} cars removed, ${c.titles} titles emptied, ${c.casinos} casinos and ${c.factories} bullet factories back to the house.`;
+      await logAdmin(admin.id, admin.username, "wipeall", "", text);
+      return NextResponse.json({ ok: true, message: text });
     }
 
     const username = String(body.username ?? "").trim();
@@ -677,7 +688,7 @@ export async function POST(req: Request) {
     } else if (action === "removeshield") {
       await prisma.player.update({ where: { id: target.id }, data: { shieldUntil: null } });
       message = `${target.username}'s new-player protection is gone.`;
-          } else if (action === "clearheat") {
+    } else if (action === "clearheat") {
       await prisma.player.update({ where: { id: target.id }, data: { borderHeat: 0, borderHeatAt: null } });
       message = `${target.username}'s border heat is cleared.`;
     } else if (action === "renameplayer") {
