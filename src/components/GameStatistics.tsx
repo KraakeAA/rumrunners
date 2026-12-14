@@ -75,17 +75,44 @@ export default function GameStatistics() {
   const [s, setS] = useState<Stats | null>(null);
   const [error, setError] = useState("");
 
+  const [attempt, setAttempt] = useState(0);
+
+  // Gives up after 20 seconds instead of showing "Loading…" for ever, and can be tried again.
   useEffect(() => {
-    fetch("/api/stats", { cache: "no-store" })
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 20000);
+    setError("");
+    fetch("/api/stats", { cache: "no-store", signal: stop.signal })
       .then(async (r) => {
         const d = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(String(d.error ?? "Statistics could not be loaded."));
         setS(d);
       })
-      .catch((e) => setError(e instanceof Error ? e.message : "Statistics could not be loaded."));
-  }, []);
+      .catch((e) =>
+        setError(
+          stop.signal.aborted
+            ? "The statistics are taking too long to load. Try again in a moment."
+            : e instanceof Error
+              ? e.message
+              : "Statistics could not be loaded."
+        )
+      )
+      .finally(() => clearTimeout(timer));
+    return () => {
+      clearTimeout(timer);
+      stop.abort();
+    };
+  }, [attempt]);
 
-  if (error) return <p className="notice" style={{ color: "#f09a8c" }}>{error}</p>;
+  if (error && !s)
+    return (
+      <div style={{ textAlign: "center", padding: 12 }}>
+        <p className="notice" style={{ color: "#f09a8c" }}>{error}</p>
+        <button type="button" className="button" onClick={() => setAttempt((a) => a + 1)}>
+          Try again
+        </button>
+      </div>
+    );
   if (!s) return <p className="flavour">Loading…</p>;
 
   const m = s.money;
