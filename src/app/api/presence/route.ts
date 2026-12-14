@@ -4,6 +4,7 @@ import { getSessionUserId, getSessionStart } from "@/lib/session";
 import { maybeRunNpcs } from "@/lib/npc";
 import { staffLevel } from "@/lib/staff";
 import { noteDay } from "@/lib/referral";
+import { refreshCountry } from "@/lib/geo";
 
 export async function POST(req: Request) {
   try {
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
 
     const player = await prisma.player.findUnique({
       where: { userId },
-      select: { id: true, onlineSince: true }
+      select: { id: true, onlineSince: true, countryAt: true }
     });
 
     if (!player) {
@@ -43,6 +44,9 @@ export async function POST(req: Request) {
         ...(changed ? { onlineSince: signedIn } : {})
       }
     });
+
+    // The flag on their profile: where they are connecting from, checked once a day. It runs in the background.
+    refreshCountry(req, player.id, player.countryAt).catch(() => {});
 
     // A referred friend earns a "day played" for each different day they are active.
     if (active) noteDay(player.id).catch(() => {});
