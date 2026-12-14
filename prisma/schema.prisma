@@ -169,6 +169,8 @@ model Player {
   showHistory        Boolean @default(false)
   showBirthday       Boolean @default(false)
   showCountry        Boolean @default(false)
+  // The country picked in Edit Profile (a code from src/lib/countries.ts, e.g. "gb" or "gb-sct"). Shown as a flag by their name.
+  country            String?
   showOrganization   Boolean @default(true)
   showOcStatus       Boolean @default(true)
   allowProfileImages Boolean @default(true)
