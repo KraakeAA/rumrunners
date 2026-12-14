@@ -194,6 +194,7 @@ export async function loadVenueData(playerId: string): Promise<VenueData | null>
     currentCity: me.currentCity,
     me: { money: me.money, bullets: me.bullets },
     casinos: casinoViews,
-    factories: factoryViews
+    factories: factoryViews,
+    plinkoMaxBet: plinkoMax
   };
 }
