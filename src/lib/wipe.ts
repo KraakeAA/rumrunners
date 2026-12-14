@@ -208,7 +208,8 @@ export async function wipeEverything(opts: { wipeGold: boolean }): Promise<WipeC
           driveArrivesAt: null,
           borderHeat: 0,
           borderHeatAt: null,
-          profileViews: 0
+          profileViews: 0,
+          introSeenAt: null // everyone sees the opening scene again at the start of the new round
         }
       });
 
