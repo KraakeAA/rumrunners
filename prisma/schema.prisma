@@ -1236,3 +1236,15 @@ model SportsSync {
   fetchedAt DateTime
   data      Json?
 }
+// Every address an account has played from, for spotting duplicate accounts in the Admin tools.
+// One row per account and address: when it was first and last seen there. Written by api/presence (src/lib/iplog.ts).
+model IpLog {
+  id        String   @id @default(cuid())
+  userId    String
+  ip        String
+  firstSeen DateTime @default(now())
+  lastSeen  DateTime @default(now())
+
+  @@unique([userId, ip])
+  @@index([ip])
+}
