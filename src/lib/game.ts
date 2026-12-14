@@ -118,7 +118,7 @@ export const CRIMES: CrimeDef[] = [
     baseSuccess: 0.72,
     minCash: 80,
     maxCash: 200,
-    xpSuccess: 10,
+    xpSuccess: 6,
     xpFail: 2,
     heat: 2,
     scenes: [
@@ -160,7 +160,7 @@ export const CRIMES: CrimeDef[] = [
     baseSuccess: 0.65,
     minCash: 180,
     maxCash: 420,
-    xpSuccess: 28,
+    xpSuccess: 7,
     xpFail: 4,
     heat: 3,
     scenes: [
@@ -202,7 +202,7 @@ export const CRIMES: CrimeDef[] = [
     baseSuccess: 0.62,
     minCash: 260,
     maxCash: 600,
-    xpSuccess: 36,
+    xpSuccess: 14,
     xpFail: 6,
     heat: 3,
     scenes: [
@@ -235,7 +235,7 @@ export const CRIMES: CrimeDef[] = [
       }
     ]
   },
-  {
+    {
     id: "warehouse",
     name: "Warehouse Score",
     description: "Break into a goods warehouse on the docks. Serious cash if you get clean.",
@@ -244,7 +244,7 @@ export const CRIMES: CrimeDef[] = [
     baseSuccess: 0.55,
     minCash: 400,
     maxCash: 950,
-    xpSuccess: 44,
+    xpSuccess: 27,
     xpFail: 8,
     heat: 5,
     scenes: [
@@ -263,14 +263,14 @@ export const CRIMES: CrimeDef[] = [
         win: "You load the van in silence and drive off with the lot.",
         messy: "The van's engine coughs loudly. You leave a third of the load behind.",
         fail: "A lamp swings across the yard.",
-                risk: 0,
+        risk: 0,
         pay: 1
       },
       {
         title: "A clothing wholesaler by the canal",
         setup: "A wholesaler by the canal keeps the week's takings in an office above the stockroom.",
         win: "The office door yields. The takings and a few good coats are yours.",
-                messy: "The stairs creak. You take the cash tin and skip the coats.",
+        messy: "The stairs creak. You take the cash tin and skip the coats.",
         fail: "Someone is whistling in the yard below.",
         risk: -0.06,
         pay: 1.35
@@ -286,7 +286,7 @@ export const CRIMES: CrimeDef[] = [
     baseSuccess: 0.56,
     minCash: 600,
     maxCash: 1300,
-    xpSuccess: 48,
+    xpSuccess: 37,
     xpFail: 9,
     heat: 5,
     scenes: [
@@ -328,7 +328,7 @@ export const CRIMES: CrimeDef[] = [
     baseSuccess: 0.52,
     minCash: 750,
     maxCash: 1700,
-    xpSuccess: 52,
+    xpSuccess: 87,
     xpFail: 11,
     heat: 6,
     scenes: [
@@ -370,7 +370,7 @@ export const CRIMES: CrimeDef[] = [
     baseSuccess: 0.46,
     minCash: 1100,
     maxCash: 2600,
-    xpSuccess: 51,
+    xpSuccess: 94,
     xpFail: 13,
     heat: 8,
     scenes: [
@@ -412,7 +412,7 @@ export const CRIMES: CrimeDef[] = [
     baseSuccess: 0.44,
     minCash: 2200,
     maxCash: 4800,
-    xpSuccess: 56,
+    xpSuccess: 155,
     xpFail: 14,
     heat: 10,
     scenes: [
@@ -445,7 +445,7 @@ export const CRIMES: CrimeDef[] = [
       }
     ]
   },
-  {
+    {
     id: "dockside_run",
     name: "Dockside Smuggling Run",
     description: "Move contraband past the customs men.",
@@ -454,7 +454,7 @@ export const CRIMES: CrimeDef[] = [
     baseSuccess: 0.42,
     minCash: 3500,
     maxCash: 7500,
-    xpSuccess: 60,
+    xpSuccess: 261,
     xpFail: 15,
     heat: 11,
     scenes: [
@@ -496,14 +496,14 @@ export const CRIMES: CrimeDef[] = [
     baseSuccess: 0.4,
     minCash: 5500,
     maxCash: 12000,
-    xpSuccess: 64,
+    xpSuccess: 657,
     xpFail: 16,
     heat: 13,
     scenes: [
       {
         title: "A provincial branch with a weak lock",
         setup: "A small-town branch has a famously weak lock and a manager who sleeps heavily.",
-                win: "The vault door swings open. By dawn you're two counties away.",
+        win: "The vault door swings open. By dawn you're two counties away.",
         messy: "The vault door sticks. You empty one drawer and leave the rest.",
         fail: "A night watchman checks his round early.",
         risk: 0.03,
@@ -538,7 +538,7 @@ export const CRIMES: CrimeDef[] = [
     baseSuccess: 0.38,
     minCash: 9000,
     maxCash: 19000,
-    xpSuccess: 68,
+    xpSuccess: 1044,
     xpFail: 17,
     heat: 15,
     scenes: [
@@ -556,7 +556,7 @@ export const CRIMES: CrimeDef[] = [
         setup: "A payroll carriage leaves Euston with a mountain of wage packets.",
         win: "The coupling slips and the carriage rolls into a siding, quiet as you like.",
         messy: "A coupling jams and the carriage stops short. You carry off what you can.",
-                fail: "A signalman picks up his telephone.",
+        fail: "A signalman picks up his telephone.",
         risk: 0,
         pay: 1
       },
@@ -580,7 +580,7 @@ export const CRIMES: CrimeDef[] = [
     baseSuccess: 0.36,
     minCash: 30000,
     maxCash: 70000,
-    xpSuccess: 72,
+    xpSuccess: 1638,
     xpFail: 18,
     heat: 17,
     scenes: [
@@ -622,7 +622,7 @@ export const CRIMES: CrimeDef[] = [
     baseSuccess: 0.33,
     minCash: 42000,
     maxCash: 96000,
-    xpSuccess: 78,
+    xpSuccess: 1721,
     xpFail: 19,
     heat: 20,
     scenes: [
@@ -656,7 +656,6 @@ export const CRIMES: CrimeDef[] = [
     ]
   }
 ];
-
 export type CrimeTier =
   | "perfect"
   | "clean"
@@ -757,7 +756,7 @@ export function crimeAttemptsToMaster(crime: CrimeDef): number {
   return 25 + i * 12;
 }
 export function crimeChance(crime: CrimeDef, attempts: number): number {
-    const m = Math.min(1, Math.max(0, attempts) / crimeAttemptsToMaster(crime));
+  const m = Math.min(1, Math.max(0, attempts) / crimeAttemptsToMaster(crime));
   return CRIME_START_CHANCE + (1 - CRIME_START_CHANCE) * m;
 }
 
@@ -910,7 +909,7 @@ export function energyAfterRegen(
     energy: current + gained,
     lastEnergyAt:
       gained > 0
-            ? new Date(lastAt.getTime() + gained * step)
+        ? new Date(lastAt.getTime() + gained * step)
         : lastAt
   };
 }
