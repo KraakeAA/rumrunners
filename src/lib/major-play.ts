@@ -8,11 +8,12 @@ import { FREE_ENERGY } from "@/lib/testing";
 import { levelOf } from "@/lib/training";
 import { crimeCut, rankFor } from "@/lib/titles";
 import { crewTax } from "@/lib/crew-tax";
-import { ENERGY_UNIT, crimeEnergy, energyAfterRegen, levelFromXp, maxEnergyFor } from "@/lib/game";
+import { ENERGY_UNIT, energyAfterRegen, levelFromXp, maxEnergyFor } from "@/lib/game";
 import { jailRemaining, sendToJail, sentenceFor } from "@/lib/jail";
 import { notifyPromotion } from "@/lib/promotion";
 import {
   MAJOR_CHANCE,
+  MAJOR_XP,
   majorCooldownSeconds,
   MAJOR_CRIMES,
   majorMinEnergy,
@@ -79,7 +80,7 @@ export async function playMajor(tierNumber: number): Promise<NextResponse> {
       const net = gross - cut - crewTook;
 
       const xp = won
-        ? Math.max(1, Math.round((base.xpSuccess * spent) / Math.max(1, crimeEnergy(base))))
+        ? MAJOR_XP[major.tier] ?? 1000
         : Math.max(1, base.xpFail);
       const newXp = player.experience + xp;
       const newLevel = Math.max(player.rankLevel, levelFromXp(newXp));
