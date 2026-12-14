@@ -244,13 +244,14 @@ export function freshDeck(decks = 1): Card[] {
 
 /* ------------------------------ Video poker ----------------------------- */
 // Jacks or Better. Five cards are dealt, the player keeps any of them and the rest are replaced once.
+// "Full pay" 9/6 table: pays back about 99.5% with perfect play (about 97-98% for most players).
 
 export const POKER_PAYS: { key: string; label: string; mult: number }[] = [
   { key: "royal", label: "Royal Flush", mult: 800 },
   { key: "straightflush", label: "Straight Flush", mult: 50 },
   { key: "four", label: "Four of a Kind", mult: 25 },
-  { key: "fullhouse", label: "Full House", mult: 8 },
-  { key: "flush", label: "Flush", mult: 5 },
+  { key: "fullhouse", label: "Full House", mult: 9 },
+  { key: "flush", label: "Flush", mult: 6 },
   { key: "straight", label: "Straight", mult: 4 },
   { key: "three", label: "Three of a Kind", mult: 3 },
   { key: "twopair", label: "Two Pair", mult: 2 },
