@@ -7,7 +7,7 @@ import { CashIcon, GoldIcon } from "@/components/CurrencyIcons";
 //   1. the smuggler's crate drops in and the padlock rattles,
 //   2. the padlock is busted off with a flash of sparks and falls away,
 //   3. the lid bursts up off the crate and tumbles away, and gold light pours out,
-//   4. the prizes fly up out of the crate one by one and line up above it.
+//   4. the prizes fly up out of the crate one by one, in front of it, and line up above it.
 // Tap anywhere to close once they are all out.
 // Pictures: public/images/items/crate/ (body.webp, lid.webp, lock.webp).
 export type LootReveal = { kind: string; label: string; image: string | null };
@@ -24,8 +24,8 @@ const RATTLE_MS = 900; // the padlock rattles
 const BUST_AT = DROP_MS + RATTLE_MS; // the lock is smashed off
 const LID_AT = BUST_AT + 450; // the lid bursts off
 const OUT_AT = LID_AT + 450; // the first prize flies out
-const PRIZE_GAP_MS = 380; // between prizes
-const FLY_MS = 750; // each prize's flight
+const PRIZE_GAP_MS = 450; // between prizes
+const FLY_MS = 950; // each prize's flight: up out of the crate, then across to its place
 
 const SLOT = 108; // width of each prize in the row
 const ROW_H = 132; // height of the prize row (picture and label)
@@ -33,12 +33,18 @@ const GAP = 18; // between the row and the crate
 
 function PrizeArt({ p }: { p: LootReveal }) {
   const [bad, setBad] = useState(false);
+  const [noBullets, setNoBullets] = useState(false);
   if (p.kind === "item" && p.image && !bad) {
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={p.image} alt="" onError={() => setBad(true)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />;
   }
   if (p.kind === "cash") return <CashIcon width={78} />;
   if (p.kind === "gold") return <GoldIcon size={70} />;
+  if (p.kind === "bullets" && !noBullets) {
+    // The bullets picture, in the same style as the cash and gold (public/icons/bullets-256.webp).
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src="/icons/bullets-256.webp" alt="" width={74} height={74} onError={() => setNoBullets(true)} style={{ display: "block", objectFit: "contain" }} />;
+  }
   if (p.kind === "bullets") {
     return (
       <svg viewBox="0 0 48 48" width="72" height="72" aria-hidden="true">
@@ -162,9 +168,10 @@ export default function LootboxReveal({ loot, onClose }: { loot: LootReveal[]; o
           100% { opacity: 0.75; }
         }
         @keyframes rrFlyOut {
-          0% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.15) rotate(-20deg); }
-          15% { opacity: 1; }
-          55% { transform: translate(calc(var(--dx) * 0.45), calc(var(--dy) * 0.25 - 50px)) scale(1.15) rotate(8deg); }
+          0% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.2) rotate(0deg); }
+          10% { opacity: 1; }
+          35% { transform: translate(var(--dx), calc(var(--dy) - 80px)) scale(0.75) rotate(-6deg); }
+          70% { transform: translate(calc(var(--dx) * 0.15), -18px) scale(1.12) rotate(4deg); }
           100% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0deg); }
         }
         @keyframes rrPrizeGlow {
@@ -176,27 +183,11 @@ export default function LootboxReveal({ loot, onClose }: { loot: LootReveal[]; o
           to { transform: rotate(360deg); }
         }
       `}</style>
-
-      <div
-        style={{
-          fontFamily: "Georgia, serif",
-          fontSize: 22,
-          color: "#e4c04d",
-          textShadow: "0 2px 6px #000",
-          marginBottom: 10,
-          minHeight: 28,
-          opacity: shown > 0 ? 1 : 0,
-          transition: "opacity 0.5s"
-        }}
-      >
-        Inside the crate
-      </div>
-
-      {/* The prizes, which fly up out of the crate into this row */}
-      <div style={{ position: "relative", height: ROW_H, width: Math.max(1, loot.length) * SLOT, display: "flex", justifyContent: "center" }}>
+            {/* The prizes, which fly up out of the crate into this row. They sit in front of the crate. */}
+      <div style={{ position: "relative", zIndex: 5, height: ROW_H, width: Math.max(1, loot.length) * SLOT, display: "flex", justifyContent: "center" }}>
         {loot.slice(0, shown).map((p, i) => {
           const dx = ((loot.length - 1) / 2 - i) * SLOT; // back to the middle, where the crate is
-          const dy = ROW_H / 2 + GAP + LID_H * CRATE_H; // down to the mouth of the crate
+          const dy = ROW_H / 2 + GAP + LID_H * CRATE_H * 0.8; // down to the mouth of the crate
           return (
             <div
               key={i}
@@ -262,7 +253,7 @@ export default function LootboxReveal({ loot, onClose }: { loot: LootReveal[]; o
       </div>
 
       {/* The crate */}
-      <div style={{ position: "relative", width: CRATE_W, height: CRATE_H, marginTop: GAP, animation: `rrCrateDrop ${DROP_MS}ms cubic-bezier(.3,.9,.4,1) both` }}>
+      <div style={{ position: "relative", zIndex: 1, width: CRATE_W, height: CRATE_H, marginTop: GAP, animation: `rrCrateDrop ${DROP_MS}ms cubic-bezier(.3,.9,.4,1) both` }}>
         {/* Slowly turning gold rays behind the crate once it is open */}
         {open && (
           <div
