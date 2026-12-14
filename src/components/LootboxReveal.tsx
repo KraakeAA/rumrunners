@@ -7,7 +7,9 @@ import { CashIcon, GoldIcon } from "@/components/CurrencyIcons";
 // then the prizes pop out one by one. Tap anywhere to close once they are all out.
 export type LootReveal = { kind: string; label: string; image: string | null };
 
-const BOX = "/images/items/supplies/lootbox.webp";
+// The crate on its own, cut out with no tile behind it. If it is missing, the item tile is used instead.
+const BOX = "/images/items/lootbox-crate.webp";
+const BOX_TILE = "/images/items/supplies/lootbox.webp";
 const SHAKE_MS = 1400; // the crate drops in and rattles
 const BURST_MS = 600; // the crate flies apart
 const PRIZE_GAP_MS = 450; // between each prize appearing
@@ -18,11 +20,11 @@ function PrizeArt({ p }: { p: LootReveal }) {
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={p.image} alt="" onError={() => setBad(true)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />;
   }
-  if (p.kind === "cash") return <CashIcon width={46} />;
-  if (p.kind === "gold") return <GoldIcon size={40} />;
+  if (p.kind === "cash") return <CashIcon width={78} />;
+  if (p.kind === "gold") return <GoldIcon size={70} />;
   if (p.kind === "bullets") {
     return (
-      <svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
+      <svg viewBox="0 0 48 48" width="72" height="72" aria-hidden="true">
         {[10, 20, 30].map((x) => (
           <g key={x}>
             <rect x={x} y="18" width="8" height="22" rx="1" fill="#c9a24a" stroke="#6b4e18" strokeWidth="1" />
@@ -39,7 +41,7 @@ function PrizeArt({ p }: { p: LootReveal }) {
 export default function LootboxReveal({ loot, onClose }: { loot: LootReveal[]; onClose: () => void }) {
   const [phase, setPhase] = useState<"shake" | "burst" | "prizes">("shake");
   const [shown, setShown] = useState(0);
-  const [boxBad, setBoxBad] = useState(false);
+  const [boxTry, setBoxTry] = useState(0);
 
   useEffect(() => {
     const t1 = window.setTimeout(() => setPhase("burst"), SHAKE_MS);
@@ -63,11 +65,21 @@ export default function LootboxReveal({ loot, onClose }: { loot: LootReveal[]; o
         animation: phase === "burst" || phase === "prizes" ? `${side === "left" ? "rrLootL" : "rrLootR"} ${BURST_MS}ms ease-out forwards` : undefined
       }}
     >
-      {boxBad ? (
+      {boxTry >= 2 ? (
         <span style={{ display: "flex", width: "100%", height: "100%", alignItems: "center", justifyContent: "center", fontSize: 80 }}>📦</span>
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={BOX} alt="" draggable={false} onError={() => setBoxBad(true)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", borderRadius: 8 }} />
+        <img
+          src={boxTry === 0 ? BOX : BOX_TILE}
+          alt=""
+          draggable={false}
+          onError={(e) => {
+            // Both halves fail together, so move on by which picture failed, not by counting.
+            const crateFailed = e.currentTarget.src.includes("lootbox-crate");
+            setBoxTry((n) => (crateFailed ? Math.max(n, 1) : 2));
+          }}
+          style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", filter: "drop-shadow(0 10px 18px rgba(0,0,0,0.8))" }}
+        />
       )}
     </div>
   );
@@ -90,7 +102,7 @@ export default function LootboxReveal({ loot, onClose }: { loot: LootReveal[]; o
         alignItems: "center",
         justifyContent: "center",
         padding: 16,
-        background: "rgba(0,0,0,0.9)",
+        background: "#000",
         color: "#fff",
         textAlign: "center",
         overflow: "hidden",
@@ -145,7 +157,7 @@ export default function LootboxReveal({ loot, onClose }: { loot: LootReveal[]; o
 
       {/* The crate, then the burst where it was */}
       {phase !== "prizes" || shown === 0 ? (
-        <div style={{ position: "relative", width: 170, height: 170 }}>
+        <div style={{ position: "relative", width: 210, height: 210 }}>
           {phase === "shake" && (
             <div style={{ position: "absolute", inset: 0, animation: `rrLootDrop 700ms cubic-bezier(.3,.9,.4,1) forwards` }}>
               <div style={{ position: "absolute", inset: 0, animation: `rrLootShake 260ms ease-in-out 700ms 3` }}>
@@ -218,19 +230,35 @@ export default function LootboxReveal({ loot, onClose }: { loot: LootReveal[]; o
             {loot.slice(0, shown).map((p, i) => (
               <div key={i} style={{ position: "relative", width: 96, animation: "rrLootPrize 520ms cubic-bezier(.2,.8,.3,1) both" }}>
                 <div
-                  style={{
-                    width: 84,
-                    height: 84,
-                    margin: "0 auto",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    overflow: "hidden",
-                    borderRadius: 8,
-                    border: "2px solid #e4c04d",
-                    background: "linear-gradient(135deg, #2f8f5f, #0f3d28)",
-                    animation: "rrLootGlow 1.4s ease-in-out infinite"
-                  }}
+                  style={
+                    p.kind === "item"
+                      ? {
+                          // An item keeps its own green tile.
+                          width: 84,
+                          height: 84,
+                          margin: "0 auto",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          overflow: "hidden",
+                          borderRadius: 8,
+                          border: "2px solid #e4c04d",
+                          background: "linear-gradient(135deg, #2f8f5f, #0f3d28)",
+                          animation: "rrLootGlow 1.4s ease-in-out infinite"
+                        }
+                      : {
+                          // Cash, gold and bullets stand on their own, with a soft glow behind them.
+                          width: 84,
+                          height: 84,
+                          margin: "0 auto",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          borderRadius: "50%",
+                          background: "radial-gradient(circle, rgba(228,192,77,0.35) 0%, rgba(228,192,77,0) 70%)",
+                          filter: "drop-shadow(0 4px 10px rgba(0,0,0,0.8))"
+                        }
+                  }
                 >
                   <PrizeArt p={p} />
                 </div>
