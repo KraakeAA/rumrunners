@@ -9,6 +9,7 @@ import { ocWaitLeft } from "@/lib/oc";
 import { ocShaveMs } from "@/lib/brothel-server";
 import { presenceState } from "@/lib/presence";
 import ProfileActions from "@/components/ProfileActions";
+import { countryName, flagUrl } from "@/lib/countries";
 
 const bar: CSSProperties = {
   padding: "6px 8px",
@@ -92,6 +93,7 @@ export default async function PlayerProfile({
       showProfileViews: true,
       showOcStatus: true,
       showOrganization: true,
+      country: true,
       crew: { select: { id: true, name: true, color: true } },
       user: { select: { isAdmin: true, staffRole: true, banned: true, banUntil: true } },
       forumTopics: { select: { id: true } },
@@ -166,7 +168,7 @@ export default async function PlayerProfile({
     player.profileStatus && (!player.statusExpiresAt || player.statusExpiresAt.getTime() > Date.now());
   const showPicture = Boolean(player.profilePictureUrl) && (isMe || viewer?.allowProfileImages !== false);
 
-    return (
+  return (
     <div style={{ fontSize: 13 }}>
       {/* zoom shrinks the whole page a little without changing any of the real sizes */}
       <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, zoom: 0.82 }}>
@@ -265,15 +267,28 @@ export default async function PlayerProfile({
         <div>
           <div style={row}>
             <div style={label}>Name:</div>
-            <div style={value}>
-              {isMe ? (
-                player.username
-              ) : (
-                <a href={`/?to=${encodeURIComponent(player.username)}`} style={{ color: "inherit", textDecoration: "none" }}>
-                  {player.username}
-                </a>
+            <div style={{ ...value, display: "flex", alignItems: "center", gap: 6 }}>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                {isMe ? (
+                  player.username
+                ) : (
+                  <a href={`/?to=${encodeURIComponent(player.username)}`} style={{ color: "inherit", textDecoration: "none" }}>
+                    {player.username}
+                  </a>
+                )}
+                {seeNpc && <span style={{ marginLeft: 6, fontSize: 11, fontStyle: "italic", color: "#7fb3d5" }}>(NPC)</span>}
+              </span>
+              {player.country && countryName(player.country) && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={flagUrl(player.country)}
+                  alt={countryName(player.country)}
+                  title={countryName(player.country)}
+                  width={26}
+                  height={17}
+                  style={{ flexShrink: 0, objectFit: "cover", border: "1px solid rgba(0,0,0,0.5)" }}
+                />
               )}
-                            {seeNpc && <span style={{ marginLeft: 6, fontSize: 11, fontStyle: "italic", color: "#7fb3d5" }}>(NPC)</span>}
             </div>
           </div>
           <div style={row}>
