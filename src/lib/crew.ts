@@ -9,7 +9,7 @@ export const COUNTED_CREWS: Prisma.CrewWhereInput = {
   NOT: { leader: { is: { user: { is: { isAdmin: true, staffRole: "HEAD_ADMIN" } } } } }
 };
 export const MAX_MEMBERS = 24;
-export const CREW_COST = 50000;
+export const CREW_COST = 250000;
 // What it costs the leader to change the crew's name, or its colour. Each change is paid for separately.
 export const CREW_CHANGE_COST = 10_000_000;
 
