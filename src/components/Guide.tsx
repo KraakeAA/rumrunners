@@ -41,7 +41,7 @@ const CHAPTERS: Chapter[] = [
         "You start in London with £500, 400 energy and a seven-day shield, so other players cannot attack you while you learn.",
         "Open Crimes and try Pickpocket and Street Robbery. They cost little energy and are open to everyone.",
         "Keep repeating the same crime. Your chance of success grows with every attempt you make at that crime (see Crimes).",
-        "Your energy refills on its own, one point every four seconds. Spend it before it sits full and goes to waste.",
+        "Your energy refills on its own, about 15 points a minute. Spend it before it sits full and goes to waste.",
         "At rank 3 (Thug) Auto Theft opens. At rank 4 (Crook) you can start Organised Crime.",
         "Put spare cash in the Local Bank. It pays 3% interest every day.",
         "Train in the Gymnasium. Stamina cuts what jobs cost, Strength unlocks bigger guns, Agility helps in jail.",
@@ -56,8 +56,9 @@ const CHAPTERS: Chapter[] = [
       { p: "Crimes, car thefts and gym sessions cost energy. Bootlegging and smuggling do not." },
       { rows: [
         ["Starting energy", "400 points."],
-        ["Growth", "Every rank adds 50 more points of room. A Legendary Crime Baron holds 1,000."],
-        ["Refill", "10 points every 40 seconds (one point every 4 seconds)."],
+        ["Growth", "Every rank makes your tank bigger, slowly at first and faster near the top. A Legendary Crime Baron holds 4,500."],
+        ["Refill", "About 15 points a minute at Scum, easing to 12.5 a minute at the top. An empty tank fills in under half an hour at Scum and about 6 hours at the top."],
+        ["Job costs", "As your tank grows, jobs cost more energy to match, so a full tank always buys about the same number of jobs. The costs shown in this guide are at Scum."],
         ["Stamina", "Each Stamina level takes 1% off the energy cost of crimes and auto theft, up to 30% off at level 30."]
       ] },
       { tip: "A full tank stops refilling. If you are away for long, spend some energy before you leave and the clock starts again." }
@@ -71,25 +72,26 @@ const CHAPTERS: Chapter[] = [
       { p: "Every promotion raises your energy tank, unlocks harder crimes, and opens new places such as Auto Theft, Organised Crime and Rackets. You are sent a letter when you are promoted." },
       { rows: [
         ["1 · Scum", "0 XP · 400 energy"],
-        ["2 · Mug", "1,000 XP · 450 energy"],
-        ["3 · Thug", "2,700 XP · 500 energy"],
-        ["4 · Crook", "7,500 XP · 550 energy"],
-        ["5 · Villain", "16,500 XP · 600 energy"],
-        ["6 · Gunman", "26,500 XP · 650 energy"],
-        ["7 · Gangster", "58,500 XP · 700 energy"],
-        ["8 · Boss", "116,100 XP · 750 energy"],
-        ["9 · Respected Boss", "219,780 XP · 800 energy"],
-        ["10 · Crime Boss", "406,404 XP · 850 energy"],
-        ["11 · Notorious Boss", "742,327 XP · 900 energy"],
-        ["12 · Crime Baron", "1,346,988 XP · 950 energy"],
-        ["13 · Legendary Crime Baron", "2,435,378 XP · 1,000 energy"]
+        ["2 · Mug", "1,000 XP · 430 energy"],
+        ["3 · Thug", "2,700 XP · 515 energy"],
+        ["4 · Crook", "7,500 XP · 655 energy"],
+        ["5 · Villain", "16,500 XP · 855 energy"],
+        ["6 · Gunman", "26,500 XP · 1,110 energy"],
+        ["7 · Gangster", "58,500 XP · 1,425 energy"],
+        ["8 · Boss", "116,100 XP · 1,795 energy"],
+        ["9 · Respected Boss", "219,780 XP · 2,220 energy"],
+        ["10 · Crime Boss", "406,404 XP · 2,705 energy"],
+        ["11 · Notorious Boss", "742,327 XP · 3,245 energy"],
+        ["12 · Crime Baron", "1,346,988 XP · 3,845 energy"],
+        ["13 · Legendary Crime Baron", "2,435,378 XP · 4,500 energy"]
       ] },
       { p: "The early ranks come quickly so you feel progress at once. After that each rank takes 1.8 times as much XP as the one before, so the top ranks take weeks and need XP from many activities." },
       { p: "Where XP comes from:" },
       { list: [
-        "Crimes: from 5 XP for a pickpocket up to 78 for a bullion heist. Failing still gives a little.",
-        "Auto Theft: 47 to 119 XP for a success, depending on the level, plus a little more for finer cars. A failure gives 3.",
-        "Organised Crime: a successful job is worth a large share of a rank.",
+        "Crimes: from 5 XP for a pickpocket up to about 1,700 for a bullion heist. Harder crimes give more XP for each point of energy, so it pays to move up. Failing still gives a little.",
+        "Major crimes: 1,000, 2,000, 5,000 and 10,000 XP, one for each tier of the Crimes page.",
+        "Auto Theft: 35 to about 1,000 XP for a success, depending on the level, plus 8% more for each car class above the cheapest. A failure gives 3.",
+        "Organised Crime: one good job is a whole rank at Scum. Higher up a rank takes more jobs, rising to about 93 at Crime Baron.",
         "Bootlegging and smuggling: a little for each sale, about 1 XP per 10 crates or cases, at most 25 a sale.",
         "Breaking players out of jail: 6 XP plus 6 for each level of the cell's security, and a little more the higher your rank (12 to 36 XP at Scum, up to 53 at the top)."
       ] },
@@ -430,7 +432,7 @@ const CHAPTERS: Chapter[] = [
     blocks: [
       { p: "A crew is a gang with a leader, a colour, a bank and up to 24 members. Only ten crews can exist at once, so a place in one is worth having." },
             { list: [
-        "Starting a crew costs £50,000.",
+        "Starting a crew costs £250,000.",
         "To join one, apply on the Crew page and answer the leader's questions (up to five). The leader decides.",
         "Roles are leader, council and member.",
         "Any member can pay into the crew bank. Only the leader can take money out.",
