@@ -643,6 +643,15 @@ export default function Guide() {
       <div style={bar}>Rumrunners Guide</div>
       <div style={{ border: `1px solid ${LINE}`, borderTop: 0, background: "#1f2a25", padding: "8px 10px", fontSize: 12.5, lineHeight: 1.5, color: "#c9bfa6" }}>
         Everything you need to know about the game, from your first crime to running a casino. Tap a chapter to open it.
+        <div style={{ marginTop: 8 }}>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event("rr:opening"))}
+            style={{ padding: "6px 12px", border: "1px solid #b0904a", background: "linear-gradient(180deg, #8a7038, #4d3d1c)", color: "#f7efdb", fontFamily: "Georgia, serif", fontSize: 13, cursor: "pointer" }}
+          >
+            ▶ Watch the opening scene
+          </button>
+        </div>
       </div>
 
       <div style={{ border: `1px solid ${LINE}`, borderTop: 0, background: "#1a221e", padding: 6 }}>
