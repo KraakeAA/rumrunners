@@ -262,7 +262,7 @@ const CHAPTERS: Chapter[] = [
       { p: "A cheap price is roughly half the base, a normal price is about the base, and a dear price is nearly double. Some cities do not deal in certain booze at all, and you can neither buy nor sell it there." },
       { list: [
         "You cannot sell crates in the city where you bought them.",
-        "Each shelf (one booze in one city) is your own and refills by 1 crate every 10 minutes, up to your limit. The limit grows with rank: 3 crates at Scum, rising to 450 at the top.",
+        "Each shelf (one booze in one city) is your own and refills on its own, like energy: the bigger your shelf, the longer it takes to fill. An empty shelf takes from 30 minutes at Scum up to 6 hours at the top rank. The limit grows with rank: 3 crates at Scum, rising to 450 at the top.",
         "Price spikes: each hour, for the first 30 minutes, one city's own dear booze spikes to double its base price in that city. London, Birmingham, Manchester, Liverpool and Glasgow take turns. A banner shows when it is on in the city you are standing in.",
         "Bring crates in from another city while a spike is on to make a big profit.",
         "A car with booze in the boot cannot be sold. Sell the crates first.",
