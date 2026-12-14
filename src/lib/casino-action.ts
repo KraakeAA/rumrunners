@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { ABSOLUTE_MAX_BET, HOUSE_MAX_BET, MIN_BET, MIN_OWNER_MAX_BET, OPENING_WINDOW_MS, houseMaxBet, isHouseOnly } from "@/lib/venues";
 import { expireEscrowIfStale } from "@/lib/escrow";
+import { getPlinkoSettings } from "@/lib/plinko-settings";
 
 type Tx = Prisma.TransactionClient;
 
@@ -33,7 +34,14 @@ async function openTable(tx: Tx, userId: string, game: string, bet: number) {
 
   // War is always the house: no owner, no escrow, a fixed limit.
   if (isHouseOnly(game)) {
-    if (bet > houseMaxBet(game)) throw new Error("OVER_MAX_BET:" + houseMaxBet(game));
+    // Plinko's switch and limit are set by the head administrator and cover every city.
+    let limit = houseMaxBet(game);
+    if (game === "Plinko") {
+      const plinko = await getPlinkoSettings();
+      if (!plinko.open) throw new Error("PLINKO_CLOSED");
+      limit = plinko.maxBet;
+    }
+    if (bet > limit) throw new Error("OVER_MAX_BET:" + limit);
     return { player, casino: { ...found, ownerId: null, escrowId: null }, city };
   }
 
@@ -160,7 +168,7 @@ async function settle(
                 `Taken by: ${who}\n` +
                 `Busted: ${new Date().toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).replace(",", " at")}\n` +
                 `Their bet: ${gbp(bet)}\n` +
-                                `Their win: ${gbp(fullPayout)}\n` +
+                `Their win: ${gbp(fullPayout)}\n` +
                 (paidInFull
                   ? `Paid out: ${gbp(payout)} (every chip the casino had)\n\n`
                   : `Paid out: ${gbp(payout)} (all the casino had left)\n\n`) +
@@ -234,6 +242,8 @@ export function wagerError(error: unknown, game: string) {
       { status: 400 }
     );
   }
+  if (message === "PLINKO_CLOSED")
+    return NextResponse.json({ error: "Plinko is closed at the moment. Try again later." }, { status: 400 });
   if (message === "HOUSE_ONLY")
     return NextResponse.json({ error: "This table is always run by the house." }, { status: 400 });
   if (message === "PLAYER_NOT_FOUND")
