@@ -272,7 +272,8 @@ export default function GameStatistics() {
 
       <div style={{ textAlign: "center", fontSize: 11, color: "#9d9580", margin: "10px 0 4px" }}>
         Updated every hour · last at{" "}
-        {new Date(s.takenAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })}
+        {/* Always shown as the hour (13:00, 14:00...): a count made a few minutes past it still belongs to that hour. */}
+        {new Date(Math.floor(new Date(s.takenAt).getTime() / 3_600_000) * 3_600_000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })}
       </div>
     </div>
   );
