@@ -180,6 +180,7 @@ export async function POST(req: Request) {
         const data: Prisma.PlayerUpdateInput = {};
         let text = "";
         let energyNow: number | null = null;
+        let loot: { kind: string; label: string; image: string | null }[] | null = null;
         const e = supply.effect;
         if (e.kind === "energy") {
           const max = maxEnergyFor(p.rankLevel);
@@ -215,17 +216,36 @@ export async function POST(req: Request) {
           data.driveArrivesAt = null;
           text = "Your travel wait is cleared. You can travel straight away.";
         } else {
-          const prize = rollLoot(p.rankLevel);
-          if (prize.kind === "cash") {
-            data.money = { increment: prize.amount };
-            text = `Inside: £${prize.amount.toLocaleString("en-GB")} in cash.`;
-          } else if (prize.kind === "bullets") {
-            data.bullets = { increment: prize.amount };
-            text = `Inside: ${prize.amount.toLocaleString("en-GB")} bullets.`;
-          } else {
-            data.gold = { increment: prize.amount };
-            text = `Inside: ${prize.amount} gold!`;
+          // A loot box: 2 or 3 prizes, each cash, bullets, gold or an item. Items go straight into Items.
+          const prizes = rollLoot(p.rankLevel);
+          let cash = 0;
+          let bullets = 0;
+          let goldWon = 0;
+          for (const prize of prizes) {
+            if (prize.kind === "cash") cash += prize.amount;
+            else if (prize.kind === "bullets") bullets += prize.amount;
+            else if (prize.kind === "gold") goldWon += prize.amount;
+            else {
+              const it = supplyOf(prize.key);
+              if (!it) continue;
+              await tx.inventoryItem.upsert({
+                where: { playerId_itemType: { playerId: p.id, itemType: supplyType(it.key) } },
+                create: { playerId: p.id, itemType: supplyType(it.key), quantity: it.uses },
+                update: { quantity: { increment: it.uses } }
+              });
+            }
           }
+          if (cash > 0) data.money = { increment: cash };
+          if (bullets > 0) data.bullets = { increment: bullets };
+          if (goldWon > 0) data.gold = { increment: goldWon };
+          loot = prizes.map((prize) => {
+            if (prize.kind === "cash") return { kind: "cash", label: `£${prize.amount.toLocaleString("en-GB")}`, image: null };
+            if (prize.kind === "bullets") return { kind: "bullets", label: `${prize.amount.toLocaleString("en-GB")} bullets`, image: null };
+            if (prize.kind === "gold") return { kind: "gold", label: `${prize.amount} gold`, image: null };
+            const it = supplyOf(prize.key)!;
+            return { kind: "item", label: it.uses > 1 ? `${it.name} (${it.uses})` : it.name, image: supplyImage(it) };
+          });
+          text = `Inside: ${loot.map((x) => x.label).join(", ")}.`;
         }
 
         const taken = await tx.inventoryItem.updateMany({
@@ -239,7 +259,7 @@ export async function POST(req: Request) {
           data.suppliesUsedAt = { ...prev, [supply.wait]: now.toISOString() };
         }
         await tx.player.update({ where: { id: p.id }, data });
-        return { text, energy: energyNow };
+        return { text, energy: energyNow, loot };
       }).catch((err: unknown) => {
         const m = err instanceof Error ? err.message : "";
         if (m.startsWith("WAIT:")) {
@@ -264,6 +284,7 @@ export async function POST(req: Request) {
         ok: true,
         message: `${supply.name}: ${result.text}`,
         energy: result.energy,
+        loot: result.loot,
         ...(await view(me.id))
       });
     }
