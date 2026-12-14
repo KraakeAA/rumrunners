@@ -273,8 +273,9 @@ export default function ProfileEditor() {
               value={quote}
               onChange={(e) => setQuote(e.target.value)}
             />
+            <ImagePicker onInsert={(t) => setQuote((cur) => `${cur}${cur && !cur.endsWith("\n") ? "\n" : ""}${t}\n`)} />
             <div style={{ fontSize: 12, color: "#c9bfa6" }}>
-              You can use [b]bold[/b], [i]italic[/i], [u]underline[/u] and [center]centred[/center].
+              You can use [b]bold[/b], [i]italic[/i], [u]underline[/u] and [center]centred[/center]. Add pictures with Images, or paste one into the box. They show full size under your details.
             </div>
             <div style={{ textAlign: "right" }}>
               <button className="button" style={{ ...blue, opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={() => save({ action: "quote", quote })}>
