@@ -17,7 +17,11 @@ export type GameStats = {
 
 // Admins and staff (moderators and help desk) are not counted in any statistic.
 const STAFF_USER: Prisma.UserWhereInput = { OR: [{ isAdmin: true }, { staffRole: { in: ["MODERATOR", "HELPER"] } }] };
-export const notStaff: Prisma.PlayerWhereInput = { NOT: { user: { is: STAFF_USER } } };
+// Written without NOT on purpose: in the database "NOT (staffRole IN ...)" is never true for an empty staffRole,
+// so a NOT filter quietly left out every ordinary player (and the statistics showed 0).
+export const notStaff: Prisma.PlayerWhereInput = {
+  user: { is: { isAdmin: false, OR: [{ staffRole: null }, { staffRole: { notIn: ["MODERATOR", "HELPER"] } }] } }
+};
 
 // The Setting that holds when the game was last reset. Nothing from before it is counted.
 export const STATS_RESET_KEY = "statsResetAt";
