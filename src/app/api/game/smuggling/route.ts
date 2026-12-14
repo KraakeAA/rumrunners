@@ -77,7 +77,6 @@ export async function GET() {
         : null
   });
 }
-
 export async function POST(req: Request) {
   const __dead = await denyIfDead();
   if (__dead) return __dead;
@@ -93,8 +92,8 @@ export async function POST(req: Request) {
   const smokeKey = String(body.smoke ?? "");
   const qty = Math.floor(Number(body.qty));
 
-  if (action !== "buy" && action !== "sell") {
-    return NextResponse.json({ error: "Choose buy or sell." }, { status: 400 });
+  if (action !== "buy" && action !== "sell" && action !== "drop") {
+    return NextResponse.json({ error: "Choose buy, sell or drop." }, { status: 400 });
   }
   const smoke = smokeByKey(smokeKey);
   if (!smoke) {
@@ -116,6 +115,30 @@ export async function POST(req: Request) {
       const price = smokePrice(smoke, me.currentCity);
       const capacity = smokesCapacity(me.rankLevel);
       const carry = smokesCarry(levelOf(me.strengthPts));
+
+      if (action === "drop") {
+        // Throw cases away. They are gone for good: no money, no refund. Works in any city.
+        const have = cargo[smoke.key] ?? 0;
+        if (have < qty) throw new Error("NOT_ENOUGH");
+        if (have === qty) delete cargo[smoke.key];
+        else cargo[smoke.key] = have - qty;
+
+        // Drop the cases bought here first (they can't be sold here anyway), then the rest.
+        const origin = from[smoke.key] ?? {};
+        let left = qty;
+        const cities = Object.keys(origin).sort((a, b) => (a === me.currentCity ? -1 : b === me.currentCity ? 1 : 0));
+        for (const city of cities) {
+          const take = Math.min(origin[city], left);
+          origin[city] -= take;
+          left -= take;
+          if (origin[city] <= 0) delete origin[city];
+          if (left === 0) break;
+        }
+        if (Object.keys(origin).length === 0) delete from[smoke.key];
+
+        await tx.player.update({ where: { id: me.id }, data: { smokes: cargo, smokesFrom: from } });
+        return `You dumped ${qty} case${qty === 1 ? "" : "s"} of ${smoke.name}. They are gone for good.`;
+      }
 
       if (!smokeSoldIn(smoke.key, me.currentCity)) throw new Error("NOT_SOLD");
 
