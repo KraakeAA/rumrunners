@@ -5,6 +5,7 @@ import { useGame } from "@/components/GameContext";
 import { FELTS, useFelt } from "@/components/FeltPicker";
 import PlayingCard, { CARD_BACK_SRC, cardSrc } from "@/components/PlayingCard";
 import { commas } from "@/lib/commas";
+import { RUNOUT_FIRST_MS, RUNOUT_STEP_MS, runoutMs } from "@/lib/holdem/engine";
 
 type Lobby = {
   rooms: { id: string; name: string; bigBlind: number; smallBlind: number; minBuyIn: number; maxBuyIn: number; seated: number; mine: boolean; here: boolean }[];
@@ -33,6 +34,7 @@ type Result = {
   pot: number;
   rake: number;
   winners: { seat: number; name: string; amount: number; label: string | null }[];
+  runoutFrom?: number | null;
 };
 type TableData = {
   handNo: number;
@@ -315,7 +317,6 @@ async function call(url: string, body?: unknown) {
   const data = await res.json().catch(() => ({}));
   return { ok: res.ok, status: res.status, data };
 }
-
 export default function PokerRooms() {
   const [lobby, setLobby] = useState<Lobby | null>(null);
   const [roomId, setRoomId] = useState<string | null>(null);
@@ -441,6 +442,9 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
   const sfx = useRef({ turn: false, board: 0, bets: 0, hand: -1, result: -1, stage: "" });
   const [fly, setFly] = useState<Fly[]>([]);
   const [dealFrom, setDealFrom] = useState(0);
+  // An all-in run-out being shown: which hand, and how many board cards are out so far.
+  const [runout, setRunout] = useState<{ hand: number; show: number } | null>(null);
+  const runTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [tableImg, setTableImg] = useState<"try" | "ok" | "no">("try");
   const stageRef = useRef<HTMLDivElement | null>(null);
 
@@ -520,18 +524,58 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
       prevTable.current = s.table;
       setBadges((cur) => nextBadges(before, s.table, cur));
       const ev = flyEvents(before, s.table);
-      if (ev.length) {
-        setFly((cur) => [...cur, ...ev]);
-        setTimeout(() => setFly((cur) => cur.filter((f) => !ev.includes(f))), 2200);
+      const addFly = (list: Fly[]) => {
+        if (!list.length) return;
+        setFly((cur) => [...cur, ...list]);
+        setTimeout(() => setFly((cur) => cur.filter((f) => !list.includes(f))), 2200);
+      };
+
+      // Everyone all in with cards to come: like PokerStars, the hands are turned over and the flop, turn
+      // and river are dealt one at a time. The winner (and the pot going to them) is only shown at the end.
+      const r = s.table.lastResult;
+      const from = r && r.runoutFrom !== null && r.runoutFrom !== undefined ? r.runoutFrom : null;
+      const watching = !!before && before.stage !== "waiting" && before.handNo === s.table.handNo;
+      if (watching && s.table.stage === "waiting" && r && r.handNo === s.table.handNo && from !== null && runoutMs(from) > 0) {
+        runTimers.current.forEach(clearTimeout);
+        runTimers.current = [];
+        const start = Math.min(from, before!.board.length);
+        const steps = [start < 3 ? 3 : null, start < 4 ? 4 : null, 5].filter((n): n is number => n !== null);
+        setRunout({ hand: s.table.handNo, show: start });
+        setDealFrom(start);
+        addFly(ev.filter((f) => !f.big)); // bets go into the pot now
+        const hand = s.table.handNo;
+        steps.forEach((n, k) => {
+          const prev = k === 0 ? start : steps[k - 1];
+          runTimers.current.push(
+            setTimeout(() => {
+              setDealFrom(prev); // only the new cards on this street are dealt in
+              setRunout({ hand, show: n });
+            }, RUNOUT_FIRST_MS + k * RUNOUT_STEP_MS)
+          );
+        });
+        runTimers.current.push(
+          setTimeout(() => {
+            runTimers.current = [];
+            setRunout(null);
+            setDealFrom(5);
+            addFly(ev.filter((f) => f.big)); // the pot goes to the winner
+          }, runoutMs(from))
+        );
+      } else if (before && before.handNo === s.table.handNo && s.table.stage === "waiting" && runTimers.current.length > 0) {
+        // Something else changed (someone sat down, say) while a run-out is still being shown: let it finish.
+      } else {
+        runTimers.current.forEach(clearTimeout);
+        runTimers.current = [];
+        setRunout(null);
+        addFly(ev);
+        setDealFrom(before && before.handNo === s.table.handNo ? before.board.length : 0);
       }
-      setDealFrom(before && before.handNo === s.table.handNo ? before.board.length : 0);
       setSnap(s);
       onCash(s.cash);
     },
     [onCash]
   );
-
-  // Keep the table up to date while this screen is open.
+    // Keep the table up to date while this screen is open.
   useEffect(() => {
     stop.current = false;
     let timer: ReturnType<typeof setTimeout>;
@@ -565,7 +609,10 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 250);
-    return () => clearInterval(t);
+    return () => {
+      clearInterval(t);
+      runTimers.current.forEach(clearTimeout);
+    };
   }, []);
 
   const legal = snap?.table.legal ?? null;
@@ -602,7 +649,8 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
   // Sounds: cards dealt, your turn, new board cards, chips swept, a win.
   useEffect(() => {
     if (!snap) return;
-    const tb = snap.table;
+    const running = !!runout && runout.hand === snap.table.handNo;
+    const tb = running ? { ...snap.table, board: snap.table.board.slice(0, runout!.show) } : snap.table;
     const f = sfx.current;
     const first = f.hand === -1;
     const betsNow = tb.seats.reduce((n, x) => n + (x ? x.bet : 0), 0);
@@ -633,19 +681,19 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
         clack(0);
         clack(0.06);
       }
-      if (tb.stage === "waiting" && tb.lastResult && tb.lastResult.handNo !== f.result && tb.lastResult.winners.some((w) => w.seat === tb.mySeat)) {
+      if (!running && tb.stage === "waiting" && tb.lastResult && tb.lastResult.handNo !== f.result && tb.lastResult.winners.some((w) => w.seat === tb.mySeat)) {
         tone(660, 0.12, 1);
         tone(830, 0.12, 1.12);
         tone(1100, 0.2, 1.24);
         for (let j = 0; j < 8; j++) clack(0.9 + j * 0.05);
       }
     }
-    if (tb.lastResult) f.result = tb.lastResult.handNo;
+    if (tb.lastResult && !running) f.result = tb.lastResult.handNo;
     f.turn = myTurn;
     f.board = tb.board.length;
     f.bets = betsNow;
     f.stage = tb.stage;
-  }, [snap]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [snap, runout]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function send(body: unknown) {
     setBusy(true);
@@ -683,7 +731,10 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
     );
   }
 
-  const { room, table: t } = snap;
+  const { room, table: full } = snap;
+  // During an all-in run-out the board fills in a street at a time and the result waits until the end.
+  const running = !!runout && runout.hand === full.handNo && full.stage === "waiting";
+  const t: TableData = running ? { ...full, board: full.board.slice(0, runout!.show) } : full;
   const me = t.mySeat >= 0 ? t.seats[t.mySeat] : null;
   const elapsed = now - gotAt.current;
   const clock = t.clockMsLeft === null ? null : Math.max(0, Math.ceil((t.clockMsLeft - elapsed) / 1000));
@@ -693,8 +744,8 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
   const spot = (i: number) => SPOTS[(i - rot + 9) % 9];
   const seated = t.mySeat >= 0;
   const toCall = legal ? Math.min(legal.toCall, me?.stack ?? 0) : 0;
-  const pot = t.stage === "waiting" ? 0 : t.pot;
-  const res = t.stage === "waiting" ? t.lastResult : null;
+  const pot = running ? (t.lastResult?.pot ?? 0) : t.stage === "waiting" ? 0 : t.pot;
+  const res = t.stage === "waiting" && !running ? t.lastResult : null;
   const hl = winningCards(res, t);
   const lit = (c: number | null): CSSProperties => (hl && c !== null ? (hl.has(c) ? { filter: "drop-shadow(0 0 6px #f5d36a) drop-shadow(0 2px 3px rgba(0,0,0,.6))" } : { opacity: 0.35 }) : {});
   const myLabel = me && me.hole && me.hole.length === 2 && !me.folded ? handLabel(me.hole, t.board) : "";
@@ -705,8 +756,7 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
   const sitMax = room.maxBuyIn;
   const typed = Number(amount.replace(/[^0-9]/g, "")) || 0;
   const topMax = me ? Math.max(0, sitMax - me.stack) : 0;
-
-  return (
+    return (
     <div style={{ fontFamily: "Arial, sans-serif" }} onPointerDown={unlockSound}>
       <div style={{ ...bar, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
         <button style={{ ...btn, padding: "2px 8px", fontSize: 12 }} onClick={onExit}>
@@ -727,6 +777,7 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
           @keyframes pkwin { 0%,100% { box-shadow: 0 0 0 2px #5fd07a, 0 0 10px 2px rgba(95,208,122,.5); } 50% { box-shadow: 0 0 0 2px #5fd07a, 0 0 20px 6px rgba(95,208,122,.9); } }
           @keyframes pkboard { from { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(-25deg) scale(.55); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
           @keyframes pkhole { from { opacity: 0; transform: translate(var(--hx), var(--hy)) rotate(40deg) scale(.5); } 70% { opacity: 1; } }
+          @keyframes pkflip { 0% { transform: perspective(300px) rotateY(90deg) scale(1.12); } 60% { transform: perspective(300px) rotateY(-8deg) scale(1.08); } }
           @keyframes pkfly { 0% { opacity: 1; } 80% { opacity: 1; } 100% { left: var(--tx); top: var(--ty); opacity: 0; transform: translate(-50%,-50%) scale(.6); } }
         `}</style>
 
@@ -828,6 +879,8 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
                 </div>
               ))}
             </div>
+          ) : running ? (
+            <span style={{ fontWeight: 700, color: "#ff9d6a", background: "rgba(0,0,0,.5)", borderRadius: 10, padding: "2px 10px" }}>All in</span>
           ) : t.stage === "waiting" ? (
             <span style={{ opacity: 0.85, background: "rgba(0,0,0,.4)", borderRadius: 10, padding: "2px 10px" }}>{nextIn !== null ? `Next hand in ${nextIn}s` : "Waiting for players"}</span>
           ) : null}
@@ -887,11 +940,12 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
                   {s.hasCards && !s.folded
                     ? (s.hole ? s.hole : [null, null]).map((c, k) => (
                         <div
-                          key={k}
+                          // Someone else's cards remount when they are turned face up, so they flip over.
+                          key={mine ? k : `${k}-${c ?? "back"}`}
                           style={
                             {
                               transform: `rotate(${k === 0 ? -6 : 6}deg)`,
-                              animation: `pkhole .5s ease-out ${order * 0.07 + k * 0.05}s backwards`,
+                              animation: !mine && c !== null ? `pkflip .45s ease-out ${k * 0.12}s backwards` : `pkhole .5s ease-out ${order * 0.07 + k * 0.05}s backwards`,
                               "--hx": `${hx}px`,
                               "--hy": `${hy}px`,
                               filter: "drop-shadow(0 2px 2px rgba(0,0,0,.6))",
