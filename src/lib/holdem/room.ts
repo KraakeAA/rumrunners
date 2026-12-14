@@ -45,7 +45,8 @@ function after(room: Room, now: number, credits: Credit[], ran: boolean) {
     for (const c of r.cashouts) credits.push({ playerId: c.playerId, amount: c.amount });
     r.cashouts = [];
   }
-  if (ran && t.stage === "waiting") room.nextHandAt = now + (r && r.shown.length ? PAUSE_SHOWDOWN_MS : PAUSE_QUICK_MS);
+  // After an all-in the next hand also waits for the run-out to be shown, street by street.
+  if (ran && t.stage === "waiting") room.nextHandAt = now + (r && r.shown.length ? PAUSE_SHOWDOWN_MS : PAUSE_QUICK_MS) + E.runoutMs(r?.runoutFrom);
   room.rev += 1;
   if (t.stage === "waiting") {
     room.clockKey = "";
