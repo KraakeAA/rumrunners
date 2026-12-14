@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { CITIES } from "@/lib/venues";
 import { CRIMES, ENERGY_UNIT, levelFromXp } from "@/lib/game";
 import { rankForLevel } from "@/lib/ranks";
-import { sentenceFor } from "@/lib/jail";
+import { bustChance, sentenceFor } from "@/lib/jail";
 import { userTag } from "@/lib/mailtext";
 
 // Computer-run filler accounts. They are ordinary players in every list, profile and fight,
@@ -129,7 +129,6 @@ async function createMissing(names: string[]) {
     }
   }
 }
-
 async function npcTick() {
   const now = new Date();
   const npcs = await prisma.player.findMany({
@@ -233,15 +232,15 @@ async function npcTick() {
     // Behind bars: nothing else happens until they are out (or a player busts them out).
     if (n.jailUntil && n.jailUntil.getTime() > now.getTime()) continue;
 
-    // Now and then one tries to bust a prisoner out. Same odds as a player with no training; a failure puts them inside.
+    // Now and then one tries to bust a prisoner out. Same odds as an untrained player of their rank; a failure puts them inside.
     if (inside.length > 0 && Math.random() < 0.06 * per) {
       const i = Math.floor(Math.random() * inside.length);
       const target = inside[i];
       // Real players are only picked now and then, so the NPCs mostly free each other.
       if (target.id !== n.id && (target.isNpc || Math.random() < 0.4)) {
-        const chance = Math.min(0.7, Math.max(0.2, 0.7 - (target.jailSecurity - 1) * 0.12));
+        const chance = bustChance(n.rankLevel, 0, target.jailSecurity);
         if (Math.random() < chance) {
-                    const freed = await prisma.player.updateMany({
+          const freed = await prisma.player.updateMany({
             where: { id: target.id, jailUntil: { gt: now } },
             data: { jailUntil: null, jailReason: null }
           });
