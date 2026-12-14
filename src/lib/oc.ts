@@ -46,9 +46,9 @@ export const OC_ITEMS: Record<OcRole, Record<OcChoice, string>> = {
 // ---- The vault ----
 // A job pays a random vault. The gear the team brought changes how big it is,
 // and now and then the take is boosted by a lucky break.
-// At the top rank a vault holds £190,000 to £300,000 (lower ranks get less), before any lucky break or car bonus.
-export const VAULT_MIN = 190000;
-export const VAULT_MAX = 300000;
+// Every vault holds £240,000 to £400,000, whatever the ranks of the team, before any lucky break or car bonus.
+export const VAULT_MIN = 240000;
+export const VAULT_MAX = 400000;
 // Every vault is this many times bigger. Only the money changes: XP, kit costs and odds are worked out as before.
 export const VAULT_SCALE = 1;
 
@@ -60,8 +60,7 @@ export const OC_COSTS: Record<"weapons" | "explosives" | "driver", Record<OcChoi
   driver: { cheap: 15000, middle: 22000, high: 30000 }
 };
 
-// Everything in organised crime grows with rank: the vault, the kits and the cost of starting a team.
-// 1.0 is the top rank. A job's vault uses the average rank of all four people on it.
+// The kits and the cost of starting a team grow with rank (1.0 is the top rank). The vault does not.
 export const OC_RANK_SCALE = [0.06, 0.07, 0.08, 0.1, 0.14, 0.2, 0.28, 0.4, 0.55, 0.7, 0.82, 0.92, 1];
 
 export function ocScale(rank: number): number {
@@ -114,7 +113,6 @@ export function ocXp(level: number, chancePercent: number): number {
   const base = (xpForLevel(lv + 1) - xpForLevel(lv)) / OC_JOBS_PER_RANK[lv];
   return Math.max(1, Math.round(base * (1 + risk)));
 }
-
 // Chance (out of 100) that each person's part of the job goes right, by the kit they bring.
 // The job only succeeds if every one of them gets away with it.
 export const OC_ODDS: Record<OcChoice, number> = { cheap: 70, middle: 85, high: 99 };
@@ -149,7 +147,7 @@ const driverMult = (d: DriverGear) => (typeof d === "string" ? GEAR_MULTIPLIER.d
 export function rollVault(
   gear: { weapons: OcChoice; explosives: OcChoice; driver: DriverGear },
   rng: () => number = Math.random,
-  ranks: number[] = []
+  _ranks: number[] = [] // no longer used: the vault is the same range for every team
 ): { vault: number; boost: number; boostNote: string } {
   // Better gear pushes the take towards the top of the range; luck decides the rest.
   const lo = GEAR_MULTIPLIER.weapons.cheap * GEAR_MULTIPLIER.explosives.cheap * GEAR_MULTIPLIER.driver.cheap;
@@ -160,7 +158,7 @@ export function rollVault(
     driverMult(gear.driver);
   const gearScore = Math.max(0, Math.min(1, (equipment - lo) / (hi - lo)));
   const position = 0.5 * rng() + 0.5 * gearScore;
-  const base = (VAULT_MIN + position * (VAULT_MAX - VAULT_MIN)) * ocTeamScale(ranks) * VAULT_SCALE;
+  const base = (VAULT_MIN + position * (VAULT_MAX - VAULT_MIN)) * VAULT_SCALE;
 
   const roll = rng();
   const boost = roll < 0.05 ? 3 : roll < 0.2 ? 1.5 : 1;
