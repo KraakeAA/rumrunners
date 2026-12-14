@@ -418,7 +418,7 @@ const CHAPTERS: Chapter[] = [
         "Each member picks a kit, and pays for their own. The cheap kit gives a 70% chance their part goes right. The high kit gives 99% but costs more.",
         "The driver brings their equipped car. A faster car gives better odds, from 70% to 99%. A bigger boot makes the vault larger, up to half again. Damage and a red-hot car take some off.",
         "The job only works if every member's part goes right. Four people at 99% give a high chance, but one weak link lowers the lot.",
-        "The vault is random, shaped by your gear and the ranks of everyone on the team. At the top rank it is roughly £190,000 to £300,000 before luck. Lucky breaks can make it much bigger: 15% of the time it is half as big again, and 5% of the time it is three times as big.",
+        "The vault is random, between £240,000 and £400,000 for every team whatever its rank. Better gear pushes it towards the top. Lucky breaks can make it much bigger: 15% of the time it is half as big again, and 5% of the time it is three times as big.",
         "The take is split four ways equally unless the leader agrees otherwise.",
         "You can only take part in one organised crime every 8 hours, and a failed one counts too. The Gold Shop can clear the wait for 60 gold once 6 hours or less are left. The Brothel's Vera takes 2 hours off.",
         "A riskier job earns more XP."
