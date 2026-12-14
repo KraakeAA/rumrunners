@@ -134,5 +134,7 @@ export type VenueData = {
   factories: FactoryView[];
   // Who holds Boss of Britain and each city's Guv'nor (a missing city means the seat is empty).
   boss: string | null;
-  guvnors: Record<string, string>;
+    guvnors: Record<string, string>;
+  // Plinko's maximum bet, the same in every city (set by the head administrator on the Plinko page).
+  plinkoMaxBet?: number;
 };
