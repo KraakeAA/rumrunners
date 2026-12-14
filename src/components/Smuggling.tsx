@@ -137,6 +137,9 @@ export default function SmuggleSection({ onCash }: { onCash: (money: number) => 
   const [now, setNow] = useState(() => Date.now());
   const [shown, setShown] = useState(false);
   const [fetchedAt, setFetchedAt] = useState(() => Date.now());
+  // Dumping cases: its own number boxes, and a second tap to confirm.
+  const [dropQty, setDropQty] = useState<Record<string, string>>({});
+  const [dropArm, setDropArm] = useState("");
 
   // A result appears in the middle of the screen, then fades away.
   useEffect(() => {
@@ -176,9 +179,9 @@ export default function SmuggleSection({ onCash }: { onCash: (money: number) => 
     };
   }, [load]);
 
-  // Buy or sell one smoke straight away, using the number typed in its own box.
-  async function trade(action: "buy" | "sell", key: string) {
-    const n = whole(qty[key]);
+  // Buy, sell or dump one smoke straight away, using the number typed in its own box.
+  async function trade(action: "buy" | "sell" | "drop", key: string) {
+    const n = whole(action === "drop" ? dropQty[key] : qty[key]);
     if (n < 1) {
       setGood(false);
       setMessage("Enter how many cases first.");
@@ -196,7 +199,11 @@ export default function SmuggleSection({ onCash }: { onCash: (money: number) => 
       const j = await r.json().catch(() => ({}));
       setGood(r.ok);
       setMessage(String(r.ok ? j.message ?? "Done." : j.error ?? "That did not work."));
-      if (r.ok) setQty((q) => ({ ...q, [key]: "" }));
+      if (r.ok) {
+        if (action === "drop") setDropQty((q) => ({ ...q, [key]: "" }));
+        else setQty((q) => ({ ...q, [key]: "" }));
+      }
+      setDropArm("");
       await load();
     } catch {
       setGood(false);
@@ -205,8 +212,7 @@ export default function SmuggleSection({ onCash }: { onCash: (money: number) => 
       setBusy(false);
     }
   }
-
-  if (!data) {
+    if (!data) {
     return (
       <div style={{ width: "100%", maxWidth: 560, margin: "0 auto" }}>
         <div style={bar}>Smuggling</div>
@@ -321,6 +327,57 @@ export default function SmuggleSection({ onCash }: { onCash: (money: number) => 
             </div>
           ))}
         </div>
+
+        {!data.jailed && data.market.some((m) => m.held > 0) && (
+          <>
+            <div style={subBar}>Dump cases</div>
+            <div style={{ padding: "4px 8px 8px", display: "grid", gap: 4 }}>
+              {data.market
+                .filter((m) => m.held > 0)
+                .map((m) => {
+                  const armed = dropArm === m.key;
+                  return (
+                    <div key={m.key} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 10, color: "#d4cab2" }}>
+                      <span style={{ flex: 1, minWidth: 0 }}>
+                        {m.name} · {m.held}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDropArm("");
+                          setDropQty({ ...dropQty, [m.key]: String(m.held) });
+                        }}
+                        style={{ ...tradeBtn, width: 34, flex: "none", fontSize: 9, background: "#2a3a30", borderColor: "#6b5d3a" }}
+                      >
+                        All
+                      </button>
+                      <input
+                        className="bt-in"
+                        aria-label={`Cases of ${m.name} to dump`}
+                        placeholder="Cases"
+                        inputMode="numeric"
+                        value={dropQty[m.key] ?? ""}
+                        onChange={(e) => {
+                          setDropArm("");
+                          setDropQty({ ...dropQty, [m.key]: e.target.value.replace(/\D/g, "") });
+                        }}
+                        style={{ ...input, width: 60, flex: "none" }}
+                      />
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => (armed ? trade("drop", m.key) : whole(dropQty[m.key]) > 0 ? setDropArm(m.key) : trade("drop", m.key))}
+                        style={{ ...tradeBtn, width: 54, flex: "none", background: armed ? "#a0443c" : "#4a2a26", borderColor: "#a0443c", opacity: busy ? 0.55 : 1 }}
+                      >
+                        {armed ? "Sure?" : "Dump"}
+                      </button>
+                    </div>
+                  );
+                })}
+              <div style={{ fontSize: 9, color: "#8f8873", textAlign: "center" }}>Dumped cases are lost for good. You get no money.</div>
+            </div>
+          </>
+        )}
 
       </div>
 
