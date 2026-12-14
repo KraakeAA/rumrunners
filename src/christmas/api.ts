@@ -108,7 +108,7 @@ export async function POST(req: Request) {
       const now = Date.now();
 
       if (action === "collect") {
-        if (!christmasOn(now)) throw new Error("The Christmas event is over.");
+        if (!christmasOn(now) || !storeOpen(now)) throw new Error("The Christmas event is over.");
         // A couple of seconds of grace for a slow connection.
         if (!row.kind || !row.expiresAt || row.expiresAt.getTime() + 3000 < now || !(row.kind in ORNAMENT_KINDS)) {
           throw new Error("Too late, it has gone.");
