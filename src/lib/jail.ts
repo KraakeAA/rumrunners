@@ -48,3 +48,16 @@ export async function sendToJail(
 
 export const clamp = (n: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, n));
+
+// The chance of busting someone else out. A new player frees the odd one; it climbs with rank and Agility.
+// Skill runs from 15% (rank 1, no Agility) to 70% (top rank, Agility 30): rank adds up to 35%, Agility up to 20%.
+// A tougher cell cuts it: full skill in a security 1 cell, 40% of it in a security 5 cell.
+// Rank 1 with no training: 15%, 13%, 11%, 8% and 6%. Top rank, full Agility: 70%, 60%, 49%, 39% and 28%.
+const BUST_CELL = [1, 0.85, 0.7, 0.55, 0.4];
+export function bustChance(rankLevel: number, agilityLevel: number, security: number): number {
+  const rank = clamp(Math.floor(Number(rankLevel) || 1), 1, 13);
+  const agility = clamp(Number(agilityLevel) || 0, 0, 30);
+  const skill = 0.15 + (0.35 * (rank - 1)) / 12 + (0.2 * agility) / 30;
+  const cell = BUST_CELL[clamp(Math.round(Number(security) || 1), 1, 5) - 1];
+  return skill * cell;
+}
