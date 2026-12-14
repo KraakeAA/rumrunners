@@ -180,13 +180,18 @@ export function boozeCapacity(rankLevel: number): number {
 }
 
 // Each player's own shelves: city -> booze -> { n crates on the shelf at time `at` }.
-// A shelf refills from the clock, up to the player's capacity. An empty shelf is full again within an hour
-// at every rank: a bigger shelf simply gets its crates faster (450 crates: one every 8 seconds).
-// Small shelves never refill slower than 1 crate every 10 minutes.
+// A shelf refills from the clock, up to the player's capacity. It works like energy: a bigger shelf takes
+// longer to fill from empty, growing with rank the same way the energy tank does (400 at Scum up to 1,000 at
+// the top, so the top rank takes 2.5 times as long as Scum). At the top rank an empty shelf takes 6 hours.
+// No shelf ever refills slower than 1 crate every 10 minutes.
 export const STOCK_REFILL_MS = 10 * 60_000; // the slowest a single crate can take
-export const SHELF_FULL_MS = 60 * 60_000; // how long an empty shelf takes to fill, at most
+export const SHELF_FULL_TOP_MS = 6 * 60 * 60_000; // how long an empty top-rank shelf takes to fill
+const energyShare = (rank: number) => (400 + 50 * (rank - 1)) / 1000; // the energy tank at this rank, against the top
 export function refillMs(max: number): number {
-  return Math.max(1000, Math.min(STOCK_REFILL_MS, Math.floor(SHELF_FULL_MS / Math.max(1, max))));
+  const at = CARRY_BY_RANK.findIndex((n) => n >= max);
+  const rank = at < 0 ? MAX_RANK : at + 1;
+  const full = SHELF_FULL_TOP_MS * energyShare(rank);
+  return Math.max(1000, Math.min(STOCK_REFILL_MS, Math.floor(full / Math.max(1, max))));
 }
 export type Shelf = { n: number; at: number };
 export type StockMap = Record<string, Record<string, Shelf>>;
