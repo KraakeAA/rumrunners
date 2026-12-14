@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { levelFromXp } from "@/lib/game";
 import {
+  bustChance,
   clamp,
   jailRemaining,
   sendToJail,
@@ -176,7 +177,8 @@ export async function POST(req: Request) {
         if (target.jailReason === STATION_JAIL_REASON) throw new Error("STATION_CELL_OTHER");
 
         const security = target.jailSecurity;
-        const chance = clamp(0.7 - (security - 1) * 0.12, 0.2, 0.7) + agilityBonus(levelOf(me.agilityPts));
+        // A new player frees the odd one; the chance climbs with rank and Agility (see bustChance).
+        const chance = bustChance(me.rankLevel, levelOf(me.agilityPts), security);
         const success = Math.random() < chance;
 
         if (success) {
