@@ -10,7 +10,13 @@ export function imgTag(id: string): string {
 }
 
 // Splits text around picture tags. Text pieces go through `text`; pictures become <img>.
-export function withImages(input: string, text: (chunk: string, key: string) => ReactNode[] | ReactNode, keyBase: string): ReactNode[] {
+// "square" (forums and letters): a 300 x 300 square. "full" (profile quotes): the whole picture, as wide as the box, centred.
+export function withImages(
+  input: string,
+  text: (chunk: string, key: string) => ReactNode[] | ReactNode,
+  keyBase: string,
+  mode: "square" | "full" = "square"
+): ReactNode[] {
   const out: ReactNode[] = [];
   const re = new RegExp(IMG_TAG.source, "gi");
   let last = 0;
@@ -18,6 +24,20 @@ export function withImages(input: string, text: (chunk: string, key: string) => 
   let m: RegExpExecArray | null;
   while ((m = re.exec(input))) {
     if (m.index > last) out.push(text(input.slice(last, m.index), `${keyBase}-i${k++}`));
+    if (mode === "full") {
+      out.push(
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          key={`${keyBase}-p${k++}`}
+          src={`/api/img/${m[1]}`}
+          alt=""
+          loading="lazy"
+          style={{ display: "block", maxWidth: "100%", height: "auto", margin: "6px auto" }}
+        />
+      );
+      last = m.index + m[0].length;
+      continue;
+    }
     out.push(
       // Every picture shows as a 300 x 300 square, filled edge to edge (the middle of the picture is kept).
       // Tapping it opens the whole picture.
