@@ -6,6 +6,7 @@ import { lockPlayer } from "@/lib/lock";
 import { denyIfDead } from "@/lib/alive";
 import { settleHunts } from "@/lib/whack";
 import { NextResponse } from "next/server";
+import { rollSupplyFind, supplyImage, supplyType } from "@/lib/supplies";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { crimeCut, rankFor } from "@/lib/titles";
@@ -114,7 +115,6 @@ export async function GET() {
     thefts
   });
 }
-
 export async function POST(req: Request) {
   const __dead = await denyIfDead();
   if (__dead) return __dead;
@@ -273,6 +273,16 @@ export async function POST(req: Request) {
 
       const newStreak = roll.success ? Math.min(5, streak + 1) : 0;
 
+      // Now and then a successful job turns up the item that crime is known for (see CRIME_FINDS), kept in Items.
+      const supply = roll.success ? rollSupplyFind(crime.id) : null;
+      if (supply) {
+        await tx.inventoryItem.upsert({
+          where: { playerId_itemType: { playerId: player.id, itemType: supplyType(supply.key) } },
+          create: { playerId: player.id, itemType: supplyType(supply.key), quantity: supply.uses },
+          update: { quantity: { increment: supply.uses } }
+        });
+      }
+
       return {
         success: roll.success,
         cashChange: roll.cash - cutTaken,
@@ -290,7 +300,8 @@ export async function POST(req: Request) {
         label: roll.label,
         sceneTitle: roll.sceneTitle,
         setup: roll.setup,
-        result: roll.result,
+        result: supply ? `${roll.result} ${supply.found}` : roll.result,
+        found: supply ? { name: supply.name, image: supplyImage(supply), uses: supply.uses } : null,
         streak: newStreak,
         streakBonus: roll.streakBonus,
         cooldown: crimeCooldownSeconds(crime.energyCost) * factor,
