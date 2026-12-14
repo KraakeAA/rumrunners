@@ -250,8 +250,7 @@ export default function CarsPanel({
     }
     return "";
   }
-
-  // Does the same job for every ticked car it applies to, one after another.
+    // Does the same job for every ticked car it applies to, one after another.
   async function runBatch(action: Pane, ids?: string[]) {
     if (busy) return;
     const want = ids ?? picked;
@@ -410,7 +409,8 @@ export default function CarsPanel({
     }
     await loadCars();
   }
-    // Equips a car (or puts it away if it is already equipped).
+
+  // Equips a car (or puts it away if it is already equipped).
   async function equipCar(c: WorkshopCar) {
     if (busy) return;
     const moving = !!c.shipArrivesAt && new Date(c.shipArrivesAt).getTime() > now;
@@ -501,8 +501,8 @@ export default function CarsPanel({
   // With the showroom on, each car has its own buttons on the platform, so the tick-box buttons are hidden.
   const bulk = !(page && showroom);
   const showShipBox =
-    page && showroom && loaded && !!showCar && needsShipping(showCar) && !showCar.listed && !(showCar.shipArrivesAt && new Date(showCar.shipArrivesAt).getTime() > now);
-  function showroomOf(c: WorkshopCar) {
+    page && showroom && loaded && !!showCar && !showCar.listed && !(showCar.shipArrivesAt && new Date(showCar.shipArrivesAt).getTime() > now);
+    function showroomOf(c: WorkshopCar) {
     const secs = c.shipArrivesAt ? Math.max(0, Math.ceil((new Date(c.shipArrivesAt).getTime() - now) / 1000)) : 0;
     const badges: ShowBadge[] = [];
     if (c.listed) badges.push({ text: listedText(c), colour: "#9fc4e4" });
@@ -520,6 +520,8 @@ export default function CarsPanel({
       if (needsShipping(c)) actions.push({ key: "ship", label: `Ship £${c.shipCost.toLocaleString("en-GB")}`, onClick: () => runBatch("ship", [c.id]) });
       else if (!c.plateChanged || heatZone(c.heat) !== "green") actions.push({ key: "plate", label: `Plate £${PLATE_COST}`, onClick: () => runBatch("plate", [c.id]) });
       if (c.damage > 0) actions.push({ key: "repair", label: `Repair £${c.repairCost.toLocaleString("en-GB")}`, onClick: () => runBatch("repair", [c.id]) });
+      // A car can be shipped again as often as you like, not only the first time.
+      if (!needsShipping(c)) actions.push({ key: "ship", label: `Ship £${c.shipCost.toLocaleString("en-GB")}`, onClick: () => runBatch("ship", [c.id]) });
     }
     actions.push({
       key: "sell",
@@ -657,7 +659,7 @@ export default function CarsPanel({
               stepShow(1);
             }}
           >
-            {needsShipping(sc) && !sc.listed && secs === 0 && (
+            {!sc.listed && secs === 0 && (
               <div style={{ marginTop: 6, textAlign: "left" }}>
                 <select aria-label="Ship to" value={shipDest} onChange={(e) => setShipDest(e.target.value)} style={{ ...pickStyle, width: "100%", flex: "none" }}>
                   <option value="">Ship to…</option>
