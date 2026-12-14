@@ -45,7 +45,8 @@ async function resetTime(): Promise<number> {
 // Only one count runs at a time; anyone else who needs one waits for the same count.
 let running: Promise<GameStats> | null = null;
 
-// The figures are counted again on the hour, every hour, by the clock in src/instrumentation.ts.
+// The figures are counted again on the hour, every hour, by the clock in src/instrumentation.ts, with
+// refreshStatsIfDue (below) as a backup that runs whenever players are online.
 // The statistics page never waits for a count: it is given the last saved figures straight away. If those are
 // somehow over an hour old (the server was asleep, say), a new count is started in the background for the next person.
 // The very first time (nothing saved yet), and with fresh = true (the hourly clock, a reset or a money wipe),
@@ -71,6 +72,30 @@ export async function getGameStats(fresh = false): Promise<GameStats> {
     });
   }
   return running;
+}
+
+// The backup to the hourly clock: called every time a player's game checks in (api/presence). If this hour's
+// count hasn't been done yet, it is done now, so the figures stay hourly on any host whenever anyone is playing.
+// It asks the database at most once a minute, and nothing at all once this hour is known to be done.
+// force = true (the outside hourly ping, api/stats/refresh) skips the once-a-minute limit.
+let checkedAt = 0;
+let doneHour = -1;
+export async function refreshStatsIfDue(force = false): Promise<void> {
+  const now = Date.now();
+  const hour = Math.floor(now / HOUR);
+  if (hour === doneHour || running || (!force && now - checkedAt < 60_000)) return;
+  checkedAt = now;
+  const latest = await safe("hourly check", prisma.statSnapshot.findFirst({ orderBy: { takenAt: "desc" }, select: { takenAt: true } }), null);
+  if (latest && Math.floor(latest.takenAt.getTime() / HOUR) === hour) {
+    doneHour = hour; // already counted this hour (by the clock, or by someone opening the page)
+    return;
+  }
+  if (running) return;
+  doneHour = hour;
+  running = getGameStats(true).finally(() => {
+    running = null;
+  });
+  await running.catch((error) => console.error("Hourly statistics update failed:", error));
 }
 
 async function compute(saved: Partial<GameStats> | null): Promise<GameStats> {
