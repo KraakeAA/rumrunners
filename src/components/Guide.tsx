@@ -59,7 +59,8 @@ const CHAPTERS: Chapter[] = [
         ["Growth", "Every rank makes your tank bigger, slowly at first and faster near the top. A Legendary Crime Baron holds 4,500."],
         ["Refill", "About 15 points a minute at Scum, easing to 12.5 a minute at the top. An empty tank fills in under half an hour at Scum and about 6 hours at the top."],
         ["Job costs", "As your tank grows, jobs cost more energy to match, so a full tank always buys about the same number of jobs. The costs shown in this guide are at Scum."],
-        ["Stamina", "Each Stamina level takes 1% off the energy cost of crimes and auto theft, up to 30% off at level 30."]
+        ["Stamina", "Each Stamina level takes 1% off the energy cost of crimes and auto theft, up to 30% off at level 30."],
+        ["Found items", "Every crime can turn up its own item on a successful job. Pickpocket and Street Robbery: a cigarette (+200 energy). Car Break-In: a packet of 20 cigarettes (+200 energy a smoke). Shop Job and Jewellery Heist: strong coffee (+400 energy). Warehouse Score and Pub Shakedown: a pint of beer (+30 health). Lorry Hijack and Train Robbery: a free railway pass (clears your travel wait). Dockside Smuggling Run and Casino Heist: a joint (halves your time left in jail). Armoured Van, Bank Job and Gold Bullion Heist: a loot box (cash, bullets or gold, bigger at higher ranks). They go in your Items: tap one and press its button. Smokes can be had once an hour, coffee every 2 hours and beer every hour, and none of them fill you past full."]
       ] },
       { tip: "A full tank stops refilling. If you are away for long, spend some energy before you leave and the clock starts again." }
     ]
