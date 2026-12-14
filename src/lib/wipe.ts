@@ -88,7 +88,7 @@ export async function wipeEverything(opts: { wipeGold: boolean }): Promise<WipeC
 
       // 3. Players' belongings and progress. Admins' are left alone.
       const cars = await tx.car.deleteMany({ where: { ownerId: player } });
-      await tx.inventoryItem.deleteMany({ where: { playerId: player } }); // guns, protection and anything else from the Store
+      await tx.inventoryItem.deleteMany({ where: { playerId: player } }); // guns, protection, found items and anything else from the Store
       await tx.statement.deleteMany({ where: { ownerId: player } });
       await tx.playerRacket.deleteMany({ where: { playerId: player } });
       await tx.stockHolding.deleteMany({ where: { playerId: player } }); // everyone loses their stocks
@@ -209,7 +209,8 @@ export async function wipeEverything(opts: { wipeGold: boolean }): Promise<WipeC
           borderHeat: 0,
           borderHeatAt: null,
           profileViews: 0,
-          introSeenAt: null // everyone sees the opening scene again at the start of the new round
+          introSeenAt: null, // everyone sees the opening scene again at the start of the new round
+          suppliesUsedAt: Prisma.DbNull // found-item waits start fresh
         }
       });
 
