@@ -8,8 +8,13 @@
 const month = (now: number) => new Date(now).getUTCMonth(); // 11 = December. UK time is UTC in winter.
 const day = (now: number) => new Date(now).getUTCDate();
 
+// The ornaments and the Ornament Store are switched off. Set this to true to bring them back.
+// (The snow still falls in December either way.)
+export const ORNAMENTS_ENABLED = false;
+
 export const christmasOn = (now: number = Date.now()) => month(now) === 11;
-export const storeOpen = (now: number = Date.now()) => month(now) === 11 || (month(now) === 0 && day(now) <= 3);
+export const storeOpen = (now: number = Date.now()) =>
+  ORNAMENTS_ENABLED && (month(now) === 11 || (month(now) === 0 && day(now) <= 3));
 
 // Whole days left of the event, counting today.
 export function daysLeft(now: number = Date.now()): number {
