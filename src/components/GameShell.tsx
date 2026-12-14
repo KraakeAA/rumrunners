@@ -14,6 +14,7 @@ import { GameContext } from "@/components/GameContext";
 import JailSection from "@/components/Jail";
 import { useActionStatus, clock } from "@/components/EnergyBar";
 import Christmas from "@/christmas/Christmas";
+import OpeningScene from "@/components/OpeningScene";
 import { storeOpen } from "@/christmas/config";
 import CharacterPanel from "@/components/CharacterPanel";
 import { CashIcon, GoldIcon } from "@/components/CurrencyIcons";
@@ -2489,6 +2490,7 @@ export default function GameShell({
       </div>
 
       <Christmas />
+      <OpeningScene />
       <footer className="footer">
         RUMRUNNERS · A CITY WITH ITS OWN RULES
       </footer>
