@@ -19,9 +19,18 @@ export function withImages(input: string, text: (chunk: string, key: string) => 
   while ((m = re.exec(input))) {
     if (m.index > last) out.push(text(input.slice(last, m.index), `${keyBase}-i${k++}`));
     out.push(
-      <a key={`${keyBase}-p${k++}`} href={`/api/img/${m[1]}`} target="_blank" rel="noreferrer" style={{ display: "block", margin: "4px 0" }}>
+      // Every picture shows as a 300 x 300 square, filled edge to edge (the middle of the picture is kept).
+      // Tapping it opens the whole picture.
+      <a key={`${keyBase}-p${k++}`} href={`/api/img/${m[1]}`} target="_blank" rel="noreferrer" style={{ display: "block", margin: "4px 0", width: 300, maxWidth: "100%" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/api/img/${m[1]}`} alt="Uploaded picture" loading="lazy" style={{ maxWidth: "min(100%, 300px)", maxHeight: 300, width: "auto", height: "auto", display: "block", border: "1px solid #6b5d3a" }} />
+        <img
+          src={`/api/img/${m[1]}`}
+          alt="Uploaded picture"
+          loading="lazy"
+          width={300}
+          height={300}
+          style={{ width: "100%", height: "auto", aspectRatio: "1 / 1", objectFit: "cover", display: "block", border: "1px solid #6b5d3a", background: "#0e1411" }}
+        />
       </a>
     );
     last = m.index + m[0].length;
