@@ -181,7 +181,9 @@ export function rollSupplyFind(crimeId: string, rng: () => number = Math.random)
 //   25%: an item, the same kinds found on crimes (a cigarette, a packet of 20, coffee, beer, a railway pass or a joint).
 //    8%: gold, 1 to 3 (and 1 time in 10 of those, 10 gold).
 export type LootPrize =
-  | { kind: "cash" | "bullets" | "gold"; amount: number }
+  | { kind: "cash"; amount: number }
+  | { kind: "bullets"; amount: number }
+  | { kind: "gold"; amount: number }
   | { kind: "item"; key: SupplyKey; amount: number };
 
 const LOOT_ITEMS: { key: SupplyKey; weight: number }[] = [
