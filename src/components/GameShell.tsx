@@ -14,7 +14,7 @@ import { GameContext } from "@/components/GameContext";
 import JailSection from "@/components/Jail";
 import { useActionStatus, clock } from "@/components/EnergyBar";
 import Christmas from "@/christmas/Christmas";
-import { christmasOn } from "@/christmas/config";
+import { storeOpen } from "@/christmas/config";
 import CharacterPanel from "@/components/CharacterPanel";
 import { CashIcon, GoldIcon } from "@/components/CurrencyIcons";
 import CrimePopup from "@/components/CrimePopup";
@@ -594,7 +594,7 @@ export default function GameShell({
     ? menuGroups.map((g) => (g.title === "Main" ? { ...g, items: [...g.items.filter((i) => i !== "Logout"), ...extra, "Logout"] } : g))
     : menuGroups;
   // Every December there is a Christmas folder in the menu, for the Ornament Store.
-  const groups = christmasOn() ? [...baseGroups, { title: "Christmas", items: ["Ornament Store"] }] : baseGroups;
+  const groups = storeOpen() ? [...baseGroups, { title: "Christmas", items: ["Ornament Store"] }] : baseGroups;
   const router = useRouter();
   const pathname = usePathname() ?? "/";
   const search = useSearchParams();
