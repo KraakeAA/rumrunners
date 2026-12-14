@@ -3,16 +3,33 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { CashIcon, GoldIcon } from "@/components/CurrencyIcons";
 
-// Opening a loot box: the screen goes black, the crate drops in and shakes, bursts apart with a flash,
-// then the prizes pop out one by one. Tap anywhere to close once they are all out.
+// Opening a loot box, on a black screen:
+//   1. the smuggler's crate drops in and the padlock rattles,
+//   2. the padlock is busted off with a flash of sparks and falls away,
+//   3. the lid bursts up off the crate and tumbles away, and gold light pours out,
+//   4. the prizes fly up out of the crate one by one and line up above it.
+// Tap anywhere to close once they are all out.
+// Pictures: public/images/items/crate/ (body.webp, lid.webp, lock.webp).
 export type LootReveal = { kind: string; label: string; image: string | null };
 
-// The crate on its own, cut out with no tile behind it. If it is missing, the item tile is used instead.
-const BOX = "/images/items/lootbox-crate.webp";
-const BOX_TILE = "/images/items/supplies/lootbox.webp";
-const SHAKE_MS = 1400; // the crate drops in and rattles
-const BURST_MS = 600; // the crate flies apart
-const PRIZE_GAP_MS = 450; // between each prize appearing
+const CRATE = "/images/items/crate";
+const CRATE_W = 280;
+const CRATE_H = Math.round((CRATE_W * 478) / 600); // the pictures are 600 × 478
+// Where the lid and the padlock sit on the crate, as a share of its width and height.
+const LID_H = 120 / 478;
+const LOCK = { left: 244 / 600, top: 203 / 478, width: 100 / 600, height: 147 / 478 };
+
+const DROP_MS = 700; // the crate falls into place
+const RATTLE_MS = 900; // the padlock rattles
+const BUST_AT = DROP_MS + RATTLE_MS; // the lock is smashed off
+const LID_AT = BUST_AT + 450; // the lid bursts off
+const OUT_AT = LID_AT + 450; // the first prize flies out
+const PRIZE_GAP_MS = 380; // between prizes
+const FLY_MS = 750; // each prize's flight
+
+const SLOT = 108; // width of each prize in the row
+const ROW_H = 132; // height of the prize row (picture and label)
+const GAP = 18; // between the row and the crate
 
 function PrizeArt({ p }: { p: LootReveal }) {
   const [bad, setBad] = useState(false);
@@ -38,51 +55,39 @@ function PrizeArt({ p }: { p: LootReveal }) {
   return <span style={{ fontSize: 34 }}>🎁</span>;
 }
 
+// A crate picture. If one is missing it is simply left out, so the animation never breaks.
+function Layer({ name, style }: { name: string; style: CSSProperties }) {
+  const [bad, setBad] = useState(false);
+  if (bad) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={`${CRATE}/${name}.webp`} alt="" draggable={false} onError={() => setBad(true)} style={{ position: "absolute", display: "block", ...style }} />
+  );
+}
+
 export default function LootboxReveal({ loot, onClose }: { loot: LootReveal[]; onClose: () => void }) {
-  const [phase, setPhase] = useState<"shake" | "burst" | "prizes">("shake");
+  const [step, setStep] = useState<"drop" | "rattle" | "bust" | "open">("drop");
   const [shown, setShown] = useState(0);
-  const [boxTry, setBoxTry] = useState(0);
 
   useEffect(() => {
-    const t1 = window.setTimeout(() => setPhase("burst"), SHAKE_MS);
-    const t2 = window.setTimeout(() => setPhase("prizes"), SHAKE_MS + BURST_MS);
-    const ts = loot.map((_, i) => window.setTimeout(() => setShown(i + 1), SHAKE_MS + BURST_MS + 150 + i * PRIZE_GAP_MS));
+    const ts = [
+      window.setTimeout(() => setStep("rattle"), DROP_MS),
+      window.setTimeout(() => setStep("bust"), BUST_AT),
+      window.setTimeout(() => setStep("open"), LID_AT),
+      ...loot.map((_, i) => window.setTimeout(() => setShown(i + 1), OUT_AT + i * PRIZE_GAP_MS))
+    ];
+    const end = window.setTimeout(() => setShown(loot.length + 1), OUT_AT + (loot.length - 1) * PRIZE_GAP_MS + FLY_MS);
     return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
       ts.forEach((t) => window.clearTimeout(t));
+      window.clearTimeout(end);
     };
   }, [loot]);
 
-  const done = phase === "prizes" && shown >= loot.length;
-
-  const half = (side: "left" | "right") => (
-    <div
-      style={{
-        position: "absolute",
-        inset: 0,
-        clipPath: side === "left" ? "inset(0 50% 0 0)" : "inset(0 0 0 50%)",
-        animation: phase === "burst" || phase === "prizes" ? `${side === "left" ? "rrLootL" : "rrLootR"} ${BURST_MS}ms ease-out forwards` : undefined
-      }}
-    >
-      {boxTry >= 2 ? (
-        <span style={{ display: "flex", width: "100%", height: "100%", alignItems: "center", justifyContent: "center", fontSize: 80 }}>📦</span>
-      ) : (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={boxTry === 0 ? BOX : BOX_TILE}
-          alt=""
-          draggable={false}
-          onError={(e) => {
-            // Both halves fail together, so move on by which picture failed, not by counting.
-            const crateFailed = e.currentTarget.src.includes("lootbox-crate");
-            setBoxTry((n) => (crateFailed ? Math.max(n, 1) : 2));
-          }}
-          style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", filter: "drop-shadow(0 10px 18px rgba(0,0,0,0.8))" }}
-        />
-      )}
-    </div>
-  );
+  const done = shown > loot.length;
+  const busted = step === "bust" || step === "open";
+  const open = step === "open";
+  const lockX = (LOCK.left + LOCK.width / 2) * CRATE_W;
+  const lockY = (LOCK.top + LOCK.height * 0.35) * CRATE_H;
 
   return (
     <div
@@ -110,167 +115,288 @@ export default function LootboxReveal({ loot, onClose }: { loot: LootReveal[]; o
       }}
     >
       <style>{`
-        @keyframes rrLootDrop {
-          0% { transform: translateY(-60vh) scale(0.7); }
-          55% { transform: translateY(0) scale(1.05); }
-          70% { transform: translateY(-14px) scale(1); }
-          100% { transform: translateY(0) scale(1); }
+        @keyframes rrCrateDrop {
+          0% { transform: translateY(-70vh); }
+          60% { transform: translateY(0); }
+          75% { transform: translateY(-16px); }
+          88% { transform: translateY(0); }
+          94% { transform: translateY(-4px); }
+          100% { transform: translateY(0); }
         }
-        @keyframes rrLootShake {
+        @keyframes rrCrateJolt {
+          0%, 100% { transform: translateX(0); }
+          25% { transform: translateX(-3px); }
+          75% { transform: translateX(3px); }
+        }
+        @keyframes rrLockRattle {
           0%, 100% { transform: rotate(0deg); }
-          20% { transform: rotate(-5deg) translateX(-3px); }
-          40% { transform: rotate(5deg) translateX(3px); }
-          60% { transform: rotate(-7deg) translateX(-4px); }
-          80% { transform: rotate(7deg) translateX(4px); }
+          25% { transform: rotate(-12deg); }
+          75% { transform: rotate(12deg); }
         }
-        @keyframes rrLootL {
+        @keyframes rrLockFall {
           0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
-          100% { transform: translate(-120px, 80px) rotate(-35deg); opacity: 0; }
+          15% { transform: translate(6px, -14px) rotate(18deg); opacity: 1; }
+          100% { transform: translate(40px, 340px) rotate(160deg); opacity: 0; }
         }
-        @keyframes rrLootR {
+        @keyframes rrBustFlash {
+          0% { opacity: 0; transform: scale(0.2); }
+          25% { opacity: 1; transform: scale(1.2); }
+          100% { opacity: 0; transform: scale(2.2); }
+        }
+        @keyframes rrBustSpark {
+          0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scaleY(1); }
+          100% { opacity: 0; transform: rotate(var(--a)) translateY(-90px) scaleY(0.4); }
+        }
+        @keyframes rrLidBlow {
           0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
-          100% { transform: translate(120px, 80px) rotate(35deg); opacity: 0; }
+          30% { transform: translate(-10px, -120px) rotate(-14deg); opacity: 1; }
+          100% { transform: translate(-260px, 260px) rotate(-75deg); opacity: 0; }
         }
-        @keyframes rrLootFlash {
-          0% { opacity: 0; transform: scale(0.3); }
-          30% { opacity: 1; transform: scale(1.4); }
-          100% { opacity: 0; transform: scale(2.4); }
+        @keyframes rrInsideGlow {
+          0% { opacity: 0; transform: scaleY(0.2); }
+          100% { opacity: 1; transform: scaleY(1); }
         }
-        @keyframes rrLootSpark {
-          0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1); }
-          100% { opacity: 0; transform: rotate(var(--a)) translateY(-150px) scale(0.4); }
+        @keyframes rrBeam {
+          0% { opacity: 0; }
+          40% { opacity: 1; }
+          100% { opacity: 0.75; }
         }
-        @keyframes rrLootRays {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
+        @keyframes rrFlyOut {
+          0% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.15) rotate(-20deg); }
+          15% { opacity: 1; }
+          55% { transform: translate(calc(var(--dx) * 0.45), calc(var(--dy) * 0.25 - 50px)) scale(1.15) rotate(8deg); }
+          100% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0deg); }
         }
-        @keyframes rrLootPrize {
-          0% { opacity: 0; transform: translateY(40px) scale(0.3) rotateY(180deg); }
-          60% { opacity: 1; transform: translateY(-8px) scale(1.12) rotateY(0deg); }
-          100% { opacity: 1; transform: translateY(0) scale(1) rotateY(0deg); }
-        }
-        @keyframes rrLootGlow {
+        @keyframes rrPrizeGlow {
           0%, 100% { box-shadow: 0 0 12px 2px rgba(228,192,77,0.35); }
           50% { box-shadow: 0 0 26px 6px rgba(228,192,77,0.7); }
         }
+        @keyframes rrRays {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
       `}</style>
 
-      {/* The crate, then the burst where it was */}
-      {phase !== "prizes" || shown === 0 ? (
-        <div style={{ position: "relative", width: 210, height: 210 }}>
-          {phase === "shake" && (
-            <div style={{ position: "absolute", inset: 0, animation: `rrLootDrop 700ms cubic-bezier(.3,.9,.4,1) forwards` }}>
-              <div style={{ position: "absolute", inset: 0, animation: `rrLootShake 260ms ease-in-out 700ms 3` }}>
-                {half("left")}
-                {half("right")}
+      <div
+        style={{
+          fontFamily: "Georgia, serif",
+          fontSize: 22,
+          color: "#e4c04d",
+          textShadow: "0 2px 6px #000",
+          marginBottom: 10,
+          minHeight: 28,
+          opacity: shown > 0 ? 1 : 0,
+          transition: "opacity 0.5s"
+        }}
+      >
+        Inside the crate
+      </div>
+
+      {/* The prizes, which fly up out of the crate into this row */}
+      <div style={{ position: "relative", height: ROW_H, width: Math.max(1, loot.length) * SLOT, display: "flex", justifyContent: "center" }}>
+        {loot.slice(0, shown).map((p, i) => {
+          const dx = ((loot.length - 1) / 2 - i) * SLOT; // back to the middle, where the crate is
+          const dy = ROW_H / 2 + GAP + LID_H * CRATE_H; // down to the mouth of the crate
+          return (
+            <div
+              key={i}
+              style={
+                {
+                  position: "relative",
+                  width: SLOT,
+                  "--dx": `${dx}px`,
+                  "--dy": `${dy}px`,
+                  animation: `rrFlyOut ${FLY_MS}ms cubic-bezier(.25,.8,.3,1) both`,
+                  zIndex: 3
+                } as CSSProperties
+              }
+            >
+              <div
+                style={
+                  p.kind === "item"
+                    ? {
+                        // An item keeps its own green tile.
+                        width: 84,
+                        height: 84,
+                        margin: "0 auto",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        overflow: "hidden",
+                        borderRadius: 8,
+                        border: "2px solid #e4c04d",
+                        background: "linear-gradient(135deg, #2f8f5f, #0f3d28)",
+                        animation: "rrPrizeGlow 1.4s ease-in-out infinite"
+                      }
+                    : {
+                        // Cash, gold and bullets stand on their own, with a soft glow behind them.
+                        width: 84,
+                        height: 84,
+                        margin: "0 auto",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        borderRadius: "50%",
+                        background: "radial-gradient(circle, rgba(228,192,77,0.35) 0%, rgba(228,192,77,0) 70%)",
+                        filter: "drop-shadow(0 4px 10px rgba(0,0,0,0.8))"
+                      }
+                }
+              >
+                <PrizeArt p={p} />
+              </div>
+              <div
+                style={{
+                  marginTop: 7,
+                  fontSize: 13,
+                  fontWeight: 700,
+                  lineHeight: 1.2,
+                  color: p.kind === "gold" ? "#f2cf5a" : p.kind === "cash" ? "#8fdf9a" : "#f7efdb",
+                  textShadow: "0 1px 3px #000"
+                }}
+              >
+                {p.label}
               </div>
             </div>
-          )}
-          {phase !== "shake" && (
+          );
+        })}
+      </div>
+
+      {/* The crate */}
+      <div style={{ position: "relative", width: CRATE_W, height: CRATE_H, marginTop: GAP, animation: `rrCrateDrop ${DROP_MS}ms cubic-bezier(.3,.9,.4,1) both` }}>
+        {/* Slowly turning gold rays behind the crate once it is open */}
+        {open && (
+          <div
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              left: "50%",
+              top: LID_H * CRATE_H,
+              width: 520,
+              height: 520,
+              marginLeft: -260,
+              marginTop: -260,
+              borderRadius: "50%",
+              background: "repeating-conic-gradient(rgba(228,192,77,0.16) 0deg 10deg, rgba(228,192,77,0) 10deg 30deg)",
+              WebkitMaskImage: "radial-gradient(circle, #000 20%, transparent 68%)",
+              maskImage: "radial-gradient(circle, #000 20%, transparent 68%)",
+              animation: "rrRays 10s linear infinite, rrBeam 900ms ease-out both",
+              pointerEvents: "none"
+            }}
+          />
+        )}
+
+        <div style={{ position: "absolute", inset: 0, animation: step === "rattle" ? "rrCrateJolt 150ms linear 6" : undefined }}>
+          {/* Inside the crate, seen once the lid lifts: dark wood with gold light pouring up out of it */}
+          {open && (
             <>
-              {half("left")}
-              {half("right")}
               <div
                 style={{
                   position: "absolute",
-                  inset: -60,
-                  borderRadius: "50%",
-                  background: "radial-gradient(circle, rgba(255,240,190,1) 0%, rgba(228,192,77,0.8) 25%, rgba(228,192,77,0) 65%)",
-                  animation: `rrLootFlash ${BURST_MS + 200}ms ease-out forwards`
+                  left: "5%",
+                  right: "5%",
+                  top: `${LID_H * 100 - 16}%`,
+                  height: "17%",
+                  borderRadius: "6px 6px 2px 2px",
+                  background: "linear-gradient(180deg, #0c0703 0%, #24160a 60%, #3d2611 100%)",
+                  boxShadow: "inset 0 10px 16px rgba(0,0,0,0.9)",
+                  transformOrigin: "bottom",
+                  animation: "rrInsideGlow 300ms ease-out both"
                 }}
               />
-              {Array.from({ length: 14 }, (_, i) => (
-                <span
-                  key={i}
-                  style={{
-                    position: "absolute",
-                    left: "50%",
-                    top: "50%",
-                    width: 6,
-                    height: 14,
-                    marginLeft: -3,
-                    marginTop: -7,
-                    borderRadius: 3,
-                    background: i % 3 === 0 ? "#fff4c2" : "#e4c04d",
-                    "--a": `${(360 / 14) * i}deg`,
-                    animation: `rrLootSpark ${BURST_MS + 300}ms ease-out forwards`
-                  } as CSSProperties}
-                />
-              ))}
+              <div
+                style={{
+                  position: "absolute",
+                  left: "8%",
+                  right: "8%",
+                  top: `${LID_H * 100 - 46}%`,
+                  height: "48%",
+                  background: "radial-gradient(ellipse 50% 60% at 50% 100%, rgba(255,226,140,0.95) 0%, rgba(228,192,77,0.5) 40%, rgba(228,192,77,0) 75%)",
+                  animation: "rrBeam 700ms ease-out both",
+                  pointerEvents: "none"
+                }}
+              />
             </>
           )}
-        </div>
-      ) : null}
 
-      {/* The prizes */}
-      {phase === "prizes" && shown > 0 && (
-        <>
-          <div style={{ fontFamily: "Georgia, serif", fontSize: 22, color: "#e4c04d", textShadow: "0 2px 6px #000", marginBottom: 14 }}>
-            Inside the crate
+          <Layer name="body" style={{ left: 0, top: 0, width: "100%", height: "100%", filter: "drop-shadow(0 12px 20px rgba(0,0,0,0.85))" }} />
+
+          {/* The lid bursts up off the crate and tumbles away */}
+          <div
+            style={{
+              position: "absolute",
+              left: 0,
+              top: 0,
+              width: "100%",
+              height: `${LID_H * 100}%`,
+              transformOrigin: "50% 100%",
+              animation: open ? "rrLidBlow 1000ms cubic-bezier(.2,.7,.5,1) both" : undefined,
+              zIndex: 2
+            }}
+          >
+            <Layer name="lid" style={{ left: 0, top: 0, width: "100%", height: "100%" }} />
           </div>
-          <div style={{ position: "relative", display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap", perspective: 600 }}>
-            <div
-              aria-hidden="true"
-              style={{
-                position: "absolute",
-                left: "50%",
-                top: "50%",
-                width: 360,
-                height: 360,
-                marginLeft: -180,
-                marginTop: -180,
-                borderRadius: "50%",
-                background: "repeating-conic-gradient(rgba(228,192,77,0.14) 0deg 10deg, rgba(228,192,77,0) 10deg 30deg)",
-                WebkitMaskImage: "radial-gradient(circle, #000 25%, transparent 70%)",
-                maskImage: "radial-gradient(circle, #000 25%, transparent 70%)",
-                animation: "rrLootRays 8s linear infinite",
-                pointerEvents: "none"
-              }}
-            />
-            {loot.slice(0, shown).map((p, i) => (
-              <div key={i} style={{ position: "relative", width: 96, animation: "rrLootPrize 520ms cubic-bezier(.2,.8,.3,1) both" }}>
-                <div
+
+          {/* The padlock: rattles, then is smashed off and drops away */}
+          <div
+            style={{
+              position: "absolute",
+              left: `${LOCK.left * 100}%`,
+              top: `${LOCK.top * 100}%`,
+              width: `${LOCK.width * 100}%`,
+              height: `${LOCK.height * 100}%`,
+              transformOrigin: "50% 8%",
+              animation:
+                step === "rattle"
+                  ? `rrLockRattle 150ms ease-in-out 6`
+                  : busted
+                    ? `rrLockFall 900ms cubic-bezier(.4,0,.8,.6) both`
+                    : undefined,
+              zIndex: 2
+            }}
+          >
+            <Layer name="lock" style={{ left: 0, top: 0, width: "100%", height: "100%" }} />
+          </div>
+
+          {/* The flash and sparks where the lock breaks */}
+          {busted && (
+            <div style={{ position: "absolute", left: lockX, top: lockY, width: 0, height: 0, zIndex: 3, pointerEvents: "none" }}>
+              <div
+                style={{
+                  position: "absolute",
+                  left: -70,
+                  top: -70,
+                  width: 140,
+                  height: 140,
+                  borderRadius: "50%",
+                  background: "radial-gradient(circle, rgba(255,250,220,1) 0%, rgba(255,200,90,0.85) 25%, rgba(255,160,40,0) 65%)",
+                  animation: "rrBustFlash 500ms ease-out both"
+                }}
+              />
+              {Array.from({ length: 16 }, (_, i) => (
+                <span
+                  key={i}
                   style={
-                    p.kind === "item"
-                      ? {
-                          // An item keeps its own green tile.
-                          width: 84,
-                          height: 84,
-                          margin: "0 auto",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          overflow: "hidden",
-                          borderRadius: 8,
-                          border: "2px solid #e4c04d",
-                          background: "linear-gradient(135deg, #2f8f5f, #0f3d28)",
-                          animation: "rrLootGlow 1.4s ease-in-out infinite"
-                        }
-                      : {
-                          // Cash, gold and bullets stand on their own, with a soft glow behind them.
-                          width: 84,
-                          height: 84,
-                          margin: "0 auto",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          borderRadius: "50%",
-                          background: "radial-gradient(circle, rgba(228,192,77,0.35) 0%, rgba(228,192,77,0) 70%)",
-                          filter: "drop-shadow(0 4px 10px rgba(0,0,0,0.8))"
-                        }
+                    {
+                      position: "absolute",
+                      left: -2,
+                      top: -9,
+                      width: 3,
+                      height: 18,
+                      borderRadius: 2,
+                      background: i % 3 === 0 ? "#fffbe0" : "#ffb347",
+                      transformOrigin: "50% 100%",
+                      "--a": `${(360 / 16) * i + (i % 2 ? 8 : -6)}deg`,
+                      animation: `rrBustSpark ${450 + (i % 4) * 90}ms ease-out both`
+                    } as CSSProperties
                   }
-                >
-                  <PrizeArt p={p} />
-                </div>
-                <div style={{ marginTop: 7, fontSize: 13, fontWeight: 700, lineHeight: 1.2, color: p.kind === "gold" ? "#f2cf5a" : p.kind === "cash" ? "#8fdf9a" : "#f7efdb", textShadow: "0 1px 3px #000" }}>
-                  {p.label}
-                </div>
-              </div>
-            ))}
-          </div>
-          <div style={{ marginTop: 22, fontSize: 12, color: "#b7ad93", opacity: done ? 1 : 0, transition: "opacity 0.4s" }}>Tap anywhere to continue</div>
-        </>
-      )}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div style={{ marginTop: 18, fontSize: 12, color: "#b7ad93", opacity: done ? 1 : 0, transition: "opacity 0.4s" }}>Tap anywhere to continue</div>
     </div>
   );
 }
