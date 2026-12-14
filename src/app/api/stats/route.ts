@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
-import { getGameStats } from "@/lib/gamestats";
+import { getGameStats, notStaff } from "@/lib/gamestats";
 import { isHeadAdmin } from "@/lib/staff";
 import { rankForLevel } from "@/lib/ranks";
 
@@ -31,12 +31,13 @@ export async function GET() {
     }),
     prisma.player.groupBy({
       by: ["rankLevel"],
-      where: { health: { gt: 0 } },
+      // Staff are left out of the rank count, the same as every other statistic.
+      where: { ...notStaff, health: { gt: 0 } },
       _count: { _all: true },
       orderBy: { rankLevel: "desc" }
     }),
     prisma.player.findMany({
-      where: { bustWins: { gt: 0 } },
+      where: { ...notStaff, bustWins: { gt: 0 } },
       orderBy: { bustWins: "desc" },
       take: 10,
       select: { username: true, bustWins: true, bustFails: true, profilePictureUrl: true }
