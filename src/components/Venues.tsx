@@ -839,7 +839,7 @@ export function CitiesSection() {
                     {casinoRow("Keno")}
                     {casinoRow("Poker")}
                     <CityRow label="Plinko Owner">
-                                            <OwnerLine owner="Rumrunners" figure={betText(rows.find((r) => r.game === "Plinko")?.maxBet ?? PLINKO_MAX_BET)} wealth={null} />
+                    <OwnerLine owner="Rumrunners" figure={betText(data.plinkoMaxBet ?? PLINKO_MAX_BET)} wealth={null} />
                     </CityRow>
                   </>
                 );
