@@ -49,8 +49,39 @@ async function shrink(file: File): Promise<Blob> {
   }
 }
 
+// The message box this picker belongs to: the nearest text box before it on the page (the forum, letter and
+// reply boxes all have the picker just under the text box).
+function findBox(from: HTMLElement | null): HTMLTextAreaElement | null {
+  let node: Element | null = from;
+  for (let depth = 0; node && depth < 3; depth++) {
+    let sib = node.previousElementSibling;
+    while (sib) {
+      if (sib instanceof HTMLTextAreaElement) return sib;
+      const inside = sib.querySelectorAll("textarea");
+      if (inside.length > 0) return inside[inside.length - 1];
+      sib = sib.previousElementSibling;
+    }
+    node = node.parentElement;
+  }
+  return null;
+}
+
+// The first picture in a paste, if there is one.
+function pastedImage(e: ClipboardEvent): File | null {
+  const items = e.clipboardData?.items;
+  if (!items) return null;
+  for (const it of Array.from(items)) {
+    if (it.kind === "file" && it.type.startsWith("image/")) {
+      const f = it.getAsFile();
+      if (f) return f;
+    }
+  }
+  return null;
+}
+
 // An "Images" button that opens Upload / Existing. Choosing a picture puts its tag into the text box.
-export default function ImagePicker({ onInsert, right }: { onInsert: (tag: string) => void; right?: ReactNode }) {
+// Pasting a picture into the message box above it uploads it the same way (turn off with paste={false}).
+export default function ImagePicker({ onInsert, right, paste = true }: { onInsert: (tag: string) => void; right?: ReactNode; paste?: boolean }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"upload" | "existing">("upload");
   const [list, setList] = useState<Img[]>([]);
@@ -58,6 +89,7 @@ export default function ImagePicker({ onInsert, right }: { onInsert: (tag: strin
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [lastTag, setLastTag] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   const load = async () => {
     const r = await fetch("/api/img", { cache: "no-store" }).catch(() => null);
@@ -75,7 +107,7 @@ export default function ImagePicker({ onInsert, right }: { onInsert: (tag: strin
     setNote(null);
     const blob = await shrink(file);
     const form = new FormData();
-    form.append("file", blob, file.name);
+    form.append("file", blob, file.name || "pasted-picture.png");
     const r = await fetch("/api/img", { method: "POST", body: form }).catch(() => null);
     const d = r ? await r.json().catch(() => ({})) : {};
     setBusy(false);
@@ -91,6 +123,25 @@ export default function ImagePicker({ onInsert, right }: { onInsert: (tag: strin
     onInsert(tag);
   };
 
+  // Pasting a picture (a screenshot, or "Copy" on a photo) into the message box uploads it.
+  const uploadRef = useRef(upload);
+  uploadRef.current = upload;
+  useEffect(() => {
+    if (!paste) return;
+    const box = findBox(rootRef.current);
+    if (!box) return;
+    const onPaste = (e: ClipboardEvent) => {
+      const file = pastedImage(e);
+      if (!file) return; // ordinary text pastes as normal
+      e.preventDefault();
+      setOpen(true);
+      setTab("upload");
+      void uploadRef.current(file);
+    };
+    box.addEventListener("paste", onPaste);
+    return () => box.removeEventListener("paste", onPaste);
+  }, [paste]);
+
   const remove = async (id: string) => {
     await fetch("/api/img", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => null);
     void load();
@@ -102,7 +153,7 @@ export default function ImagePicker({ onInsert, right }: { onInsert: (tag: strin
   };
 
   return (
-    <div style={{ margin: "3px 0 2px", fontFamily: "Arial, Helvetica, sans-serif" }}>
+    <div ref={rootRef} style={{ margin: "3px 0 2px", fontFamily: "Arial, Helvetica, sans-serif" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         <button
           type="button"
@@ -139,7 +190,7 @@ export default function ImagePicker({ onInsert, right }: { onInsert: (tag: strin
                 <svg viewBox="0 0 24 24" width={18} height={18} aria-hidden="true" fill="none" stroke="#f0cf7a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2" /></svg>
                 {busy ? "Uploading…" : "Choose a picture"}
               </button>
-              <div style={{ marginTop: 6, color: "#9d9479", fontSize: 11 }}>JPG, PNG, GIF or WEBP. The link is added to your text for you.</div>
+              <div style={{ marginTop: 6, color: "#9d9479", fontSize: 11 }}>JPG, PNG, GIF or WEBP. You can also paste a picture straight into the message box. It shows as a 300 × 300 square.</div>
               {lastTag && (
                 <div style={{ marginTop: 4, overflowWrap: "anywhere", color: "#ffe08a" }}>
                   {lastTag} <button type="button" style={btn} onClick={() => copy(lastTag)}>Copy</button>
