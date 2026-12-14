@@ -19,6 +19,19 @@ type Kit = {
   condition?: number | null;
   equipped: boolean;
 };
+// Items found on crimes (cigarettes, coffee, beer, a joint, a railway pass, a loot box): tap the tile, then the button.
+type Supply = {
+  type: string;
+  key: string;
+  name: string;
+  note: string;
+  effect: string;
+  button: string;
+  image: string;
+  uses: number; // uses one find gives: 20 for a packet of cigarettes, otherwise 1
+  quantity: number; // uses left
+  waitLeft: number;
+};
 type Data = {
   name: string;
   rank: string;
@@ -47,6 +60,7 @@ type Data = {
   protectionHealth: number;
   slots: Slot[];
   kit: Kit[];
+  supplies?: Supply[];
 };
 
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
@@ -259,7 +273,7 @@ function SlotCard({
         background: item ? "linear-gradient(180deg, #3a372f, #1d1c19)" : "linear-gradient(180deg, #232320, #120d09)",
         boxShadow: "inset 0 1px 3px rgba(0,0,0,0.7), 0 2px 6px rgba(0,0,0,0.5)",
         color: "#f1e8d3",
-                cursor: "pointer",
+        cursor: "pointer",
         fontFamily: "inherit"
       }}
     >
@@ -290,7 +304,6 @@ function SlotCard({
     </button>
   );
 }
-
 // The drawn figure still shows a hat, jacket, dog and so on: work out which from the one protection worn.
 const DRAWN_AS: Record<string, string> = {
   "protection:leather_coat": "body",
@@ -445,6 +458,7 @@ export default function CharacterPanel({
   const [picked, setPicked] = useState("");
   const [found, setFound] = useState<{ kind: string; id: string; name: string; line: string; state: string }[]>([]);
   const [foundPick, setFoundPick] = useState("");
+  const [supplyPick, setSupplyPick] = useState("");
   const [sellPrice, setSellPrice] = useState("");
   const [sellCur, setSellCur] = useState<"cash" | "gold">("cash");
   const [busy, setBusy] = useState(false);
@@ -512,7 +526,7 @@ export default function CharacterPanel({
     setBusy(false);
   }
   const [tab, setTab] = useState<"character" | "kit" | "stats" | "settings">("character");
-    const load = useCallback(async () => {
+  const load = useCallback(async () => {
     try {
       const res = await fetch("/api/character", { cache: "no-store" });
       const d = await res.json().catch(() => ({}));
@@ -599,12 +613,39 @@ export default function CharacterPanel({
     setBusy(false);
   }
 
+  // Uses an item. If it gave energy, the energy bar at the top updates straight away.
+  async function useSupply(type: string) {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const res = await fetch("/api/character", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "use", type })
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setMessage(d.error ?? "That could not be used.");
+      } else {
+        setData(d);
+        setMessage(d.message ?? "");
+        if (typeof d.energy === "number") window.dispatchEvent(new CustomEvent("rr:energy", { detail: d.energy }));
+        if (!(d.supplies ?? []).some((x: Supply) => x.type === type)) setSupplyPick("");
+      }
+    } catch {
+      setMessage("That could not be used.");
+    }
+    setBusy(false);
+  }
+
+  const supplies = data?.supplies ?? [];
+  const supplyItem = supplies.find((x) => x.type === supplyPick) ?? null;
   const kitItem = data?.kit.find((k) => k.type === picked) ?? null;
   const foundItem = found.find((f) => f.id === foundPick) ?? null;
   const slotCol = (side: "left" | "right") =>
     (data?.slots ?? []).filter((s) => s.side === side);
-
-  return (
+    return (
     <div
       role="dialog"
       aria-modal="true"
@@ -695,7 +736,7 @@ export default function CharacterPanel({
             <div style={{ display: "flex", background: "#0f0d09" }}>
               {([
                 { key: "character", label: "Character" },
-                { key: "kit", label: `Items (${data.kit.length + found.length})` },
+                { key: "kit", label: `Items (${data.kit.length + found.length + (data.supplies ?? []).length})` },
                 { key: "stats", label: "Stats" },
                 { key: "settings", label: "Settings" }
               ] as const).map((t) => (
@@ -722,7 +763,7 @@ export default function CharacterPanel({
                 </button>
               ))}
             </div>
-                        {tab === "character" && (
+            {tab === "character" && (
             <>
             {/* STAGE: THE PICTURE, THEN THE TWO SLOTS IN A ROW UNDER IT */}
             <div style={{ background: "#0b0b0a", borderBottom: "1px solid #3a372f" }}>
@@ -842,7 +883,6 @@ export default function CharacterPanel({
 
             </>
             )}
-
                         {tab === "stats" && (
               <div style={{ padding: 8, display: "grid", gap: 4 }}>
                 {([
@@ -1087,6 +1127,36 @@ export default function CharacterPanel({
                     </button>
                   </div>
                 </>
+              ) : supplyItem ? (
+                <>
+                  <div style={{ fontFamily: "Georgia, serif", fontSize: 14, color: "#e8dcc0", marginBottom: 6 }}>
+                    {supplyItem.name}
+                    <span style={{ color: "#b7ad93", fontSize: 12 }}>
+                      {" "}· {supplyItem.uses > 1 ? `${supplyItem.quantity} ${supplyItem.quantity === 1 ? "smoke" : "smokes"} left` : `${supplyItem.quantity} held`}
+                    </span>
+                  </div>
+                  <div style={{ border: "1px solid #3d3b34", background: "#232321", padding: "8px 10px", borderRadius: 3, fontSize: 12, lineHeight: 1.4 }}>
+                    <div style={{ color: "#b7ad93" }}>{supplyItem.note}</div>
+                    <div style={{ marginTop: 6, color: "#6fcf6f" }}>{supplyItem.effect}</div>
+                    <div style={{ marginTop: 4, fontSize: 11, color: "#8f8873" }}>Found on crimes.</div>
+                  </div>
+                  <div style={{ marginTop: 8, display: "flex", gap: 8, alignItems: "center" }}>
+                    <button
+                      type="button"
+                      disabled={busy || supplyItem.waitLeft > 0}
+                      onClick={() => useSupply(supplyItem.type)}
+                      style={{ ...smallBtn, opacity: busy || supplyItem.waitLeft > 0 ? 0.45 : 1 }}
+                    >
+                      {supplyItem.button}
+                    </button>
+                    {supplyItem.waitLeft > 0 && (
+                      <span style={{ fontSize: 11, color: "#e0a24f" }}>
+                        Ready in {Math.floor(supplyItem.waitLeft / 3600) > 0 ? `${Math.floor(supplyItem.waitLeft / 3600)}h ` : ""}
+                        {Math.ceil((supplyItem.waitLeft % 3600) / 60)}m
+                      </span>
+                    )}
+                  </div>
+                </>
               ) : (
                 <p style={{ margin: 0, textAlign: "center", color: "#6f6a58" }}>Select an item</p>
               )}
@@ -1099,7 +1169,7 @@ export default function CharacterPanel({
 
             {/* WHAT YOU OWN: SMALL BOXES */}
             <div style={{ padding: 8 }}>
-              {data.kit.length === 0 && found.length === 0 ? (
+              {data.kit.length === 0 && found.length === 0 && supplies.length === 0 ? (
                 <p style={{ margin: 0, color: "#b7ad93", fontSize: 12 }}>Nothing yet. Buy guns and protection in the Store; things you come by show here too.</p>
               ) : (
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6, padding: 6, border: "1px solid #3d3b34", background: "#161614", borderRadius: 3 }}>
@@ -1111,6 +1181,7 @@ export default function CharacterPanel({
                       onClick={() => {
                         setPicked(k.type);
                         setFoundPick("");
+                        setSupplyPick("");
                       }}
                       style={{
                         width: 46,
@@ -1144,6 +1215,7 @@ export default function CharacterPanel({
                       onClick={() => {
                         setFoundPick(f.id);
                         setPicked("");
+                        setSupplyPick("");
                       }}
                       style={{
                         width: 46,
@@ -1163,6 +1235,38 @@ export default function CharacterPanel({
                       📜
                     </button>
                   ))}
+                  {supplies.map((x) => (
+                    <button
+                      key={x.type}
+                      type="button"
+                      title={`${x.name} (${x.quantity})`}
+                      onClick={() => {
+                        setSupplyPick(x.type);
+                        setPicked("");
+                        setFoundPick("");
+                        setMessage("");
+                      }}
+                      style={{
+                        position: "relative",
+                        width: 46,
+                        height: 46,
+                        padding: 0,
+                        boxSizing: "border-box",
+                        border: supplyPick === x.type ? "2px solid #e4c04d" : "1px solid #4a3a28",
+                        borderRadius: 3,
+                        background: "linear-gradient(135deg, #2f8f5f, #0f3d28)",
+                        cursor: "pointer",
+                        overflow: "hidden"
+                      }}
+                    >
+                      <SupplyTile src={x.image} k={x.key} />
+                      {x.quantity > 1 && (
+                        <span style={{ position: "absolute", right: 2, bottom: 1, fontSize: 10, fontWeight: 700, color: "#f7efdb", textShadow: "0 1px 2px #000" }}>
+                          {x.quantity}
+                        </span>
+                      )}
+                    </button>
+                  ))}
                 </div>
               )}
             </div>
@@ -1175,6 +1279,25 @@ export default function CharacterPanel({
     </div>
   );
 }
+// The picture on an item tile, from public/images/items/supplies/. If the picture is missing, a simple sign shows.
+const SUPPLY_SIGN: Record<string, string> = { cigarette: "🚬", cigarettes: "🚬", coffee: "☕", beer: "🍺", joint: "🌿", ticket: "🎫", lootbox: "📦" };
+function SupplyTile({ src, k }: { src: string; k: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return <span style={{ display: "flex", width: "100%", height: "100%", alignItems: "center", justifyContent: "center", fontSize: 22 }}>{SUPPLY_SIGN[k] ?? "❔"}</span>;
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt=""
+      draggable={false}
+      onError={() => setFailed(true)}
+      style={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }}
+    />
+  );
+}
+
 // One layer of the stage. If its picture is missing it simply is not drawn.
 function Layer({ src }: { src: string }) {
   const [failed, setFailed] = useState("");
