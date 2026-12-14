@@ -17,10 +17,7 @@ export async function register() {
     getGameStats(true).catch((error) => console.error("Hourly statistics update failed:", error));
   };
 
-  // One count a minute after the server starts, so the figures are fresh after every deploy or restart.
-  setTimeout(update, 60 * 1000);
-
-  // Then on the hour, every hour.
+  // On the hour, every hour (and only then: a deploy or restart does not count them in between).
   const toNextHour = HOUR - (Date.now() % HOUR);
   setTimeout(() => {
     update();
