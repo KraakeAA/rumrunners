@@ -10,7 +10,7 @@ export type SupplyEffect =
   | { kind: "health"; amount: number } // health, never past 100
   | { kind: "jail"; share: number } // takes this share off the time left in jail
   | { kind: "travel" } // clears the railway and driving waits
-  | { kind: "lootbox" }; // a random prize: cash, bullets or gold
+  | { kind: "lootbox" }; // 2 or 3 random prizes: cash, bullets, gold or items
 
 export type Supply = {
   key: SupplyKey;
@@ -103,7 +103,7 @@ export const SUPPLIES: Supply[] = [
   {
     key: "lootbox",
     name: "Loot Box",
-    note: "A locked crate. Open it for a random prize: cash, bullets or gold. The higher your rank, the bigger the prize.",
+    note: "A locked crate. Break it open for 2 or 3 random prizes: cash, bullets, gold or useful items. The higher your rank, the more cash and bullets inside.",
     effect: { kind: "lootbox" },
     uses: 1,
     wait: "lootbox",
@@ -148,7 +148,7 @@ export function effectText(s: Supply): string {
   if (e.kind === "health") return `+${e.amount} health`;
   if (e.kind === "jail") return `Halves your time left in jail`;
   if (e.kind === "travel") return "Clears your travel wait";
-  return "Cash, bullets or gold";
+  return "2 or 3 prizes: cash, bullets, gold or items";
 }
 
 // When each wait group was last used, from the player's suppliesUsedAt record.
@@ -174,22 +174,49 @@ export function rollSupplyFind(crimeId: string, rng: () => number = Math.random)
   return supplyOf(find.key) ?? null;
 }
 
-// A loot box prize, scaled by rank (1 to 13).
-// 60%: cash, from about £500-£1,500 at Scum up to £21,500-£64,500 at the top rank.
-// 30%: bullets, from about 60-180 at Scum up to 420-1,260 at the top.
-// 10%: gold, 1 to 3 (and 1 time in 10 of those, 10 gold).
-export type LootPrize = { kind: "cash" | "bullets" | "gold"; amount: number };
-export function rollLoot(rankLevel: number, rng: () => number = Math.random): LootPrize {
-  const r = Math.min(13, Math.max(1, Math.floor(rankLevel)));
+// What a loot box holds: 2 or 3 prizes (2 more often), each picked on its own, so it is never the same twice.
+// Cash and bullets grow with rank (1 to 13). Each prize is one of:
+//   40%: cash, from about £500-£1,500 at Scum up to £21,500-£64,500 at the top rank.
+//   27%: bullets, from about 60-180 at Scum up to 420-1,260 at the top.
+//   25%: an item, the same kinds found on crimes (a cigarette, a packet of 20, coffee, beer, a railway pass or a joint).
+//    8%: gold, 1 to 3 (and 1 time in 10 of those, 10 gold).
+export type LootPrize =
+  | { kind: "cash" | "bullets" | "gold"; amount: number }
+  | { kind: "item"; key: SupplyKey; amount: number };
+
+const LOOT_ITEMS: { key: SupplyKey; weight: number }[] = [
+  { key: "cigarette", weight: 30 },
+  { key: "coffee", weight: 22 },
+  { key: "beer", weight: 20 },
+  { key: "ticket", weight: 12 },
+  { key: "joint", weight: 10 },
+  { key: "cigarettes", weight: 6 }
+];
+
+function rollOne(r: number, rng: () => number): LootPrize {
   const roll = rng();
   const spread = 0.5 + rng(); // 0.5 to 1.5
-  if (roll < 0.6) {
+  if (roll < 0.4) {
     const base = 1000 + 3500 * (r - 1);
     return { kind: "cash", amount: Math.max(100, Math.round((base * spread) / 100) * 100) };
   }
-  if (roll < 0.9) {
+  if (roll < 0.67) {
     const base = 100 + 50 * (r - 1); // 100 at Scum, 700 at the top
     return { kind: "bullets", amount: Math.max(10, Math.round((base * (0.6 + 1.2 * (spread - 0.5))) / 10) * 10) };
   }
+  if (roll < 0.92) {
+    let w = rng() * LOOT_ITEMS.reduce((n, x) => n + x.weight, 0);
+    for (const it of LOOT_ITEMS) {
+      if (w < it.weight) return { kind: "item", key: it.key, amount: 1 };
+      w -= it.weight;
+    }
+    return { kind: "item", key: "cigarette", amount: 1 };
+  }
   return { kind: "gold", amount: rng() < 0.1 ? 10 : 1 + Math.floor(rng() * 3) };
+}
+
+export function rollLoot(rankLevel: number, rng: () => number = Math.random): LootPrize[] {
+  const r = Math.min(13, Math.max(1, Math.floor(rankLevel)));
+  const count = rng() < 0.6 ? 2 : 3;
+  return Array.from({ length: count }, () => rollOne(r, rng));
 }
