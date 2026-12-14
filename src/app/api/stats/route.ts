@@ -21,27 +21,46 @@ export async function GET() {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
 
+  // Each part is loaded on its own: if one fails it comes back empty and the rest of the page still shows.
+  const part = <T,>(label: string, work: Promise<T>, fallback: T) =>
+    work.catch((error) => {
+      console.error(`Statistics page: ${label} failed:`, error);
+      return fallback;
+    });
+
   const [stats, viewer, crews, rankGroups, busters] = await Promise.all([
     getGameStats(),
-    prisma.player.findUnique({ where: { userId }, select: { allowProfileImages: true } }),
+    part("viewer", prisma.player.findUnique({ where: { userId }, select: { allowProfileImages: true } }), null),
     // Crews are listed live so a new one can be clicked straight away.
-    prisma.crew.findMany({
-      orderBy: { name: "asc" },
-      select: { id: true, name: true, color: true, leader: { select: { username: true, user: { select: { isAdmin: true, staffRole: true } } } } }
-    }),
-    prisma.player.groupBy({
-      by: ["rankLevel"],
-      // Staff are left out of the rank count, the same as every other statistic.
-      where: { ...notStaff, health: { gt: 0 } },
-      _count: { _all: true },
-      orderBy: { rankLevel: "desc" }
-    }),
-    prisma.player.findMany({
-      where: { ...notStaff, bustWins: { gt: 0 } },
-      orderBy: { bustWins: "desc" },
-      take: 10,
-      select: { username: true, bustWins: true, bustFails: true, profilePictureUrl: true }
-    })
+    part(
+      "crews",
+      prisma.crew.findMany({
+        orderBy: { name: "asc" },
+        select: { id: true, name: true, color: true, leader: { select: { username: true, user: { select: { isAdmin: true, staffRole: true } } } } }
+      }),
+      []
+    ),
+    part(
+      "ranks",
+      prisma.player.groupBy({
+        by: ["rankLevel"],
+        // Staff are left out of the rank count, the same as every other statistic.
+        where: { ...notStaff, health: { gt: 0 } },
+        _count: { _all: true },
+        orderBy: { rankLevel: "desc" }
+      }),
+      []
+    ),
+    part(
+      "top busters",
+      prisma.player.findMany({
+        where: { ...notStaff, bustWins: { gt: 0 } },
+        orderBy: { bustWins: "desc" },
+        take: 10,
+        select: { username: true, bustWins: true, bustFails: true, profilePictureUrl: true }
+      }),
+      []
+    )
   ]);
 
   const showPictures = viewer?.allowProfileImages !== false;
