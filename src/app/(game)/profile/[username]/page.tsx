@@ -167,6 +167,8 @@ export default async function PlayerProfile({
   const statusLive =
     player.profileStatus && (!player.statusExpiresAt || player.statusExpiresAt.getTime() > Date.now());
   const showPicture = Boolean(player.profilePictureUrl) && (isMe || viewer?.allowProfileImages !== false);
+  // The flag: where they connect from (found automatically). Computer players are given a British one so they don't stand out.
+  const flag = player.country ?? (player.isNpc ? "gb" : null);
 
   return (
     <div style={{ fontSize: 13 }}>
@@ -278,12 +280,12 @@ export default async function PlayerProfile({
                 )}
                 {seeNpc && <span style={{ marginLeft: 6, fontSize: 11, fontStyle: "italic", color: "#7fb3d5" }}>(NPC)</span>}
               </span>
-              {player.country && countryName(player.country) && (
+              {flag && countryName(flag) && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={flagUrl(player.country)}
-                  alt={countryName(player.country)}
-                  title={countryName(player.country)}
+                  src={flagUrl(flag)}
+                  alt={countryName(flag)}
+                  title={countryName(flag)}
                   width={26}
                   height={17}
                   style={{ flexShrink: 0, objectFit: "cover", border: "1px solid rgba(0,0,0,0.5)" }}
