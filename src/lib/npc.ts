@@ -318,32 +318,8 @@ async function npcTick() {
   }
 }
 
-const REPLIES = [
-  "hey, how's it going?",
-  "hi mate, sorry I'm a bit busy at the minute",
-  "cheers for the message",
-  "ok cool",
-  "fair enough",
-  "haha ok",
-  "sorry, not sure about that one",
-  "maybe, I'll have a think",
-  "not at the minute, thanks though"
-];
-
-// A player wrote to an NPC. Usually it writes back a minute or two later with a short, generic answer.
-// Anyone mentioning an OC gets no reply at all. The reply is stored with a future time and only shows once that time arrives.
-export async function npcMaybeReply(npcName: string, toId: string, theirText: string) {
-  if (/\boc\b|organi[sz]ed crime/i.test(theirText)) return;
-  if (Math.random() > 0.8) return;
-  const first = theirText.split("\n")[0];
-
-  await prisma.message.create({
-    data: {
-      toId,
-      fromName: npcName,
-      subject: "Re: " + (first.length > 30 ? first.slice(0, 30) + "…" : first),
-      body: pick(REPLIES),
-      createdAt: new Date(Date.now() + rand(40, 180) * 1000)
-    }
-  });
+// Computer players no longer write back to letters. A letter sent to one just sits in its mailbox, unanswered.
+// (Kept as a function that does nothing, so the mail page that calls it needs no change.)
+export async function npcMaybeReply(_npcName: string, _toId: string, _theirText: string): Promise<void> {
+  return;
 }
