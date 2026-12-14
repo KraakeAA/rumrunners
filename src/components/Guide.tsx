@@ -91,7 +91,7 @@ const CHAPTERS: Chapter[] = [
         "Auto Theft: 47 to 119 XP for a success, depending on the level, plus a little more for finer cars. A failure gives 3.",
         "Organised Crime: a successful job is worth a large share of a rank.",
         "Bootlegging and smuggling: a little for each sale, about 1 XP per 10 crates or cases, at most 25 a sale.",
-        "Breaking players out of jail: 4 XP plus 4 for each level of the prison's security."
+        "Breaking players out of jail: 6 XP plus 6 for each level of the cell's security, and a little more the higher your rank (12 to 36 XP at Scum, up to 53 at the top)."
       ] },
       { p: "As you climb past a crime's rank, it pays a little more (3% per rank, up to 30% more) but gives less XP (12% less per rank, down to 35% of the original). Move up to harder crimes as you rank up." }
     ]
