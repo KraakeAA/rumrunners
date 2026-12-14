@@ -56,7 +56,12 @@ export function useActionStatus(initial: { energy: number; maxEnergy: number }) 
     refresh();
     // Re-check with the server now and then so the screen never drifts.
     const t = window.setInterval(refresh, 60000);
-    return () => window.clearInterval(t);
+    // Using a cigarette or a coffee in the Character panel sends "rr:energy": fetch the new energy at once.
+    window.addEventListener("rr:energy", refresh);
+    return () => {
+      window.clearInterval(t);
+      window.removeEventListener("rr:energy", refresh);
+    };
   }, [refresh]);
 
   useEffect(() => {
