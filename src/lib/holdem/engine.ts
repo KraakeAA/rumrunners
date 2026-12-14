@@ -32,7 +32,23 @@ export type HandResult = {
   winners: { seat: number; name: string; amount: number; label: string | null }[];
   shown: { seat: number; hole: number[]; label: string }[];
   cashouts: { playerId: string; name: string; amount: number }[]; // players who left at the end of the hand
+  // Everyone was all in with cards still to come: how many board cards were out when the betting stopped.
+  // The screen then deals the rest one street at a time (see runoutMs). null when the hand was played out normally.
+  runoutFrom?: number | null;
 };
+
+// An all-in run-out is shown like PokerStars: the hands are turned over, then the flop, turn and river
+// come out one at a time with a pause between them, and only then is the winner shown.
+export const RUNOUT_FIRST_MS = 1500; // hands face up, before the first card comes out
+export const RUNOUT_STEP_MS = 2500; // between streets
+export const RUNOUT_RESULT_MS = 1500; // after the river, before the winner is shown
+export const runoutStreets = (from: number) => (from < 3 ? 3 : from === 3 ? 2 : from === 4 ? 1 : 0);
+// How long the whole run-out takes on screen.
+export function runoutMs(from: number | null | undefined): number {
+  if (from === null || from === undefined) return 0;
+  const n = runoutStreets(from);
+  return n === 0 ? 0 : RUNOUT_FIRST_MS + (n - 1) * RUNOUT_STEP_MS + RUNOUT_RESULT_MS;
+}
 
 export type Table = {
   seats: (Seat | null)[];
@@ -51,6 +67,7 @@ export type Table = {
   handNo: number;
   revealed: number[]; // seats whose cards are shown at showdown
   lastResult: HandResult | null;
+  runoutFrom?: number; // set when the betting stopped with everyone all in (see HandResult.runoutFrom)
 };
 
 export type Action = { type: "fold" | "check" | "call" | "raise" | "allin"; amount?: number };
@@ -307,6 +324,7 @@ export function startHand(t: Table, rng: (n: number) => number, testDeck?: numbe
   t.board = [];
   t.revealed = [];
   t.lastResult = null;
+  delete t.runoutFrom;
   t.handNo += 1;
   t.deck = testDeck ? [...testDeck] : shuffledDeck(rng);
 
@@ -468,6 +486,8 @@ function advance(t: Table) {
       settle(t, true);
       return;
     }
+    // Nobody left who can bet: the rest of the board is dealt straight out (shown slowly on screen).
+    if (t.runoutFrom === undefined && canAct(t).length <= 1) t.runoutFrom = t.board.length;
     nextStreet(t);
     if (t.toAct >= 0) return;
   }
@@ -576,8 +596,10 @@ function settle(t: Table, contested: boolean) {
       label: contested ? describe(scores.get(seat)!) : null
     })),
     shown: contested ? alive.map((seat) => ({ seat, hole: [...t.seats[seat]!.hole], label: describe(scores.get(seat)!) })) : [],
-    cashouts: []
+    cashouts: [],
+    runoutFrom: contested && t.runoutFrom !== undefined ? t.runoutFrom : null
   };
+  delete t.runoutFrom;
   t.revealed = contested ? [...alive] : [];
 
   // finish: clear bets, remove leavers, sit out the broke
