@@ -169,8 +169,10 @@ model Player {
   showHistory        Boolean @default(false)
   showBirthday       Boolean @default(false)
   showCountry        Boolean @default(false)
-  // The country picked in Edit Profile (a code from src/lib/countries.ts, e.g. "gb" or "gb-sct"). Shown as a flag by their name.
+  // The country they connect from, found automatically (a code from src/lib/countries.ts, e.g. "gb"). Shown as a flag by their name.
   country            String?
+  // When the country was last checked. It is looked up again once a day while they play (src/lib/geo.ts).
+  countryAt          DateTime?
   showOrganization   Boolean @default(true)
   showOcStatus       Boolean @default(true)
   allowProfileImages Boolean @default(true)
