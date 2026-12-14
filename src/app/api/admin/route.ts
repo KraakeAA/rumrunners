@@ -14,6 +14,8 @@ import { FACTORY, HOUSE_MAX_BET, MIN_OWNER_MAX_BET, OPENING_WINDOW_MS } from "@/
 import { rankFor } from "@/lib/titles";
 import { cleanEquipped, findByType, PROTECTION_CAP } from "@/lib/store";
 import { wipeEverything } from "@/lib/wipe";
+import { getGameStats } from "@/lib/gamestats";
+import { allIpUses, type IpUse } from "@/lib/iplog";
 
 class Refuse extends Error {}
 
@@ -104,14 +106,30 @@ async function profile(username: string, viewerHeadAdmin = false, viewerFull = f
     prisma.bounty.aggregate({ where: { targetId: p.id, status: "active" }, _sum: { amount: true }, _count: true }),
     prisma.hunt.count({ where: { targetId: p.id, status: { in: ["searching", "found"] } } })
   ]);
-  const sameIpRows =
-    viewerFull && p.user.signupIp
-      ? await prisma.user.findMany({
-          where: { signupIp: p.user.signupIp, NOT: { id: p.userId } },
-          select: { player: { select: { username: true } } },
-          take: 12
-        })
-      : [];
+  // Every other account that has played from one of this player's addresses, and whether it was there first.
+  let sameIp: { username: string; ip: string; first: boolean }[] = [];
+  let lastIp = "";
+  if (viewerFull) {
+    const mine = await allIpUses({ userId: p.userId });
+    lastIp = mine.slice().sort((a, b) => b.last.getTime() - a.last.getTime())[0]?.ip ?? "";
+    if (mine.length > 0) {
+      const shared = (await allIpUses({ ips: mine.map((m) => m.ip) })).filter((u) => u.userId !== p.userId);
+      const names = await prisma.user.findMany({
+        where: { id: { in: [...new Set(shared.map((u) => u.userId))] } },
+        select: { id: true, player: { select: { username: true, isNpc: true } } }
+      });
+      const nameOf = new Map(names.filter((n) => n.player && !n.player.isNpc).map((n) => [n.id, n.player!.username]));
+      const seen = new Set<string>();
+      for (const u of shared.sort((a, b) => a.first.getTime() - b.first.getTime())) {
+        const name = nameOf.get(u.userId);
+        if (!name || seen.has(name)) continue;
+        seen.add(name);
+        const myFirst = mine.find((m) => m.ip === u.ip)?.first ?? new Date();
+        sameIp.push({ username: name, ip: u.ip, first: u.first < myFirst });
+      }
+      sameIp = sameIp.slice(0, 20);
+    }
+  }
   const xpFloor = xpForLevel(p.rankLevel);
   const xpNext = p.rankLevel < MAX_LEVEL ? xpForLevel(p.rankLevel + 1) : null;
   const training = levelsOf(p);
@@ -133,7 +151,8 @@ async function profile(username: string, viewerHeadAdmin = false, viewerFull = f
     joined: p.createdAt.toISOString(),
     accountCreated: p.user.createdAt.toISOString(),
     signupIp: viewerFull ? (p.user.signupIp ?? "") : "",
-    sameIp: sameIpRows.map((u) => u.player?.username ?? "").filter(Boolean),
+    lastIp: viewerFull ? lastIp : "",
+    sameIp,
     bannedBy: p.user.bannedBy ?? "",
     dead: p.health <= 0,
     diedAt: p.diedAt ? p.diedAt.toISOString() : "",
@@ -196,7 +215,6 @@ async function profile(username: string, viewerHeadAdmin = false, viewerFull = f
     factories: p.ownedBulletFactories
   };
 }
-
 export async function GET(req: Request) {
   try {
     const admin = await requireStaff(2);
@@ -251,33 +269,53 @@ export async function GET(req: Request) {
       return NextResponse.json({ caps: await getAdminCaps(), canEdit: admin.headAdmin });
     }
 
-    // Accounts that signed up from the same address: admins only.
+    // Accounts that have played from the same address (signing up or since), oldest on it first. Admins and the head administrator.
     if (url.searchParams.get("dupes") !== null) {
       if (admin.level < 3) return NextResponse.json({ error: "Admins only." }, { status: 403 });
-      const users = await prisma.user.findMany({
-        where: { signupIp: { not: null }, player: { isNot: null } },
-        select: { signupIp: true, banned: true, player: { select: { username: true, isNpc: true } } },
-        orderBy: { createdAt: "desc" },
-        take: 20000
-      });
-      const byIp = new Map<string, { username: string; banned: boolean }[]>();
-      for (const u of users) {
-        if (!u.signupIp || !u.player || u.player.isNpc) continue;
-        const list = byIp.get(u.signupIp) ?? [];
-        list.push({ username: u.player.username, banned: u.banned });
-        byIp.set(u.signupIp, list);
+      const uses = await allIpUses();
+      const byIp = new Map<string, IpUse[]>();
+      for (const u of uses) {
+        const list = byIp.get(u.ip) ?? [];
+        list.push(u);
+        byIp.set(u.ip, list);
       }
-      const groups = [...byIp.entries()]
-        .filter(([, list]) => list.length > 1)
-        .sort((a, b) => b[1].length - a[1].length)
-        .slice(0, 40)
-        .map(([ip, list]) => ({ ip, players: list.slice(0, 12) }));
+      const shared = [...byIp.entries()].filter(([, list]) => new Set(list.map((u) => u.userId)).size > 1);
+      const userIds = [...new Set(shared.flatMap(([, list]) => list.map((u) => u.userId)))];
+      const users = await prisma.user.findMany({
+        where: { id: { in: userIds } },
+        select: { id: true, banned: true, isAdmin: true, staffRole: true, player: { select: { username: true, isNpc: true } } }
+      });
+      const who = new Map(users.filter((u) => u.player && !u.player.isNpc).map((u) => [u.id, u]));
+      const groups = shared
+        .map(([ip, list]) => {
+          const players = list
+            .filter((u) => who.has(u.userId))
+            .sort((a, b) => a.first.getTime() - b.first.getTime())
+            .map((u, i) => {
+              const acc = who.get(u.userId)!;
+              return {
+                username: acc.player!.username,
+                banned: acc.banned,
+                staff: staffLevel(acc) > 0,
+                first: i === 0,
+                firstSeen: u.first.toISOString(),
+                lastSeen: u.last.toISOString()
+              };
+            });
+          const latest = Math.max(...list.map((u) => u.last.getTime()));
+          return { ip, players, latest };
+        })
+        .filter((g) => g.players.length > 1)
+        // The busiest addresses first, then the most recently used.
+        .sort((a, b) => b.players.length - a.players.length || b.latest - a.latest)
+        .slice(0, 60)
+        .map((g) => ({ ip: g.ip, players: g.players.slice(0, 15), lastUsed: new Date(g.latest).toISOString() }));
       return NextResponse.json({ groups });
     }
 
-    // Trades and gold sales between players, with the ones worth a look marked: head administrator only.
+    // Trades and gold sales between players, with the ones worth a look marked: admins and the head administrator.
     if (url.searchParams.get("transfers") !== null) {
-      if (!admin.headAdmin) return NextResponse.json({ error: "Only the head administrator can see this." }, { status: 403 });
+      if (admin.level < 3) return NextResponse.json({ error: "Admins only." }, { status: 403 });
       const since = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
       const [escrows, sales] = await Promise.all([
         prisma.escrow.findMany({
@@ -299,12 +337,22 @@ export async function GET(req: Request) {
       }
       const people = await prisma.player.findMany({
         where: { id: { in: [...ids] } },
-        select: { id: true, username: true, user: { select: { signupIp: true } } }
+        select: { id: true, username: true, userId: true }
       });
-      const info = new Map(people.map((x) => [x.id, { name: x.username, ip: x.user.signupIp ?? "" }]));
+      const info = new Map(people.map((x) => [x.id, { name: x.username, userId: x.userId }]));
+      // Every address each of these accounts has played from.
+      const ipsOf = new Map<string, Set<string>>();
+      for (const u of await allIpUses()) {
+        const set = ipsOf.get(u.userId) ?? new Set<string>();
+        set.add(u.ip);
+        ipsOf.set(u.userId, set);
+      }
       const sameIp = (a: string, b: string) => {
-        const x = info.get(a)?.ip;
-        return Boolean(x) && x === info.get(b)?.ip;
+        const x = ipsOf.get(info.get(a)?.userId ?? "");
+        const y = ipsOf.get(info.get(b)?.userId ?? "");
+        if (!x || !y) return false;
+        for (const ip of x) if (y.has(ip)) return true;
+        return false;
       };
       const gives = (items: { ownerId: string; kind: string; amount: number; carName: string }[], ownerId: string) => {
         const mine = items.filter((i) => i.ownerId === ownerId);
@@ -498,6 +546,7 @@ export async function POST(req: Request) {
         await tx.playerRacket.updateMany({ data: { lastCollectAt: now } });
         return { players: players.count, crews: crews.count, casinos: casinos.count, factories: factories.count };
       });
+      await getGameStats(true).catch(() => {}); // the Statistics page shows the wipe straight away
       await logAdmin(admin.id, admin.username, "wipemoney", "", `Wiped all money: ${counts.players} players, ${counts.crews} crews. Dropped ${counts.casinos} casinos and ${counts.factories} bullet factories.`);
       return NextResponse.json({
         ok: true,
@@ -511,7 +560,7 @@ export async function POST(req: Request) {
       if (String(body.confirm ?? "") !== "RESET EVERYTHING") throw new Refuse("Type RESET EVERYTHING to confirm.");
       const wipeGold = body.wipeGold === true;
       const c = await wipeEverything({ wipeGold });
-      const text = `Reset the whole game: ${c.players} players back to Scum with nothing${wipeGold ? " (gold included)" : " (gold kept)"}, ${c.crews} crews disbanded, ${c.cars} cars removed, ${c.titles} titles emptied, ${c.casinos} casinos and ${c.factories} bullet factories back to the house.`;
+      const text = `Reset the whole game: ${c.players} players back to Scum with nothing${wipeGold ? " (gold included)" : " (gold kept)"}, ${c.crews} crews disbanded, ${c.cars} cars removed, ${c.titles} titles emptied, ${c.casinos} casinos and ${c.factories} bullet factories back to the house. ${c.admins} admin account${c.admins === 1 ? " was" : "s were"} left as they were. The statistics are back to 0.`;
       await logAdmin(admin.id, admin.username, "wipeall", "", text);
       return NextResponse.json({ ok: true, message: text });
     }
