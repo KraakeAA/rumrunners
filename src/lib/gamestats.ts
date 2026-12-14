@@ -16,25 +16,39 @@ export type GameStats = {
 };
 
 // Admins and staff (moderators and help desk) are not counted in any statistic.
-const notStaff: Prisma.PlayerWhereInput = {
+export const notStaff: Prisma.PlayerWhereInput = {
   NOT: { user: { is: { OR: [{ isAdmin: true }, { staffRole: { in: ["MODERATOR", "HELPER"] } }] } } }
 };
+
+// The Setting that holds when the game was last reset. Nothing from before it is counted.
+export const STATS_RESET_KEY = "statsResetAt";
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const ONLINE_MS = 5 * 60 * 1000;
 
 // The statistics are worked out at most once an hour. Anyone asking in between gets
-// the saved copy.
-export async function getGameStats(): Promise<GameStats> {
+// the saved copy. fresh = true works them out now (used straight after a reset or a money wipe).
+export async function getGameStats(fresh = false): Promise<GameStats> {
   const latest = await prisma.statSnapshot.findFirst({ orderBy: { takenAt: "desc" } });
   const saved = latest ? (latest.data as unknown as Partial<GameStats>) : null;
-  if (latest && saved?.v === 3 && Date.now() - latest.takenAt.getTime() < HOUR) {
+  if (!fresh && latest && saved?.v === 3 && Date.now() - latest.takenAt.getTime() < HOUR) {
     return latest.data as unknown as GameStats;
   }
 
   const now = Date.now();
-  const since = new Date(now - DAY);
+  // "In the last 24 hours" never reaches back past the last reset, so everything starts from 0 after one.
+  const resetRow = await prisma.setting.findUnique({ where: { key: STATS_RESET_KEY } });
+  const resetAt = resetRow ? new Date(resetRow.value) : null;
+  const resetMs = resetAt && !Number.isNaN(resetAt.getTime()) ? resetAt.getTime() : 0;
+  const since = new Date(Math.max(now - DAY, resetMs));
+  const afterReset = resetMs > 0 ? { createdAt: { gte: new Date(resetMs) } } : {};
+  // Staff accounts, for the tables that only hold an account id (the Graveyard).
+  const staffUsers = await prisma.user.findMany({
+    where: { OR: [{ isAdmin: true }, { staffRole: { in: ["MODERATOR", "HELPER"] } }] },
+    select: { id: true }
+  });
+  const staffIds = staffUsers.map((u) => u.id);
 
   const [
     total,
@@ -74,9 +88,10 @@ export async function getGameStats(): Promise<GameStats> {
     prisma.bulletFactory.aggregate({ where: { OR: [{ ownerId: null }, { owner: { is: notStaff } }] }, _sum: { stock: true } }),
     prisma.crimeLog.groupBy({ by: ["success"], where: { player: { is: notStaff } }, _count: { _all: true } }),
     prisma.statRetired.findUnique({ where: { id: "retired" } }),
-    prisma.forumTopic.count(),
-    prisma.forumPost.count(),
-    prisma.pastLife.findMany({ where: { diedAt: { gte: since } }, select: { username: true } }),
+    // Forum topics and replies by players (not staff), since the last reset.
+    prisma.forumTopic.count({ where: { ...afterReset, author: { is: notStaff } } }),
+    prisma.forumPost.count({ where: { ...afterReset, author: { is: notStaff } } }),
+    prisma.pastLife.findMany({ where: { diedAt: { gte: since }, ...(staffIds.length ? { userId: { notIn: staffIds } } : {}) }, select: { username: true } }),
     prisma.player.findMany({ where: { ...notStaff, health: { lte: 0 }, diedAt: { gte: since } }, select: { username: true } })
   ]);
 
