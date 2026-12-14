@@ -173,6 +173,7 @@ model Player {
   country            String?
   // When the country was last checked. It is looked up again once a day while they play (src/lib/geo.ts).
   countryAt          DateTime?
+  introSeenAt        DateTime? // when they watched (or skipped) the opening scene; empty means it plays next time
   showOrganization   Boolean @default(true)
   showOcStatus       Boolean @default(true)
   allowProfileImages Boolean @default(true)
