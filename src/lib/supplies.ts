@@ -10,7 +10,7 @@ export type SupplyEffect =
   | { kind: "health"; amount: number } // health, never past 100
   | { kind: "jail"; share: number } // takes this share off the time left in jail
   | { kind: "travel" } // clears the railway and driving waits
-  | { kind: "lootbox" }; // 2 or 3 random prizes: cash, bullets, gold or items
+  | { kind: "lootbox" }; // 2 or 3 different prizes: cash, bullets, gold or an item
 
 export type Supply = {
   key: SupplyKey;
@@ -103,7 +103,7 @@ export const SUPPLIES: Supply[] = [
   {
     key: "lootbox",
     name: "Loot Box",
-    note: "A locked crate. Break it open for 2 or 3 random prizes: cash, bullets, gold or useful items. The higher your rank, the more cash and bullets inside.",
+    note: "A locked crate. Break it open for 2 or 3 different prizes: cash, bullets, gold or a useful item. The higher your rank, the more cash and bullets inside.",
     effect: { kind: "lootbox" },
     uses: 1,
     wait: "lootbox",
@@ -148,7 +148,7 @@ export function effectText(s: Supply): string {
   if (e.kind === "health") return `+${e.amount} health`;
   if (e.kind === "jail") return `Halves your time left in jail`;
   if (e.kind === "travel") return "Clears your travel wait";
-  return "2 or 3 prizes: cash, bullets, gold or items";
+  return "2 or 3 different prizes: cash, bullets, gold or an item";
 }
 
 // When each wait group was last used, from the player's suppliesUsedAt record.
@@ -174,12 +174,12 @@ export function rollSupplyFind(crimeId: string, rng: () => number = Math.random)
   return supplyOf(find.key) ?? null;
 }
 
-// What a loot box holds: 2 or 3 prizes (2 more often), each picked on its own, so it is never the same twice.
-// Cash and bullets grow with rank (1 to 13). Each prize is one of:
-//   40%: cash, from about £500-£1,500 at Scum up to £21,500-£64,500 at the top rank.
-//   27%: bullets, from about 60-180 at Scum up to 420-1,260 at the top.
-//   25%: an item, the same kinds found on crimes (a cigarette, a packet of 20, coffee, beer, a railway pass or a joint).
-//    8%: gold, 1 to 3 (and 1 time in 10 of those, 10 gold).
+// What a loot box holds: 2 or 3 different prizes (2 more often), never two of the same kind.
+// Cash and bullets grow with rank (1 to 13). The kinds are drawn by these weights:
+//   40: cash, from about £500-£1,500 at Scum up to £21,500-£64,500 at the top rank.
+//   27: bullets, from about 60-180 at Scum up to 420-1,260 at the top.
+//   25: an item, the same kinds found on crimes (a cigarette, a packet of 20, coffee, beer, a railway pass or a joint).
+//    8: gold, 1 to 3 (and 1 time in 10 of those, 10 gold).
 export type LootPrize =
   | { kind: "cash"; amount: number }
   | { kind: "bullets"; amount: number }
@@ -195,18 +195,25 @@ const LOOT_ITEMS: { key: SupplyKey; weight: number }[] = [
   { key: "cigarettes", weight: 6 }
 ];
 
-function rollOne(r: number, rng: () => number): LootPrize {
-  const roll = rng();
+type LootKind = LootPrize["kind"];
+const LOOT_KINDS: { kind: LootKind; weight: number }[] = [
+  { kind: "cash", weight: 40 },
+  { kind: "bullets", weight: 27 },
+  { kind: "item", weight: 25 },
+  { kind: "gold", weight: 8 }
+];
+
+function prizeOf(kind: LootKind, r: number, rng: () => number): LootPrize {
   const spread = 0.5 + rng(); // 0.5 to 1.5
-  if (roll < 0.4) {
+  if (kind === "cash") {
     const base = 1000 + 3500 * (r - 1);
     return { kind: "cash", amount: Math.max(100, Math.round((base * spread) / 100) * 100) };
   }
-  if (roll < 0.67) {
+  if (kind === "bullets") {
     const base = 100 + 50 * (r - 1); // 100 at Scum, 700 at the top
     return { kind: "bullets", amount: Math.max(10, Math.round((base * (0.6 + 1.2 * (spread - 0.5))) / 10) * 10) };
   }
-  if (roll < 0.92) {
+  if (kind === "item") {
     let w = rng() * LOOT_ITEMS.reduce((n, x) => n + x.weight, 0);
     for (const it of LOOT_ITEMS) {
       if (w < it.weight) return { kind: "item", key: it.key, amount: 1 };
@@ -220,5 +227,21 @@ function rollOne(r: number, rng: () => number): LootPrize {
 export function rollLoot(rankLevel: number, rng: () => number = Math.random): LootPrize[] {
   const r = Math.min(13, Math.max(1, Math.floor(rankLevel)));
   const count = rng() < 0.6 ? 2 : 3;
-  return Array.from({ length: count }, () => rollOne(r, rng));
+  // Draw the kinds one at a time without putting them back, so each kind turns up at most once.
+  const left = [...LOOT_KINDS];
+  const prizes: LootPrize[] = [];
+  while (prizes.length < count && left.length > 0) {
+    let w = rng() * left.reduce((n, x) => n + x.weight, 0);
+    let pickAt = left.length - 1;
+    for (let i = 0; i < left.length; i++) {
+      if (w < left[i].weight) {
+        pickAt = i;
+        break;
+      }
+      w -= left[i].weight;
+    }
+    const [k] = left.splice(pickAt, 1);
+    prizes.push(prizeOf(k.kind, r, rng));
+  }
+  return prizes;
 }
