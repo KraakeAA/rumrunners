@@ -1,6 +1,7 @@
 // Server-side logic for player-owned casinos and bullet factories.
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { getPlinkoSettings } from "@/lib/plinko-settings";
 import {
   CASINO_GAMES,
   CITIES,
@@ -117,6 +118,8 @@ export async function loadVenueData(playerId: string): Promise<VenueData | null>
   const cityOrder = (c: string) => CITIES.indexOf(c);
   const gameOrder = (g: string) => CASINO_GAMES.findIndex((x) => x.key === g);
 
+  // Plinko's limit is set by the head administrator for every city.
+  const plinkoMax = (await getPlinkoSettings()).maxBet;
   // Rows left behind by a game that has been removed (War) are ignored.
   const casinoViews: CasinoView[] = casinos
     .filter((c) => CASINO_GAMES.some((g) => g.key === c.game))
@@ -137,7 +140,7 @@ export async function loadVenueData(playerId: string): Promise<VenueData | null>
         ownerWealth: !houseOnly && c.owner ? wealthLabel(c.chips) : null,
         openAt: c.openAt && c.openAt.getTime() > Date.now() ? c.openAt.toISOString() : null,
         inEscrow: Boolean(c.escrowId),
-        maxBet: houseOnly ? houseMaxBet(c.game) : c.ownerId ? c.maxBet : HOUSE_MAX_BET,
+        maxBet: c.game === "Plinko" ? plinkoMax : houseOnly ? houseMaxBet(c.game) : c.ownerId ? c.maxBet : HOUSE_MAX_BET,
         price: def.price,
         topMultiplier: def.topMultiplier,
         isMine: mine,
