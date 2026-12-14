@@ -32,7 +32,9 @@ type Target = {
   joined: string;
   accountCreated: string;
   signupIp: string;
-  sameIp: string[];
+  lastIp: string;
+  // Other accounts that have played from one of this player's addresses. first: they were on it before this player.
+  sameIp: { username: string; ip: string; first: boolean }[];
   dead: boolean;
   diedAt: string;
   killedBy: string;
@@ -84,7 +86,12 @@ type Lists = {
 type CrewRow = { id: string; name: string; leader: string; members: number; bank: number };
 type TradeRow = { id: string; at: string; a: string; b: string; aGives: string; bGives: string; oneSided: boolean; sameIp: boolean };
 type GoldRow = { id: string; at: string; seller: string; buyer: string; quantity: number; price: number; total: number; sameIp: boolean };
-type IpGroup = { ip: string; players: { username: string; banned: boolean }[] };
+type IpGroup = {
+  ip: string;
+  lastUsed: string;
+  // Oldest on the address first. first: the first account ever seen on it.
+  players: { username: string; banned: boolean; staff: boolean; first: boolean; firstSeen: string; lastSeen: string }[];
+};
 type LogEntry = { id: string; admin: string; action: string; target: string; detail: string; at: string };
 type Row = { username: string; rank: string; rankLevel: number; money: number; bank: number; city: string; seen: string; joined: string };
 
@@ -495,9 +502,9 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
   }
 
   useEffect(() => {
-    if (open.transfers && lists?.headAdmin && trades === null) loadTransfers();
+    if (open.transfers && full && trades === null) loadTransfers();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open.transfers, lists?.headAdmin]);
+  }, [open.transfers, full]);
 
   useEffect(() => {
     if (open.dupes && full && ipGroups === null) loadDupes();
@@ -776,10 +783,10 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
           </div>
         </Section>
       )}
-            {lists?.headAdmin && (
-        <Section title="Trades and gold sales (head administrator only)" open={Boolean(open.transfers)} onToggle={() => toggle("transfers")}>
+            {full && (
+        <Section title="Trades and gold sales" open={Boolean(open.transfers)} onToggle={() => toggle("transfers")}>
           <div style={sub}>
-            The last 14 days between players. Marked: one side gave nothing, or both accounts signed up from the same address.
+            The last 14 days between players. Marked: one side gave nothing, or both accounts have played from the same address.
           </div>
           <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
             <button
@@ -814,7 +821,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                     {(x.oneSided || x.sameIp) && (
                       <div style={{ display: "flex", gap: 4, marginTop: 2 }}>
                         {x.oneSided && <span style={pill("#e4c04d")}>One side gave nothing</span>}
-                        {x.sameIp && <span style={pill("#f09a8c")}>Same sign-up address</span>}
+                        {x.sameIp && <span style={pill("#f09a8c")}>Same address</span>}
                       </div>
                     )}
                   </div>
@@ -839,7 +846,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                     </div>
                     {x.sameIp && (
                       <div style={{ marginTop: 2 }}>
-                        <span style={pill("#f09a8c")}>Same sign-up address</span>
+                        <span style={pill("#f09a8c")}>Same address</span>
                       </div>
                     )}
                   </div>
@@ -963,8 +970,11 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
       )}
 
       {full && (
-        <Section title="Shared sign-up addresses" open={Boolean(open.dupes)} onToggle={() => toggle("dupes")}>
-          <div style={sub}>Accounts that signed up from the same address. Tap a name to open them. Families and shared houses show up here too.</div>
+        <Section title="Shared addresses (duplicate accounts)" open={Boolean(open.dupes)} onToggle={() => toggle("dupes")}>
+          <div style={sub}>
+            Accounts that have played from the same address, at sign-up or any time since. The account marked 1st was on the address first, so any
+            others are the likely duplicates. Tap a name to open them. Families and shared houses show up here too.
+          </div>
           <button type="button" className="button" disabled={ipBusy} onClick={loadDupes} style={{ ...btn, padding: "3px 10px", fontSize: 12 }}>
             Refresh
           </button>
@@ -973,10 +983,13 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
           {ipGroups &&
             ipGroups.map((g) => (
               <div key={g.ip} style={{ border: "1px solid #3d4a41", background: "#151d19", padding: "5px 8px" }}>
-                <div style={{ ...sub, marginBottom: 3 }}>
-                  {g.ip} ({g.players.length} accounts)
+                <div style={{ ...sub, marginBottom: 4, display: "flex", justifyContent: "space-between", gap: 8 }}>
+                  <span style={{ overflowWrap: "anywhere" }}>
+                    {g.ip} ({g.players.length} accounts)
+                  </span>
+                  <span style={{ flexShrink: 0 }}>used {ago(g.lastUsed)}</span>
                 </div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                <div style={{ display: "grid", gap: 3 }}>
                   {g.players.map((p) => (
                     <button
                       key={p.username}
@@ -985,10 +998,29 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                         setQuery(p.username);
                         find(p.username);
                       }}
-                      style={{ ...pill(p.banned ? "#f09a8c" : "#e8dfc6"), fontSize: 11, padding: "1px 9px", cursor: "pointer", background: "transparent" }}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 6,
+                        width: "100%",
+                        padding: "3px 6px",
+                        border: `1px solid ${p.first ? "#7fe08f" : "#3d4a41"}`,
+                        background: p.first ? "rgba(127,224,143,0.08)" : "transparent",
+                        color: "#f7efdb",
+                        textAlign: "left",
+                        cursor: "pointer",
+                        fontSize: 12
+                      }}
                     >
-                      {p.username}
-                      {p.banned ? " (banned)" : ""}
+                      {p.first && <span style={pill("#7fe08f")}>1st</span>}
+                      <strong style={{ color: p.banned ? "#f09a8c" : "#f7efdb" }}>{p.username}</strong>
+                      {p.banned && <span style={pill("#f09a8c")}>Banned</span>}
+                      {p.staff && <span style={pill("#8ec9e8")}>Staff</span>}
+                      <span style={{ ...sub, marginLeft: "auto", flexShrink: 0, textAlign: "right" }}>
+                        first {when(p.firstSeen)}
+                        <br />
+                        last {ago(p.lastSeen)}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -1093,26 +1125,30 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
               <Stat label="Account made" value={when(t.accountCreated)} />
               <Stat label="This life began" value={when(t.joined)} />
               {full && <Stat label="Sign-up IP" value={t.signupIp || "Unknown"} />}
+              {full && <Stat label="Latest IP" value={t.lastIp || "Unknown"} />}
               <Stat label="Role" value={ROLE_NAMES[roleKey] ?? "Ordinary player"} />
             </Grid>
             {full && t.sameIp.length > 0 && (
               <div>
-                <div style={{ fontSize: 10, color: "#b8944a", textTransform: "uppercase", letterSpacing: 0.8 }}>Same sign-up address as</div>
+                <div style={{ fontSize: 10, color: "#b8944a", textTransform: "uppercase", letterSpacing: 0.8 }}>Same address as</div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 2 }}>
-                  {t.sameIp.map((name) => (
+                  {t.sameIp.map((o) => (
                     <button
-                      key={name}
+                      key={o.username}
                       type="button"
+                      title={o.ip}
                       onClick={() => {
-                        setQuery(name);
-                        find(name);
+                        setQuery(o.username);
+                        find(o.username);
                       }}
-                      style={{ ...pill("#f09a8c"), fontSize: 11, padding: "1px 9px", cursor: "pointer", background: "transparent" }}
+                      style={{ ...pill(o.first ? "#7fe08f" : "#f09a8c"), fontSize: 11, padding: "1px 9px", cursor: "pointer", background: "transparent" }}
                     >
-                      {name}
+                      {o.username}
+                      {o.first ? " (there first)" : ""}
                     </button>
                   ))}
                 </div>
+                <div style={{ ...sub, marginTop: 2 }}>Green: that account was on the shared address before {t.username}.</div>
               </div>
             )}
           </Section>
@@ -1561,7 +1597,8 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
               no experience and no crime practice, so every crime unlock starts again. Every City Don and the Nation Don are removed. Every crew is
               disbanded. Every casino and bullet factory goes back to the house. Rackets, stocks, trades, auctions, market listings, bounties, hunts,
               organised crimes, bets, lottery tickets, ornaments and all lifetime stats are cleared. Everyone is put in London, out of jail, alive, with a fresh
-              7-day new-player shield. Accounts, names, profiles, letters, forums, chat, friends and the Graveyard stay. This cannot be undone.
+              7-day new-player shield. The game statistics go back to 0 at once. Game admins and the head administrator are not touched: they keep their rank,
+              money, gold, cars, guns, crew and everything else. Accounts, names, profiles, letters, forums, chat, friends and the Graveyard stay. This cannot be undone.
             </div>
             <label style={{ ...sub, display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
               <input type="checkbox" checked={resetGold} onChange={(e) => setResetGold(e.target.checked)} />
