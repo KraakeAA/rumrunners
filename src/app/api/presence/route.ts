@@ -5,6 +5,8 @@ import { maybeRunNpcs } from "@/lib/npc";
 import { staffLevel } from "@/lib/staff";
 import { noteDay } from "@/lib/referral";
 import { refreshCountry } from "@/lib/geo";
+import { noteIp } from "@/lib/iplog";
+import { clientIp } from "@/lib/ratelimit";
 
 export async function POST(req: Request) {
   try {
@@ -47,6 +49,9 @@ export async function POST(req: Request) {
 
     // The flag on their profile: where they are connecting from, checked once a day. It runs in the background.
     refreshCountry(req, player.id, player.countryAt).catch(() => {});
+
+    // Every address they play from is remembered, for the duplicate-account tools in Admin.
+    noteIp(userId, clientIp(req)).catch(() => {});
 
     // A referred friend earns a "day played" for each different day they are active.
     if (active) noteDay(player.id).catch(() => {});
