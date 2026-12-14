@@ -103,14 +103,15 @@ export function ocWaitLeft(last: Date | null | undefined, resetAt: Date | null |
 }
 
 // Rank comes from experience, and a job's XP is set by how far along the rank ladder each person is,
-// so ranking by organised crime has the same pace for everyone. The number of jobs a rank takes is the
-// rank's own number: Scum 1 job, Mug 2, Thug 3, Crook 4, Villain 5, Gunman 6, Gangster 7, and so on.
-// From Scum to Gangster is 21 jobs, about a week at one job every 8 hours (before any crimes).
+// so ranking by organised crime has the same pace for everyone. OC_JOBS_PER_RANK is how many good jobs a rank
+// takes on organised crime alone (index = rank): 1 at Scum, rising to 93 at Crime Baron. Together with crimes,
+// a very active player takes about 6 days to reach Gangster and about 2 weeks for the last rank.
 // A risky team earns up to double (1 + the chance of failure). The size of the vault doesn't change XP.
+const OC_JOBS_PER_RANK = [0, 1, 2, 3, 5, 6, 10, 15, 22, 31, 45, 65, 93];
 export function ocXp(level: number, chancePercent: number): number {
   const lv = Math.max(1, Math.min(MAX_LEVEL - 1, Math.floor(level)));
   const risk = 1 - Math.min(100, Math.max(0, chancePercent)) / 100;
-  const base = (xpForLevel(lv + 1) - xpForLevel(lv)) / lv;
+  const base = (xpForLevel(lv + 1) - xpForLevel(lv)) / OC_JOBS_PER_RANK[lv];
   return Math.max(1, Math.round(base * (1 + risk)));
 }
 
