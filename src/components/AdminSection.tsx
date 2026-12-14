@@ -143,6 +143,7 @@ const LOG_FILTERS: { key: string; label: string }[] = [
 const ACTION_NAMES: Record<string, string> = {
   adjust: "Cash, bank, gold or bullets",
   wipemoney: "Wiped all money",
+  wipeall: "Reset the whole game",
   givecar: "Gave a car",
   removecar: "Took a car",
   giveproperty: "Gave a casino or factory",
@@ -316,6 +317,8 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
   const [subject, setSubject] = useState("");
   const [text, setText] = useState("");
   const [wipeWord, setWipeWord] = useState("");
+  const [resetWord, setResetWord] = useState("");
+  const [resetGold, setResetGold] = useState(true);
   const [incognito, setIncognito] = useState<boolean | null>(null);
 
   // Admins only: whether they are hidden from Users Online.
@@ -324,7 +327,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
     fetch("/api/admin/incognito", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => setIncognito(d ? Boolean(d.incognito) : null))
-          .catch(() => {});
+      .catch(() => {});
   }, [staff]);
 
   async function toggleIncognito() {
@@ -408,8 +411,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
       setErr("The crews could not be loaded.");
     }
   }
-
-  async function crewAct(body: Record<string, unknown>, after?: () => void) {
+    async function crewAct(body: Record<string, unknown>, after?: () => void) {
     setBusy(true);
     setErr("");
     setMsg("");
@@ -575,6 +577,31 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
     setBusy(false);
   }
 
+  // Resets the whole game: every player back to Scum with nothing. Head administrator only, needs RESET EVERYTHING typed.
+  async function wipeAll() {
+    if (!window.confirm("Reset the WHOLE game for every player? This cannot be undone.")) return;
+    setBusy(true);
+    setErr("");
+    setMsg("");
+    try {
+      const r = await fetch("/api/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "wipeall", confirm: resetWord, wipeGold: resetGold })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) setErr(d.error ?? "That could not be completed.");
+      else {
+        setMsg(d.message ?? "Done.");
+        setResetWord("");
+        if (t) find(t.username);
+      }
+    } catch {
+      setErr("That could not be completed.");
+    }
+    setBusy(false);
+  }
+
   const propChoices = lists ? [...lists.casinos.map((c) => ({ ...c, kind: "casino" })), ...lists.factories.map((f) => ({ ...f, kind: "factory" }))] : [];
 
   const giveKind = giveKey.split(":")[0];
@@ -664,7 +691,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                     color: "#f7efdb",
                     textAlign: "left",
                     cursor: "pointer",
-                                        fontSize: 12
+                    fontSize: 12
                   }}
                 >
                   <strong style={{ flexShrink: 0 }}>{r.username}</strong>
@@ -749,8 +776,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
           </div>
         </Section>
       )}
-
-      {lists?.headAdmin && (
+            {lists?.headAdmin && (
         <Section title="Trades and gold sales (head administrator only)" open={Boolean(open.transfers)} onToggle={() => toggle("transfers")}>
           <div style={sub}>
             The last 14 days between players. Marked: one side gave nothing, or both accounts signed up from the same address.
@@ -905,7 +931,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
             <>
               <div style={{ fontSize: 12 }}>
                 Selected: <strong>{crewSel}</strong>
-                              </div>
+              </div>
               <div style={{ display: "flex", gap: 6 }}>
                 <input value={crewNewName} maxLength={24} onChange={(e) => setCrewNewName(e.target.value)} style={{ ...field, flex: 1, minWidth: 0 }} />
                 <button
@@ -1090,8 +1116,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
               </div>
             )}
           </Section>
-
-          <Section title="Rank, XP and status" open={Boolean(open.status)} onToggle={() => toggle("status")}>
+                    <Section title="Rank, XP and status" open={Boolean(open.status)} onToggle={() => toggle("status")}>
             {full && (
               <>
                 <div style={{ display: "flex", gap: 6 }}>
@@ -1118,7 +1143,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                 </div>
                 <div style={{ display: "flex", gap: 6 }}>
                   <input value={level} placeholder="Rank level (1-13)" onChange={(e) => setLevel(e.target.value.replace(/\D/g, ""))} style={{ ...field, flex: 1, minWidth: 0 }} />
-                                    <button type="button" className="button" disabled={busy || !level} onClick={() => act({ action: "setrank", level: Number(level) }, () => setLevel(""))} style={{ ...btn, flexShrink: 0 }}>
+                  <button type="button" className="button" disabled={busy || !level} onClick={() => act({ action: "setrank", level: Number(level) }, () => setLevel(""))} style={{ ...btn, flexShrink: 0 }}>
                     Set rank
                   </button>
                 </div>
@@ -1348,7 +1373,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                     inputMode="numeric"
                     placeholder="Amount"
                     onChange={(e) => setGiveAmount(e.target.value.replace(/[^\d-]/g, ""))}
-                                        style={field}
+                    style={field}
                   />
                 )}
                 {giveKind === "car" && lists && (
@@ -1519,6 +1544,46 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                 style={{ ...btn, flexShrink: 0, background: "#7a2f2a", borderColor: "#b13f38" }}
               >
                 Wipe
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+
+      {full && lists?.headAdmin && (
+        <>
+          <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 12, borderColor: "#b13f38", background: "linear-gradient(180deg, #7a2f2a, #43191a)" }}>
+            Reset the whole game
+          </div>
+          <div style={{ ...box, borderColor: "#b13f38" }}>
+            <div style={sub}>
+              Every player goes back to Scum with £0 cash and bank, no bullets, guns, protection, cars or garage space, no booze or smokes, no gym stats,
+              no experience and no crime practice, so every crime unlock starts again. Every City Don and the Nation Don are removed. Every crew is
+              disbanded. Every casino and bullet factory goes back to the house. Rackets, stocks, trades, auctions, market listings, bounties, hunts,
+              organised crimes, bets, lottery tickets, ornaments and all lifetime stats are cleared. Everyone is put in London, out of jail, alive, with a fresh
+              7-day new-player shield. Accounts, names, profiles, letters, forums, chat, friends and the Graveyard stay. This cannot be undone.
+            </div>
+            <label style={{ ...sub, display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
+              <input type="checkbox" checked={resetGold} onChange={(e) => setResetGold(e.target.checked)} />
+              Wipe gold too
+            </label>
+            <div style={{ display: "flex", gap: 6 }}>
+              <input
+                value={resetWord}
+                placeholder="Type RESET EVERYTHING"
+                autoCapitalize="characters"
+                autoCorrect="off"
+                onChange={(e) => setResetWord(e.target.value)}
+                style={{ ...field, flex: 1, minWidth: 0 }}
+              />
+              <button
+                type="button"
+                className="button"
+                disabled={busy || resetWord !== "RESET EVERYTHING"}
+                onClick={wipeAll}
+                style={{ ...btn, flexShrink: 0, background: "#7a2f2a", borderColor: "#b13f38" }}
+              >
+                Reset
               </button>
             </div>
           </div>
