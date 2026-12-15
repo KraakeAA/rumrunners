@@ -93,7 +93,10 @@ function ThreadBox({
   onBlock,
   onReport,
   onDelete,
-  onReply
+  onReply,
+  friendAsk,
+  friendNote,
+  onFriend
 }: {
   t: Thread;
   picked: boolean;
@@ -102,8 +105,12 @@ function ThreadBox({
   onReport: () => void;
   onDelete: () => void;
   onReply: () => void;
+  friendAsk: boolean; // this player has a friend request waiting for you
+  friendNote: string; // what happened after Accept or Decline
+  onFriend: (accept: boolean) => Promise<void>;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [answering, setAnswering] = useState(false);
   const newestFirst = [...t.lines].reverse();
 
   return (
@@ -117,6 +124,57 @@ function ThreadBox({
         </span>
         <span style={{ fontSize: 12, fontStyle: "italic", color: "#ffffff", flexShrink: 0 }}>{fullStamp(t.last)}</span>
       </div>
+
+      {(friendAsk || friendNote) && (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            flexWrap: "wrap",
+            padding: "7px 8px",
+            borderBottom: `1px solid ${BORDER}`,
+            background: "#24302a",
+            fontFamily: "Arial, Helvetica, sans-serif",
+            fontSize: 12,
+            color: "#f1e8d3"
+          }}
+        >
+          {friendAsk ? (
+            <>
+              <span style={{ flex: 1, minWidth: 140 }}>
+                <strong>{t.name}</strong> wants to be your friend.
+              </span>
+              <button
+                type="button"
+                disabled={answering}
+                onClick={async () => {
+                  setAnswering(true);
+                  await onFriend(true);
+                  setAnswering(false);
+                }}
+                style={{ ...small, background: "linear-gradient(180deg, #2f8f5f, #146b3f)", border: "1px solid #4fbf7f", color: "#fff", fontWeight: 700, padding: "3px 12px", opacity: answering ? 0.6 : 1 }}
+              >
+                Accept
+              </button>
+              <button
+                type="button"
+                disabled={answering}
+                onClick={async () => {
+                  setAnswering(true);
+                  await onFriend(false);
+                  setAnswering(false);
+                }}
+                style={{ ...small, background: "linear-gradient(180deg, #8f3a2f, #5e1f17)", border: "1px solid #bf5a4f", color: "#fff", fontWeight: 700, padding: "3px 12px", opacity: answering ? 0.6 : 1 }}
+              >
+                Decline
+              </button>
+            </>
+          ) : (
+            <span style={{ color: "#8fdf9a" }}>{friendNote}</span>
+          )}
+        </div>
+      )}
 
       <div style={{ maxHeight: expanded ? "none" : 330, overflowY: expanded ? "visible" : "auto", WebkitOverflowScrolling: "touch", padding: "6px 8px 10px", fontSize: 12, lineHeight: 1.55, letterSpacing: 0, fontFamily: "Arial, Helvetica, sans-serif", color: "#e0d7c0" }}>
         {newestFirst.map((l, i) => (
@@ -307,6 +365,9 @@ export default function MailboxSection({
   // them read, so once you leave they are no longer lit.
   const [fresh, setFresh] = useState<string[]>([]);
   const [composeTo, setComposeTo] = useState<Thread | null>(null);
+  // Friend requests waiting for you (by name), and what happened to ones you just answered here.
+  const [friendAsks, setFriendAsks] = useState<string[]>([]);
+  const [friendNotes, setFriendNotes] = useState<Record<string, string>>({});
   // Tapping the envelope in the header while writing a reply takes you back to the mailbox.
   useEffect(() => {
     const home = () => setComposeTo(null);
@@ -339,10 +400,43 @@ export default function MailboxSection({
     }
   }, []);
 
+  const loadFriendAsks = useCallback(async () => {
+    try {
+      const r = await fetch("/api/friends", { cache: "no-store" });
+      if (!r.ok) return;
+      const j = await r.json();
+      setFriendAsks(Array.isArray(j.pending) ? j.pending.map((p: { username: string }) => p.username) : []);
+    } catch {
+      /* keep what is on screen */
+    }
+  }, []);
+
   useEffect(() => {
     load();
+    loadFriendAsks();
     // refreshKey changes whenever a new letter arrives, so reload then.
-  }, [load, refreshKey]);
+  }, [load, loadFriendAsks, refreshKey]);
+
+  // Accept or decline a friend request straight from the letter.
+  async function answerFriend(name: string, accept: boolean) {
+    try {
+      const r = await fetch("/api/friends", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: accept ? "accept" : "decline", username: name })
+      });
+      const j = await r.json().catch(() => ({}));
+      const note = r.ok
+        ? accept
+          ? `You are now friends with ${name}.`
+          : `You declined ${name}'s friend request.`
+        : String(j.error ?? "That did not work.");
+      setFriendNotes((cur) => ({ ...cur, [name]: note }));
+    } catch {
+      setFriendNotes((cur) => ({ ...cur, [name]: "Could not reach the server." }));
+    }
+    await loadFriendAsks();
+  }
 
   async function post(body: Record<string, unknown>) {
     await fetch("/api/mail", {
@@ -471,6 +565,9 @@ export default function MailboxSection({
           await post({ action: "deleteThreads", names: [t.name] });
         }}
         onReply={() => setComposeTo(t)}
+        friendAsk={friendAsks.includes(t.name)}
+        friendNote={friendNotes[t.name] ?? ""}
+        onFriend={(accept) => answerFriend(t.name, accept)}
       />
     )
   }));
