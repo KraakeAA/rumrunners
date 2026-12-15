@@ -4,7 +4,7 @@ export const MENU_GROUPS = [
   {
     title: "Main",
     items: [
-      "Home", "Updates", "Suggestion Box", "Rumrunners Live",
+      "Home", "Updates", "Suggestion Box", "Daily Herald",
       "Guide", "Terms of Service", "Find Player", "Help Desk",
       "Profile", "Cities", "Statistics", "Users Online",
       "Full Site", "Logout"
