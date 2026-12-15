@@ -3,7 +3,7 @@ import SimplePage from "@/components/SimplePage";
 
 // Put a real contact email between the quote marks to show it on this page.
 const CONTACT_EMAIL = "";
-const UPDATED = "28 November 2026";
+const UPDATED = "15 December 2026";
 
 function H({ children }: { children: ReactNode }) {
   return (
@@ -39,8 +39,11 @@ export default function Privacy() {
         <Li>When you were last online, so the Users Online list works.</Li>
       </ul>
       <P>
-        Your IP address is used for a short time, in the server&rsquo;s memory only, to slow down people who are guessing passwords
-        or creating accounts in bulk. We do not save it in our database.
+        To stop people running more than one account, we keep a record of the IP addresses you play from and the devices you
+        play on. Each browser is given a random ID in a cookie, and we note what kind of device and browser it is (for example
+        &ldquo;iPhone &middot; Safari&rdquo;). We also keep a &ldquo;fingerprint&rdquo; of your browser: a code worked out from
+        technical details such as your screen size, graphics chip, fonts and timezone. Only our admins can see this, and we use
+        it only to keep the game fair.
       </P>
 
       <H>2. Why we use it</H>
@@ -61,8 +64,8 @@ export default function Privacy() {
 
       <H>4. Cookies</H>
       <P>
-        We use one cookie, which keeps you signed in. The game cannot work without it. We do not use advertising or tracking cookies,
-        and we do not use analytics.
+        We use two cookies. One keeps you signed in. The other holds a random ID for your device, used only to stop people running
+        more than one account. The game needs both. We do not use advertising cookies, and we do not use analytics.
       </P>
 
       <H>5. How long we keep it</H>
