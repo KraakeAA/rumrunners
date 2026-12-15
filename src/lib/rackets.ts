@@ -14,13 +14,23 @@ export type RacketDef = {
 };
 
 export const RACKETS: RacketDef[] = [
-  { key: "numbers", name: "Numbers Racket", note: "A couple of runners take bets on the numbers in the back streets.", rate: 5, influence: 1, minRank: 3 },
-  { key: "milkround", name: "Milk Round Racket", note: "Every doorstep on the round pays a little so the milk keeps arriving.", rate: 10, influence: 2, minRank: 4 },
-  { key: "shopkeepers", name: "Shopkeeper Protection", note: "Local traders pay to keep their windows in one piece.", rate: 20, influence: 3, minRank: 6 },
-  { key: "loansharking", name: "Loan Sharking", note: "Lend to the desperate and collect more than you lent.", rate: 32, influence: 4, minRank: 8 },
-  { key: "bookmaking", name: "Illegal Bookmaking", note: "Take bets away from the track where the law can't count them.", rate: 45, influence: 6, minRank: 10 },
-  { key: "dockslevy", name: "Dock Levy", note: "Nothing leaves the docks until the right palms are greased.", rate: 60, influence: 8, minRank: 12 }
+  { key: "numbers", name: "Numbers Racket", note: "A couple of runners take bets on the numbers in the back streets.", rate: 75, influence: 1, minRank: 3 },
+  { key: "milkround", name: "Milk Round Racket", note: "Every doorstep on the round pays a little so the milk keeps arriving.", rate: 160, influence: 2, minRank: 4 },
+  { key: "shopkeepers", name: "Shopkeeper Protection", note: "Local traders pay to keep their windows in one piece.", rate: 270, influence: 3, minRank: 6 },
+  { key: "loansharking", name: "Loan Sharking", note: "Lend to the desperate and collect more than you lent.", rate: 400, influence: 4, minRank: 8 },
+  { key: "bookmaking", name: "Illegal Bookmaking", note: "Take bets away from the track where the law can't count them.", rate: 660, influence: 6, minRank: 10 },
+  { key: "dockslevy", name: "Dock Levy", note: "Nothing leaves the docks until the right palms are greased.", rate: 960, influence: 8, minRank: 12 }
 ];
+
+// A racket pays 5% more for every rank you are above the rank it opens at, up to 50% more.
+export const RACKET_RANK_BONUS = 0.05;
+export const RACKET_RANK_BONUS_MAX = 0.5;
+
+// Pounds an hour this racket pays a player of this rank.
+export function racketRate(def: RacketDef, rankLevel: number): number {
+  const above = Math.max(0, Math.floor(Number(rankLevel) || 1) - def.minRank);
+  return Math.round(def.rate * (1 + Math.min(RACKET_RANK_BONUS_MAX, above * RACKET_RANK_BONUS)));
+}
 
 export const RACKET_CAP_HOURS = 72;
 const HOUR_MS = 3_600_000;
