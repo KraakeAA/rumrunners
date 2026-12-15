@@ -7,6 +7,7 @@ import { denyIfDead } from "@/lib/alive";
 import { settleHunts } from "@/lib/whack";
 import { NextResponse } from "next/server";
 import { rollSupplyFind, supplyImage, supplyType } from "@/lib/supplies";
+import { boostNow } from "@/lib/speakeasy";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { crimeCut, rankFor } from "@/lib/titles";
@@ -221,6 +222,11 @@ export async function POST(req: Request) {
         player.money,
         attempts
       );
+      // A Dutch Courage (rum) or Single Malt (whisky) from the Speakeasy in the last 30 minutes: more cash or more XP.
+      const payBoost = boostNow(player.suppliesUsedAt, "pay", now.getTime());
+      const xpBoost = boostNow(player.suppliesUsedAt, "xp", now.getTime());
+      if (payBoost > 0 && roll.cash > 0) roll.cash = Math.round(roll.cash * (1 + payBoost));
+      if (xpBoost > 0 && roll.xp > 0) roll.xp = Math.round(roll.xp * (1 + xpBoost));
       // Guv'nor of the city and the Boss of Britain take a cut of a successful crime, out of the criminal's cash.
       const titlesCut = roll.cash > 0 ? await crimeCut(tx, player.id, player.currentCity, roll.cash) : 0;
       // The crew takes its tax off what is left, into the crew bank.
