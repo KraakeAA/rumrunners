@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { jailShareNow } from "@/lib/supplies";
 
 type Db = Prisma.TransactionClient;
 
@@ -34,7 +35,11 @@ export async function sendToJail(
   security: number,
   reason: string,
   now = new Date()
-) {
+): Promise<number> {
+  // A joint smoked in the last 10 minutes cuts the sentence in half.
+  const p = await tx.player.findUnique({ where: { id: playerId }, select: { suppliesUsedAt: true } });
+  const share = jailShareNow(p?.suppliesUsedAt, now.getTime());
+  if (share < 1) seconds = Math.max(1, Math.ceil(seconds * share));
   await tx.player.update({
     where: { id: playerId },
     data: {
@@ -44,6 +49,7 @@ export async function sendToJail(
       selfBustUsed: false
     }
   });
+  return seconds; // the time actually given, after any joint
 }
 
 export const clamp = (n: number, lo: number, hi: number) =>
