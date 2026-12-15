@@ -26,6 +26,7 @@ export type Supply = {
 };
 
 const HOUR = 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
 
 export const SUPPLIES: Supply[] = [
   {
@@ -35,7 +36,7 @@ export const SUPPLIES: Supply[] = [
     effect: { kind: "energy", amount: 200 },
     uses: 1,
     wait: "smoke",
-    waitMs: HOUR,
+    waitMs: 2 * MINUTE,
     button: "Smoke",
     image: "cigarette",
     found: "You found a cigarette. It's in your Items."
@@ -47,7 +48,7 @@ export const SUPPLIES: Supply[] = [
     effect: { kind: "energy", amount: 200 },
     uses: 20,
     wait: "smoke",
-    waitMs: HOUR,
+    waitMs: 2 * MINUTE,
     button: "Smoke one",
     image: "cigarettes",
     found: "You found a packet of 20 cigarettes. It's in your Items."
