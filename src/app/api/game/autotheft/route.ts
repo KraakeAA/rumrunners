@@ -12,6 +12,7 @@ import { energyAfterRegen, levelFromXp, maxEnergyFor, theftEnergy } from "@/lib/
 import { jailRemaining, sendToJail, sentenceFor } from "@/lib/jail";
 import { notifyPromotion } from "@/lib/promotion";
 import { policeSweep } from "@/lib/police";
+import { boostNow } from "@/lib/speakeasy";
 import {
   CARS,
   EXPOSURE_MINUTES,
@@ -148,7 +149,10 @@ export async function POST(req: Request) {
 
       const practice = practiceOf(player.theftPractice);
       const tries = practice[String(level.level)] ?? 0;
-      const chance = theftChance(level, tries);
+      // Mother's Ruin (gin) from the Speakeasy adds 10%, but never past the 50% cap.
+      const baseChance = theftChance(level, tries);
+      const ginBoost = boostNow(player.suppliesUsedAt, "theft", now.getTime());
+      const chance = ginBoost > 0 ? Math.max(baseChance, Math.min(0.5, baseChance + ginBoost)) : baseChance;
       const newPractice = { ...practice, [String(level.level)]: tries + 1 };
       const success = Math.random() < chance;
       const place = pick(STREETS[player.currentCity] ?? STREETS.London);
