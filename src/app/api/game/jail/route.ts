@@ -16,6 +16,7 @@ import {
 import { notifyPromotion } from "@/lib/promotion";
 import { userTag } from "@/lib/mailtext";
 import { STATION_JAIL_REASON } from "@/lib/borderheat";
+import { boostNow } from "@/lib/speakeasy";
 
 const BUST_MILESTONES = [1, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000];
 
@@ -164,7 +165,7 @@ export async function POST(req: Request) {
           message: `You were unsuccessful and your sentence was extended by ${extra >= 60 ? Math.ceil(extra / 60) + " minutes" : extra + " seconds"}!`
         };
       }
-            // ----- Breaking someone else out. -----
+      // ----- Breaking someone else out. -----
       if (action === "bust") {
         if (myLeft > 0) throw new Error("YOU_JAILED");
 
@@ -178,7 +179,8 @@ export async function POST(req: Request) {
 
         const security = target.jailSecurity;
         // A new player frees the odd one; the chance climbs with rank and Agility (see bustChance).
-        const chance = bustChance(me.rankLevel, levelOf(me.agilityPts), security);
+        // Prison Brew (stout) from the Speakeasy adds 10% while it lasts.
+        const chance = Math.min(0.95, bustChance(me.rankLevel, levelOf(me.agilityPts), security) + boostNow(me.suppliesUsedAt, "bust", now.getTime()));
         const success = Math.random() < chance;
 
         if (success) {
