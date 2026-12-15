@@ -40,6 +40,9 @@ export async function POST(req: Request) {
     // Deleting the user removes the player and, through the database, the player's own records.
     await prisma.$transaction([
       prisma.pastLife.deleteMany({ where: { userId } }),
+      prisma.ipLog.deleteMany({ where: { userId } }),
+      prisma.deviceLog.deleteMany({ where: { userId } }),
+      prisma.fingerprintLog.deleteMany({ where: { userId } }),
       prisma.user.delete({ where: { id: userId } })
     ]);
     await destroySession();
