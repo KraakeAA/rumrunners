@@ -115,6 +115,7 @@ export async function GET() {
     thefts
   });
 }
+
 export async function POST(req: Request) {
   const __dead = await denyIfDead();
   if (__dead) return __dead;
@@ -251,8 +252,7 @@ export async function POST(req: Request) {
       let jailSeconds = 0;
       if (roll.tier === "caught" && !admin) {
         const sentence = sentenceFor(crime.energyCost / ENERGY_UNIT, player.rankLevel);
-        jailSeconds = sentence.seconds;
-        await sendToJail(
+        jailSeconds = await sendToJail(
           tx,
           player.id,
           sentence.seconds,
