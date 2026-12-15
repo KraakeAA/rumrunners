@@ -191,6 +191,7 @@ model Player {
 
   forumTopics ForumTopic[] @relation("ForumTopicAuthor")
   forumPosts  ForumPost[]  @relation("ForumPostAuthor")
+  forumGiftClaims ForumGiftClaim[]
   bustMilestones BustMilestone[]
 
   ownedCasinos         Casino[]        @relation("CasinoOwner")
@@ -253,7 +254,6 @@ model Crew {
   applications CrewApplication[]
   donations    CrewDonation[]
 }
-
 // A player's application to join a crew, with their answers. Deleted once the leader decides.
 model CrewApplication {
   id        String   @id @default(cuid())
@@ -315,6 +315,7 @@ model Car {
 
   @@index([ownerId])
 }
+
 // One casino per game per city. ownerId = null means the house runs it.
 model Casino {
   id         String    @id @default(cuid())
@@ -414,8 +415,38 @@ model ForumTopic {
 
   author Player       @relation("ForumTopicAuthor", fields: [authorId], references: [id], onDelete: Cascade)
   posts  ForumPost[]
+  gift   ForumGift?
 
   @@index([category, pinned, createdAt])
+}
+
+// Something an admin has put on a forum topic for players to claim.
+// kind: cash, bullets, gold or supply (key is then the supply, e.g. "lootbox").
+// maxClaims players can claim it, each player only once.
+model ForumGift {
+  id        String   @id @default(cuid())
+  topicId   String   @unique
+  kind      String
+  key       String?
+  amount    Int
+  maxClaims Int      @default(1)
+  claimed   Int      @default(0)
+  createdAt DateTime @default(now())
+
+  topic  ForumTopic       @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  claims ForumGiftClaim[]
+}
+
+model ForumGiftClaim {
+  id        String   @id @default(cuid())
+  giftId    String
+  playerId  String
+  createdAt DateTime @default(now())
+
+  gift   ForumGift @relation(fields: [giftId], references: [id], onDelete: Cascade)
+  player Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@unique([giftId, playerId])
 }
 
 model ForumPost {
@@ -464,7 +495,6 @@ model OcSlot {
   @@unique([ocId, role])
   @@index([playerId])
 }
-
 // One line in a player's history of finished organised crimes (one row per person on the job).
 model OcRecord {
   id         String   @id @default(cuid())
@@ -643,6 +673,7 @@ model PokerHand {
 
   owner Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
 }
+
 // One ticket in the weekly lottery. drawAt is the Wednesday draw it is entered in.
 model LotteryTicket {
   id        String   @id @default(cuid())
@@ -748,7 +779,6 @@ model Bounty {
   @@index([status, amount])
   @@index([targetId, status])
 }
-
 // Money sent from one player's bank account to another's. The fee is destroyed.
 // kind: "player" for a direct transfer (later "marketplace" for Marketplace and Escrow sales).
 model Transfer {
@@ -958,6 +988,7 @@ model GoldSpend {
 
   @@index([playerId, createdAt])
 }
+
 // A racket a player is running. It earns pounds an hour (up to 72 hours' worth uncollected) until the owner stops it.
 // key points into src/lib/rackets.ts; city is where it was started and where its takings must be collected.
 model PlayerRacket {
@@ -984,7 +1015,6 @@ model BrothelVisit {
 
   @@unique([playerId, key])
 }
-
 // A friend one player invited. The referrer can claim the gold once the friend has met the requirements and claims are open.
 // status: pending (still earning it), earned (not used), paid (claimed), rejected, blocked (looks like a duplicate account).
 model Referral {
