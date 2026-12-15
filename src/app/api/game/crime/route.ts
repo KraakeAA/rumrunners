@@ -6,7 +6,7 @@ import { lockPlayer } from "@/lib/lock";
 import { denyIfDead } from "@/lib/alive";
 import { settleHunts } from "@/lib/whack";
 import { NextResponse } from "next/server";
-import { rollSupplyFind, supplyImage, supplyType } from "@/lib/supplies";
+import { crimesClearedAt, rollSupplyFind, supplyImage, supplyType } from "@/lib/supplies";
 import { boostNow } from "@/lib/speakeasy";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
@@ -80,10 +80,12 @@ export async function GET() {
 
   // Each wait uses the favour as it was when that job was done, so it does not stretch back out when the favour ends.
   const window = await halfWindow(prisma, player.id);
+  const cleared = crimesClearedAt(player.suppliesUsedAt);
   const crimes: Record<string, number> = {};
   for (const c of CRIMES) {
     const at = lastByName.get(c.name);
-    if (!at) continue;
+    // A pint of beer drunk since this crime clears its wait.
+    if (!at || at.getTime() <= cleared) continue;
     const left = Math.ceil(
       (crimeCooldownSeconds(c.energyCost) * 1000 * factorAt(window, at.getTime()) - (now.getTime() - at.getTime())) / 1000
     );
@@ -173,7 +175,9 @@ export async function POST(req: Request) {
       const cooldownMs =
         crimeCooldownSeconds(crime.energyCost) * 1000 * (lastTry ? factorAt(win, lastTry.createdAt.getTime()) : factor);
 
-      if (!admin && lastTry && now.getTime() - lastTry.createdAt.getTime() < cooldownMs) {
+      // A pint of beer drunk since the last try clears the wait.
+      const beered = !!lastTry && lastTry.createdAt.getTime() <= crimesClearedAt(player.suppliesUsedAt);
+      if (!admin && lastTry && !beered && now.getTime() - lastTry.createdAt.getTime() < cooldownMs) {
         const remaining = Math.ceil(
           (cooldownMs - (now.getTime() - lastTry.createdAt.getTime())) / 1000
         );
