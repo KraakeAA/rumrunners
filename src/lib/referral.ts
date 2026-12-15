@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 
 // Referral rules. Change the numbers here and they change everywhere.
-export const REFERRAL_GOLD = 10; // gold the referrer earns for each friend who qualifies
+export const REFERRAL_GOLD = 25; // gold the referrer earns for each friend who qualifies
 export const REFERRAL_DAYS = 7; // different days the friend must have played
 export const REFERRAL_RANK = 4; // rank level the friend must reach (4 = Crook)
 export const REFERRAL_OCS = 1; // organised crimes the friend must have finished
