@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { TIMER_GROUPS, timerClock, type TimerRow } from "@/lib/timers";
 
 const bar: CSSProperties = {
   padding: "4px 8px",
@@ -185,31 +186,21 @@ export function FriendsTab() {
   );
 }
 
-type Row = { name: string; seconds: number };
-
-function clock(total: number) {
-  const s = Math.max(0, total);
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const sec = s % 60;
-  return h > 0 ? `${h}h ${m}m ${sec}s` : m > 0 ? `${m}m ${sec}s` : `${sec}s`;
-}
-
+// Every timer, with a tick box for whether it shows on the menu.
 export function TimersTab() {
-  const [rows, setRows] = useState<{ title: string; items: Row[] }[] | null>(null);
-  const [, setTick] = useState(0);
+  const [rows, setRows] = useState<TimerRow[] | null>(null);
+  const [show, setShow] = useState<string[]>([]);
   const [loadedAt, setLoadedAt] = useState(0);
+  const [msg, setMsg] = useState("");
+  const [, setTick] = useState(0);
 
   const load = useCallback(async () => {
     try {
       const r = await fetch("/api/timers", { cache: "no-store" });
       if (!r.ok) return;
       const j = await r.json();
-      setRows([
-        { title: "Crimes", items: j.crimes ?? [] },
-        { title: "Auto Theft", items: j.thefts ?? [] },
-        { title: "Other", items: j.others ?? [] }
-      ]);
+      setRows(Array.isArray(j.timers) ? j.timers : []);
+      setShow(Array.isArray(j.show) ? j.show : []);
       setLoadedAt(Date.now());
     } catch {
       /* keep what is on screen */
@@ -226,26 +217,69 @@ export function TimersTab() {
     };
   }, [load]);
 
+  async function save(next: string[]) {
+    const before = show;
+    setShow(next);
+    setMsg("");
+    try {
+      const r = await fetch("/api/timers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ show: next })
+      });
+      if (!r.ok) {
+        const j = await r.json().catch(() => ({}));
+        setShow(before);
+        setMsg(String(j.error ?? "That did not save."));
+        return;
+      }
+      window.dispatchEvent(new Event("rr:timers"));
+    } catch {
+      setShow(before);
+      setMsg("Could not reach the server.");
+    }
+  }
+
   if (!rows) return <div style={{ padding: 8, color: "#b7ad93" }}>Loading…</div>;
   const spent = Math.floor((Date.now() - loadedAt) / 1000);
-  const any = rows.some((g) => g.items.some((i) => i.seconds - spent > 0));
+  const toggle = (key: string) => save(show.includes(key) ? show.filter((k) => k !== key) : [...show, key]);
 
   return (
     <div style={{ display: "grid", gap: 8 }}>
       <div style={bar}>Timers</div>
-      {!any && <div style={{ ...cell, textAlign: "center", fontStyle: "italic", color: "#b7ad93" }}>Nothing is counting down.</div>}
-      {rows.map((g) => {
-        const live = g.items.filter((i) => i.seconds - spent > 0);
-        if (live.length === 0) return null;
+      <div style={{ ...cell, fontSize: 13, color: "#c9bfa6", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <span style={{ flex: 1, minWidth: 160 }}>Tick a timer to show it on your menu.</span>
+        <button className="button" style={blue} onClick={() => save(rows.map((t) => t.key))}>
+          All
+        </button>
+        <button className="button" style={blue} onClick={() => save([])}>
+          None
+        </button>
+      </div>
+      {msg && (
+        <div role="alert" style={{ padding: "8px 10px", textAlign: "center", fontSize: 13, color: "#fff", background: "#b3261e", border: "1px solid #7a1812" }}>
+          {msg}
+        </div>
+      )}
+      {TIMER_GROUPS.map((g) => {
+        const list = rows.filter((t) => t.group === g);
+        if (list.length === 0) return null;
         return (
-          <section key={g.title}>
-            <div style={{ ...bar, fontSize: 13, padding: "4px 8px" }}>{g.title}</div>
-            {live.map((i) => (
-              <div key={i.name} style={{ ...cell, borderTop: 0, display: "flex", justifyContent: "space-between", gap: 8 }}>
-                <span>{i.name}</span>
-                <strong style={{ color: "#e4c04d" }}>{clock(i.seconds - spent)}</strong>
-              </div>
-            ))}
+          <section key={g}>
+            <div style={{ ...bar, fontSize: 13, padding: "4px 8px" }}>{g}</div>
+            {list.map((t) => {
+              const s = t.seconds - spent;
+              return (
+                <label
+                  key={t.key}
+                  style={{ ...cell, borderTop: 0, display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}
+                >
+                  <input type="checkbox" style={{ width: 18, height: 18 }} checked={show.includes(t.key)} onChange={() => toggle(t.key)} />
+                  <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{t.name}</span>
+                  <strong style={{ color: s > 0 ? "#e4c04d" : "#6fcf6f" }}>{s > 0 ? timerClock(s) : t.ready}</strong>
+                </label>
+              );
+            })}
           </section>
         );
       })}
