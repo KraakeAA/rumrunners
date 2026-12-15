@@ -60,7 +60,7 @@ const CHAPTERS: Chapter[] = [
         ["Refill", "About 15 points a minute at Scum, easing to 12.5 a minute at the top. An empty tank fills in under half an hour at Scum and about 6 hours at the top."],
         ["Job costs", "As your tank grows, jobs cost more energy to match, so a full tank always buys about the same number of jobs. The costs shown in this guide are at Scum."],
         ["Stamina", "Each Stamina level takes 1% off the energy cost of crimes and auto theft, up to 30% off at level 30."],
-        ["Found items", "Every crime can turn up its own item on a successful job. Pickpocket and Street Robbery: a cigarette (+200 energy). Car Break-In: a packet of 20 cigarettes (+200 energy a smoke). Shop Job and Jewellery Heist: strong coffee (+400 energy). Warehouse Score and Pub Shakedown: a pint of beer (+30 health). Lorry Hijack and Train Robbery: a free railway pass (clears your travel wait). Dockside Smuggling Run and Casino Heist: a joint (halves your time left in jail). Armoured Van, Bank Job and Gold Bullion Heist: a loot box (2 or 3 random prizes: cash, bullets, gold or items, with more cash at higher ranks). They go in your Items: tap one and press its button. Smokes can be had once an hour, coffee every 2 hours and beer every hour, and none of them fill you past full."]
+        ["Found items", "Every crime can turn up its own item on a successful job. Pickpocket and Street Robbery: a cigarette (+200 energy). Car Break-In: a packet of 20 cigarettes (+200 energy a smoke). Shop Job and Jewellery Heist: strong coffee (+400 energy). Warehouse Score and Pub Shakedown: a pint of beer (+30 health). Lorry Hijack and Train Robbery: a free railway pass (clears your travel wait). Dockside Smuggling Run and Casino Heist: a joint (halves your time left in jail). Armoured Van, Bank Job and Gold Bullion Heist: a loot box (2 or 3 different prizes: cash, bullets, gold or an item, with more cash and bullets at higher ranks). They go in your Items: tap one and press its button. Smokes can be had every 2 minutes, coffee every 2 hours and beer every hour, and none of them fill you past full."]
       ] },
       { tip: "A full tank stops refilling. If you are away for long, spend some energy before you leave and the clock starts again." }
     ]
@@ -226,7 +226,7 @@ const CHAPTERS: Chapter[] = [
     title: "Travel",
     blocks: [
       { p: "You can only act in the city you are standing in. Travel by train or by car." },
-      { rows: [
+            { rows: [
         ["Train", "Free. After a trip you wait 60 minutes before you can take the train again. Gold can clear the wait (10 gold)."],
         ["Car", "Uses the car you have equipped. You pay fuel. The drive takes the road miles divided by the car's speed, scaled so a few hours on the road is a few minutes in the game (never less than 5 minutes). A damaged car is slower, by up to half as long again. The car and the train have separate waits."]
       ] },
@@ -300,7 +300,7 @@ const CHAPTERS: Chapter[] = [
       ] }
     ]
   },
-    {
+  {
     id: "gym",
     title: "The Gymnasium",
     blocks: [
@@ -433,7 +433,7 @@ const CHAPTERS: Chapter[] = [
     title: "Crews",
     blocks: [
       { p: "A crew is a gang with a leader, a colour, a bank and up to 24 members. Only ten crews can exist at once, so a place in one is worth having." },
-      { list: [
+            { list: [
         "Starting a crew costs £250,000.",
         "To join one, apply on the Crew page and answer the leader's questions (up to five). The leader decides.",
         "Roles are leader, council and member.",
@@ -535,7 +535,7 @@ const CHAPTERS: Chapter[] = [
         ["Mailbox", "Letters from the game and other players. You can save mail, block people, and reply."],
         ["Chat", "The global chat. Anyone can report a line, and staff look at the reported ones."],
         ["Forums", "Public talk. There are limits to stop spam: at least 5 seconds between posts, 3 new topics and 12 posts in total every 10 minutes."],
-        ["Friends", "Send and accept friend requests from a profile."],
+        ["Friends", "Send friend requests from a profile. Accept or decline one straight from the letter in your mailbox, or in the Friends tab."],
         ["Profiles", "Add a picture, a quote and a status. You choose what others can see."],
         ["Find Player and Users Online", "Look people up, and see who is playing right now."],
         ["Graveyard", "Where dead players are remembered. Leave a comment on a grave."]
