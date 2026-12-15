@@ -1,0 +1,65 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { stripeSignatureOk } from "@/lib/stripe";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+type CheckoutSession = { id: string; payment_status?: string; amount_total?: number; currency?: string };
+
+// Stripe calls this when a Checkout payment is finished. Only a correctly signed call is believed.
+// The gold is added once: the purchase row goes from "pending" to "paid" in the same step, so a repeated call does nothing.
+export async function POST(req: Request) {
+  const secret = process.env.STRIPE_WEBHOOK_SECRET ?? "";
+  const raw = await req.text();
+  if (!stripeSignatureOk(raw, req.headers.get("stripe-signature"), secret)) {
+    return NextResponse.json({ error: "Bad signature." }, { status: 400 });
+  }
+
+  let event: { type?: string; data?: { object?: CheckoutSession } };
+  try {
+    event = JSON.parse(raw);
+  } catch {
+    return NextResponse.json({ error: "Bad body." }, { status: 400 });
+  }
+
+  const paidTypes = ["checkout.session.completed", "checkout.session.async_payment_succeeded"];
+  const s = event.data?.object;
+  if (!event.type || !paidTypes.includes(event.type) || !s?.id || s.payment_status !== "paid") {
+    // Anything else (an unpaid session, another kind of event) is simply acknowledged.
+    return NextResponse.json({ received: true });
+  }
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const buy = await tx.goldPurchase.findUnique({ where: { sessionId: s.id } });
+      if (!buy) throw new Error("UNKNOWN_SESSION");
+      // The amount Stripe took must match the pack, so a changed price can never buy more gold.
+      if (s.amount_total !== buy.pence || (s.currency ?? "").toLowerCase() !== "gbp") throw new Error("AMOUNT_MISMATCH");
+
+      const done = await tx.goldPurchase.updateMany({
+        where: { id: buy.id, status: "pending" },
+        data: { status: "paid", paidAt: new Date() }
+      });
+      if (done.count !== 1) return; // already paid out
+
+      await tx.player.update({ where: { id: buy.playerId }, data: { gold: { increment: buy.gold } } });
+      await tx.message.create({
+        data: {
+          toId: buy.playerId,
+          fromName: "Rumrunners",
+          subject: "Your gold has arrived",
+          body: `Thank you for your purchase. ${buy.gold.toLocaleString("en-GB")} gold has been added to your account.`
+        }
+      });
+    });
+  } catch (error) {
+    const m = error instanceof Error ? error.message : "";
+    console.error("Stripe webhook could not pay out:", m || error, s.id);
+    // A session we never made or a wrong amount will never work, so don't make Stripe keep retrying it.
+    if (m === "UNKNOWN_SESSION" || m === "AMOUNT_MISMATCH") return NextResponse.json({ received: true, note: m });
+    return NextResponse.json({ error: "Try again." }, { status: 500 });
+  }
+
+  return NextResponse.json({ received: true });
+}
