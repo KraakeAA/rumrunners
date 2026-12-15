@@ -19,9 +19,7 @@ export const NPC_NAMES = [
   "oakley88", "Marnie", "Skylark", "Brixton_Boy", "Quill",
   "Hartley", "NoodleKing", "Coldwater", "dazza_k", "Ironside",
   "Pelham", "Wrenn", "S1lverfox", "Tamsin", "Boyce",
-  "Gravel", "MoonDog", "Callum_R", "Ashgrove", "Yorkie",
-  "Lemmy2", "Drover", "Sable", "Thorne_", "bigmikey",
-  "Juno", "Crispin", "Ratchet", "Wolfie", "Elm_Street"
+  "Gravel", "MoonDog", "Callum_R", "Ashgrove", "Yorkie"
 ];
 // Taking a name off this list removes that account from the game on the next update (see npcTick).
 
@@ -38,7 +36,7 @@ const nextCheck = new Map<string, number>();
 const lastCheck = new Map<string, number>();
 const REVIVE_AFTER_MS = 2 * 60_000;
 // About this many are online at once. It drifts a few either way through the day, highest in the evening.
-const ONLINE_TARGET = 29;
+const ONLINE_TARGET = 19;
 const ONLINE_SWING = 3;
 
 let lastTick = 0;
@@ -61,7 +59,7 @@ function hashOf(text: string, salt: number) {
 }
 
 // Who is "logged in" right now. Each one has its own cycle of 100 to 240 minutes, so they drift in and out at different times.
-// At any moment exactly the target number are online (about 29, a few more in the evening and a few fewer in the small hours,
+// At any moment exactly the target number are online (about 19, a few more in the evening and a few fewer in the small hours,
 // British time), and it is the ones nearest the start of their cycle. Worked out from the clock, so nothing needs storing.
 function onlineNow(names: string[], at: Date) {
   const hour = Number(
@@ -157,7 +155,8 @@ async function npcTick() {
     await createMissing(missing);
     return;
   }
-    // Only those who are "logged in" right now get their last-seen time refreshed; the rest slip offline after five minutes.
+
+  // Only those who are "logged in" right now get their last-seen time refreshed; the rest slip offline after five minutes.
   const online = onlineNow(NPC_NAMES, now);
   // One that was not here a moment ago has just "signed in": that is the time Users Online counts from.
   await prisma.player.updateMany({
