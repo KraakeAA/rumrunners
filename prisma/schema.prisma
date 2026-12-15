@@ -1303,3 +1303,18 @@ model GoldPurchase {
   @@index([playerId, createdAt])
   @@index([status, createdAt])
 }
+
+// A player's place in the 13 missions (src/lib/missions.ts). One row per player, made when they open Missions.
+// mission is the number being played or next up (1 to 13, 14 once all are done). While active, startedAt is when it
+// was taken and base holds the player's counters at that moment; state holds progress on special steps
+// (money paid, crates delivered, prisoners freed, a boss's health). readyAt is when the next mission can be taken.
+model MissionRun {
+  playerId  String    @id
+  mission   Int       @default(1)
+  active    Boolean   @default(false)
+  startedAt DateTime?
+  readyAt   DateTime?
+  base      Json?
+  state     Json?
+  updatedAt DateTime  @updatedAt
+}
