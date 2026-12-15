@@ -26,6 +26,7 @@ import BreakoutPopup from "@/components/BreakoutPopup";
 import { Banner, slugify } from "@/components/GameImage";
 import { wealthStatus } from "@/lib/wealth";
 import { isBalanceHeld } from "@/lib/balance-hold";
+import MenuTimers from "@/components/MenuTimers";
 import {
   MAX_STREAK,
   streakFromLogs,
@@ -2230,7 +2231,7 @@ export default function GameShell({
                       </button>
                     ))}
                   </div>
-
+                  <MenuTimers onGo={navigate} />
                   {/* The casinos this player owns, with the profit on each */}
                   <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "14px 4px 4px" }}>
                     <span style={{ fontFamily: "Georgia, serif", fontSize: 15, color: "#f7efdb" }}>Casinos</span>
@@ -2437,6 +2438,7 @@ export default function GameShell({
               <em>{energy} / {status.maxEnergy}</em>
             </div>
           </div>
+          <MenuTimers onGo={navigate} desktop active={view === "desktop"} />
           <div className="rc-box">
             <p className="rc-head">Organization</p>
             <button type="button" className="rc-link" onClick={() => navigate("Crew")}>Crew</button>
