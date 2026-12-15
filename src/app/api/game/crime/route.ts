@@ -222,7 +222,7 @@ export async function POST(req: Request) {
         player.money,
         attempts
       );
-      // A Dutch Courage (rum) or Single Malt (whisky) from the Speakeasy in the last 30 minutes: more cash or more XP.
+      // A Dutch Courage (rum) or Single Malt (whisky) from the Speakeasy that is still working: more cash or more XP.
       const payBoost = boostNow(player.suppliesUsedAt, "pay", now.getTime());
       const xpBoost = boostNow(player.suppliesUsedAt, "xp", now.getTime());
       if (payBoost > 0 && roll.cash > 0) roll.cash = Math.round(roll.cash * (1 + payBoost));
@@ -280,7 +280,9 @@ export async function POST(req: Request) {
       const newStreak = roll.success ? Math.min(5, streak + 1) : 0;
 
       // Now and then a successful job turns up the item that crime is known for (see CRIME_FINDS), kept in Items.
-      const supply = roll.success ? rollSupplyFind(crime.id) : null;
+      // The Big Night (champagne) from the Speakeasy doubles the chance while it lasts.
+      const findBoost = boostNow(player.suppliesUsedAt, "find", now.getTime());
+      const supply = roll.success ? rollSupplyFind(crime.id, Math.random, findBoost > 0 ? findBoost : 1) : null;
       if (supply) {
         await tx.inventoryItem.upsert({
           where: { playerId_itemType: { playerId: player.id, itemType: supplyType(supply.key) } },
