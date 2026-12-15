@@ -1534,8 +1534,9 @@ export default function GameShell({
     );
   }
   const sky = skyFor(ukClock);
-  // Shown under the energy bar only while it is not full: the next 10 points and when they arrive.
-  const energyGain = Math.min(10, status.maxEnergy - energy);
+    // Shown under the energy bar only while it is not full: the points still to come before the next round 10, and when.
+  // Counting to the next round 10 (e.g. 123 → 130) lets the clock run down steadily instead of jumping back every point.
+  const energyGain = Math.min(10 - (energy % 10), status.maxEnergy - energy);
   const energyWait = status.nextEnergyIn + Math.max(0, Math.round(((energyGain - 1) * status.regenMs) / 1000));
 
   return (
