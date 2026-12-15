@@ -50,7 +50,7 @@ function Section({ title, children, style }: { title: string; children: ReactNod
   );
 }
 
-const small: CSSProperties = { fontSize: 13, lineHeight: 1.45, margin: "0 0 5px", textAlign: "justify", hyphens: "auto" };
+const small: CSSProperties = { fontSize: 13, lineHeight: 1.45, margin: "0 0 5px", textAlign: "justify", hyphens: "auto", color: INK };
 const none = (t: string) => <p style={{ ...small, fontStyle: "italic", color: FADED, textAlign: "center" }}>{t}</p>;
 
 function Photo({ src, caption }: { src: string; caption?: string }) {
