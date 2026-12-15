@@ -117,21 +117,25 @@ export const SUPPLIES: Supply[] = [
 ];
 
 // Which item each crime can turn up, and the chance on a successful job. Every crime has one.
+// Bigger crimes cost more energy, so a full tank buys fewer of them (about 33 pickpockets but only about 12 bullion
+// heists). Their chances are higher to match, so every crime finds about the same number of items per full tank:
+//   cigarettes about 2 a tank, coffee about 1.5, a packet of 20 about 0.8, a railway pass about 0.8,
+//   a joint about 0.8, a loot box about 1, and beer (kept rare) about 0.45.
 export const CRIME_FINDS: Record<string, { key: SupplyKey; chance: number }> = {
-  pickpocket: { key: "cigarette", chance: 0.04 },
-  street_robbery: { key: "cigarette", chance: 0.04 },
-  shop_job: { key: "coffee", chance: 0.03 },
-  car_breakin: { key: "cigarettes", chance: 0.015 },
-  warehouse: { key: "beer", chance: 0.012 },
-  pub_shakedown: { key: "beer", chance: 0.015 },
-  lorry_hijack: { key: "ticket", chance: 0.03 },
-  armoured: { key: "lootbox", chance: 0.02 },
-  jewellery: { key: "coffee", chance: 0.03 },
-  dockside_run: { key: "joint", chance: 0.03 },
-  bank_job: { key: "lootbox", chance: 0.02 },
-  train_robbery: { key: "ticket", chance: 0.04 },
-  casino_heist: { key: "joint", chance: 0.03 },
-  bullion_heist: { key: "lootbox", chance: 0.025 }
+  pickpocket: { key: "cigarette", chance: 0.06 },
+  street_robbery: { key: "cigarette", chance: 0.07 },
+  shop_job: { key: "coffee", chance: 0.06 },
+  car_breakin: { key: "cigarettes", chance: 0.035 },
+  warehouse: { key: "beer", chance: 0.02 },
+  pub_shakedown: { key: "beer", chance: 0.022 },
+  lorry_hijack: { key: "ticket", chance: 0.045 },
+  armoured: { key: "lootbox", chance: 0.06 },
+  jewellery: { key: "coffee", chance: 0.09 },
+  dockside_run: { key: "joint", chance: 0.05 },
+  bank_job: { key: "lootbox", chance: 0.07 },
+  train_robbery: { key: "ticket", chance: 0.06 },
+  casino_heist: { key: "joint", chance: 0.06 },
+  bullion_heist: { key: "lootbox", chance: 0.08 }
 };
 
 export const supplyType = (key: SupplyKey) => `supply:${key}`;
