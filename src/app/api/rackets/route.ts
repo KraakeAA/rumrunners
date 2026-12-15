@@ -5,7 +5,7 @@ import { lockPlayerId } from "@/lib/lock";
 import { isAdminUser } from "@/lib/admin-bypass";
 import { jailRemaining } from "@/lib/jail";
 import { rankForLevel } from "@/lib/ranks";
-import { RACKETS, RACKET_CAP_HOURS, influenceCapacity, nextCollectAt, racketProfit } from "@/lib/rackets";
+import { RACKETS, RACKET_CAP_HOURS, influenceCapacity, nextCollectAt, racketProfit, racketRate } from "@/lib/rackets";
 
 class Refuse extends Error {}
 
@@ -27,10 +27,10 @@ async function view(playerId: string) {
         id: r.id,
         key: def.key,
         name: def.name,
-        rate: def.rate,
+        rate: racketRate(def, me.rankLevel),
         influence: def.influence,
         city: r.city,
-        profit: racketProfit(def.rate, r.lastCollectAt, now),
+        profit: racketProfit(racketRate(def, me.rankLevel), r.lastCollectAt, now),
         full: now.getTime() - r.lastCollectAt.getTime() >= RACKET_CAP_HOURS * 3_600_000,
         // Milliseconds until the next full hour of takings is added (the clock starts afresh when a racket is started).
         nextInMs: 3_600_000 - ((now.getTime() - r.lastCollectAt.getTime()) % 3_600_000)
@@ -47,7 +47,7 @@ async function view(playerId: string) {
       key: d.key,
       name: d.name,
       note: d.note,
-      rate: d.rate,
+      rate: racketRate(d, me.rankLevel),
       influence: d.influence,
       locked: me.rankLevel < d.minRank,
       unlockRank: rankForLevel(d.minRank)
@@ -89,7 +89,11 @@ export async function POST(req: Request) {
       if (!admin && jailRemaining(me.jailUntil, now) > 0) throw new Refuse("You can't do that from a prison cell.");
 
       const mine = await tx.playerRacket.findMany({ where: { playerId: me.id } });
-      const rateOf = (key: string) => RACKETS.find((d) => d.key === key)?.rate ?? 0;
+      // What each racket pays an hour at this player's rank.
+      const rateOf = (key: string) => {
+        const d = RACKETS.find((x) => x.key === key);
+        return d ? racketRate(d, me.rankLevel) : 0;
+      };
 
       // Pays out one racket and moves its collection clock on. Returns what was paid.
       async function payOut(r: (typeof mine)[number]) {
