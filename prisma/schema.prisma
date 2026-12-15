@@ -183,6 +183,8 @@ model Player {
   bustNotices        Boolean @default(true)
   // Whether to see the banner when another player puts something up in the Auction House.
   auctionBanner      Boolean @default(true)
+  // Which timers show on the menu (keys from /api/timers). Empty (null) means the default set.
+  menuTimers         Json?
 
   user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   inventory  InventoryItem[]
