@@ -7,7 +7,7 @@ import { THEFT_COOLDOWNS, THEFT_LEVELS } from "@/lib/era";
 import { ocWaitLeft } from "@/lib/oc";
 import { jailRemaining } from "@/lib/jail";
 import { MAJOR_CRIMES, MAJOR_TABS, majorCooldownSeconds } from "@/lib/major-crimes";
-import { SUPPLIES, supplyWaitLeft } from "@/lib/supplies";
+import { SUPPLIES, crimesClearedAt, supplyWaitLeft } from "@/lib/supplies";
 import { DRINKS, TIP_KEY, TIP_WAIT_MIN, barWaitLeft } from "@/lib/speakeasy";
 import { HOSTESSES } from "@/lib/brothel";
 import { INTEREST_MS } from "@/lib/interest";
@@ -73,11 +73,12 @@ export async function GET() {
   const add = (key: string, name: string, group: string, seconds: number, page: string | null, ready = "Ready") =>
     rows.push({ key, name, group, seconds: Math.max(0, seconds), ready, page });
 
+  const beer = crimesClearedAt(player.suppliesUsedAt);
   // Crimes open at your rank. Dolly's half timers count if they were running when the crime was done.
   for (const c of CRIMES) {
     if (c.minRankLevel > rank) continue;
     const at = byName.get(c.name);
-    const s = at ? left(at.getTime() + crimeCooldownSeconds(c.energyCost) * 1000 * factorAt(window, at.getTime())) : 0;
+    const s = at && at.getTime() > beer ? left(at.getTime() + crimeCooldownSeconds(c.energyCost) * 1000 * factorAt(window, at.getTime())) : 0;
     add(`crime:${c.id}`, c.name, "Crimes", s, "Crimes");
   }
 
