@@ -13,6 +13,7 @@ import { HOSTESSES } from "@/lib/brothel";
 import { INTEREST_MS } from "@/lib/interest";
 import { BORDER_HEAT_STEP, BORDER_HEAT_STEP_MINUTES, borderHeatNow } from "@/lib/borderheat";
 import { MAX_MENU_TIMERS, TIMER_KEY_RE, menuTimersOf, type TimerRow } from "@/lib/timers";
+import { MISSIONS } from "@/lib/missions";
 
 // Names for the found items that share a wait.
 const ITEM_NAMES: Record<string, string> = {
@@ -22,7 +23,7 @@ const ITEM_NAMES: Record<string, string> = {
   joint: "Joint"
 };
 
-// Everything you wait on: crimes, major crimes, auto theft, organised crime, travel, jail, border heat,
+// Everything you wait on: the next mission, crimes, major crimes, auto theft, organised crime, travel, jail, border heat,
 // found items, Speakeasy drinks, the Brothel's hostesses and bank interest.
 // Every timer is listed, with 0 seconds when it is ready. "show" is the player's pick for the menu.
 export async function GET() {
@@ -54,7 +55,7 @@ export async function GET() {
   const left = (endMs: number) => Math.max(0, Math.ceil((endMs - now) / 1000));
   const rank = player.rankLevel;
 
-  const [last, lastOc, visits] = await Promise.all([
+  const [last, lastOc, visits, run] = await Promise.all([
     prisma.crimeLog.groupBy({
       by: ["crimeType"],
       where: { playerId: player.id },
@@ -65,13 +66,20 @@ export async function GET() {
       orderBy: { createdAt: "desc" },
       select: { createdAt: true }
     }),
-    prisma.brothelVisit.findMany({ where: { playerId: player.id }, select: { key: true, readyAt: true } })
+    prisma.brothelVisit.findMany({ where: { playerId: player.id }, select: { key: true, readyAt: true } }),
+    prisma.missionRun.findUnique({ where: { playerId: player.id }, select: { mission: true, active: true, readyAt: true } })
   ]);
   const byName = new Map(last.map((l) => [l.crimeType, l._max.createdAt]));
 
   const rows: TimerRow[] = [];
   const add = (key: string, name: string, group: string, seconds: number, page: string | null, ready = "Ready") =>
     rows.push({ key, name, group, seconds: Math.max(0, seconds), ready, page });
+
+  // Missions: the wait before the next one can be taken. "On a job" while one is under way.
+  if (!run || run.mission <= MISSIONS.length) {
+    const ready = run?.readyAt && !run.active ? left(run.readyAt.getTime()) : 0;
+    add("mission", "Next mission", "Missions", ready, "Missions", run?.active ? "On a job" : "Ready");
+  }
 
   const beer = crimesClearedAt(player.suppliesUsedAt);
   // Crimes open at your rank. Dolly's half timers count if they were running when the crime was done.
