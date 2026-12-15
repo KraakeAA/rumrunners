@@ -1,7 +1,6 @@
+import { redirect } from "next/navigation";
+
+// Rumrunners Live has become the Daily Herald.
 export default function Page() {
-  return (
-    <p className="flavour">
-      Live news from the underworld.
-    </p>
-  );
+  redirect("/dailyherald");
 }
