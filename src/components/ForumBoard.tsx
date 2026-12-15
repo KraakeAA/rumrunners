@@ -144,7 +144,6 @@ const pill: CSSProperties = {
 // A gift an admin put on the topic, with its Claim now button.
 function GiftCard({ gift, busy, onClaim }: { gift: GiftView; busy: boolean; onClaim: () => void }) {
   const [bad, setBad] = useState(false);
-  const left = Math.max(0, gift.claims - gift.claimed);
   const isTile = gift.kind === "supply";
   return (
     <div
@@ -183,12 +182,12 @@ function GiftCard({ gift, busy, onClaim }: { gift: GiftView; busy: boolean; onCl
       <div style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
         <div style={{ fontSize: 13, fontWeight: 700, color: "#f2cf5a" }}>{gift.label}</div>
         <div style={{ fontSize: SIZE.small + 1, color: "#cfc6ad", marginTop: 2 }}>
-          {gift.claims === 1 ? (left > 0 ? "One claim only. First to claim it gets it." : "Claimed.") : `${left.toLocaleString("en-GB")} of ${gift.claims.toLocaleString("en-GB")} claims left. One each.`}
+          One claim each.{gift.claimed > 0 ? ` Claimed by ${gift.claimed.toLocaleString("en-GB")} ${gift.claimed === 1 ? "player" : "players"} so far.` : ""}
         </div>
       </div>
       {gift.mine ? (
         <span style={{ fontSize: 12, fontWeight: 700, color: "#8fdf9a", whiteSpace: "nowrap" }}>✓ Claimed</span>
-      ) : left > 0 ? (
+      ) : (
         <button
           type="button"
           disabled={busy}
@@ -209,8 +208,6 @@ function GiftCard({ gift, busy, onClaim }: { gift: GiftView; busy: boolean; onCl
         >
           Claim now
         </button>
-      ) : (
-        <span style={{ fontSize: 12, color: "#9a937d", whiteSpace: "nowrap" }}>All gone</span>
       )}
     </div>
   );
@@ -274,6 +271,7 @@ function ReportButton({ author, onClick, style }: { author: string; onClick: () 
     </button>
   );
 }
+
 // The forum smileys: yellow faces drawn here, typed into a post as :name:.
 const SMILEYS = ["smile", "sad", "shock", "tongue", "unsure", "nerd", "grin", "happy", "cool", "laugh", "up", "down"] as const;
 type SmileyName = (typeof SMILEYS)[number];
@@ -511,14 +509,14 @@ export default function ForumBoard({
   const [giftKind, setGiftKind] = useState<GiftKind>("supply");
   const [giftKey, setGiftKey] = useState<string>("lootbox");
   const [giftAmount, setGiftAmount] = useState("1");
-  const [giftClaims, setGiftClaims] = useState("1");
   const [claimNote, setClaimNote] = useState("");
   const topicRef = useRef<HTMLDivElement>(null);
   // The first time a forum loads, the Forum Rules open by themselves (without scrolling), so the reply box is ready at the top.
   const autoOpened = useRef(false);
   const skipScroll = useRef(false);
   const [staff, setStaff] = useState(isAdmin ? 3 : leader ? 1 : 0);
-    // Helpers, moderators and admins can pin topics, so find out who this is.
+
+  // Helpers, moderators and admins can pin topics, so find out who this is.
   useEffect(() => {
     fetch("/api/balance", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
@@ -615,7 +613,7 @@ export default function ForumBoard({
           title: category === "CLASSIFIEDS" && newTag ? `[${newTag}] ${subject.trim()}` : subject,
           body,
           ...(giftOn
-            ? { gift: { kind: giftKind, key: giftKind === "supply" ? giftKey : null, amount: Number(giftAmount), claims: Number(giftClaims) } }
+            ? { gift: { kind: giftKind, key: giftKind === "supply" ? giftKey : null, amount: Number(giftAmount) } }
             : {})
         })
       });
@@ -629,7 +627,6 @@ export default function ForumBoard({
       setNewTag("");
       setGiftOn(false);
       setGiftAmount("1");
-      setGiftClaims("1");
       setShowNew(false);
       setPage(0);
       await loadTopics();
@@ -654,7 +651,7 @@ export default function ForumBoard({
       } else {
         setClaimNote(d.message || "Claimed.");
       }
-      // Fetch the topic again so the claims left are right either way.
+      // Fetch the topic again so it shows as claimed.
       const tr = await fetch(`/api/forum/topic/${selected.id}`, { cache: "no-store" });
       const td = await tr.json().catch(() => ({}));
       if (tr.ok && td.topic) setSelected(td.topic);
@@ -842,7 +839,8 @@ export default function ForumBoard({
       </div>
     </div>
   );
-    // Replies are numbered from #1 and shown newest first, so the first reply is
+
+  // Replies are numbered from #1 and shown newest first, so the first reply is
   // last. The topic itself (its author's opening post) sits above them.
   const thread = selected
     ? selected.posts
@@ -1009,18 +1007,8 @@ export default function ForumBoard({
                       onChange={(e) => setGiftAmount(e.target.value.replace(/[^0-9]/g, ""))}
                       style={{ ...field, height: 28 }}
                     />
-                    <span>Claims:</span>
-                    <input
-                      aria-label="How many players can claim it"
-                      inputMode="numeric"
-                      value={giftClaims}
-                      onChange={(e) => setGiftClaims(e.target.value.replace(/[^0-9]/g, ""))}
-                      style={{ ...field, height: 28 }}
-                    />
                     <span />
-                    <span style={{ fontSize: SIZE.small, color: "#9a937d" }}>
-                      How many players can claim it. 1 means the first player to claim gets it. Nobody can claim twice.
-                    </span>
+                    <span style={{ fontSize: SIZE.small, color: "#9a937d" }}>Every player can claim it once.</span>
                   </div>
                 )}
               </div>
@@ -1035,7 +1023,7 @@ export default function ForumBoard({
                   <button
                     type="button"
                     style={{ ...blueButton, opacity: busy || subject.trim().length < 4 || body.trim().length < 3 ? 0.55 : 1 }}
-                    disabled={busy || subject.trim().length < 4 || body.trim().length < 3 || (giftOn && (!Number(giftAmount) || !Number(giftClaims)))}
+                    disabled={busy || subject.trim().length < 4 || body.trim().length < 3 || (giftOn && !Number(giftAmount))}
                     onClick={createTopic}
                   >
                     Post
@@ -1046,7 +1034,8 @@ export default function ForumBoard({
           </div>
         </>
       )}
-              <div style={{ ...bar, marginTop: showNew || selected ? 6 : 0 }}>
+
+      <div style={{ ...bar, marginTop: showNew || selected ? 6 : 0 }}>
         {title}
         {" "}(
         <button type="button" onClick={() => setShowNew((v) => !v)} style={{ ...linkButton, color: "#f7efdb" }}>
