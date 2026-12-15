@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Reac
 import ImagePicker from "@/components/ImagePicker";
 import { withImages } from "@/lib/imgtags";
 import { RULES_BODY, RULES_ID, RULES_TITLE } from "@/lib/forumrules";
+import { GIFT_SUPPLIES, type GiftKind, type GiftView } from "@/lib/forumgift";
 
 export type ForumCategory = "OFFICIAL" | "CLASSIFIEDS" | "OFF_TOPIC" | "SUGGESTIONS" | "CREW";
 
@@ -28,6 +29,7 @@ type Topic = {
   author: { username: string };
   posts: Post[];
   _count: { posts: number };
+  gift?: GiftView | null;
 };
 
 // The built-in Forum Rules: always pinned and locked, never stored in the database.
@@ -139,6 +141,81 @@ const pill: CSSProperties = {
   fontFamily: "inherit"
 };
 
+// A gift an admin put on the topic, with its Claim now button.
+function GiftCard({ gift, busy, onClaim }: { gift: GiftView; busy: boolean; onClaim: () => void }) {
+  const [bad, setBad] = useState(false);
+  const left = Math.max(0, gift.claims - gift.claimed);
+  const isTile = gift.kind === "supply";
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 10,
+        margin: "0 4px 6px",
+        padding: 8,
+        borderRadius: 8,
+        border: "1px solid #b0904a",
+        background: "linear-gradient(180deg, #2b3a31, #17201c)"
+      }}
+    >
+      <div
+        style={{
+          width: 56,
+          height: 56,
+          flex: "0 0 56px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          overflow: "hidden",
+          borderRadius: isTile ? 6 : 0,
+          border: isTile ? "2px solid #e4c04d" : 0,
+          background: isTile ? "linear-gradient(135deg, #2f8f5f, #0f3d28)" : "transparent"
+        }}
+      >
+        {gift.image && !bad ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={gift.image} alt="" onError={() => setBad(true)} style={{ width: "100%", height: "100%", objectFit: isTile ? "cover" : "contain", display: "block" }} />
+        ) : (
+          <span style={{ fontSize: 30 }}>🎁</span>
+        )}
+      </div>
+      <div style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: "#f2cf5a" }}>{gift.label}</div>
+        <div style={{ fontSize: SIZE.small + 1, color: "#cfc6ad", marginTop: 2 }}>
+          {gift.claims === 1 ? (left > 0 ? "One claim only. First to claim it gets it." : "Claimed.") : `${left.toLocaleString("en-GB")} of ${gift.claims.toLocaleString("en-GB")} claims left. One each.`}
+        </div>
+      </div>
+      {gift.mine ? (
+        <span style={{ fontSize: 12, fontWeight: 700, color: "#8fdf9a", whiteSpace: "nowrap" }}>✓ Claimed</span>
+      ) : left > 0 ? (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onClaim}
+          style={{
+            padding: "5px 12px",
+            border: "2px solid #e4c04d",
+            borderRadius: 14,
+            background: "linear-gradient(180deg, #2f8f5f, #146b3f)",
+            color: "#fff",
+            fontSize: 12,
+            fontWeight: 700,
+            fontFamily: "inherit",
+            whiteSpace: "nowrap",
+            cursor: busy ? "default" : "pointer",
+            opacity: busy ? 0.6 : 1
+          }}
+        >
+          Claim now
+        </button>
+      ) : (
+        <span style={{ fontSize: 12, color: "#9a937d", whiteSpace: "nowrap" }}>All gone</span>
+      )}
+    </div>
+  );
+}
+
 // Classifieds topics carry their category in the title, as "[Cars] Selling my Ford".
 const CLASSIFIED_CATEGORIES = ["Gold", "Crew", "Pictures & Music", "Casino", "Cars", "Organized Crime", "Mission Requests", "Other"];
 function splitTag(title: string): { tag: string; text: string } {
@@ -197,7 +274,6 @@ function ReportButton({ author, onClick, style }: { author: string; onClick: () 
     </button>
   );
 }
-
 // The forum smileys: yellow faces drawn here, typed into a post as :name:.
 const SMILEYS = ["smile", "sad", "shock", "tongue", "unsure", "nerd", "grin", "happy", "cool", "laugh", "up", "down"] as const;
 type SmileyName = (typeof SMILEYS)[number];
@@ -430,13 +506,19 @@ export default function ForumBoard({
   const [body, setBody] = useState("");
   const [reply, setReply] = useState("");
   const [postPage, setPostPage] = useState(0);
+  // Admins only: an item to put on a new topic for players to claim.
+  const [giftOn, setGiftOn] = useState(false);
+  const [giftKind, setGiftKind] = useState<GiftKind>("supply");
+  const [giftKey, setGiftKey] = useState<string>("lootbox");
+  const [giftAmount, setGiftAmount] = useState("1");
+  const [giftClaims, setGiftClaims] = useState("1");
+  const [claimNote, setClaimNote] = useState("");
   const topicRef = useRef<HTMLDivElement>(null);
   // The first time a forum loads, the Forum Rules open by themselves (without scrolling), so the reply box is ready at the top.
   const autoOpened = useRef(false);
   const skipScroll = useRef(false);
   const [staff, setStaff] = useState(isAdmin ? 3 : leader ? 1 : 0);
-
-  // Helpers, moderators and admins can pin topics, so find out who this is.
+    // Helpers, moderators and admins can pin topics, so find out who this is.
   useEffect(() => {
     fetch("/api/balance", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
@@ -515,6 +597,7 @@ export default function ForumBoard({
       setSelected(d.topic);
       setPostPage(0);
       setReply("");
+      setClaimNote("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not open that topic.");
     }
@@ -527,7 +610,14 @@ export default function ForumBoard({
       const r = await fetch("/api/forum", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ category, title: category === "CLASSIFIEDS" && newTag ? `[${newTag}] ${subject.trim()}` : subject, body })
+        body: JSON.stringify({
+          category,
+          title: category === "CLASSIFIEDS" && newTag ? `[${newTag}] ${subject.trim()}` : subject,
+          body,
+          ...(giftOn
+            ? { gift: { kind: giftKind, key: giftKind === "supply" ? giftKey : null, amount: Number(giftAmount), claims: Number(giftClaims) } }
+            : {})
+        })
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {
@@ -537,10 +627,37 @@ export default function ForumBoard({
       setSubject("");
       setBody("");
       setNewTag("");
+      setGiftOn(false);
+      setGiftAmount("1");
+      setGiftClaims("1");
       setShowNew(false);
       setPage(0);
       await loadTopics();
       if (d.topic?.id) await openTopic(d.topic.id);
+    } catch {
+      setError("Unable to connect. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function claimGift() {
+    if (!selected?.gift) return;
+    setBusy(true);
+    setError("");
+    setClaimNote("");
+    try {
+      const r = await fetch(`/api/forum/gift/${selected.id}`, { method: "POST" });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        setError(d.error || "Could not claim this.");
+      } else {
+        setClaimNote(d.message || "Claimed.");
+      }
+      // Fetch the topic again so the claims left are right either way.
+      const tr = await fetch(`/api/forum/topic/${selected.id}`, { cache: "no-store" });
+      const td = await tr.json().catch(() => ({}));
+      if (tr.ok && td.topic) setSelected(td.topic);
     } catch {
       setError("Unable to connect. Please try again.");
     } finally {
@@ -725,8 +842,7 @@ export default function ForumBoard({
       </div>
     </div>
   );
-
-  // Replies are numbered from #1 and shown newest first, so the first reply is
+    // Replies are numbered from #1 and shown newest first, so the first reply is
   // last. The topic itself (its author's opening post) sits above them.
   const thread = selected
     ? selected.posts
@@ -853,6 +969,62 @@ export default function ForumBoard({
                 </select>
               </>
             )}
+            {(staff >= 3 || isAdmin) && (
+              <div style={{ margin: "0 0 8px", padding: 6, border: "1px solid #6b5d3a", background: "#17201c" }}>
+                <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: SIZE.name, color: "#f2cf5a", fontWeight: 700 }}>
+                  <input type="checkbox" checked={giftOn} onChange={(e) => setGiftOn(e.target.checked)} />
+                  Add item for players to claim
+                </label>
+                {giftOn && (
+                  <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", alignItems: "center", gap: "6px 8px", marginTop: 6, fontSize: SIZE.name, color: "#d4cab2" }}>
+                    <span>Give:</span>
+                    <select
+                      aria-label="What to give"
+                      value={giftKind === "supply" ? `supply:${giftKey}` : giftKind}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        if (v.startsWith("supply:")) {
+                          setGiftKind("supply");
+                          setGiftKey(v.slice(7));
+                        } else {
+                          setGiftKind(v as GiftKind);
+                        }
+                      }}
+                      style={{ ...pill, height: 28 }}
+                    >
+                      {GIFT_SUPPLIES.map((x) => (
+                        <option key={x.key} value={`supply:${x.key}`}>
+                          {x.name}
+                        </option>
+                      ))}
+                      <option value="cash">Cash (£)</option>
+                      <option value="bullets">Bullets</option>
+                      <option value="gold">Gold (head admin only)</option>
+                    </select>
+                    <span>{giftKind === "supply" ? "How many:" : "Amount:"}</span>
+                    <input
+                      aria-label="Amount"
+                      inputMode="numeric"
+                      value={giftAmount}
+                      onChange={(e) => setGiftAmount(e.target.value.replace(/[^0-9]/g, ""))}
+                      style={{ ...field, height: 28 }}
+                    />
+                    <span>Claims:</span>
+                    <input
+                      aria-label="How many players can claim it"
+                      inputMode="numeric"
+                      value={giftClaims}
+                      onChange={(e) => setGiftClaims(e.target.value.replace(/[^0-9]/g, ""))}
+                      style={{ ...field, height: 28 }}
+                    />
+                    <span />
+                    <span style={{ fontSize: SIZE.small, color: "#9a937d" }}>
+                      How many players can claim it. 1 means the first player to claim gets it. Nobody can claim twice.
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
             <ImagePicker
               onInsert={(t) => setBody((cur) => `${cur}${cur && !cur.endsWith("\n") ? "\n" : ""}${t}\n`)}
               right={
@@ -863,7 +1035,7 @@ export default function ForumBoard({
                   <button
                     type="button"
                     style={{ ...blueButton, opacity: busy || subject.trim().length < 4 || body.trim().length < 3 ? 0.55 : 1 }}
-                    disabled={busy || subject.trim().length < 4 || body.trim().length < 3}
+                    disabled={busy || subject.trim().length < 4 || body.trim().length < 3 || (giftOn && (!Number(giftAmount) || !Number(giftClaims)))}
                     onClick={createTopic}
                   >
                     Post
@@ -874,8 +1046,7 @@ export default function ForumBoard({
           </div>
         </>
       )}
-
-      <div style={{ ...bar, marginTop: showNew || selected ? 6 : 0 }}>
+              <div style={{ ...bar, marginTop: showNew || selected ? 6 : 0 }}>
         {title}
         {" "}(
         <button type="button" onClick={() => setShowNew((v) => !v)} style={{ ...linkButton, color: "#f7efdb" }}>
@@ -1045,6 +1216,8 @@ export default function ForumBoard({
             <div style={{ padding: "7px 8px", whiteSpace: "pre-wrap", wordBreak: "break-word", fontSize: SIZE.body, lineHeight: 1.35, color: "#e8dfc8" }}>
               {renderBody(selected.body)}
             </div>
+            {selected.gift && <GiftCard gift={selected.gift} busy={busy} onClaim={claimGift} />}
+            {claimNote && <div style={{ margin: "0 4px 6px", fontSize: SIZE.name, color: "#8fdf9a", textAlign: "center" }}>{claimNote}</div>}
             {selected.id !== RULES_ID && (
               <div style={{ margin: "0 4px 4px", padding: "5px 8px", textAlign: "right", fontSize: SIZE.small, color: "#9a937d", background: "#17201c" }}>
                 {stamp(selected.createdAt)}
