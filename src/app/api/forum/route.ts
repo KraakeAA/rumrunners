@@ -190,7 +190,7 @@ export async function POST(request: NextRequest) {
         title: title.trim(),
         body: body.trim(),
         authorId: user.player.id,
-        ...(gift ? { gift: { create: { kind: gift.kind, key: gift.key ?? null, amount: gift.amount, maxClaims: gift.claims } } } : {})
+        ...(gift ? { gift: { create: { kind: gift.kind, key: gift.key ?? null, amount: gift.amount } } } : {})
       },
       include: {
         author: {
