@@ -11,6 +11,8 @@ import { EDDIE_GREETINGS } from "@/lib/speakeasy";
 
 type Drink = { key: string; name: string; line: string; note: string; price: number; waitMin: number; waitLeft: number };
 type Data = {
+  open: boolean;
+  closedText: string;
   city: string;
   money: number;
   drinks: Drink[];
@@ -148,7 +150,7 @@ export default function SpeakeasySection() {
   function talkToEddie() {
     if (drag.current.moved > 6) return; // that was a drag, not a tap
     setAtBar(true);
-    setSays(EDDIE_GREETINGS[Math.floor(Math.random() * EDDIE_GREETINGS.length)]);
+    setSays(data && !data.open ? data.closedText : EDDIE_GREETINGS[Math.floor(Math.random() * EDDIE_GREETINGS.length)]);
     setNote(null);
     window.setTimeout(() => counterRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
   }
@@ -192,7 +194,7 @@ export default function SpeakeasySection() {
         setSays(j.message || "There you go, pal.");
         setNote(null);
         fetchedAt.current = Date.now();
-        setData({ city: j.city, money: j.money, drinks: j.drinks, tip: j.tip, boosts: j.boosts });
+        setData({ open: j.open, closedText: j.closedText, city: j.city, money: j.money, drinks: j.drinks, tip: j.tip, boosts: j.boosts });
         if (typeof j.money === "number") setMoney(j.money);
         if (typeof j.energy === "number") {
           setEnergy(j.energy);
@@ -325,6 +327,13 @@ export default function SpeakeasySection() {
         </div>
       )}
 
+      {data && !data.open && (
+        <div style={{ ...card, textAlign: "center", border: "1px solid #a0443c", background: "linear-gradient(180deg, #3a1f1c, #22110f)", color: "#f3d2c8" }}>
+          <div style={{ fontFamily: "Georgia, serif", fontSize: 14, color: "#ffb4a8" }}>Closed for now</div>
+          <div style={{ marginTop: 3, fontSize: 12 }}>{data.closedText}</div>
+        </div>
+      )}
+
       {data && !atBar && (
         <div style={{ ...card, textAlign: "center", color: "#c9bfa6" }}>Walk up to the bar and tap Eddie to order a drink.</div>
       )}
@@ -357,7 +366,11 @@ export default function SpeakeasySection() {
                 <div style={{ position: "absolute", left: -5, top: 12, width: 10, height: 10, background: "#fbf6ea", transform: "rotate(45deg)" }} />
               </div>
               <div style={{ marginTop: 7 }}>
-                {tipLeft > 0 ? (
+                {!data.open ? (
+                  <button type="button" style={{ ...pillOff, height: 26, fontSize: 11, padding: "0 10px" }} disabled>
+                    No gossip today
+                  </button>
+                ) : tipLeft > 0 ? (
                   <button type="button" style={{ ...pillOff, height: 26, fontSize: 11, padding: "0 10px" }} disabled>
                     More gossip in {mmss(tipLeft)}
                   </button>
@@ -436,7 +449,11 @@ export default function SpeakeasySection() {
                 {money(drink.price)} · one every {waitText(drink.waitMin)}
               </div>
               <div style={{ marginTop: 8 }}>
-                {drinkLeft > 0 ? (
+                {!data.open ? (
+                  <button type="button" style={pillOff} disabled>
+                    Not serving right now
+                  </button>
+                ) : drinkLeft > 0 ? (
                   <button type="button" style={pillOff} disabled>
                     Another in {mmss(drinkLeft)}
                   </button>
