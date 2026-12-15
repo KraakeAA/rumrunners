@@ -11,7 +11,8 @@ import { carModel } from "@/lib/era";
 import { equippedCar } from "@/lib/cars-server";
 import { cargoOf, cargoTotal } from "@/lib/booze";
 import { lockPlayer } from "@/lib/lock";
-import { energyAfterRegen, maxEnergyFor } from "@/lib/game";
+import { CRIMES, crimeCooldownSeconds, energyAfterRegen, maxEnergyFor } from "@/lib/game";
+import { factorAt, halfWindow } from "@/lib/brothel-server";
 import { SUPPLIES, effectText, isSupplyType, rollLoot, supplyImage, supplyOf, supplyType, supplyWaitLeft } from "@/lib/supplies";
 import { regenHealth } from "@/lib/whack";
 import { jailRemaining } from "@/lib/jail";
@@ -219,6 +220,23 @@ export async function POST(req: Request) {
           data.travelArrivesAt = null;
           data.driveArrivesAt = null;
           text = "Your travel wait is cleared. You can travel straight away.";
+        } else if (e.kind === "crimes") {
+          // A pint of beer: every crime wait that is running finishes now. Major crimes are not touched.
+          // Drinking it stamps the "beer" time below, and any crime done before that time has no wait left.
+          const last = await tx.crimeLog.groupBy({
+            by: ["crimeType"],
+            where: { playerId: p.id, crimeType: { in: CRIMES.map((c) => c.name) } },
+            _max: { createdAt: true }
+          });
+          const win = await halfWindow(tx, p.id);
+          const running = last.some((l) => {
+            const c = CRIMES.find((x) => x.name === l.crimeType);
+            const at = l._max.createdAt;
+            if (!c || !at) return false;
+            return now.getTime() - at.getTime() < crimeCooldownSeconds(c.energyCost) * 1000 * factorAt(win, at.getTime());
+          });
+          if (!running) throw new Error("NO_CRIME_WAIT");
+          text = "Down in one. Every crime wait is cleared, so you can go again straight away.";
         } else {
           // A loot box: 2 or 3 prizes, each cash, bullets, gold or an item. Items go straight into Items.
           const prizes = rollLoot(p.rankLevel);
@@ -276,6 +294,7 @@ export async function POST(req: Request) {
           ENERGY_FULL: "Your energy is already full. Save it for later.",
           HEALTH_FULL: "You're already in full health. Save it for later.",
           NO_TRAVEL_WAIT: "You have no travel wait to clear. Save it for later.",
+          NO_CRIME_WAIT: "You have no crime waits to clear. Save it for later.",
           NONE: "You haven't got one of those."
         };
         if (errors[m]) return { error: errors[m] };
