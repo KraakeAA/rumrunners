@@ -30,7 +30,7 @@ export const MENU_GROUPS = [
     items: [
       "Bullet Factory", "Store", "Escrow", "Gold",
       "Marketplace", "Auction House", "Hospital", "Jail", "Local Bank",
-      "Stock Market", "Travel", "Cars", "Brothel"
+      "Stock Market", "Travel", "Cars", "Brothel", "Speakeasy"
     ]
   },
   {
