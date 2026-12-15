@@ -20,9 +20,9 @@ export const MENU_GROUPS = [
   {
     title: "Campaign",
     items: [
-      "Missions", "Auto Theft", "Bootlegging", "Crew", "Crimes",
+      "Auto Theft", "Bootlegging", "Crew", "Crimes",
       "Graveyard", "Gymnasium", "Whack", "Hitlist",
-      "Organised Crime", "Rackets", "Search", "Smuggling"
+      "Organised Crime", "Rackets", "Search", "Smuggling", "Missions"
     ]
   },
   {
