@@ -6,6 +6,7 @@ import { denyIfUnverified } from "@/lib/verified";
 import { BANNED_MESSAGE, hasBannedWord } from "@/lib/filter";
 import { staffLevel } from "@/lib/staff";
 import { jailRemaining } from "@/lib/jail";
+import { STATION_JAIL_REASON } from "@/lib/borderheat";
 import { tooMany } from "@/lib/ratelimit";
 
 const SHOWN = 60; // lines shown
@@ -54,7 +55,7 @@ async function friendNamed(myId: string, name: string) {
 async function who(userId: string) {
   const me = await prisma.player.findUnique({
     where: { userId },
-    select: { id: true, username: true, jailUntil: true, crewId: true, crew: { select: { name: true } }, user: { select: { emailVerifiedAt: true, isAdmin: true, staffRole: true } } }
+    select: { id: true, username: true, jailUntil: true, jailReason: true, crewId: true, crew: { select: { name: true } }, user: { select: { emailVerifiedAt: true, isAdmin: true, staffRole: true } } }
   });
   return me;
 }
@@ -203,7 +204,8 @@ export async function POST(req: Request) {
     const unverified = await denyIfUnverified(userId);
     if (unverified) return unverified;
 
-    if (staff < 2 && jailRemaining(me.jailUntil, new Date()) > 0) {
+    // The station cell (caught smuggling cigarettes) still lets you chat.
+    if (staff < 2 && me.jailReason !== STATION_JAIL_REASON && jailRemaining(me.jailUntil, new Date()) > 0) {
       return NextResponse.json({ error: "You can't chat while you're locked up." }, { status: 403 });
     }
 
