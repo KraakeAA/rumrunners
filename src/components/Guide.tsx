@@ -528,6 +528,25 @@ const CHAPTERS: Chapter[] = [
     ]
   },
   {
+    id: "speakeasy",
+    title: "The Speakeasy",
+    blocks: [
+      { p: "Every city has a hidden bar run by Eddie the barman. Open the Speakeasy, tap Eddie at the bar, then swipe through his drinks. It is cash only, and prices go up with your rank. You cannot drink while you are in jail." },
+      { rows: [
+        ["Pint of Beer", "+20 health · one every 15 minutes"],
+        ["Gin and Tonic", "+15% of your energy tank · one every 30 minutes"],
+        ["Glass of Port", "+40 health · one an hour"],
+        ["Dutch Courage (rum)", "Crimes pay 15% more for 30 minutes · one every 2 hours"],
+        ["Bathtub Moonshine", "+35% of your energy tank but -15 health · one an hour"],
+        ["Single Malt (whisky)", "Crimes give 15% more XP for 30 minutes · one every 2 hours"],
+        ["Brandy Snifter", "+30% of your energy tank · one every 2 hours"],
+        ["Champagne", "+50% of your energy tank · one every 4 hours"]
+      ] },
+      { p: "Eddie also hears everything. Pay him for the word on the street and he might tell you where the next booze or tobacco spike is, who has been seen in which city, or how busy town is tonight. One tip every 15 minutes." },
+      { tip: "Energy and health drinks never take you past full. Each drink has its own wait, so you can have a gin and a brandy back to back." }
+    ]
+  },
+  {
     id: "social",
     title: "Mail, Chat, Forums and Friends",
     blocks: [
