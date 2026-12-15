@@ -11,7 +11,7 @@ export const MAJOR_TABS: { from: number; to: number }[] = [
   { from: 12, to: 13 }
 ];
 
-export const MAJOR_BONUS = 1.5; // paid on top of the tier's best crime, per point of energy
+export const MAJOR_BONUS = 1.7; // paid on top of the tier's best crime, per point of energy
 export const MAJOR_CHANCE = 0.9; // a major job can still go wrong
 // XP for pulling off each major job, by tier. A failed one gives the XP of a failed crime in that tier.
 export const MAJOR_XP = [1000, 2000, 5000, 10000];
