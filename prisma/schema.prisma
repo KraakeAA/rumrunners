@@ -1286,3 +1286,20 @@ model IpLog {
   @@unique([userId, ip])
   @@index([ip])
 }
+
+// A gold pack bought with real money through Stripe Checkout. Made as "pending" when the player is sent to
+// Stripe, and turned to "paid" (with the gold added) only when Stripe's webhook says the money has gone through.
+model GoldPurchase {
+  id        String    @id @default(cuid())
+  sessionId String    @unique
+  playerId  String
+  username  String
+  gold      Int
+  pence     Int
+  status    String    @default("pending")
+  createdAt DateTime  @default(now())
+  paidAt    DateTime?
+
+  @@index([playerId, createdAt])
+  @@index([status, createdAt])
+}
