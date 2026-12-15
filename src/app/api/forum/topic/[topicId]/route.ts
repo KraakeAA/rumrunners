@@ -72,7 +72,7 @@ export async function GET(
       topic.body = "(You have blocked this player, so their post is hidden.)";
     }
 
-    // A gift on the topic: what it is, how many are left, and whether this player has had theirs.
+    // A gift on the topic: what it is, how many have claimed it, and whether this player has had theirs.
     let gift: GiftView | null = null;
     if (topic.gift) {
       const g = topic.gift;
@@ -83,7 +83,6 @@ export async function GET(
         amount: g.amount,
         label: giftLabel(g.kind, g.key, g.amount),
         image: giftImage(g.kind, g.key),
-        claims: g.maxClaims,
         claimed: g.claimed,
         mine: !!had
       };
