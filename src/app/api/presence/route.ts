@@ -7,6 +7,9 @@ import { noteDay } from "@/lib/referral";
 import { refreshCountry } from "@/lib/geo";
 import { noteIp } from "@/lib/iplog";
 import { clientIp } from "@/lib/ratelimit";
+import { refreshStatsIfDue } from "@/lib/gamestats";
+import { cookies } from "next/headers";
+import { DEVICE_COOKIE, noteDevice, noteFingerprint } from "@/lib/devicelog";
 
 export async function POST(req: Request) {
   try {
@@ -53,13 +56,28 @@ export async function POST(req: Request) {
     // Every address they play from is remembered, for the duplicate-account tools in Admin.
     noteIp(userId, clientIp(req)).catch(() => {});
 
+    // And every device: each browser keeps its own random ID, so two accounts on one phone show up even on different addresses.
+    const jar = await cookies();
+    let deviceId = jar.get(DEVICE_COOKIE)?.value ?? "";
+    const newDevice = !/^[a-f0-9-]{36}$/i.test(deviceId);
+    if (newDevice) deviceId = crypto.randomUUID();
+    noteDevice(userId, deviceId, req.headers.get("user-agent") ?? "").catch(() => {});
+    noteFingerprint(userId, sent?.fp, req.headers.get("user-agent") ?? "").catch(() => {});
+
     // A referred friend earns a "day played" for each different day they are active.
     if (active) noteDay(player.id).catch(() => {});
 
     // Keeps the computer-run players ticking over while someone is actually playing.
     maybeRunNpcs();
 
-    return NextResponse.json({ ok: true });
+    // The game statistics are counted on the hour. If this hour's count hasn't happened yet, it starts now (in the background).
+    refreshStatsIfDue().catch(() => {});
+
+    const res = NextResponse.json({ ok: true });
+    if (newDevice) {
+      res.cookies.set(DEVICE_COOKIE, deviceId, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 730 });
+    }
+    return res;
   } catch (error) {
     console.error("Presence update error:", error);
 
