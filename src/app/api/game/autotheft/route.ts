@@ -182,11 +182,10 @@ export async function POST(req: Request) {
       let jailSeconds = 0;
       if (!admin && !success && Math.random() < 0.4) {
         const sentence = sentenceFor(level.level + 1, player.rankLevel);
-        jailSeconds = sentence.seconds;
-        await sendToJail(
+        jailSeconds = await sendToJail(
           tx,
           player.id,
-          jailSeconds,
+          sentence.seconds,
           sentence.security,
           `Caught stealing a car (${level.name})`,
           now
