@@ -11,7 +11,9 @@ import { jailRemaining } from "@/lib/jail";
 import { boozeByKey, upcomingSpikes } from "@/lib/booze";
 import { smokeByKey, smokeSpikeInHour } from "@/lib/smokes";
 import {
+  CLOSED_TEXT,
   DRINKS,
+  SPEAKEASY_OPEN,
   TIP_KEY,
   TIP_PRICE,
   TIP_WAIT_MIN,
@@ -43,6 +45,8 @@ async function view(playerId: string) {
   if (!p) return null;
   const now = Date.now();
   return {
+    open: SPEAKEASY_OPEN,
+    closedText: CLOSED_TEXT,
     city: p.currentCity,
     money: p.money,
     drinks: DRINKS.map((d) => ({
@@ -124,6 +128,9 @@ export async function POST(req: Request) {
 
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
+
+  // The bar is shut while the drinks are being changed.
+  if (!SPEAKEASY_OPEN) return NextResponse.json({ error: CLOSED_TEXT }, { status: 400 });
 
   const body = await req.json().catch(() => ({}));
   const action = String(body.action ?? "");
