@@ -2,6 +2,7 @@ import { denyIfDead } from "@/lib/alive";
 import { lockPlayer } from "@/lib/lock";
 import { rankFor } from "@/lib/titles";
 import { NextResponse } from "next/server";
+import { boostNow } from "@/lib/speakeasy";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { jailRemaining } from "@/lib/jail";
@@ -185,7 +186,8 @@ export async function POST(req: Request) {
       if (held < qty) throw new Error("NOT_ENOUGH");
       if (sellableHere(held, from, booze.key, me.currentCity) < qty) throw new Error("BOUGHT_HERE");
 
-      const earned = price * qty;
+      // Merchant's Port from the Speakeasy: sales pay 10% more while it lasts.
+      const earned = Math.round(price * qty * (1 + boostNow(me.suppliesUsedAt, "trade")));
       if (held === qty) delete cargo[booze.key];
       else cargo[booze.key] = held - qty;
 
