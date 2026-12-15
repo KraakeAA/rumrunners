@@ -55,6 +55,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
   const [good, setGood] = useState(false);
   const [pack, setPack] = useState<number | null>(null);
   const [terms, setTerms] = useState(false);
+  const [agree, setAgree] = useState(false);
   const { setGold, setMoney, setBullets, refresh } = g;
 
   const load = useCallback(
@@ -77,7 +78,55 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
   useEffect(() => {
     setMessage("");
     load(tab);
+    // Coming back from the Stripe payment page.
+    if (tab === "Purchase Gold") {
+      const q = new URLSearchParams(window.location.search);
+      if (q.get("paid") === "1") {
+        setGood(true);
+        setMessage("Thank you! Your payment went through. Your gold will be in your account in a moment, and a letter will confirm it.");
+        // The gold is added by Stripe's message to the server, which can take a few seconds.
+        window.setTimeout(() => load(tab), 4000);
+        window.setTimeout(() => load(tab), 12000);
+      } else if (q.get("cancelled") === "1") {
+        setGood(false);
+        setMessage("Payment cancelled. You have not been charged.");
+      }
+    }
   }, [tab, load]);
+
+  async function checkout() {
+    if (pack === null) {
+      setGood(false);
+      setMessage("Choose a gold package first.");
+      return;
+    }
+    if (!agree) {
+      setGood(false);
+      setMessage("Tick the box to agree to the Purchase Terms first.");
+      return;
+    }
+    setBusy(true);
+    setMessage("");
+    try {
+      const r = await fetch("/api/gold/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pack, agree: true })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && typeof j.url === "string") {
+        // Off to Stripe's secure payment page.
+        window.location.href = j.url;
+        return;
+      }
+      setGood(false);
+      setMessage(String(j.error ?? "The payment page could not be opened."));
+    } catch {
+      setGood(false);
+      setMessage("Could not reach the server.");
+    }
+    setBusy(false);
+  }
 
   async function buy(item: GoldShopItem) {
     setBusy(true);
@@ -263,15 +312,8 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
             <div style={{ textAlign: "center", marginTop: 12 }}>
               <button
                 type="button"
-                onClick={() => {
-                  if (pack === null) {
-                    setGood(false);
-                    setMessage("Choose a gold package first.");
-                    return;
-                  }
-                  setGood(false);
-                  setMessage("Buying gold with real money is not open yet.");
-                }}
+                onClick={checkout}
+                disabled={busy}
                 style={{
                   padding: "7px 28px",
                   fontSize: 14,
@@ -288,10 +330,16 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
                   textShadow: pack === null ? "none" : "0 1px 0 rgba(255,255,255,0.45)"
                 }}
               >
-                Purchase
+                {busy ? "Opening…" : "Purchase"}
               </button>
+              <label style={{ display: "flex", alignItems: "flex-start", gap: 8, maxWidth: 420, margin: "10px auto 0", textAlign: "left", fontSize: 12, color: GOLD_MUTED, cursor: "pointer" }}>
+                <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 18, height: 18, flexShrink: 0, marginTop: 1 }} />
+                <span>
+                  I agree to the Purchase Terms. I want my gold delivered straight away, and I understand that once it is delivered I lose my right to cancel.
+                </span>
+              </label>
               <p style={{ fontSize: 12, color: GOLD_MUTED, margin: "8px 0 0" }}>
-                Buying gold with real money is not open yet. Gold can be bought from other players on the Marketplace.
+                Payments are handled securely by Stripe. Gold can also be bought from other players on the Marketplace.
               </p>
               <button
                 type="button"
