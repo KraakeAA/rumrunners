@@ -11,6 +11,7 @@ import { lockPlayer } from "@/lib/lock";
 import { cargoOf, cargoTotal } from "@/lib/booze";
 import { smokeCargoOf, smokeTotal } from "@/lib/smokes";
 import { BORDER_HEAT_START, STATION_JAIL_REASON, STATION_JAIL_SECONDS, STATION_JAIL_SECURITY, borderHeatMinutesLeft, borderHeatNow, seizedAtStation } from "@/lib/borderheat";
+import { boostNow } from "@/lib/speakeasy";
 import { sendToJail } from "@/lib/jail";
 
 const CITIES = [
@@ -43,6 +44,7 @@ async function getPlayer() {
       driveArrivesAt: true,
       borderHeat: true,
       borderHeatAt: true,
+      suppliesUsedAt: true,
     },
   });
 }
@@ -195,6 +197,8 @@ export async function POST(request: Request) {
 
     const body = await request.json();
     const destination = body.destination;
+    // Smuggler's Tipple from the Speakeasy halves the border heat a crossing puts on you.
+    const startHeat = Math.round(BORDER_HEAT_START * (1 - boostNow(player.suppliesUsedAt, "heat")));
 
     const driving = body.action === "drive";
     if (body.action !== "travel" && !driving) {
@@ -322,7 +326,7 @@ export async function POST(request: Request) {
             driveStartedAt: now,
             driveArrivesAt: admin ? null : until,
             // Crossing a border with booze in the boot puts you on the police's books.
-            ...(heated ? { borderHeat: BORDER_HEAT_START, borderHeatAt: now } : {}),
+            ...(heated ? { borderHeat: startHeat, borderHeatAt: now } : {}),
           },
         });
         if (moved.count !== 1) throw new Error("CHANGED");
@@ -356,7 +360,7 @@ export async function POST(request: Request) {
         crashed: outcome.crashed,
         currentCity: destination,
         ...getCooldown(admin ? null : outcome.until, now),
-        borderHeat: outcome.heated ? BORDER_HEAT_START : borderHeatNow(player.borderHeat, player.borderHeatAt),
+        borderHeat: outcome.heated ? startHeat : borderHeatNow(player.borderHeat, player.borderHeatAt),
       });
     }
 
@@ -420,7 +424,7 @@ export async function POST(request: Request) {
             travelStartedAt: now,
             travelArrivesAt: admin ? null : cooldownUntil,
             ...(seized ? { smokes: {}, smokesFrom: {} } : {}),
-            ...(crossingHot ? { borderHeat: BORDER_HEAT_START, borderHeatAt: now } : {}),
+            ...(crossingHot ? { borderHeat: startHeat, borderHeatAt: now } : {}),
           },
         });
         if (seized) await sendToJail(tx, player!.id, STATION_JAIL_SECONDS, STATION_JAIL_SECURITY, STATION_JAIL_REASON, now);
@@ -447,7 +451,7 @@ export async function POST(request: Request) {
       history: story?.history ?? "",
       mode: "rail",
       seized: train.seized,
-      borderHeat: train.crossingHot ? BORDER_HEAT_START : borderHeatNow(player.borderHeat, player.borderHeatAt),
+      borderHeat: train.crossingHot ? startHeat : borderHeatNow(player.borderHeat, player.borderHeatAt),
       vehicle: "the railway",
       minutes,
       currentCity: destination,
