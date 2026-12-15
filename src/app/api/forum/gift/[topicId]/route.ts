@@ -9,8 +9,7 @@ type Context = {
   params: Promise<{ topicId: string }>;
 };
 
-// A player claims the gift an admin put on a forum topic. Each player can claim it once,
-// and once all the claims are gone nobody else can.
+// A player claims the gift an admin put on a forum topic. Every player can claim it, once each.
 export async function POST(_request: Request, context: Context) {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
@@ -38,14 +37,8 @@ export async function POST(_request: Request, context: Context) {
       const had = await tx.forumGiftClaim.findUnique({ where: { giftId_playerId: { giftId: gift.id, playerId: me.id } } });
       if (had) throw new Error("CLAIMED");
 
-      // Takes one of the claims, but only if there is one left (safe if many players press at once).
-      const took = await tx.forumGift.updateMany({
-        where: { id: gift.id, claimed: { lt: gift.maxClaims } },
-        data: { claimed: { increment: 1 } }
-      });
-      if (took.count === 0) throw new Error("GONE");
-
       await tx.forumGiftClaim.create({ data: { giftId: gift.id, playerId: me.id } });
+      await tx.forumGift.update({ where: { id: gift.id }, data: { claimed: { increment: 1 } } });
 
       if (gift.kind === "cash") {
         await tx.player.update({ where: { id: me.id }, data: { money: { increment: gift.amount } } });
@@ -71,7 +64,6 @@ export async function POST(_request: Request, context: Context) {
   } catch (err) {
     const m = err instanceof Error ? err.message : "";
     if (m === "CLAIMED") return NextResponse.json({ error: "You've already claimed this." }, { status: 409 });
-    if (m === "GONE") return NextResponse.json({ error: "Too late, it's all been claimed." }, { status: 409 });
     if (m === "BAD_ITEM") return NextResponse.json({ error: "That item no longer exists." }, { status: 400 });
     // Two presses at once: the second hits the one-claim-each rule in the database.
     if (typeof err === "object" && err && "code" in err && (err as { code?: string }).code === "P2002") {
