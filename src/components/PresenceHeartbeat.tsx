@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { browserFingerprint } from "@/lib/fingerprint";
 
 const IDLE_MS = 5 * 60 * 1000;
 
@@ -15,7 +16,7 @@ export default function PresenceHeartbeat() {
           method: "POST",
           cache: "no-store",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ active: Date.now() - lastTouch < IDLE_MS })
+          body: JSON.stringify({ active: Date.now() - lastTouch < IDLE_MS, fp: await browserFingerprint() })
         });
       } catch {
         // Retry on the next heartbeat.
