@@ -254,6 +254,7 @@ model Crew {
   applications CrewApplication[]
   donations    CrewDonation[]
 }
+
 // A player's application to join a crew, with their answers. Deleted once the leader decides.
 model CrewApplication {
   id        String   @id @default(cuid())
@@ -422,14 +423,13 @@ model ForumTopic {
 
 // Something an admin has put on a forum topic for players to claim.
 // kind: cash, bullets, gold or supply (key is then the supply, e.g. "lootbox").
-// maxClaims players can claim it, each player only once.
+// Every player can claim it, once each. claimed counts how many have.
 model ForumGift {
   id        String   @id @default(cuid())
   topicId   String   @unique
   kind      String
   key       String?
   amount    Int
-  maxClaims Int      @default(1)
   claimed   Int      @default(0)
   createdAt DateTime @default(now())
 
@@ -495,6 +495,7 @@ model OcSlot {
   @@unique([ocId, role])
   @@index([playerId])
 }
+
 // One line in a player's history of finished organised crimes (one row per person on the job).
 model OcRecord {
   id         String   @id @default(cuid())
@@ -779,6 +780,7 @@ model Bounty {
   @@index([status, amount])
   @@index([targetId, status])
 }
+
 // Money sent from one player's bank account to another's. The fee is destroyed.
 // kind: "player" for a direct transfer (later "marketplace" for Marketplace and Escrow sales).
 model Transfer {
@@ -1015,6 +1017,7 @@ model BrothelVisit {
 
   @@unique([playerId, key])
 }
+
 // A friend one player invited. The referrer can claim the gold once the friend has met the requirements and claims are open.
 // status: pending (still earning it), earned (not used), paid (claimed), rejected, blocked (looks like a duplicate account).
 model Referral {
