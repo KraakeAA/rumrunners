@@ -17,15 +17,15 @@ export function goldCost(item: GoldShopItem, freeOcReset: boolean, freeTravelRes
   return item.cost;
 }
 
-// Gold packs for the Purchase Gold tab. Real-money purchases are not open yet.
-export const GOLD_PACKS: { gold: number; price: string }[] = [
-  { gold: 5, price: "£0.99" },
-  { gold: 40, price: "£4.99" },
-  { gold: 90, price: "£9.99" },
-  { gold: 200, price: "£19.99" },
-  { gold: 525, price: "£49.99" },
-  { gold: 1100, price: "£99.99" },
-  { gold: 2875, price: "£249.99" },
-  { gold: 6000, price: "£499.99" },
-  { gold: 13000, price: "£999.99" }
+// Gold packs for the Purchase Gold tab, paid for through Stripe. pence is what Stripe charges (999 = £9.99).
+export const GOLD_PACKS: { gold: number; price: string; pence: number }[] = [
+  { gold: 5, price: "£0.99", pence: 99 },
+  { gold: 40, price: "£4.99", pence: 499 },
+  { gold: 90, price: "£9.99", pence: 999 },
+  { gold: 200, price: "£19.99", pence: 1999 },
+  { gold: 525, price: "£49.99", pence: 4999 },
+  { gold: 1100, price: "£99.99", pence: 9999 },
+  { gold: 2875, price: "£249.99", pence: 24999 },
+  { gold: 6000, price: "£499.99", pence: 49999 },
+  { gold: 13000, price: "£999.99", pence: 99999 }
 ];
