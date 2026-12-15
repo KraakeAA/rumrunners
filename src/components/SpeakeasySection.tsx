@@ -6,18 +6,32 @@ import { useGame } from "@/components/GameContext";
 import { EDDIE_GREETINGS } from "@/lib/speakeasy";
 
 // The Speakeasy: Eddie's bar. Drag round the room, tap Eddie at the bar, then swipe through the drinks.
+// Every drink boosts one part of the game for a while (see src/lib/speakeasy.ts). Open 6pm till 2am, UK time.
 // Pictures: public/images/speakeasy/room.webp (the room), public/images/speakeasy/eddie.webp (Eddie),
 // and each drink uses its booze picture, public/images/<key>.webp.
 
-type Drink = { key: string; name: string; line: string; note: string; price: number; waitMin: number; waitLeft: number };
+type Drink = {
+  key: string;
+  name: string;
+  line: string;
+  note: string;
+  boostMin: number;
+  price: number;
+  currency: "cash" | "gold";
+  waitMin: number;
+  waitLeft: number;
+  boostLeft: number;
+};
 type Data = {
   open: boolean;
   closedText: string;
+  hoursText: string;
+  changeIn: number;
   city: string;
   money: number;
+  gold: number;
   drinks: Drink[];
   tip: { price: number; waitLeft: number };
-  boosts: { pay: number; xp: number };
 };
 
 const bar: CSSProperties = {
@@ -88,6 +102,7 @@ function mmss(secs: number) {
   return h > 0 ? `${h}h ${String(m).padStart(2, "0")}m` : `${m}m ${String(r).padStart(2, "0")}s`;
 }
 const waitText = (min: number) => (min >= 60 ? `${min / 60} hour${min === 60 ? "" : "s"}` : `${min} minutes`);
+const priceText = (d: { price: number; currency: "cash" | "gold" }) => (d.currency === "gold" ? `${d.price} gold` : money(d.price));
 
 // Where Eddie stands in the room picture, as a percentage across and down. Move these if he isn't under his tap area.
 const EDDIE = { x: 87, y: 30 };
@@ -95,7 +110,7 @@ const ROOM_RATIO = 3; // width / height of the room picture
 const ROOM_HEIGHT_VS_WIDTH = 0.72; // how tall the room view is compared with the screen width
 
 export default function SpeakeasySection() {
-  const { setMoney, setEnergy } = useGame();
+  const { setMoney, setGold } = useGame();
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -167,10 +182,11 @@ export default function SpeakeasySection() {
       fetchedAt.current = Date.now();
       setData(body as Data);
       if (typeof body.money === "number") setMoney(body.money);
+      if (typeof body.gold === "number") setGold(body.gold);
     } catch {
       setError("Unable to connect. Please try again.");
     }
-  }, [setMoney]);
+  }, [setMoney, setGold]);
 
   useEffect(() => {
     load();
@@ -194,12 +210,19 @@ export default function SpeakeasySection() {
         setSays(j.message || "There you go, pal.");
         setNote(null);
         fetchedAt.current = Date.now();
-        setData({ open: j.open, closedText: j.closedText, city: j.city, money: j.money, drinks: j.drinks, tip: j.tip, boosts: j.boosts });
+        setData({
+          open: j.open,
+          closedText: j.closedText,
+          hoursText: j.hoursText,
+          changeIn: j.changeIn,
+          city: j.city,
+          money: j.money,
+          gold: j.gold,
+          drinks: j.drinks,
+          tip: j.tip
+        });
         if (typeof j.money === "number") setMoney(j.money);
-        if (typeof j.energy === "number") {
-          setEnergy(j.energy);
-          window.dispatchEvent(new Event("rr:energy"));
-        }
+        if (typeof j.gold === "number") setGold(j.gold);
       } else {
         setNote({ ok: false, text: j.error || "That could not be done." });
       }
@@ -224,8 +247,19 @@ export default function SpeakeasySection() {
     else prev();
   }
 
-  const payLeft = (data?.boosts.pay ?? 0) - since();
-  const xpLeft = (data?.boosts.xp ?? 0) - since();
+  const running = (data?.drinks ?? []).filter((d) => d.boostLeft - since() > 0);
+  const changeLeft = (data?.changeIn ?? 0) - since();
+  // When the clock passes opening or closing time, ask the server again.
+  const reloaded = useRef(false);
+  useEffect(() => {
+    if (!data || data.changeIn <= 0) return;
+    if (changeLeft <= 0 && !reloaded.current) {
+      reloaded.current = true;
+      load().finally(() => {
+        reloaded.current = false;
+      });
+    }
+  });
   const tipLeft = (data?.tip.waitLeft ?? 0) - since();
   const drinkLeft = drink ? drink.waitLeft - since() : 0;
 
@@ -307,21 +341,22 @@ export default function SpeakeasySection() {
       {data && (
         <div style={{ ...card, padding: "6px 10px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-            <span style={{ color: "#c9bfa6", fontSize: 11 }}>Knock twice and ask for Eddie. Cash only.</span>
-            <strong style={{ color: "#8fdf9a", whiteSpace: "nowrap", fontSize: 12 }}>{money(data.money)}</strong>
+            <span style={{ color: "#c9bfa6", fontSize: 11 }}>
+              {data.hoursText}
+              {data.open && changeLeft > 0 ? ` Last orders in ${mmss(changeLeft)}.` : ""}
+            </span>
+            <span style={{ whiteSpace: "nowrap", fontSize: 12 }}>
+              <strong style={{ color: "#8fdf9a" }}>{money(data.money)}</strong>
+              <strong style={{ color: "#f2cf5a", marginLeft: 8 }}>{data.gold.toLocaleString("en-GB")} gold</strong>
+            </span>
           </div>
-          {(payLeft > 0 || xpLeft > 0) && (
+          {running.length > 0 && (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
-              {payLeft > 0 && (
-                <span style={chip}>
-                  Crimes pay +15% <b style={{ color: "#ffe08a", fontWeight: 400 }}>{mmss(payLeft)}</b>
+              {running.map((d) => (
+                <span key={d.key} style={chip}>
+                  {d.name}: {d.note} <b style={{ color: "#ffe08a", fontWeight: 400 }}>{mmss(d.boostLeft - since())}</b>
                 </span>
-              )}
-              {xpLeft > 0 && (
-                <span style={chip}>
-                  Crime XP +15% <b style={{ color: "#ffe08a", fontWeight: 400 }}>{mmss(xpLeft)}</b>
-                </span>
-              )}
+              ))}
             </div>
           )}
         </div>
@@ -329,8 +364,9 @@ export default function SpeakeasySection() {
 
       {data && !data.open && (
         <div style={{ ...card, textAlign: "center", border: "1px solid #a0443c", background: "linear-gradient(180deg, #3a1f1c, #22110f)", color: "#f3d2c8" }}>
-          <div style={{ fontFamily: "Georgia, serif", fontSize: 14, color: "#ffb4a8" }}>Closed for now</div>
+          <div style={{ fontFamily: "Georgia, serif", fontSize: 14, color: "#ffb4a8" }}>Closed</div>
           <div style={{ marginTop: 3, fontSize: 12 }}>{data.closedText}</div>
+          {data.changeIn > 0 && changeLeft > 0 && <div style={{ marginTop: 4, fontSize: 11, color: "#ffe08a" }}>Doors open in {mmss(changeLeft)}</div>}
         </div>
       )}
 
@@ -368,7 +404,7 @@ export default function SpeakeasySection() {
               <div style={{ marginTop: 7 }}>
                 {!data.open ? (
                   <button type="button" style={{ ...pillOff, height: 26, fontSize: 11, padding: "0 10px" }} disabled>
-                    No gossip today
+                    Eddie&apos;s shut for the night
                   </button>
                 ) : tipLeft > 0 ? (
                   <button type="button" style={{ ...pillOff, height: 26, fontSize: 11, padding: "0 10px" }} disabled>
@@ -446,7 +482,7 @@ export default function SpeakeasySection() {
               <div style={{ fontFamily: "Georgia, serif", fontSize: 17, color: "#ffe08a" }}>{drink.name}</div>
               <div style={{ marginTop: 3, fontSize: 12, color: "#f1e8d3" }}>{drink.note}</div>
               <div style={{ marginTop: 2, fontSize: 10, color: "#9a937d" }}>
-                {money(drink.price)} · one every {waitText(drink.waitMin)}
+                Lasts {waitText(drink.boostMin)} · {priceText(drink)} · one every {waitText(drink.waitMin)}
               </div>
               <div style={{ marginTop: 8 }}>
                 {!data.open ? (
@@ -457,13 +493,13 @@ export default function SpeakeasySection() {
                   <button type="button" style={pillOff} disabled>
                     Another in {mmss(drinkLeft)}
                   </button>
-                ) : data.money < drink.price ? (
+                ) : (drink.currency === "gold" ? data.gold : data.money) < drink.price ? (
                   <button type="button" style={pillOff} disabled>
-                    Needs {money(drink.price)}
+                    Needs {priceText(drink)}
                   </button>
                 ) : (
                   <button type="button" style={{ ...pill, opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={() => order({ action: "drink", key: drink.key })}>
-                    Order for {money(drink.price)}
+                    Order for {priceText(drink)}
                   </button>
                 )}
               </div>
