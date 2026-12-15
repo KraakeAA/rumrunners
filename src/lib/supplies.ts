@@ -186,10 +186,10 @@ export function jointLeft(raw: unknown, now = Date.now()): number {
   return Math.max(0, Math.ceil((at + joint.effect.minutes * 60_000 - now) / 1000));
 }
 
-// After a successful crime: maybe the item that crime turns up.
-export function rollSupplyFind(crimeId: string, rng: () => number = Math.random): Supply | null {
+// After a successful crime: maybe the item that crime turns up. "times" multiplies the chance (2 = twice as likely).
+export function rollSupplyFind(crimeId: string, rng: () => number = Math.random, times = 1): Supply | null {
   const find = CRIME_FINDS[crimeId];
-  if (!find || rng() >= find.chance) return null;
+  if (!find || rng() >= find.chance * Math.max(1, times)) return null;
   return supplyOf(find.key) ?? null;
 }
 
