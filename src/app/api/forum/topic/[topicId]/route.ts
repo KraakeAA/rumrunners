@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
+import { giftImage, giftLabel, type GiftKind, type GiftView } from "@/lib/forumgift";
 
 type Context = {
   params: Promise<{ topicId: string }>;
@@ -45,7 +46,8 @@ export async function GET(
         },
         _count: {
           select: { posts: true }
-        }
+        },
+        gift: true
       }
     });
 
@@ -70,7 +72,23 @@ export async function GET(
       topic.body = "(You have blocked this player, so their post is hidden.)";
     }
 
-    return NextResponse.json({ topic });
+    // A gift on the topic: what it is, how many are left, and whether this player has had theirs.
+    let gift: GiftView | null = null;
+    if (topic.gift) {
+      const g = topic.gift;
+      const had = mine ? await prisma.forumGiftClaim.findUnique({ where: { giftId_playerId: { giftId: g.id, playerId: mine.id } }, select: { id: true } }) : null;
+      gift = {
+        kind: g.kind as GiftKind,
+        key: g.key,
+        amount: g.amount,
+        label: giftLabel(g.kind, g.key, g.amount),
+        image: giftImage(g.kind, g.key),
+        claims: g.maxClaims,
+        claimed: g.claimed,
+        mine: !!had
+      };
+    }
+    return NextResponse.json({ topic: { ...topic, gift } });
 
   } catch (error) {
     console.error("Forum thread loading error:", error);
