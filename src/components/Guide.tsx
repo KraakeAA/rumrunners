@@ -226,7 +226,7 @@ const CHAPTERS: Chapter[] = [
     title: "Travel",
     blocks: [
       { p: "You can only act in the city you are standing in. Travel by train or by car." },
-            { rows: [
+      { rows: [
         ["Train", "Free. After a trip you wait 60 minutes before you can take the train again. Gold can clear the wait (10 gold)."],
         ["Car", "Uses the car you have equipped. You pay fuel. The drive takes the road miles divided by the car's speed, scaled so a few hours on the road is a few minutes in the game (never less than 5 minutes). A damaged car is slower, by up to half as long again. The car and the train have separate waits."]
       ] },
@@ -433,7 +433,7 @@ const CHAPTERS: Chapter[] = [
     title: "Crews",
     blocks: [
       { p: "A crew is a gang with a leader, a colour, a bank and up to 24 members. Only ten crews can exist at once, so a place in one is worth having." },
-            { list: [
+      { list: [
         "Starting a crew costs £250,000.",
         "To join one, apply on the Crew page and answer the leader's questions (up to five). The leader decides.",
         "Roles are leader, council and member.",
@@ -531,19 +531,20 @@ const CHAPTERS: Chapter[] = [
     id: "speakeasy",
     title: "The Speakeasy",
     blocks: [
-      { p: "Every city has a hidden bar run by Eddie the barman. Open the Speakeasy, tap Eddie at the bar, then swipe through his drinks. It is cash only, and prices go up with your rank. You cannot drink while you are in jail." },
+      { p: "Every city has a hidden bar run by Eddie the barman. Open the Speakeasy, tap Eddie at the bar, then swipe through his drinks. Eddie only serves from 6pm till 2am, UK time. You cannot drink while you are in jail." },
+      { p: "Every drink gives a boost to one part of the game for a while. The dearer the drink, the longer it lasts. Cash prices go up with your rank; the two best drinks cost gold, a little more at higher ranks. A boost keeps working after the bar shuts." },
       { rows: [
-        ["Pint of Beer", "+20 health · one every 15 minutes"],
-        ["Gin and Tonic", "+15% of your energy tank · one every 30 minutes"],
-        ["Glass of Port", "+40 health · one an hour"],
-        ["Dutch Courage (rum)", "Crimes pay 15% more for 30 minutes · one every 2 hours"],
-        ["Bathtub Moonshine", "+35% of your energy tank but -15 health · one an hour"],
-        ["Single Malt (whisky)", "Crimes give 15% more XP for 30 minutes · one every 2 hours"],
-        ["Brandy Snifter", "+30% of your energy tank · one every 2 hours"],
-        ["Champagne", "+50% of your energy tank · one every 4 hours"]
+        ["Prison Brew", "Breaking players out of jail +10% · lasts 30 minutes · one an hour"],
+        ["Mother's Ruin", "Auto theft chance +10% (never above 50%) · lasts 30 minutes · one an hour"],
+        ["Dutch Courage", "Crimes pay 25% more · lasts 45 minutes · one every 2 hours"],
+        ["Smuggler's Tipple", "Border heat from crossing is halved · lasts 45 minutes · one every 2 hours"],
+        ["Single Malt", "Crimes give 15% more XP · lasts 1 hour · one every 3 hours"],
+        ["Fighter's Brandy", "Gym training gives 20% more XP · lasts 1 hour · one every 3 hours"],
+        ["Merchant's Port", "Bootlegging and smuggling sales pay 10% more · lasts 45 minutes · 5 to 20 gold"],
+        ["The Big Night", "Double the chance of finding items on crimes · lasts 2 hours · 10 to 25 gold"]
       ] },
       { p: "Eddie also hears everything. Pay him for the word on the street and he might tell you where the next booze or tobacco spike is, who has been seen in which city, or how busy town is tonight. One tip every 15 minutes." },
-      { tip: "Energy and health drinks never take you past full. Each drink has its own wait, so you can have a gin and a brandy back to back." }
+      { tip: "Each drink has its own wait, so you can have a few different ones together. Pick the drinks that suit what you are about to do." }
     ]
   },
   {
