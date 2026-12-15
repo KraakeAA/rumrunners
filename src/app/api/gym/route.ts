@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { gymFactor } from "@/lib/brothel-server";
+import { boostNow } from "@/lib/speakeasy";
 import { lockPlayer } from "@/lib/lock";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
@@ -88,21 +89,23 @@ export async function POST(req: Request) {
       if (progress(me[key]).maxed) throw new Refuse("You've reached the top level in that. There's nothing more to learn.");
       if (regen.energy < energyCost) throw new Refuse("You don't have enough energy for that session.");
 
+      // Fighter's Brandy from the Speakeasy: 20% more XP while it lasts.
+      const xp = Math.round(session.xp * (1 + boostNow(me.suppliesUsedAt, "gym", now.getTime())));
       const updated = await tx.player.update({
         where: { id: me.id },
         data: {
           energy: regen.energy - energyCost,
           // A full tank has no running clock, so start one when energy is spent.
           lastEnergyAt: regen.energy >= maxEnergy ? now : regen.lastEnergyAt,
-          ...(stat === "strength" ? { strengthPts: { increment: session.xp } } : {}),
-          ...(stat === "stamina" ? { staminaPts: { increment: session.xp } } : {}),
-          ...(stat === "agility" ? { agilityPts: { increment: session.xp } } : {})
+          ...(stat === "strength" ? { strengthPts: { increment: xp } } : {}),
+          ...(stat === "stamina" ? { staminaPts: { increment: xp } } : {}),
+          ...(stat === "agility" ? { agilityPts: { increment: xp } } : {})
         }
       });
 
       const before = progress(me[key]).level;
       const after = progress(updated[key]).level;
-      return { updated, before, after };
+      return { updated, before, after, xp };
     });
 
     const label = STATS.find((s) => s.key === stat)!.label;
@@ -112,7 +115,7 @@ export async function POST(req: Request) {
       ok: true,
       message: gained
         ? `${label} is now level ${result.after}.`
-        : `+${session.xp} ${label.toLowerCase()} xp.`,
+        : `+${result.xp} ${label.toLowerCase()} xp.`,
       energy: result.updated.energy,
       levels: {
         strength: progress(result.updated.strengthPts).level,
