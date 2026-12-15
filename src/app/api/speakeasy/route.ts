@@ -4,22 +4,24 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { lockPlayer } from "@/lib/lock";
 import { denyIfDead } from "@/lib/alive";
-import { levelOf } from "@/lib/training";
-import { energyAfterRegen, maxEnergyFor } from "@/lib/game";
-import { regenHealth } from "@/lib/whack";
 import { jailRemaining } from "@/lib/jail";
 import { boozeByKey, upcomingSpikes } from "@/lib/booze";
 import { smokeByKey, smokeSpikeInHour } from "@/lib/smokes";
 import {
   CLOSED_TEXT,
   DRINKS,
+  HOURS_TEXT,
+  SHUT_TEXT,
   SPEAKEASY_OPEN,
   TIP_KEY,
   TIP_PRICE,
   TIP_WAIT_MIN,
+  barChangeIn,
   barKey,
+  barOpenNow,
   barWaitLeft,
-  boostLeft,
+  drinkBoostLeft,
+  cashPrice,
   drinkByKey,
   drinkPrice
 } from "@/lib/speakeasy";
@@ -36,35 +38,38 @@ function whenText(at: number, now: number): string {
   return `in ${h} hour${h === 1 ? "" : "s"}${m ? ` ${m} minute${m === 1 ? "" : "s"}` : ""}`;
 }
 
-// What the page needs: your cash, the drinks with today's prices and waits, and any boosts running.
+// What the page needs: opening hours, your cash, the drinks with today's prices and waits, and any boosts running.
 async function view(playerId: string) {
   const p = await prisma.player.findUnique({
     where: { id: playerId },
-    select: { money: true, rankLevel: true, currentCity: true, suppliesUsedAt: true }
+    select: { money: true, gold: true, rankLevel: true, currentCity: true, suppliesUsedAt: true }
   });
   if (!p) return null;
   const now = Date.now();
+  const open = barOpenNow(now);
   return {
-    open: SPEAKEASY_OPEN,
-    closedText: CLOSED_TEXT,
+    open,
+    closedText: SPEAKEASY_OPEN ? SHUT_TEXT : CLOSED_TEXT,
+    hoursText: HOURS_TEXT,
+    changeIn: SPEAKEASY_OPEN ? barChangeIn(now) : 0,
     city: p.currentCity,
     money: p.money,
+    gold: p.gold,
     drinks: DRINKS.map((d) => ({
       key: d.key,
       name: d.name,
       line: d.line,
       note: d.note,
-      price: drinkPrice(d.price, p.rankLevel),
+      boostMin: d.boostMin,
+      price: drinkPrice(d, p.rankLevel).amount,
+      currency: drinkPrice(d, p.rankLevel).currency,
       waitMin: d.waitMin,
-      waitLeft: barWaitLeft(p.suppliesUsedAt, d.key, d.waitMin, now)
+      waitLeft: barWaitLeft(p.suppliesUsedAt, d.key, d.waitMin, now),
+      boostLeft: drinkBoostLeft(p.suppliesUsedAt, d, now)
     })),
     tip: {
-      price: drinkPrice(TIP_PRICE, p.rankLevel),
+      price: cashPrice(TIP_PRICE, p.rankLevel),
       waitLeft: barWaitLeft(p.suppliesUsedAt, TIP_KEY, TIP_WAIT_MIN, now)
-    },
-    boosts: {
-      pay: boostLeft(p.suppliesUsedAt, "pay", now),
-      xp: boostLeft(p.suppliesUsedAt, "xp", now)
     }
   };
 }
@@ -129,8 +134,8 @@ export async function POST(req: Request) {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
 
-  // The bar is shut while the drinks are being changed.
-  if (!SPEAKEASY_OPEN) return NextResponse.json({ error: CLOSED_TEXT }, { status: 400 });
+  // Eddie only serves in opening hours (and not at all while the master switch is off).
+  if (!barOpenNow()) return NextResponse.json({ error: SPEAKEASY_OPEN ? SHUT_TEXT : CLOSED_TEXT }, { status: 400 });
 
   const body = await req.json().catch(() => ({}));
   const action = String(body.action ?? "");
@@ -151,13 +156,13 @@ export async function POST(req: Request) {
       if (action === "tip") {
         const wait = barWaitLeft(p.suppliesUsedAt, TIP_KEY, TIP_WAIT_MIN, now.getTime());
         if (wait > 0) throw new Error(`WAIT:${wait}`);
-        const price = drinkPrice(TIP_PRICE, p.rankLevel);
+        const price = cashPrice(TIP_PRICE, p.rankLevel);
         if (p.money < price) throw new Error("BROKE");
         text = await gossip(p.id, p.currentCity, now.getTime());
         data.money = { decrement: price };
         data.suppliesUsedAt = { ...prev, [barKey(TIP_KEY)]: now.toISOString() };
         await tx.player.update({ where: { id: p.id }, data });
-        return { text, energy: null as number | null };
+        return { text };
       }
 
       if (action !== "drink") throw new Error("BAD_ACTION");
@@ -165,47 +170,22 @@ export async function POST(req: Request) {
       if (!d) throw new Error("NO_DRINK");
       const wait = barWaitLeft(p.suppliesUsedAt, d.key, d.waitMin, now.getTime());
       if (wait > 0) throw new Error(`WAIT:${wait}`);
-      const price = drinkPrice(d.price, p.rankLevel);
-      if (p.money < price) throw new Error("BROKE");
+      const cost = drinkPrice(d, p.rankLevel);
+      if (cost.currency === "gold" ? p.gold < cost.amount : p.money < cost.amount) throw new Error(cost.currency === "gold" ? "NO_GOLD" : "BROKE");
 
-      let energyNow: number | null = null;
-      const e = d.effect;
-      if (e.kind === "health") {
-        const h = regenHealth(p.health, p.healthAt, now.getTime());
-        if (h.health >= 100) throw new Error("HEALTH_FULL");
-        const health = Math.min(100, h.health + e.amount);
-        data.health = health;
-        data.healthAt = health >= 100 ? null : h.healthAt ?? now;
-        text = `+${health - h.health} health.`;
-      } else if (e.kind === "energy" || e.kind === "moonshine") {
-        const max = maxEnergyFor(p.rankLevel);
-        const regen = energyAfterRegen(p.energy, max, p.lastEnergyAt, now, levelOf(p.staminaPts));
-        if (regen.energy >= max) throw new Error("ENERGY_FULL");
-        const energy = Math.min(max, regen.energy + Math.round(max * e.share));
-        data.energy = energy;
-        data.maxEnergy = max;
-        data.lastEnergyAt = energy >= max ? now : regen.lastEnergyAt;
-        energyNow = energy;
-        text = `+${(energy - regen.energy).toLocaleString("en-GB")} energy.`;
-        if (e.kind === "moonshine") {
-          const h = regenHealth(p.health, p.healthAt, now.getTime());
-          if (h.health <= e.hurt) throw new Error("TOO_WEAK");
-          data.health = h.health - e.hurt;
-          data.healthAt = h.healthAt ?? now;
-          text += ` -${e.hurt} health. Rough stuff.`;
-        }
-      } else {
-        text = e.kind === "pay" ? "Your crimes pay 15% more for the next 30 minutes." : "Your crimes give 15% more XP for the next 30 minutes.";
-      }
+      // The boost starts now and is read by the part of the game it helps (see BoostKind in src/lib/speakeasy.ts).
+      const lasts = d.boostMin >= 60 ? `${d.boostMin / 60} hour${d.boostMin === 60 ? "" : "s"}` : `${d.boostMin} minutes`;
+      text = `${d.note} for the next ${lasts}.`;
 
-      data.money = { decrement: price };
+      if (cost.currency === "gold") data.gold = { decrement: cost.amount };
+      else data.money = { decrement: cost.amount };
       data.suppliesUsedAt = { ...prev, [barKey(d.key)]: now.toISOString() };
       await tx.player.update({ where: { id: p.id }, data });
-      return { text: `${d.line} ${text}`, energy: energyNow };
+      return { text: `${d.line} ${text}` };
     });
 
     const me = await prisma.player.findUnique({ where: { userId }, select: { id: true } });
-    return NextResponse.json({ ok: true, message: result.text, energy: result.energy, ...(me ? await view(me.id) : {}) });
+    return NextResponse.json({ ok: true, message: result.text, ...(me ? await view(me.id) : {}) });
   } catch (err) {
     const m = err instanceof Error ? err.message : "";
     if (m.startsWith("WAIT:")) {
@@ -217,9 +197,7 @@ export async function POST(req: Request) {
     const errors: Record<string, string> = {
       JAILED: "You can't get to the bar from a prison cell.",
       BROKE: "You haven't the cash for that, pal.",
-      HEALTH_FULL: "You're fit as a fiddle. Save it for when you need it.",
-      ENERGY_FULL: "You're full of beans already. Come back when you're flagging.",
-      TOO_WEAK: "You're in no state for moonshine. It'd finish you off.",
+      NO_GOLD: "That one's paid in gold, pal, and you're short.",
       NO_DRINK: "Eddie doesn't serve that.",
       BAD_ACTION: "Eddie doesn't follow.",
       NOT_FOUND: "Player not found."
