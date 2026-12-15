@@ -22,6 +22,10 @@ export type Drink = {
 
 export const BOOST_MINUTES = 30;
 
+// Switch: while this is false Eddie serves nothing (no drinks, no tips). Players can look around, but every order is turned away.
+export const SPEAKEASY_OPEN = false;
+export const CLOSED_TEXT = "Eddie's restocking the bar. Nothing's being served right now. Come back soon, pal.";
+
 export const DRINKS: Drink[] = [
   {
     key: "stout",
