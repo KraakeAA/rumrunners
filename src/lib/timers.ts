@@ -40,13 +40,13 @@ export function menuTimersOf(raw: unknown): string[] {
   return out;
 }
 
-// 45s, 3m 05s, 2h 10m
+// 45s, 3m 05s, 2h 10m 05s
 export function timerClock(total: number): string {
   const s = Math.max(0, Math.floor(total));
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   const sec = s % 60;
-  if (h > 0) return `${h}h ${String(m).padStart(2, "0")}m`;
+  if (h > 0) return `${h}h ${String(m).padStart(2, "0")}m ${String(sec).padStart(2, "0")}s`;
   if (m > 0) return `${m}m ${String(sec).padStart(2, "0")}s`;
   return `${sec}s`;
 }
