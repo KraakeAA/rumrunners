@@ -1,6 +1,7 @@
 import { denyIfDead } from "@/lib/alive";
 import { lockPlayer } from "@/lib/lock";
 import { NextResponse } from "next/server";
+import { boostNow } from "@/lib/speakeasy";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { jailRemaining } from "@/lib/jail";
@@ -77,6 +78,7 @@ export async function GET() {
         : null
   });
 }
+
 export async function POST(req: Request) {
   const __dead = await denyIfDead();
   if (__dead) return __dead;
@@ -171,7 +173,8 @@ export async function POST(req: Request) {
       const sellable = Math.max(0, held - (from[smoke.key]?.[me.currentCity] ?? 0));
       if (sellable < qty) throw new Error("BOUGHT_HERE");
 
-      const earned = price * qty;
+      // Merchant's Port from the Speakeasy: sales pay 10% more while it lasts.
+      const earned = Math.round(price * qty * (1 + boostNow(me.suppliesUsedAt, "trade")));
       if (held === qty) delete cargo[smoke.key];
       else cargo[smoke.key] = held - qty;
 
