@@ -45,6 +45,8 @@ const CAR_DATA: (Omit<CarModel, "scrap"> & { scrapPct?: number; finalPrice?: num
   // Event cars. Never stolen: an admin hands them out as prizes.
   { key: "penny_duesy", name: "Penny Duesy", maker: "Duesenberg", year: "1932-37", speed: 125, boot: 150, price: 30_000, finalPrice: 100_000, tier: 5, scrapPct: 6.5, event: true, note: "An American tourer in dark red with a cream roof. A prize car: you can't steal one." },
   { key: "beuford", name: "Beuford", maker: "American coachbuilt", year: "1930-37", speed: 115, boot: 350, price: 28_000, finalPrice: 95_000, tier: 5, scrapPct: 6.5, event: true, note: "A huge American tourer in dark cream. A prize car: you can't steal one." },
+  // The reward for finishing all 13 missions.
+  { key: "dons_lincoln", name: "The Don's Lincoln", maker: "Lincoln", year: "1932-34", speed: 125, boot: 250, price: 35_000, finalPrice: 120_000, tier: 5, scrapPct: 6.5, event: true, note: "Don Moretti's black Lincoln V12, with armoured doors and bulletproof glass. Only given to those who finish every mission." },
   // The police car. Never in the normal pool: a very rare find on any Auto Theft job.
   { key: "police_wolseley", name: "Wolseley Police Car", maker: "Wolseley (Metropolitan Police)", year: "1930-39", speed: 90, boot: 600, price: 25_000, finalPrice: 80_000, tier: 4, scrapPct: 6.5, police: true, note: "A police car. Nobody searches it and nobody stops it. As the driver it never fails, the rest of the crew slip half as often, and the job pays 1.6 times the vault. Incredibly rare." }
 ];
