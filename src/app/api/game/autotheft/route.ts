@@ -149,10 +149,10 @@ export async function POST(req: Request) {
 
       const practice = practiceOf(player.theftPractice);
       const tries = practice[String(level.level)] ?? 0;
-      // Mother's Ruin (gin) from the Speakeasy adds 10%, but never past the 50% cap.
+      // Mother's Ruin (gin) from the Speakeasy adds 10% on top, so it can lift you past the 50% cap to 60%.
       const baseChance = theftChance(level, tries);
       const ginBoost = boostNow(player.suppliesUsedAt, "theft", now.getTime());
-      const chance = ginBoost > 0 ? Math.max(baseChance, Math.min(0.5, baseChance + ginBoost)) : baseChance;
+      const chance = Math.min(0.6, baseChance + ginBoost);
       const newPractice = { ...practice, [String(level.level)]: tries + 1 };
       const success = Math.random() < chance;
       const place = pick(STREETS[player.currentCity] ?? STREETS.London);
