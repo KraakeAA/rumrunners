@@ -8,7 +8,7 @@ export type SupplyKey = "cigarette" | "cigarettes" | "coffee" | "beer" | "joint"
 export type SupplyEffect =
   | { kind: "energy"; amount: number } // energy, never past the top of the tank
   | { kind: "health"; amount: number } // health, never past 100
-  | { kind: "jail"; share: number } // takes this share off the time left in jail
+  | { kind: "jail"; share: number; minutes: number } // for this many minutes, every jail sentence is cut by this share
   | { kind: "travel" } // clears the railway and driving waits
   | { kind: "lootbox" }; // 2 or 3 different prizes: cash, bullets, gold or an item
 
@@ -80,11 +80,11 @@ export const SUPPLIES: Supply[] = [
   {
     key: "joint",
     name: "Joint",
-    note: "Calms you right down inside. Use it in jail to take half off the time you have left.",
-    effect: { kind: "jail", share: 0.5 },
+    note: "Calms you right down. For the next 10 minutes any jail time you get is cut in half, and if you're already inside, your time left is halved too. Once an hour.",
+    effect: { kind: "jail", share: 0.5, minutes: 10 },
     uses: 1,
     wait: "joint",
-    waitMs: 0,
+    waitMs: HOUR,
     button: "Smoke",
     image: "joint",
     found: "You found a joint. It's in your Items."
@@ -147,7 +147,7 @@ export function effectText(s: Supply): string {
   const e = s.effect;
   if (e.kind === "energy") return `+${e.amount.toLocaleString("en-GB")} energy`;
   if (e.kind === "health") return `+${e.amount} health`;
-  if (e.kind === "jail") return `Halves your time left in jail`;
+  if (e.kind === "jail") return `Half jail time for ${e.minutes} minutes`;
   if (e.kind === "travel") return "Clears your travel wait";
   return "2 or 3 different prizes: cash, bullets, gold or an item";
 }
@@ -166,6 +166,24 @@ export function supplyWaitLeft(raw: unknown, s: Supply, now = Date.now()): numbe
   const at = usedAtOf(raw, s.wait);
   if (!at) return 0;
   return Math.max(0, Math.ceil((at + s.waitMs - now) / 1000));
+}
+
+// A joint smoked in the last 10 minutes: any jail time is cut in half. Returns the share to keep (1 = no joint, 0.5 = half).
+export function jailShareNow(raw: unknown, now = Date.now()): number {
+  const joint = SUPPLIES.find((s) => s.key === "joint");
+  if (!joint || joint.effect.kind !== "jail") return 1;
+  const at = usedAtOf(raw, joint.wait);
+  if (!at || now - at > joint.effect.minutes * 60_000) return 1;
+  return 1 - joint.effect.share;
+}
+
+// Seconds left on a joint that is still working (0 when none is).
+export function jointLeft(raw: unknown, now = Date.now()): number {
+  const joint = SUPPLIES.find((s) => s.key === "joint");
+  if (!joint || joint.effect.kind !== "jail") return 0;
+  const at = usedAtOf(raw, joint.wait);
+  if (!at) return 0;
+  return Math.max(0, Math.ceil((at + joint.effect.minutes * 60_000 - now) / 1000));
 }
 
 // After a successful crime: maybe the item that crime turns up.
