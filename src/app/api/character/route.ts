@@ -150,6 +150,7 @@ export async function GET() {
     return NextResponse.json({ error: "Your character could not be loaded." }, { status: 500 });
   }
 }
+
 export async function POST(req: Request) {
   const __dead = await denyIfDead();
   if (__dead) return __dead;
@@ -201,12 +202,15 @@ export async function POST(req: Request) {
           data.healthAt = health >= 100 ? null : h.healthAt ?? now;
           text = `+${health - h.health} health.`;
         } else if (e.kind === "jail") {
+          // For the next 10 minutes any sentence is halved (see sendToJail in src/lib/jail.ts).
+          // If they're already inside an ordinary cell, the time left is halved straight away too.
+          text = `For the next ${e.minutes} minutes any jail time you get is cut in half.`;
           const left = jailRemaining(p.jailUntil, now);
-          if (left <= 0) throw new Error("NOT_JAILED");
-          if (p.jailReason === STATION_JAIL_REASON) throw new Error("STATION_CELL");
-          const keep = Math.max(1, Math.ceil(left * (1 - e.share)));
-          data.jailUntil = new Date(now.getTime() + keep * 1000);
-          text = `Your time inside drops to ${keep >= 60 ? `${Math.ceil(keep / 60)} minutes` : `${keep} seconds`}.`;
+          if (left > 0 && p.jailReason !== STATION_JAIL_REASON) {
+            const keep = Math.max(1, Math.ceil(left * (1 - e.share)));
+            data.jailUntil = new Date(now.getTime() + keep * 1000);
+            text += ` Your time inside drops to ${keep >= 60 ? `${Math.ceil(keep / 60)} minutes` : `${keep} seconds`}.`;
+          }
         } else if (e.kind === "travel") {
           const waiting =
             (!!p.travelArrivesAt && p.travelArrivesAt.getTime() > now.getTime()) ||
@@ -271,8 +275,6 @@ export async function POST(req: Request) {
         const errors: Record<string, string> = {
           ENERGY_FULL: "Your energy is already full. Save it for later.",
           HEALTH_FULL: "You're already in full health. Save it for later.",
-          NOT_JAILED: "Save it for when you're locked up. It halves your time inside.",
-          STATION_CELL: "Nothing gets you out of a station cell quicker. Sit it out.",
           NO_TRAVEL_WAIT: "You have no travel wait to clear. Save it for later.",
           NONE: "You haven't got one of those."
         };
