@@ -21,10 +21,9 @@ export const NPC_NAMES = [
   "Pelham", "Wrenn", "S1lverfox", "Tamsin", "Boyce",
   "Gravel", "MoonDog", "Callum_R", "Ashgrove", "Yorkie",
   "Lemmy2", "Drover", "Sable", "Thorne_", "bigmikey",
-  "Juno", "Crispin", "Ratchet", "Wolfie", "Elm_Street",
-  "Hobbs", "Kipper", "Nyx", "Stoker", "Marlowe",
-  "Fallow", "Cobb", "Tilly_B", "Ozzy", "Rook"
+  "Juno", "Crispin", "Ratchet", "Wolfie", "Elm_Street"
 ];
+// Taking a name off this list removes that account from the game on the next update (see npcTick).
 
 // The highest rank they climb to, so real players stay ahead of them.
 const MAX_NPC_LEVEL = 7;
@@ -39,7 +38,7 @@ const nextCheck = new Map<string, number>();
 const lastCheck = new Map<string, number>();
 const REVIVE_AFTER_MS = 2 * 60_000;
 // About this many are online at once. It drifts a few either way through the day, highest in the evening.
-const ONLINE_TARGET = 36;
+const ONLINE_TARGET = 29;
 const ONLINE_SWING = 3;
 
 let lastTick = 0;
@@ -62,7 +61,7 @@ function hashOf(text: string, salt: number) {
 }
 
 // Who is "logged in" right now. Each one has its own cycle of 100 to 240 minutes, so they drift in and out at different times.
-// At any moment exactly the target number are online (about 50, a few more in the evening and a few fewer in the small hours,
+// At any moment exactly the target number are online (about 29, a few more in the evening and a few fewer in the small hours,
 // British time), and it is the ones nearest the start of their cycle. Worked out from the clock, so nothing needs storing.
 function onlineNow(names: string[], at: Date) {
   const hour = Number(
@@ -129,6 +128,7 @@ async function createMissing(names: string[]) {
     }
   }
 }
+
 async function npcTick() {
   const now = new Date();
   const npcs = await prisma.player.findMany({
@@ -157,8 +157,7 @@ async function npcTick() {
     await createMissing(missing);
     return;
   }
-
-  // Only those who are "logged in" right now get their last-seen time refreshed; the rest slip offline after five minutes.
+    // Only those who are "logged in" right now get their last-seen time refreshed; the rest slip offline after five minutes.
   const online = onlineNow(NPC_NAMES, now);
   // One that was not here a moment ago has just "signed in": that is the time Users Online counts from.
   await prisma.player.updateMany({
@@ -309,8 +308,6 @@ async function npcTick() {
         money: { increment: Math.round(gain * rand(60, 160)) },
         theftWins: { increment: Math.random() < 0.6 ? 1 : 0 },
         theftFails: { increment: Math.random() < 0.25 ? 1 : 0 },
-        // They do organised crimes with each other, so the count creeps up now and then.
-        ocsDone: { increment: Math.random() < 0.04 * per ? 1 : 0 },
         ...(Math.random() < 0.05 * per ? { currentCity: pick(CITIES) } : {})
       }
     });
