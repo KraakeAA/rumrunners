@@ -35,6 +35,11 @@ type Target = {
   lastIp: string;
   // Other accounts that have played from one of this player's addresses. first: they were on it before this player.
   sameIp: { username: string; ip: string; first: boolean }[];
+  // Every device this player has used, and other accounts seen on the same device. first: they were on it before this player.
+  devices: { label: string; first: string; last: string; sharedWith: string[] }[];
+  sameDevice: { username: string; label: string; first: boolean }[];
+  // Accounts whose browser fingerprint matches: possibly the same device (identical phones can match too).
+  maybeSame: { username: string; label: string; first: boolean }[];
   dead: boolean;
   diedAt: string;
   killedBy: string;
@@ -334,7 +339,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
     fetch("/api/admin/incognito", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => setIncognito(d ? Boolean(d.incognito) : null))
-      .catch(() => {});
+          .catch(() => {});
   }, [staff]);
 
   async function toggleIncognito() {
@@ -418,7 +423,8 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
       setErr("The crews could not be loaded.");
     }
   }
-    async function crewAct(body: Record<string, unknown>, after?: () => void) {
+
+  async function crewAct(body: Record<string, unknown>, after?: () => void) {
     setBusy(true);
     setErr("");
     setMsg("");
@@ -583,8 +589,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
     }
     setBusy(false);
   }
-
-  // Resets the whole game: every player back to Scum with nothing. Head administrator only, needs RESET EVERYTHING typed.
+    // Resets the whole game: every player back to Scum with nothing. Head administrator only, needs RESET EVERYTHING typed.
   async function wipeAll() {
     if (!window.confirm("Reset the WHOLE game for every player? This cannot be undone.")) return;
     setBusy(true);
@@ -698,7 +703,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                     color: "#f7efdb",
                     textAlign: "left",
                     cursor: "pointer",
-                    fontSize: 12
+                                        fontSize: 12
                   }}
                 >
                   <strong style={{ flexShrink: 0 }}>{r.username}</strong>
@@ -783,7 +788,8 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
           </div>
         </Section>
       )}
-            {full && (
+
+      {full && (
         <Section title="Trades and gold sales" open={Boolean(open.transfers)} onToggle={() => toggle("transfers")}>
           <div style={sub}>
             The last 14 days between players. Marked: one side gave nothing, or both accounts have played from the same address.
@@ -938,7 +944,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
             <>
               <div style={{ fontSize: 12 }}>
                 Selected: <strong>{crewSel}</strong>
-              </div>
+                              </div>
               <div style={{ display: "flex", gap: 6 }}>
                 <input value={crewNewName} maxLength={24} onChange={(e) => setCrewNewName(e.target.value)} style={{ ...field, flex: 1, minWidth: 0 }} />
                 <button
@@ -1117,8 +1123,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
               <Stat label="Protection until" value={t.shieldUntil ? when(t.shieldUntil) : "None"} />
             </Grid>
           </Section>
-
-          <Section title="Account" open={Boolean(open.account)} onToggle={() => toggle("account")}>
+                    <Section title="Account" open={Boolean(open.account)} onToggle={() => toggle("account")}>
             <Grid>
               <Stat label="E-mail" value={t.email.endsWith("@removed.invalid") ? "Removed" : t.email} />
               <Stat label="Verified" value={t.email.endsWith("@removed.invalid") ? "No" : t.emailVerified ? "Yes" : "No"} />
@@ -1151,8 +1156,77 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                 <div style={{ ...sub, marginTop: 2 }}>Green: that account was on the shared address before {t.username}.</div>
               </div>
             )}
+            {full && t.sameDevice.length > 0 && (
+              <div>
+                <div style={{ fontSize: 10, color: "#b8944a", textTransform: "uppercase", letterSpacing: 0.8 }}>Same device as</div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 2 }}>
+                  {t.sameDevice.map((o) => (
+                    <button
+                      key={o.username}
+                      type="button"
+                      title={o.label}
+                      onClick={() => {
+                        setQuery(o.username);
+                        find(o.username);
+                      }}
+                      style={{ ...pill(o.first ? "#7fe08f" : "#f09a8c"), fontSize: 11, padding: "1px 9px", cursor: "pointer", background: "transparent" }}
+                    >
+                      {o.username}
+                      {o.first ? " (there first)" : ""}
+                    </button>
+                  ))}
+                </div>
+                <div style={{ ...sub, marginTop: 2 }}>The same phone or computer, even on a different address. Much stronger than a shared IP.</div>
+              </div>
+            )}
+            {full && (t.maybeSame ?? []).length > 0 && (
+              <div>
+                <div style={{ fontSize: 10, color: "#b8944a", textTransform: "uppercase", letterSpacing: 0.8 }}>Possible same device</div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 2 }}>
+                  {t.maybeSame.map((o) => (
+                    <button
+                      key={o.username}
+                      type="button"
+                      title={o.label}
+                      onClick={() => {
+                        setQuery(o.username);
+                        find(o.username);
+                      }}
+                      style={{ ...pill(o.first ? "#7fe08f" : "#e8c26a"), fontSize: 11, padding: "1px 9px", cursor: "pointer", background: "transparent" }}
+                    >
+                      {o.username}
+                      {o.first ? " (there first)" : ""}
+                    </button>
+                  ))}
+                </div>
+                <div style={{ ...sub, marginTop: 2 }}>
+                  Same browser fingerprint. Catches cleared cookies and private tabs, but two identical phones can match too. Check it against the IPs.
+                </div>
+              </div>
+            )}
+            {full && (
+              <div>
+                <div style={{ fontSize: 10, color: "#b8944a", textTransform: "uppercase", letterSpacing: 0.8 }}>Devices</div>
+                {(t.devices ?? []).length === 0 ? (
+                  <div style={sub}>None recorded yet. Devices are logged from the next time they play.</div>
+                ) : (
+                  t.devices.map((d, i) => (
+                    <div key={i} style={{ border: "1px solid #3d4a41", background: "#151d19", padding: "5px 8px", marginTop: 4 }}>
+                      <div style={{ fontSize: 13, color: "#f7efdb" }}>{d.label}</div>
+                      <div style={sub}>
+                        First seen {when(d.first)} · Last seen {when(d.last)}
+                      </div>
+                      {d.sharedWith.length > 0 && (
+                        <div style={{ ...sub, color: "#f09a8c" }}>Also used by: {d.sharedWith.join(", ")}</div>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
           </Section>
-                    <Section title="Rank, XP and status" open={Boolean(open.status)} onToggle={() => toggle("status")}>
+
+          <Section title="Rank, XP and status" open={Boolean(open.status)} onToggle={() => toggle("status")}>
             {full && (
               <>
                 <div style={{ display: "flex", gap: 6 }}>
@@ -1179,7 +1253,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                 </div>
                 <div style={{ display: "flex", gap: 6 }}>
                   <input value={level} placeholder="Rank level (1-13)" onChange={(e) => setLevel(e.target.value.replace(/\D/g, ""))} style={{ ...field, flex: 1, minWidth: 0 }} />
-                  <button type="button" className="button" disabled={busy || !level} onClick={() => act({ action: "setrank", level: Number(level) }, () => setLevel(""))} style={{ ...btn, flexShrink: 0 }}>
+                                    <button type="button" className="button" disabled={busy || !level} onClick={() => act({ action: "setrank", level: Number(level) }, () => setLevel(""))} style={{ ...btn, flexShrink: 0 }}>
                     Set rank
                   </button>
                 </div>
@@ -1409,7 +1483,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                     inputMode="numeric"
                     placeholder="Amount"
                     onChange={(e) => setGiveAmount(e.target.value.replace(/[^\d-]/g, ""))}
-                    style={field}
+                                        style={field}
                   />
                 )}
                 {giveKind === "car" && lists && (
