@@ -294,7 +294,7 @@ const CHAPTERS: Chapter[] = [
         "Each of your shelves refills slowly, the same idea as booze shelves.",
         "Tobacco has its own hourly price spike, at double the base price, two hours out of step with booze.",
         "Border heat: crossing a city border with booze by car, or with cigarettes by train, puts the police on your books at 90 heat. It cools by 15 every 10 minutes, so it is gone after an hour.",
-        "If you take the train while hot with cigarettes on you, your heat is the percentage chance the police search you. If they find them they seize every case and lock you up for 10 minutes. Nobody can break you out of that cell, and gold cannot buy you out.",
+        "If you take the train while hot with cigarettes on you, your heat is the percentage chance the police search you. If they find them they seize every case and lock you up for 10 minutes. Nobody can break you out of that cell, and gold cannot buy you out, but you can still use the chat.",
         "Gold can wipe your border heat and travel waits (20 gold).",
         "You can dump cases you no longer want from the Smuggling page. They are gone for good, with no money back."
       ] }
@@ -572,7 +572,7 @@ const CHAPTERS: Chapter[] = [
         "You can appeal a ban through the Help Desk.",
         "One account per person. Never share your password, and no admin will ever ask for it.",
         "Forgot your password? Use the Lost Password link on the sign-in page. You will be e-mailed a one-hour link.",
-        "Invite a friend and earn 10 gold when they have verified their e-mail, played on 7 different days, reached Crook and finished an Organised Crime. You can earn up to 5 rewards in a calendar month."
+        "Invite a friend and earn 25 gold when they have verified their e-mail, played on 7 different days, reached Crook and finished an Organised Crime. You can earn up to 5 rewards in a calendar month."
       ] },
       { p: "The Stock Market is still to come." }
     ]
