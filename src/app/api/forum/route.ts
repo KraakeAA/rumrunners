@@ -3,7 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { BANNED_MESSAGE, hasBannedWord } from "@/lib/filter";
 import { forumLimit } from "@/lib/forumlimit";
-import { staffLevel } from "@/lib/staff";
+import { isHeadAdmin, staffLevel } from "@/lib/staff";
+import { cleanGift, type GiftInput } from "@/lib/forumgift";
 import { VERIFY_MESSAGE } from "@/lib/verify";
 
 const categories = ["OFFICIAL", "CLASSIFIEDS", "OFF_TOPIC", "SUGGESTIONS", "CREW"];
@@ -113,6 +114,7 @@ export async function POST(request: NextRequest) {
     }
 
     const { category, title, body } = data;
+    const giftRaw = data.gift;
 
     if (
       !categories.includes(category) ||
@@ -159,6 +161,20 @@ export async function POST(request: NextRequest) {
       if (wait) return NextResponse.json({ error: wait }, { status: 429 });
     }
 
+    // Admins can put a gift on the topic for players to claim. Only the head administrator can give gold.
+    let gift: GiftInput | null = null;
+    if (giftRaw) {
+      if (staffLevel(user) < 3) {
+        return NextResponse.json({ error: "Only admins can add items to a post." }, { status: 403 });
+      }
+      const checked = cleanGift(giftRaw);
+      if ("error" in checked) return NextResponse.json({ error: checked.error }, { status: 400 });
+      if (checked.gift.kind === "gold" && !isHeadAdmin(user)) {
+        return NextResponse.json({ error: "Only the head administrator can give gold." }, { status: 403 });
+      }
+      gift = checked.gift;
+    }
+
     let stored: string = category;
     if (category === "CREW") {
       const mine = await crewCategory(userId);
@@ -173,7 +189,8 @@ export async function POST(request: NextRequest) {
         category: stored,
         title: title.trim(),
         body: body.trim(),
-        authorId: user.player.id
+        authorId: user.player.id,
+        ...(gift ? { gift: { create: { kind: gift.kind, key: gift.key ?? null, amount: gift.amount, maxClaims: gift.claims } } } : {})
       },
       include: {
         author: {
