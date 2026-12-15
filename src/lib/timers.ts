@@ -12,6 +12,7 @@ export type TimerRow = {
 
 // The groups, in the order they are listed.
 export const TIMER_GROUPS = [
+  "Missions",
   "Crimes",
   "Major Crimes",
   "Auto Theft",
@@ -24,7 +25,7 @@ export const TIMER_GROUPS = [
 ];
 
 // What a player sees on the menu before they have picked anything.
-export const DEFAULT_MENU_TIMERS = ["jail", "oc", "train", "drive"];
+export const DEFAULT_MENU_TIMERS = ["mission", "jail", "oc", "train", "drive"];
 
 export const TIMER_KEY_RE = /^[a-z0-9:_-]{1,40}$/;
 export const MAX_MENU_TIMERS = 100;
