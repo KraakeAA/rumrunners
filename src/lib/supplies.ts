@@ -10,6 +10,7 @@ export type SupplyEffect =
   | { kind: "health"; amount: number } // health, never past 100
   | { kind: "jail"; share: number; minutes: number } // for this many minutes, every jail sentence is cut by this share
   | { kind: "travel" } // clears the railway and driving waits
+  | { kind: "crimes" } // every crime wait finishes at once (not major crimes)
   | { kind: "lootbox" }; // 2 or 3 different prizes: cash, bullets, gold or an item
 
 export type Supply = {
@@ -68,8 +69,8 @@ export const SUPPLIES: Supply[] = [
   {
     key: "beer",
     name: "Pint of Beer",
-    note: "A cold pint takes the sting out of a beating. Heals 30 health.",
-    effect: { kind: "health", amount: 30 },
+    note: "A quick pint and you're straight back out. Every crime wait finishes at once (not major crimes). Once an hour.",
+    effect: { kind: "crimes" },
     uses: 1,
     wait: "beer",
     waitMs: HOUR,
@@ -121,8 +122,8 @@ export const CRIME_FINDS: Record<string, { key: SupplyKey; chance: number }> = {
   street_robbery: { key: "cigarette", chance: 0.04 },
   shop_job: { key: "coffee", chance: 0.03 },
   car_breakin: { key: "cigarettes", chance: 0.015 },
-  warehouse: { key: "beer", chance: 0.03 },
-  pub_shakedown: { key: "beer", chance: 0.04 },
+  warehouse: { key: "beer", chance: 0.012 },
+  pub_shakedown: { key: "beer", chance: 0.015 },
   lorry_hijack: { key: "ticket", chance: 0.03 },
   armoured: { key: "lootbox", chance: 0.02 },
   jewellery: { key: "coffee", chance: 0.03 },
@@ -149,6 +150,7 @@ export function effectText(s: Supply): string {
   if (e.kind === "health") return `+${e.amount} health`;
   if (e.kind === "jail") return `Half jail time for ${e.minutes} minutes`;
   if (e.kind === "travel") return "Clears your travel wait";
+  if (e.kind === "crimes") return "Clears your crime waits";
   return "2 or 3 different prizes: cash, bullets, gold or an item";
 }
 
@@ -166,6 +168,11 @@ export function supplyWaitLeft(raw: unknown, s: Supply, now = Date.now()): numbe
   const at = usedAtOf(raw, s.wait);
   if (!at) return 0;
   return Math.max(0, Math.ceil((at + s.waitMs - now) / 1000));
+}
+
+// When a pint of beer was last drunk. Any crime done before this has no wait left (major crimes are not touched).
+export function crimesClearedAt(raw: unknown): number {
+  return usedAtOf(raw, "beer");
 }
 
 // A joint smoked in the last 10 minutes: any jail time is cut in half. Returns the share to keep (1 = no joint, 0.5 = half).
@@ -208,7 +215,7 @@ export type LootPrize =
 const LOOT_ITEMS: { key: SupplyKey; weight: number }[] = [
   { key: "cigarette", weight: 30 },
   { key: "coffee", weight: 22 },
-  { key: "beer", weight: 20 },
+  { key: "beer", weight: 8 },
   { key: "ticket", weight: 12 },
   { key: "joint", weight: 10 },
   { key: "cigarettes", weight: 6 }
