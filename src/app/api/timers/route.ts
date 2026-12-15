@@ -6,26 +6,55 @@ import { CRIMES, crimeCooldownSeconds } from "@/lib/game";
 import { THEFT_COOLDOWNS, THEFT_LEVELS } from "@/lib/era";
 import { ocWaitLeft } from "@/lib/oc";
 import { jailRemaining } from "@/lib/jail";
+import { MAJOR_CRIMES, MAJOR_TABS, majorCooldownSeconds } from "@/lib/major-crimes";
+import { SUPPLIES, supplyWaitLeft } from "@/lib/supplies";
+import { DRINKS, TIP_KEY, TIP_WAIT_MIN, barWaitLeft } from "@/lib/speakeasy";
+import { HOSTESSES } from "@/lib/brothel";
+import { INTEREST_MS } from "@/lib/interest";
+import { BORDER_HEAT_STEP, BORDER_HEAT_STEP_MINUTES, borderHeatNow } from "@/lib/borderheat";
+import { MAX_MENU_TIMERS, TIMER_KEY_RE, menuTimersOf, type TimerRow } from "@/lib/timers";
 
-type Row = { name: string; seconds: number };
+// Names for the found items that share a wait.
+const ITEM_NAMES: Record<string, string> = {
+  smoke: "Cigarettes",
+  coffee: "Coffee",
+  beer: "Beer",
+  joint: "Joint"
+};
 
-// Everything you are waiting on: crimes, auto theft, an organised crime, jail and travel.
-// Only timers that are still counting down are listed.
+// Everything you wait on: crimes, major crimes, auto theft, organised crime, travel, jail, border heat,
+// found items, Speakeasy drinks, the Brothel's hostesses and bank interest.
+// Every timer is listed, with 0 seconds when it is ready. "show" is the player's pick for the menu.
 export async function GET() {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
 
   const player = await prisma.player.findUnique({
     where: { userId },
-    select: { id: true, ocResetAt: true, jailUntil: true, theftTimes: true, travelArrivesAt: true, travelDestination: true, driveArrivesAt: true }
+    select: {
+      id: true,
+      rankLevel: true,
+      ocResetAt: true,
+      jailUntil: true,
+      theftTimes: true,
+      travelArrivesAt: true,
+      driveArrivesAt: true,
+      suppliesUsedAt: true,
+      borderHeat: true,
+      borderHeatAt: true,
+      bank: true,
+      bankSince: true,
+      menuTimers: true
+    }
   });
   if (!player) return NextResponse.json({ error: "Player not found." }, { status: 404 });
 
   const now = Date.now();
   const window = await halfWindow(prisma, player.id);
-  const left = (endMs: number) => Math.ceil((endMs - now) / 1000);
+  const left = (endMs: number) => Math.max(0, Math.ceil((endMs - now) / 1000));
+  const rank = player.rankLevel;
 
-  const [last, lastOc] = await Promise.all([
+  const [last, lastOc, visits] = await Promise.all([
     prisma.crimeLog.groupBy({
       by: ["crimeType"],
       where: { playerId: player.id },
@@ -35,47 +64,112 @@ export async function GET() {
       where: { playerId: player.id },
       orderBy: { createdAt: "desc" },
       select: { createdAt: true }
-    })
+    }),
+    prisma.brothelVisit.findMany({ where: { playerId: player.id }, select: { key: true, readyAt: true } })
   ]);
-
-  const crimes: Row[] = [];
   const byName = new Map(last.map((l) => [l.crimeType, l._max.createdAt]));
+
+  const rows: TimerRow[] = [];
+  const add = (key: string, name: string, group: string, seconds: number, page: string | null, ready = "Ready") =>
+    rows.push({ key, name, group, seconds: Math.max(0, seconds), ready, page });
+
+  // Crimes open at your rank. Dolly's half timers count if they were running when the crime was done.
   for (const c of CRIMES) {
+    if (c.minRankLevel > rank) continue;
     const at = byName.get(c.name);
-    if (!at) continue;
-    const s = left(at.getTime() + crimeCooldownSeconds(c.energyCost) * 1000 * factorAt(window, at.getTime()));
-    if (s > 0) crimes.push({ name: c.name, seconds: s });
+    const s = at ? left(at.getTime() + crimeCooldownSeconds(c.energyCost) * 1000 * factorAt(window, at.getTime())) : 0;
+    add(`crime:${c.id}`, c.name, "Crimes", s, "Crimes");
   }
 
-  const thefts: Row[] = [];
+  // Major crimes, one per tier of the Crimes page.
+  for (const m of MAJOR_CRIMES) {
+    const tab = MAJOR_TABS[m.tier];
+    if (!tab || tab.from > rank) continue;
+    const at = byName.get(m.name);
+    const s = at ? left(at.getTime() + majorCooldownSeconds(m.tier) * 1000) : 0;
+    add(`major:${m.id}`, m.name, "Major Crimes", s, "Crimes");
+  }
+
+  // Auto theft levels open at your rank.
   const times =
     player.theftTimes && typeof player.theftTimes === "object" ? (player.theftTimes as Record<string, string>) : {};
-  for (const [level, secs] of Object.entries(THEFT_COOLDOWNS)) {
-    const raw = times[level];
-    if (!raw) continue;
-    const t = new Date(raw);
-    if (Number.isNaN(t.getTime())) continue;
-    const s = left(t.getTime() + secs * 1000 * factorAt(window, t.getTime()));
-    const def = THEFT_LEVELS.find((l) => String(l.level) === level);
-    if (s > 0) thefts.push({ name: def?.name ?? `Level ${level}`, seconds: s });
+  for (const lv of THEFT_LEVELS) {
+    if (lv.minRank > rank) continue;
+    const secs = THEFT_COOLDOWNS[lv.level] ?? 180;
+    const raw = times[String(lv.level)];
+    let s = 0;
+    if (raw) {
+      const t = new Date(raw);
+      if (!Number.isNaN(t.getTime())) s = left(t.getTime() + secs * 1000 * factorAt(window, t.getTime()));
+    }
+    add(`theft:${lv.level}`, lv.name, "Auto Theft", s, "Auto Theft");
   }
 
-  const others: Row[] = [];
-  if (lastOc) {
-    // Clearing the wait (Gold Shop or an admin) ends the timer too.
-    const s = ocWaitLeft(lastOc.createdAt, player.ocResetAt, new Date(), await ocShaveMs(prisma, player.id, lastOc.createdAt));
-    if (s > 0) others.push({ name: "Organised crime", seconds: s });
+  // Organised crime. Clearing the wait (Gold Shop, Vera or an admin) ends the timer too.
+  const oc = lastOc
+    ? ocWaitLeft(lastOc.createdAt, player.ocResetAt, new Date(now), await ocShaveMs(prisma, player.id, lastOc.createdAt))
+    : 0;
+  add("oc", "Organised crime", "Organised Crime", oc, "Organised Crime");
+
+  // Travel, jail and border heat.
+  add("jail", "Jail", "Travel and Jail", jailRemaining(player.jailUntil, new Date(now)), "Jail", "Free");
+  add("train", "Train", "Travel and Jail", player.travelArrivesAt ? left(player.travelArrivesAt.getTime()) : 0, "Travel");
+  add("drive", "Drive", "Travel and Jail", player.driveArrivesAt ? left(player.driveArrivesAt.getTime()) : 0, "Travel");
+  let heatSecs = 0;
+  const heat = borderHeatNow(player.borderHeat, player.borderHeatAt, now);
+  if (heat > 0 && player.borderHeatAt) {
+    const stepMs = BORDER_HEAT_STEP_MINUTES * 60_000;
+    const steps = Math.ceil(heat / BORDER_HEAT_STEP);
+    const into = Math.max(0, now - player.borderHeatAt.getTime()) % stepMs;
+    heatSecs = Math.ceil(((steps - 1) * stepMs + (stepMs - into)) / 1000);
   }
-  const jail = jailRemaining(player.jailUntil, new Date());
-  if (jail > 0) others.push({ name: "Jail", seconds: jail });
-  if (player.travelArrivesAt) {
-    const s = left(player.travelArrivesAt.getTime());
-    if (s > 0) others.push({ name: player.travelDestination ? `Travel to ${player.travelDestination}` : "Railway", seconds: s });
-  }
-  if (player.driveArrivesAt) {
-    const s = left(player.driveArrivesAt.getTime());
-    if (s > 0) others.push({ name: "Drive", seconds: s });
+  add("heat", "Border heat", "Travel and Jail", heatSecs, "Travel", "Clear");
+
+  // Found items that have a wait (items sharing a wait are one timer).
+  const seen = new Set<string>();
+  for (const s of SUPPLIES) {
+    if (s.waitMs <= 0 || seen.has(s.wait)) continue;
+    seen.add(s.wait);
+    add(`item:${s.wait}`, ITEM_NAMES[s.wait] ?? s.name, "Items", supplyWaitLeft(player.suppliesUsedAt, s, now), null);
   }
 
-  return NextResponse.json({ crimes, thefts, others });
+  // Speakeasy: the wait before each drink can be had again, and Eddie's tip.
+  for (const d of DRINKS) {
+    add(`bar:${d.key}`, d.name, "Speakeasy", barWaitLeft(player.suppliesUsedAt, d.key, d.waitMin, now), "Speakeasy");
+  }
+  add(`bar:${TIP_KEY}`, "Eddie's tip", "Speakeasy", barWaitLeft(player.suppliesUsedAt, TIP_KEY, TIP_WAIT_MIN, now), "Speakeasy");
+
+  // The Brothel: each hostess's rest.
+  for (const h of HOSTESSES) {
+    const v = visits.find((x) => x.key === h.key);
+    add(`brothel:${h.key}`, h.name, "Brothel", v ? left(v.readyAt.getTime()) : 0, "Brothel");
+  }
+
+  // Bank interest: paid 24 hours after the balance last changed.
+  if (player.bank > 0 && player.bankSince) {
+    add("bank", "Bank interest", "Bank", left(player.bankSince.getTime() + INTEREST_MS), "Local Bank", "Due");
+  } else {
+    add("bank", "Bank interest", "Bank", 0, "Local Bank", "Nothing banked");
+  }
+
+  return NextResponse.json({ timers: rows, show: menuTimersOf(player.menuTimers) });
+}
+
+// Save which timers show on the menu.
+export async function POST(req: Request) {
+  const userId = await getSessionUserId();
+  if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
+
+  const body = await req.json().catch(() => ({}));
+  if (!Array.isArray(body?.show)) return NextResponse.json({ error: "Nothing to save." }, { status: 400 });
+
+  const show: string[] = [];
+  for (const v of body.show) {
+    if (typeof v === "string" && TIMER_KEY_RE.test(v) && !show.includes(v)) show.push(v);
+    if (show.length >= MAX_MENU_TIMERS) break;
+  }
+
+  const done = await prisma.player.updateMany({ where: { userId }, data: { menuTimers: show } });
+  if (done.count !== 1) return NextResponse.json({ error: "Player not found." }, { status: 404 });
+  return NextResponse.json({ ok: true, show });
 }
