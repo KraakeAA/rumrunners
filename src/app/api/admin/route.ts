@@ -16,6 +16,7 @@ import { cleanEquipped, findByType, PROTECTION_CAP } from "@/lib/store";
 import { wipeEverything } from "@/lib/wipe";
 import { getGameStats } from "@/lib/gamestats";
 import { allIpUses, type IpUse } from "@/lib/iplog";
+import { devicesOf, type DeviceReport } from "@/lib/devicelog";
 
 class Refuse extends Error {}
 
@@ -130,6 +131,10 @@ async function profile(username: string, viewerHeadAdmin = false, viewerFull = f
       sameIp = sameIp.slice(0, 20);
     }
   }
+  // Every device this player has used, and the other accounts seen on the same ones.
+  const { devices, sameDevice, maybeSame }: DeviceReport = viewerFull
+    ? await devicesOf(p.userId)
+    : { devices: [], sameDevice: [], maybeSame: [] };
   const xpFloor = xpForLevel(p.rankLevel);
   const xpNext = p.rankLevel < MAX_LEVEL ? xpForLevel(p.rankLevel + 1) : null;
   const training = levelsOf(p);
@@ -153,6 +158,9 @@ async function profile(username: string, viewerHeadAdmin = false, viewerFull = f
     signupIp: viewerFull ? (p.user.signupIp ?? "") : "",
     lastIp: viewerFull ? lastIp : "",
     sameIp,
+    devices,
+    sameDevice,
+    maybeSame,
     bannedBy: p.user.bannedBy ?? "",
     dead: p.health <= 0,
     diedAt: p.diedAt ? p.diedAt.toISOString() : "",
@@ -215,6 +223,7 @@ async function profile(username: string, viewerHeadAdmin = false, viewerFull = f
     factories: p.ownedBulletFactories
   };
 }
+
 export async function GET(req: Request) {
   try {
     const admin = await requireStaff(2);
@@ -320,7 +329,7 @@ export async function GET(req: Request) {
       const [escrows, sales] = await Promise.all([
         prisma.escrow.findMany({
           where: { status: "completed", completedAt: { gte: since } },
-          orderBy: { completedAt: "desc" },
+                    orderBy: { completedAt: "desc" },
           take: 100,
           include: { items: true }
         }),
@@ -433,8 +442,7 @@ export async function GET(req: Request) {
       if (!found) return NextResponse.json({ error: "No player with that name." }, { status: 404 });
       return NextResponse.json({ player: found });
     }
-
-    // Everything that can be handed out: admins only.
+        // Everything that can be handed out: admins only.
     if (!(await requireStaff(3))) return NextResponse.json({ cars: [], cities: [], casinos: [], factories: [], headAdmin: false });
     const [casinos, factories] = await Promise.all([
       prisma.casino.findMany({
@@ -458,6 +466,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "That could not be loaded." }, { status: 500 });
   }
 }
+
 export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => ({}));
@@ -543,7 +552,7 @@ export async function POST(req: Request) {
           });
         }
         // Racket takings that have built up but not been collected start again from now.
-        await tx.playerRacket.updateMany({ data: { lastCollectAt: now } });
+                                                       await tx.playerRacket.updateMany({ data: { lastCollectAt: now } });
         return { players: players.count, crews: crews.count, casinos: casinos.count, factories: factories.count };
       });
       await getGameStats(true).catch(() => {}); // the Statistics page shows the wipe straight away
@@ -737,7 +746,7 @@ export async function POST(req: Request) {
     } else if (action === "removeshield") {
       await prisma.player.update({ where: { id: target.id }, data: { shieldUntil: null } });
       message = `${target.username}'s new-player protection is gone.`;
-    } else if (action === "clearheat") {
+          } else if (action === "clearheat") {
       await prisma.player.update({ where: { id: target.id }, data: { borderHeat: 0, borderHeatAt: null } });
       message = `${target.username}'s border heat is cleared.`;
     } else if (action === "renameplayer") {
