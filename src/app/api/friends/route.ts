@@ -92,7 +92,7 @@ export async function POST(req: Request) {
       other.id,
       player.username,
       "Friend request",
-      `${player.username} has invited you to be their friend. Open your profile and go to the Friends tab to accept or decline.`
+      `${player.username} has invited you to be their friend. Accept or decline right here, or in the Friends tab on your profile.`
     );
     return NextResponse.json({ ok: true, message: `Friend request sent to ${other.username}.` });
   }
