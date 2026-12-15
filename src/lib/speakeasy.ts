@@ -53,7 +53,7 @@ export const DRINKS: Drink[] = [
     key: "gin",
     name: "Mother's Ruin",
     line: "Steadies the hands. Good for a quiet bit of hot-wiring.",
-    note: "Auto theft: +10% chance (never above 50%)",
+    note: "Auto theft: +10% chance (up to 60%)",
     boost: "theft",
     amount: 0.1,
     boostMin: 30,
