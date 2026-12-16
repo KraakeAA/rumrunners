@@ -1,6 +1,6 @@
 import { energyCostFor, levelOf } from "@/lib/training";
 import { factorAt, halfWindow, timerFactor } from "@/lib/brothel-server";
-import { isAdminUser } from "@/lib/admin-bypass";
+import { isAdminUser, strengthFor } from "@/lib/admin-bypass";
 import { FREE_ENERGY } from "@/lib/testing";
 import { lockPlayer } from "@/lib/lock";
 import { denyIfDead } from "@/lib/alive";
@@ -221,8 +221,8 @@ export async function POST(req: Request) {
       const attempts = await tx.crimeLog.count({
         where: { playerId: player.id, crimeType: crime.name }
       });
-      // A gun in your hand (one you are strong enough to hold) gives a small boost on top of practice.
-      const gunBonus = gunCrimeBonus(equipmentStats(cleanEquipped(player.equipped), levelOf(player.strengthPts)).firepower);
+      // A gun in your hand (one you are strong enough to hold, the same check as the Character page) gives a small boost on top of practice.
+      const gunBonus = gunCrimeBonus(equipmentStats(cleanEquipped(player.equipped), strengthFor(admin, player.strengthPts)).firepower);
       const roll = playCrime(
         local,
         player.rankLevel,
