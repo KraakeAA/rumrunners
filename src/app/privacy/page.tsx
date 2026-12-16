@@ -3,7 +3,7 @@ import SimplePage from "@/components/SimplePage";
 
 // Put a real contact email between the quote marks to show it on this page.
 const CONTACT_EMAIL = "";
-const UPDATED = "15 December 2026";
+const UPDATED = "16 December 2026";
 
 function H({ children }: { children: ReactNode }) {
   return (
@@ -58,6 +58,10 @@ export default function Privacy() {
       <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
         <Li>Other players can see your username, rank, stats and anything you post publicly. They cannot see your email address.</Li>
         <Li>Our admins and staff can see your account details when they need to, for example to answer a ticket or deal with a report.</Li>
+        <Li>
+          Letters you send to or receive from other players are not public, but our moderators and admins can read them to look into
+          reports of scams, threats, cheating or abuse. Every time they do, it is recorded, and only senior staff can see that record.
+        </Li>
         <Li>Our hosting provider, Railway, stores the game&rsquo;s database and runs its servers for us. It only handles your information to provide that service.</Li>
       </ul>
       <P>We do not share your information with advertisers or data brokers. If the law or a court makes us hand something over, we will do so.</P>
