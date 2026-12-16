@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { STORY_NAMES } from "@/lib/storynames";
 import { getSessionUserId } from "@/lib/session";
 import { staffLevel } from "@/lib/staff";
 import { settleHunts } from "@/lib/whack";
@@ -31,7 +32,7 @@ export async function GET() {
     }),
     // Everyone currently locked up, so the jail icon can light up. The release times go too, so the screen can
     // count them down itself and the glow goes out the second the last sentence ends.
-    prisma.player.findMany({ where: { jailUntil: { gt: new Date() } }, select: { jailUntil: true }, take: 200 }),
+    prisma.player.findMany({ where: { jailUntil: { gt: new Date() }, username: { notIn: STORY_NAMES } }, select: { jailUntil: true }, take: 200 }),
     // The Auction House icon lights up while anything is on the block or waiting for its turn.
     prisma.auctionLot.count({ where: { status: { in: ["queued", "live"] } } }),
     prisma.auctionLot.count({ where: { status: "live", endsAt: { gt: new Date() } } })
