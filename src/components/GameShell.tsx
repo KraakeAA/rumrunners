@@ -265,7 +265,7 @@ function StatTable({
           color: "#d9b45f",
           background: "#161d19",
           borderBottom: "1px solid #6b5d3a"
-        }}
+                  }}
       >
         {columns.map((c, i) => (
           <span key={c} style={cell(i)}>
@@ -306,6 +306,7 @@ function StatTable({
     </div>
   );
 }
+
 // Anything that acts on the game world is shut while you are in jail.
 // Pages that get a wide picture across the top. The picture file is
 // public/images/banners/<page-name>.jpg, for example banners/local-bank.jpg
@@ -414,7 +415,7 @@ function skyFor(clockText: string) {
   while (i < SKY_POINTS.length - 2 && mins >= SKY_POINTS[i + 1][0]) i++;
   const [t0, a1, a2, a3, l0] = SKY_POINTS[i];
   const [t1, b1, b2, b3, l1] = SKY_POINTS[i + 1];
-  const t = t1 > t0 ? Math.min(1, Math.max(0, (mins - t0) / (t1 - t0))) : 0;
+    const t = t1 > t0 ? Math.min(1, Math.max(0, (mins - t0) / (t1 - t0))) : 0;
   return {
     background: `linear-gradient(180deg, ${mixHex(a1, b1, t)} 0%, ${mixHex(a2, b2, t)} 55%, ${mixHex(a3, b3, t)} 100%)`,
     lights: l0 + (l1 - l0) * t
@@ -529,7 +530,7 @@ function FaceIcon({ bottom = 10 }: { bottom?: number }) {
       <svg viewBox="0 0 40 44" width="24" height="27" aria-hidden="true" style={{ display: "block", margin: "2px auto 0" }}>
         <ellipse cx="20" cy="8" rx="12" ry="2.5" fill="#cbb98a" />
         <rect x="13" y="1" width="14" height="8" rx="2" fill="#e8d7b6" />
-        <circle cx="20" cy="16" r="6" fill="#c9b48a" />
+                        <circle cx="20" cy="16" r="6" fill="#c9b48a" />
         <path d="M6 42 Q8 26 20 24 Q32 26 34 42 Z" fill="#8a7a58" />
       </svg>
     );
@@ -569,6 +570,7 @@ function setViewport(v: "mobile" | "desktop") {
     v === "desktop" ? "width=1200" : "width=device-width, initial-scale=1"
   );
 }
+
 export default function GameShell({
   player,
   isAdmin = false,
@@ -599,7 +601,7 @@ export default function GameShell({
   const router = useRouter();
   const pathname = usePathname() ?? "/";
   const search = useSearchParams();
-  // /?to=Name opens a letter to that player; /?go=Forums opens a page by name.
+    // /?to=Name opens a letter to that player; /?go=Forums opens a page by name.
   const composeTo = pathname === "/" ? (search?.get("to") ?? "").slice(0, 40) : "";
   const startSection = pathname === "/" ? (search?.get("go") ?? "").slice(0, 40) : pathname;
   const [section, setSection] = useState(composeTo ? "Send Letter" : sectionFromAddress(groups, startSection));
@@ -636,7 +638,7 @@ export default function GameShell({
     energy: player.energy,
     maxEnergy: player.maxEnergy
   });
-  const energy = status.energy;
+    const energy = status.energy;
   const setEnergy = status.setEnergy;
   const [money, setMoney] = useState(player.money);
   const [bullets, setBullets] = useState(player.bullets);
@@ -678,7 +680,7 @@ export default function GameShell({
       /* storage unavailable */
     }
   }
-  // Opening another page can make the browser forget the zoomed-out desktop width,
+    // Opening another page can make the browser forget the zoomed-out desktop width,
   // so keep putting it back while desktop view is on.
   useEffect(() => {
     if (view !== "desktop") return;
@@ -689,7 +691,7 @@ export default function GameShell({
       else if (m.getAttribute("content") !== want) m.setAttribute("content", want);
     };
     keep();
-    const t = window.setTimeout(keep, 200);
+        const t = window.setTimeout(keep, 200);
     const mo = new MutationObserver(keep);
     mo.observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ["content"] });
     return () => {
@@ -864,7 +866,7 @@ export default function GameShell({
     const t = window.setTimeout(() => setAuctionNew(null), 12000);
     return () => window.clearTimeout(t);
   }, [auctionNewId]);
-    // When each current sentence ends, so the jail glow can go out the second the last one finishes.
+  // When each current sentence ends, so the jail glow can go out the second the last one finishes.
   const jailEndsRef = useRef<number[]>([]);
   useEffect(() => {
     const t = window.setInterval(() => {
@@ -943,7 +945,7 @@ export default function GameShell({
     let alive = true;
     let inFlight = false;
     async function check() {
-      if (inFlight || document.hidden) return;
+            if (inFlight || document.hidden) return;
       inFlight = true;
       try {
         const r = await fetch("/api/balance", { cache: "no-store" });
@@ -995,6 +997,8 @@ export default function GameShell({
   const [currentCity, setCurrentCity] = useState(player.currentCity || "London");
   const [ukClock, setUkClock] = useState("--:--:--");
   const [ukDate, setUkDate] = useState("Loading UK time");
+  // The player's own local time (from their phone or computer), shown under the game's UK time.
+  const [localClock, setLocalClock] = useState("--:--");
   const [bankAmount, setBankAmount] = useState("100");
   const [localCrimes, setLocalCrimes] = useState(recentCrimes);
   const [crimeByType, setCrimeByType] = useState(stats.crimeByType);
@@ -1028,11 +1032,13 @@ export default function GameShell({
           year: "numeric"
         }).format(now)
       );
+
+      setLocalClock(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false }).format(now));
     };
 
     updateClock();
     const clockTimer = window.setInterval(updateClock, 1000);
-    return () => window.clearInterval(clockTimer);
+        return () => window.clearInterval(clockTimer);
   }, []);
 
   useEffect(() => {
@@ -1052,7 +1058,7 @@ export default function GameShell({
         }
       } catch {
         // Keep the current city if the request fails.
-      }
+            }
     }
 
     loadLocation();
@@ -1282,7 +1288,7 @@ export default function GameShell({
 
   // The gavel and the new-lot banner go straight to the Live Auction tab.
   function openLiveAuction() {
-    try {
+        try {
       sessionStorage.setItem("rr-auction-live", "1");
     } catch {
       /* storage unavailable */
@@ -1300,7 +1306,7 @@ export default function GameShell({
     setNotice("");
     setMenuGroup("");
     setMenuOpen((open) => !open);
-  }
+      }
 
   function renderStatistics() {
     const attempts = crimeByType.reduce((n, c) => n + c.attempts, 0);
@@ -1321,7 +1327,7 @@ export default function GameShell({
     const casinoBiggest = stats.casinoByGame.reduce(
       (n, g) => Math.max(n, g.biggestPayout),
       0
-    );
+          );
 
     const sortedCrimes = [...crimeByType].sort((a, b) =>
       a.crimeType.localeCompare(b.crimeType)
@@ -1460,7 +1466,8 @@ export default function GameShell({
               )}
             </>
           )}
-                    {statsCategory === "Economy" && (
+
+          {statsCategory === "Economy" && (
             <>
               <StatGroup title="Money" />
               <StatRow label="Cash on hand" value={gbp(money)} />
@@ -1500,7 +1507,7 @@ export default function GameShell({
                     g.plays.toLocaleString("en-GB"),
                     gbp(g.wagered),
                     gbp(g.returned)
-                  ])}
+                                      ])}
                 />
               )}
             </>
@@ -1533,11 +1540,11 @@ export default function GameShell({
       </div>
     );
   }
-  const sky = skyFor(ukClock);
-    // Shown under the energy bar only while it is not full: the points still to come before the next round 10, and when.
+    const sky = skyFor(ukClock);
+  // Shown under the energy bar only while it is not full: the points still to come before the next round 10, and when.
   // Counting to the next round 10 (e.g. 123 → 130) lets the clock run down steadily instead of jumping back every point.
   const energyGain = Math.min(10 - (energy % 10), status.maxEnergy - energy);
-  const energyWait = status.nextEnergyIn + Math.max(0, Math.round(((energyGain - 1) * status.regenMs) / 1000));
+    const energyWait = status.nextEnergyIn + Math.max(0, Math.round(((energyGain - 1) * status.regenMs) / 1000));
 
   return (
     <GameContext.Provider
@@ -1565,7 +1572,7 @@ export default function GameShell({
         refresh: status.refresh,
         showBreakout: () => setBrokeOut(true),
         playerId,
-        staffLevel,
+                staffLevel,
         latestMailId,
         mailChanged: () => {
           status.refresh();
@@ -1715,7 +1722,8 @@ export default function GameShell({
                 <strong style={{ fontWeight: 400, color: "#f7efdb" }}>{gold.toLocaleString("en-GB")}</strong>
               </span>
             </div>
-                        <div
+
+            <div
               role="button"
               onClick={() => navigate("Crimes")}
               aria-label={`Energy ${energy} of ${status.maxEnergy}`}
@@ -1857,7 +1865,7 @@ export default function GameShell({
               color: "#e8d7b6",
               fontSize: 22,
               textShadow: "0 1px 3px #000",
-              cursor: "pointer"
+                            cursor: "pointer"
             }}
           >
             <TopIcon
@@ -1884,7 +1892,7 @@ export default function GameShell({
                 d="M7 5 h4 v6 c0 2 4 3 4 7 v11 c0 1.2 -0.8 2 -2 2 h-8 c-1.2 0 -2 -0.8 -2 -2 v-11 c0 -4 4 -5 4 -7 z"
                 fill={(liveUnread ?? status.unreadMail) > 0 ? "#5f9a5a" : "#3f5a3c"}
                 stroke="#1e2a1a"
-                strokeWidth="1"
+                                strokeWidth="1"
               />
               <rect x="4.2" y="16.5" width="9.6" height="9" rx="1" fill="#efe2bd" stroke="#3a2610" strokeWidth="0.6" />
               <path d="M5.8 19 h6.4 M5.8 21 h6.4 M5.8 23 h3.4" stroke="#8a6d3a" strokeWidth="0.7" fill="none" />
@@ -1910,7 +1918,7 @@ export default function GameShell({
                   fontSize: 9,
                   lineHeight: "15px",
                   fontWeight: 700,
-                  textAlign: "center",
+                                    textAlign: "center",
                   textShadow: "none"
                 }}
               >
@@ -1964,7 +1972,8 @@ export default function GameShell({
               </span>
             )}
           </button>
-                    <button
+
+          <button
             type="button"
             className="mobile-menu-toggle"
             aria-label="Menu"
@@ -1974,7 +1983,7 @@ export default function GameShell({
               minWidth: 42,
               height: 38,
               padding: "0 6px",
-              border: "1px solid #b9b6ad",
+                            border: "1px solid #b9b6ad",
               borderRadius: 2,
               background: "rgba(0, 0, 0, 0.6)",
               color: "#f7efdb",
@@ -1986,7 +1995,7 @@ export default function GameShell({
           </button>
         </nav>
       </header>
-      {characterOpen && <CharacterPanel onClose={() => setCharacterOpen(false)} />}
+            {characterOpen && <CharacterPanel onClose={() => setCharacterOpen(false)} />}
 
       {/* Shown over whatever page you are on, so a failed job that sends you to
           jail still tells you what happened, and never turns up late. */}
@@ -2124,7 +2133,7 @@ export default function GameShell({
               padding: 0,
               border: 0,
               borderRadius: "50%",
-              background: "transparent",
+                            background: "transparent",
               color: "#d9c48f",
               fontSize: 12,
               lineHeight: "22px",
@@ -2207,11 +2216,14 @@ export default function GameShell({
             <span style={{ fontSize: 10 }}>
               {ukDate} · UK TIME
             </span>
+            <span style={{ fontSize: 10, opacity: 0.75 }}>
+              {localClock} · YOUR TIME
+            </span>
           </div>
         </div>
         </>
       )}
-            <div className="game-layout">
+                  <div className="game-layout">
         <main className="main-content">
           {/* MENU SCREEN */}
           {menuOpen && (
@@ -2232,7 +2244,9 @@ export default function GameShell({
                       </button>
                     ))}
                   </div>
+
                   <MenuTimers onGo={navigate} />
+
                   {/* The casinos this player owns, with the profit on each */}
                   <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "14px 4px 4px" }}>
                     <span style={{ fontFamily: "Georgia, serif", fontSize: 15, color: "#f7efdb" }}>Casinos</span>
@@ -2274,7 +2288,7 @@ export default function GameShell({
 
                   <div className="nav-buttons">
                     {groups
-                      .find((g) => g.title === menuGroup)
+                                            .find((g) => g.title === menuGroup)
                       ?.items.map((item) => (
                         <button
                           key={item}
@@ -2399,19 +2413,22 @@ export default function GameShell({
             </div>
           )}
         </aside>
-                      {/* INFORMATION COLUMN — DESKTOP VIEW ONLY */}
+
+                {/* INFORMATION COLUMN — DESKTOP VIEW ONLY */}
         <aside className="rightcol">
           <div className="rc-box">
             <p className="rc-head">Information</p>
             <div className="rc-center">
               <span>{ukDate.split(" ")[0]} {ukClock.slice(0, 5)}</span>
               <small>UK Time</small>
+              <span style={{ marginTop: 4 }}>{localClock}</span>
+              <small>Your time</small>
               <span style={{ marginTop: 6 }}>{currentCity}</span>
               <small>{currentCity === "London" ? "Greater London" : "Britain"}</small>
               <small style={{ marginTop: 4 }}>Overcast</small>
             </div>
-            <div className="rc-icons">
-              <button type="button" className="rc-ico" title="Auction House" onClick={openLiveAuction}>
+             <div className="rc-icons">
+                             <button type="button" className="rc-ico" title="Auction House" onClick={openLiveAuction}>
                 🔨{auctionLots > 0 && <b>{auctionLots > 99 ? "99+" : auctionLots}</b>}
               </button>
               <button type="button" className="rc-ico" title="Messages" onClick={() => navigate("Mailbox")}>
@@ -2484,7 +2501,7 @@ export default function GameShell({
                     }}
                   >
                     {c.profit < 0 ? "−" : "+"}£{Math.abs(Math.round(c.profit)).toLocaleString("en-GB")}
-                  </button>
+                </button>
                 </div>
               ))
             )}
