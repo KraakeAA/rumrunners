@@ -1,4 +1,5 @@
-import { CRIMES, crimeAttemptsToMaster, crimeEnergy, crimePayRange, maxEnergyFor, type CrimeDef } from "@/lib/game";
+import { CRIMES, crimeChance, crimeEnergy, crimePayRange, gunCrimeBonus, maxEnergyFor, type CrimeDef } from "@/lib/game";
+import { canWield, cleanEquipped, findByType } from "@/lib/store";
 
 // The Major tab: one big job at the end of each tier of the Crimes page.
 // It opens once you have mastered (100% chance) every crime in that tier.
@@ -38,10 +39,26 @@ export function tierBase(tier: number): CrimeDef | null {
   return list.length ? list[list.length - 1] : null;
 }
 
+// The boost the gun in hand gives every crime: the best gun equipped that the player is strong enough to hold.
+// The same as the Crimes page works out, so the bars there and the Major tab always agree.
+export function gunBonusOf(equipped: unknown, strength: number): number {
+  let best = 0;
+  for (const key of Object.values(cleanEquipped(equipped))) {
+    const item = key ? findByType(key) : undefined;
+    if (item && item.kind === "gun" && canWield(item, strength) && item.value > best) best = item.value;
+  }
+  return best > 0 ? gunCrimeBonus(best) : 0;
+}
+
+// A crime counts as done once its bar on the Crimes page shows 100% (practice plus the gun in hand).
+export function crimeDone(c: CrimeDef, practiceByName: Map<string, number>, gunBonus = 0): boolean {
+  return crimeChance(c, practiceByName.get(c.name) ?? 0, gunBonus) >= 1;
+}
+
 // Every crime in the tier is at 100%.
-export function tierMastered(tier: number, practiceByName: Map<string, number>): boolean {
+export function tierMastered(tier: number, practiceByName: Map<string, number>, gunBonus = 0): boolean {
   const list = tierCrimes(tier);
-  return list.length > 0 && list.every((c) => (practiceByName.get(c.name) ?? 0) >= crimeAttemptsToMaster(c));
+  return list.length > 0 && list.every((c) => crimeDone(c, practiceByName, gunBonus));
 }
 
 // What a major job pays for a given amount of energy at this rank (the middle of the range, before the random wobble).
