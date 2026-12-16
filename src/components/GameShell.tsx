@@ -521,9 +521,9 @@ function TopIcon({ src, lit, size, fallback }: { src: string; lit: boolean; size
 
 // The little face in the top-left box: a close crop of the character picture.
 // If you want it framed differently, change these three numbers.
-const FACE_ZOOM = 3.2; // bigger = closer in
+const FACE_ZOOM = 8; // bigger = closer in
 const FACE_X = 50; // % across the picture where the face is
-const FACE_Y = 22; // % down the picture where the face is
+const FACE_Y = 7; // % down the picture where the face is
 function FaceIcon({ bottom = 10, gender }: { bottom?: number; gender?: string | null }) {
   // A woman's face falls back to the man's until her picture is uploaded.
   const srcs = characterSrcs(gender, "unarmed-plain");
