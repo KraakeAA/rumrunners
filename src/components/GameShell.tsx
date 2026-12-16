@@ -997,8 +997,25 @@ export default function GameShell({
   const [currentCity, setCurrentCity] = useState(player.currentCity || "London");
   const [ukClock, setUkClock] = useState("--:--:--");
   const [ukDate, setUkDate] = useState("Loading UK time");
-  // The player's own local time (from their phone or computer), shown under the game's UK time.
-  const [localClock, setLocalClock] = useState("--:--");
+  // The player's own local time (from their phone or computer). Tapping the clock swaps between game time and local time.
+  const [localClock, setLocalClock] = useState("--:--:--");
+  const [localDate, setLocalDate] = useState("");
+  const [showLocal, setShowLocal] = useState(false);
+  useEffect(() => {
+    try {
+      setShowLocal(localStorage.getItem("rr-clock") === "local");
+    } catch {}
+  }, []);
+  function toggleClock() {
+    setShowLocal((v) => {
+      try {
+        localStorage.setItem("rr-clock", v ? "uk" : "local");
+      } catch {}
+      return !v;
+    });
+  }
+  const shownClock = showLocal ? localClock : ukClock;
+  const shownDate = showLocal ? localDate : ukDate;
   const [bankAmount, setBankAmount] = useState("100");
   const [localCrimes, setLocalCrimes] = useState(recentCrimes);
   const [crimeByType, setCrimeByType] = useState(stats.crimeByType);
@@ -1033,7 +1050,8 @@ export default function GameShell({
         }).format(now)
       );
 
-      setLocalClock(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false }).format(now));
+      setLocalClock(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(now));
+      setLocalDate(new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(now));
     };
 
     updateClock();
@@ -2202,22 +2220,23 @@ export default function GameShell({
 
           <div
             className="city-era"
+            role="button"
+            title={showLocal ? "Tap for game time" : "Tap for your local time"}
+            onClick={toggleClock}
             style={{
               width: "auto",
               marginLeft: "auto",
               flexShrink: 0,
               textAlign: "right",
-              lineHeight: 1.25
+              lineHeight: 1.25,
+              cursor: "pointer"
             }}
           >
             <strong style={{ fontSize: 15 }}>
-              {ukClock}
+              {shownClock}
             </strong>
             <span style={{ fontSize: 10 }}>
-              {ukDate} · UK TIME
-            </span>
-            <span style={{ fontSize: 10, opacity: 0.75 }}>
-              {localClock} · YOUR TIME
+              {shownDate} · {showLocal ? "YOUR TIME" : "UK TIME"}
             </span>
           </div>
         </div>
@@ -2419,10 +2438,10 @@ export default function GameShell({
           <div className="rc-box">
             <p className="rc-head">Information</p>
             <div className="rc-center">
-              <span>{ukDate.split(" ")[0]} {ukClock.slice(0, 5)}</span>
-              <small>UK Time</small>
-              <span style={{ marginTop: 4 }}>{localClock}</span>
-              <small>Your time</small>
+              <span role="button" title={showLocal ? "Tap for game time" : "Tap for your local time"} onClick={toggleClock} style={{ cursor: "pointer" }}>
+                {shownDate.split(" ")[0]} {shownClock.slice(0, 5)}
+              </span>
+              <small role="button" onClick={toggleClock} style={{ cursor: "pointer" }}>{showLocal ? "Your time" : "UK Time"}</small>
               <span style={{ marginTop: 6 }}>{currentCity}</span>
               <small>{currentCity === "London" ? "Greater London" : "Britain"}</small>
               <small style={{ marginTop: 4 }}>Overcast</small>
