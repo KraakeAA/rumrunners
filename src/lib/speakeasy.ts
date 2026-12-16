@@ -33,7 +33,7 @@ export type Drink = {
 export const SPEAKEASY_OPEN = true;
 export const CLOSED_TEXT = "Eddie's restocking the bar. Nothing's being served right now. Come back soon, pal.";
 
-// Opening hours, UK time: from OPEN_HOUR in the evening until CLOSE_HOUR in the small hours.
+// Opening hours, in each player's own local time: from OPEN_HOUR in the evening until CLOSE_HOUR in the small hours.
 export const OPEN_HOUR = 18; // 6pm
 export const CLOSE_HOUR = 2; // 2am
 
@@ -187,32 +187,44 @@ export function boostNow(raw: unknown, kind: BoostKind, now = Date.now()): numbe
   return d.amount;
 }
 
-// The hour in the UK right now, with minutes as a fraction (19.5 = half past seven in the evening).
-function ukHour(now: number): number {
-  const parts = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "numeric", hour12: false, timeZone: "Europe/London" }).formatToParts(new Date(now));
+// The player's own timezone, as their browser reports it (e.g. "America/New_York"). Anything missing or not a real
+// timezone falls back to UK time.
+export function safeZone(tz: unknown): string {
+  if (typeof tz !== "string" || tz.length > 64 || !/^[A-Za-z_]+(\/[A-Za-z0-9_+\-]+)*$/.test(tz)) return "Europe/London";
+  try {
+    new Intl.DateTimeFormat("en-GB", { timeZone: tz });
+    return tz;
+  } catch {
+    return "Europe/London";
+  }
+}
+
+// The hour where the player lives right now, with minutes as a fraction (19.5 = half past seven in the evening).
+function localHour(now: number, tz: string): number {
+  const parts = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "numeric", hour12: false, timeZone: safeZone(tz) }).formatToParts(new Date(now));
   const h = Number(parts.find((p) => p.type === "hour")?.value ?? 0) % 24;
   const m = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
   return h + m / 60;
 }
 
-// Is Eddie serving right now? Open from OPEN_HOUR until CLOSE_HOUR the next morning.
-export function barOpenNow(now = Date.now()): boolean {
+// Is Eddie serving right now? Open from OPEN_HOUR until CLOSE_HOUR the next morning, in the player's own local time.
+export function barOpenNow(now = Date.now(), tz = "Europe/London"): boolean {
   if (!SPEAKEASY_OPEN) return false;
-  const h = ukHour(now);
+  const h = localHour(now, tz);
   return OPEN_HOUR > CLOSE_HOUR ? h >= OPEN_HOUR || h < CLOSE_HOUR : h >= OPEN_HOUR && h < CLOSE_HOUR;
 }
 
-// Seconds until the bar next opens or shuts, whichever comes next.
-export function barChangeIn(now = Date.now()): number {
-  const h = ukHour(now);
-  const target = barOpenNow(now) ? CLOSE_HOUR : OPEN_HOUR;
+// Seconds until the bar next opens or shuts for this player, whichever comes next.
+export function barChangeIn(now = Date.now(), tz = "Europe/London"): number {
+  const h = localHour(now, tz);
+  const target = barOpenNow(now, tz) ? CLOSE_HOUR : OPEN_HOUR;
   let diff = target - h;
   if (diff <= 0) diff += 24;
   return Math.max(60, Math.round(diff * 3600));
 }
 
 const clock = (h: number) => (h === 0 ? "midnight" : h === 12 ? "noon" : h < 12 ? `${h}am` : `${h - 12}pm`);
-export const HOURS_TEXT = `Open ${clock(OPEN_HOUR)} till ${clock(CLOSE_HOUR)}, UK time.`;
+export const HOURS_TEXT = `Open ${clock(OPEN_HOUR)} till ${clock(CLOSE_HOUR)}, your local time.`;
 export const SHUT_TEXT = `We're shut, pal. Doors open at ${clock(OPEN_HOUR)}. Come back after dark.`;
 
 // What Eddie says when you walk up to the bar.
