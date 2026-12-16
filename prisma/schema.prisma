@@ -65,6 +65,10 @@ model Player {
   // Who they play as: "man" or "woman". It only changes the pictures. New players start empty and pick on the
   // character screen after the opening scene; players from before it existed are filled in as "man".
   gender       String?  @default("man")
+  // When they picked on the character screen. Empty means they haven't yet, so the screen shows next time they
+  // come in: new players after the opening scene, and players from before characters existed straight away.
+  characterChosenAt DateTime?
+  characterChosenAt DateTime?
   rankLevel    Int      @default(1)
   money        Float      @default(500)
   bank         Float      @default(0)
