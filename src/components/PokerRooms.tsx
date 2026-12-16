@@ -69,7 +69,7 @@ const bar: CSSProperties = {
 const ROOM_BG: CSSProperties = {
   backgroundColor: "#2a1a0e",
   backgroundImage: [
-    'url("/images/poker/room.webp")',
+    'url("/images/poker/room.webp?v=2")',
     "radial-gradient(ellipse 70% 55% at 50% 48%, rgba(255,190,100,.2) 0%, rgba(255,190,100,0) 70%)",
     "radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 50%, rgba(0,0,0,.7) 100%)",
     "repeating-linear-gradient(90deg, rgba(0,0,0,.45) 0 2px, transparent 2px 34px)",
@@ -800,7 +800,7 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
 
         {/* Table artwork, if /images/poker/table.webp has been uploaded; otherwise the drawn table below */}
         <img
-          src="/images/poker/table.webp"
+              src="/images/poker/table.webp?v=2"
           alt=""
           onLoad={() => setTableImg("ok")}
           onError={() => setTableImg("no")}
