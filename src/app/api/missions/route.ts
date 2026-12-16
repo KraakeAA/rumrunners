@@ -92,10 +92,19 @@ async function progressOf(db: Db, p: PlayerRow, run: RunRow, m: Mission) {
         need = o.n;
         have = p.ocsDone - base.ocsDone;
         break;
-      case "gym":
+      case "gym": {
         need = o.n;
-        have = gymOf(p) - base.gym;
+        const nowGym = gymOf(p);
+        if (nowGym < base.gym) {
+          // Their stats were lowered after the mission started (a staff reset, say): count from where they are now.
+          base.gym = nowGym;
+          await db.missionRun.update({ where: { playerId: p.id }, data: { base } });
+        }
+        have = nowGym - base.gym;
+        // Every stat already at the top: there is nothing left to train, so this one counts as done.
+        if ([p.strengthPts, p.staminaPts, p.agilityPts].every((x) => levelOf(x) >= 30)) have = need;
         break;
+      }
       case "casino":
         need = o.n;
         have = await db.casinoLog.count({ where: { playerId: p.id, createdAt: { gte: since } } });
@@ -363,7 +372,7 @@ export async function POST(req: Request) {
             active: false,
             startedAt: null,
             state: {},
-            readyAt: m.waitHours > 0 ? new Date(now.getTime() + m.waitHours * 3_600_000) : null
+                        readyAt: m.waitHours > 0 ? new Date(now.getTime() + m.waitHours * 3_600_000) : null
           }
         });
         const parts = [`£${r.cash.toLocaleString("en-GB")}`, `${r.xp.toLocaleString("en-GB")} XP`, ...items, ...(car ? [car] : [])];
@@ -372,7 +381,7 @@ export async function POST(req: Request) {
             toId: p.id,
             fromName: "Nell Hartigan",
             subject: `Mission ${m.n} complete: ${m.title}`,
-                        body: `Good work. Here's what you've earned: ${parts.join(", ")}.${m.n < MISSIONS.length ? ` Come and see me when you've rested.` : " You've done it all. London is yours."}`
+            body: `Good work. Here's what you've earned: ${parts.join(", ")}.${m.n < MISSIONS.length ? ` Come and see me when you've rested.` : " You've done it all. London is yours."}`
           }
         });
         reward = { cash: r.cash, xp: r.xp, items, car };
