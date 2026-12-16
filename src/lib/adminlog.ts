@@ -23,7 +23,7 @@ export async function logAdmin(
 export const LOG_GROUPS: Record<string, string[]> = {
   money: ["adjust", "wipemoney", "wipeall", "plinko", "givecar", "removecar", "giveproperty", "removeproperty", "referral-pay"],
   player: ["addxp", "setrank", "setgym", "refillenergy", "removeshield", "clearheat", "resetoc", "setstaff", "setcaps", "renameplayer", "renamecrew"],
-  moderation: ["deleteplayer", "disbandcrew", "crewremove", "ban", "unban", "removeemail", "revive", "release", "letter", "referral-reject", "referral-claims"]
+  moderation: ["deleteplayer", "disbandcrew", "crewremove", "ban", "unban", "removeemail", "revive", "release", "letter", "referral-reject", "referral-claims", "viewletters"]
 };
 
 // What an admin below the head administrator can hand out in any 24 hours. The head administrator has no limit
