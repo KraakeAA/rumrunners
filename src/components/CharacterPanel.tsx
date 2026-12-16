@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import ItemIcon from "@/components/ItemIcon";
 import { commas } from "@/lib/commas";
 import LootboxReveal, { type LootReveal } from "@/components/LootboxReveal";
+import { characterSrcs } from "@/lib/character";
 
 type SlotItem = { type: string; name: string; kind: string; value: number };
 type Slot = { key: string; label: string; side: "left" | "right"; item: SlotItem | null };
@@ -35,6 +36,7 @@ type Supply = {
 };
 type Data = {
   name: string;
+  gender?: string | null;
   rank: string;
   health: number;
   money: number;
@@ -274,7 +276,7 @@ function SlotCard({
         background: item ? "linear-gradient(180deg, #3a372f, #1d1c19)" : "linear-gradient(180deg, #232320, #120d09)",
         boxShadow: "inset 0 1px 3px rgba(0,0,0,0.7), 0 2px 6px rgba(0,0,0,0.5)",
         color: "#f1e8d3",
-        cursor: "pointer",
+                cursor: "pointer",
         fontFamily: "inherit"
       }}
     >
@@ -305,6 +307,7 @@ function SlotCard({
     </button>
   );
 }
+
 // The drawn figure still shows a hat, jacket, dog and so on: work out which from the one protection worn.
 const DRAWN_AS: Record<string, string> = {
   "protection:leather_coat": "body",
@@ -363,22 +366,26 @@ const layerStyle: CSSProperties = {
 function CharacterArt({
   worn,
   weapon,
-  protection
+  protection,
+  gender
 }: {
   worn: Record<string, string | undefined>;
   weapon?: string;
   protection?: string;
+  gender?: string | null;
 }) {
   const folder = (weapon && WEAPON_FOLDER[weapon]) || "unarmed";
   const look = (protection && LOOK_FILE[protection]) || "plain";
-  const manSrc = `/images/characters/${folder}-${look}.webp`;
+  // The man's picture, or the woman's (falling back to her plain picture, then the man's, until it is uploaded).
+  const srcs = characterSrcs(gender, `${folder}-${look}`);
+  const [failed, setFailed] = useState<string[]>([]);
+  const found = srcs.find((s) => !failed.includes(s));
+  const manSrc = found ?? srcs[srcs.length - 1];
   const behind = protection ? BEHIND_FILE[protection] : undefined;
   // The Hit Squad stands on both sides, so it takes the place of the dog or the heavy.
   const side = weapon === "gun:hit_squad" ? "hit_squad" : protection ? SIDE_FILE[protection] : undefined;
-  const [manFailed, setManFailed] = useState("");
-
-  // No picture for the man: use the older single picture, or the drawn figure.
-  if (manFailed === manSrc) {
+  // No picture at all: use the older single picture, or the drawn figure.
+  if (!found) {
     return (
       <div style={{ display: "flex", justifyContent: "center", padding: "10px 8px" }}>
         <LegacyArt worn={worn} />
@@ -405,7 +412,7 @@ function CharacterArt({
     >
       {behind && <Layer src={`/images/scene/${behind}.webp`} />}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img key={manSrc} src={manSrc} alt="" draggable={false} onError={() => setManFailed(manSrc)} style={layerStyle} />
+      <img key={manSrc} src={manSrc} alt="" draggable={false} onError={() => setFailed((f) => [...f, manSrc])} style={layerStyle} />
       {side && <Layer src={`/images/scene/${side}.webp`} />}
       {/* The guard dog stands beside him even with the Hit Squad behind. */}
       {weapon === "gun:hit_squad" && protection === "protection:guard_dog" && <Layer src="/images/scene/guard_dog.webp" />}
@@ -416,7 +423,7 @@ function CharacterArt({
 }
 
 function LegacyArt({ worn }: { worn: Record<string, string | undefined> }) {
-  const paths = artPaths(worn.primary);
+    const paths = artPaths(worn.primary);
   const key = paths[0];
   const [state, setState] = useState({ key, attempt: 0 });
   const attempt = state.key === key ? state.attempt : 0;
@@ -529,7 +536,7 @@ export default function CharacterPanel({
     setBusy(false);
   }
   const [tab, setTab] = useState<"character" | "kit" | "stats" | "settings">("character");
-  const load = useCallback(async () => {
+    const load = useCallback(async () => {
     try {
       const res = await fetch("/api/character", { cache: "no-store" });
       const d = await res.json().catch(() => ({}));
@@ -649,7 +656,8 @@ export default function CharacterPanel({
   const foundItem = found.find((f) => f.id === foundPick) ?? null;
   const slotCol = (side: "left" | "right") =>
     (data?.slots ?? []).filter((s) => s.side === side);
-    return (
+
+  return (
     <div
       role="dialog"
       aria-modal="true"
@@ -767,11 +775,12 @@ export default function CharacterPanel({
                 </button>
               ))}
             </div>
-            {tab === "character" && (
+                        {tab === "character" && (
             <>
             {/* STAGE: THE PICTURE, THEN THE TWO SLOTS IN A ROW UNDER IT */}
             <div style={{ background: "#0b0b0a", borderBottom: "1px solid #3a372f" }}>
               <CharacterArt
+                gender={data.gender}
                 worn={wornFor(data.slots)}
                 weapon={slotCol("right")[0]?.item?.type}
                 protection={slotCol("left")[0]?.item?.type}
@@ -841,7 +850,7 @@ export default function CharacterPanel({
                 aria-hidden="true"
                 style={{
                   writingMode: "vertical-rl",
-                  transform: "rotate(180deg)",
+                                    transform: "rotate(180deg)",
                   fontSize: 9,
                   letterSpacing: 2,
                   color: "#a8a59a",
@@ -887,6 +896,7 @@ export default function CharacterPanel({
 
             </>
             )}
+
                         {tab === "stats" && (
               <div style={{ padding: 8, display: "grid", gap: 4 }}>
                 {([
@@ -1109,7 +1119,7 @@ export default function CharacterPanel({
                   <div style={{ border: "1px solid #3d3b34", background: "#232321", padding: "8px 10px", borderRadius: 3, fontSize: 12, lineHeight: 1.4 }}>
                     <div style={{ color: "#b7ad93" }}>{foundItem.line}</div>
                     <div style={{ marginTop: 6, color: foundItem.state === "Opened" ? "#e0a24f" : "#6fcf6f" }}>{foundItem.state}</div>
-                    <div style={{ marginTop: 6, fontSize: 11, color: "#8f8873" }}>Open it under Whack, in the Witness Statements tab, or sell it here. Listing costs 1% of the price (at least £50, or 1 gold). Gold sales pay no sale tax.</div>
+                                        <div style={{ marginTop: 6, fontSize: 11, color: "#8f8873" }}>Open it under Whack, in the Witness Statements tab, or sell it here. Listing costs 1% of the price (at least £50, or 1 gold). Gold sales pay no sale tax.</div>
                   </div>
                   <div style={{ marginTop: 8, display: "flex", gap: 6, alignItems: "center" }}>
                     <input
