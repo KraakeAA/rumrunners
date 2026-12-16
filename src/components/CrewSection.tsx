@@ -184,6 +184,134 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
+// The crew boss's ledger: every payment in and out of the crew bank, newest first.
+type LedgerRow = {
+  id: string;
+  kind: string;
+  into: boolean;
+  actor: string;
+  target: string | null;
+  amount: number;
+  note: string | null;
+  day: string | null;
+  at: string;
+};
+type Ledger = { weekIn: number; weekOut: number; rows: LedgerRow[] };
+
+const LEDGER_WORDS: Record<string, string> = {
+  donate: "Donation",
+  tax: "Crew tax",
+  withdraw: "Withdrawal",
+  pay: "Paid to member",
+  gear: "Armoury"
+};
+
+function ledgerLine(r: LedgerRow): string {
+  if (r.kind === "donate") return `${r.actor} put money in`;
+  if (r.kind === "tax") return `Tax on ${r.actor}'s winnings`;
+  if (r.kind === "withdraw") return `${r.actor} took money out${r.note ? `, ${r.note}` : ""}`;
+  if (r.kind === "pay") return `${r.actor} sent ${r.target ?? "a member"} money${r.note ? `, ${r.note}` : ""}`;
+  if (r.kind === "gear") return `${r.actor} bought ${r.target ?? "a member"} the ${r.note ?? "kit"}`;
+  return r.actor;
+}
+
+function CrewLedger() {
+  const [ledger, setLedger] = useState<Ledger | null>(null);
+  const [error, setError] = useState("");
+  const [show, setShow] = useState<"all" | "in" | "out">("all");
+
+  const load = useCallback(async () => {
+    setError("");
+    try {
+      const r = await fetch("/api/crew?log=1", { cache: "no-store" });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        setError(d.error ?? "The ledger could not be loaded.");
+        return;
+      }
+      setLedger(d);
+    } catch {
+      setError("The ledger could not be loaded.");
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  if (error) return <Card><span style={{ color: "#e08a7a" }}>{error}</span></Card>;
+  if (!ledger) return <Card><span style={sub}>Loading the ledger…</span></Card>;
+
+  const rows = ledger.rows.filter((r) => (show === "all" ? true : show === "in" ? r.into : !r.into));
+  const pill = (on: boolean): CSSProperties => ({
+    flex: 1,
+    padding: "4px 0",
+    fontSize: 12,
+    fontFamily: "inherit",
+    borderRadius: 3,
+    cursor: "pointer",
+    border: `1px solid ${on ? "#b0904a" : "#6b5d3a"}`,
+    background: on ? "linear-gradient(180deg, #8a7038, #4d3d1c)" : "#17201c",
+    color: on ? "#f7efdb" : "#b7ad93"
+  });
+
+  return (
+    <>
+      <Card title="Crew ledger">
+        <div style={{ display: "flex", gap: 5 }}>
+          <Stat label="In, last 7 days" value={<span style={{ color: "#6fcf6f" }}>{gbp(ledger.weekIn)}</span>} />
+          <Stat label="Out, last 7 days" value={<span style={{ color: "#e08a7a" }}>{gbp(ledger.weekOut)}</span>} />
+        </div>
+        <div style={{ display: "flex", gap: 4, marginTop: 8 }}>
+          <button type="button" onClick={() => setShow("all")} style={pill(show === "all")}>All</button>
+          <button type="button" onClick={() => setShow("in")} style={pill(show === "in")}>Money in</button>
+          <button type="button" onClick={() => setShow("out")} style={pill(show === "out")}>Money out</button>
+          <button type="button" onClick={load} aria-label="Refresh" style={{ ...pill(false), flex: "0 0 34px" }}>↻</button>
+        </div>
+        <p style={{ ...sub, margin: "8px 0 0" }}>
+          Only you, the crew boss, can see this. It shows the last 200 payments. Crew tax is added up into one line per member each day.
+        </p>
+      </Card>
+
+      <Card>
+        {rows.length === 0 ? (
+          <span style={sub}>Nothing here yet. Payments show here from now on.</span>
+        ) : (
+          <div style={{ display: "grid", gap: 4 }}>
+            {rows.map((r) => (
+              <div
+                key={r.id}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  padding: "5px 7px",
+                  background: "rgba(0,0,0,.25)",
+                  border: "1px solid #3a3a2c",
+                  borderLeft: `3px solid ${r.into ? "#4fa83a" : "#a04a3c"}`,
+                  borderRadius: 3
+                }}
+              >
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 9, letterSpacing: 1, textTransform: "uppercase", color: "#c69a48" }}>{LEDGER_WORDS[r.kind] ?? r.kind}</div>
+                  <div style={{ fontSize: 12, color: "#f1e8d3", overflowWrap: "anywhere" }}>{ledgerLine(r)}</div>
+                  <div style={{ fontSize: 10, color: "#8f8873" }}>
+                    {new Date(r.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                  </div>
+                </div>
+                <div style={{ fontFamily: "Georgia, serif", fontSize: 14, whiteSpace: "nowrap", color: r.into ? "#6fcf6f" : "#e08a7a" }}>
+                  {r.into ? "+" : "−"}
+                  {gbp(r.amount)}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+    </>
+  );
+}
+
 export default function CrewSection({
   onCash,
   isAdmin = false,
@@ -206,7 +334,7 @@ export default function CrewSection({
   const [answers, setAnswers] = useState<string[]>([]);
 
   // In a crew
-  const [tab, setTab] = useState<"overview" | "bank" | "forum" | "applications" | "settings">("overview");
+  const [tab, setTab] = useState<"overview" | "bank" | "forum" | "applications" | "settings" | "ledger">("overview");
   const [amount, setAmount] = useState("");
   const [motto, setMotto] = useState("");
   const [setColour, setSetColour] = useState("");
@@ -337,7 +465,7 @@ export default function CrewSection({
               </div>
             </div>
                         {applyInfo.alreadyApplied ? (
-              <p style={{ margin: 0 }}>You have already applied to this crew. The leader will get back to you by letter.</p>
+                        <p style={{ margin: 0 }}>You have already applied to this crew. The leader will get back to you by letter.</p>
             ) : applyInfo.members >= applyInfo.maxMembers ? (
               <p style={{ margin: 0 }}>This crew is full.</p>
             ) : applyInfo.questions.length === 0 ? (
@@ -542,7 +670,8 @@ export default function CrewSection({
           { key: "applications" as const, label: "Applications", note: pending > 0 ? `${pending} waiting` : "None waiting" },
           { key: "settings" as const, label: "Settings", note: "Run the crew" }
         ]
-      : [])
+      : []),
+    ...(crew.isLeader ? [{ key: "ledger" as const, label: "Ledger", note: "Boss only" }] : [])
   ];
 
   const tabBtn = (active: boolean): CSSProperties => ({
@@ -687,7 +816,7 @@ export default function CrewSection({
                   )}
                 </div>
               ))}
-            </div>
+                          </div>
           </Card>
 
           {!crew.isLeader && (
@@ -832,6 +961,8 @@ export default function CrewSection({
           )}
         </>
       )}
+
+      {tab === "ledger" && crew.isLeader && <CrewLedger />}
 
       {tab === "applications" && crew.canManage && (
         <>
@@ -1036,7 +1167,7 @@ export default function CrewSection({
           {crew.isLeader && (
           <Card title="Disband">
             <div style={{ textAlign: "center" }}>
-              <p style={{ ...sub, margin: "0 0 8px" }}>Disbanding ends the crew for everyone. What is left in the crew bank comes to you.</p>
+                            <p style={{ ...sub, margin: "0 0 8px" }}>Disbanding ends the crew for everyone. What is left in the crew bank comes to you.</p>
               <button
                 type="button"
                 disabled={busy}
