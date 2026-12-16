@@ -108,7 +108,8 @@ export async function GET() {
         .filter((c) => !busyCars.has(c.id) && !(c.shipArrivesAt && c.shipArrivesAt.getTime() > Date.now()) && crateCount(c, me) === 0)
         .flatMap((c) => {
           const m = carModel(c.model);
-          return m ? [{ id: c.id, name: m.name, plate: c.plate, city: c.city }] : [];
+          // The birthday car is a present and can't be traded, so it isn't offered here.
+          return m && !m.birthday ? [{ id: c.id, name: m.name, plate: c.plate, city: c.city }] : [];
         }),
       casinos: casinoRows.map((c) => ({ id: c.id, name: `${casinoDef(c.game).label} in ${c.city}` })),
       statements: statementRows.map((x) => ({ id: x.id, name: `Witness statement (${x.opened ? "opened" : "closed"}): ${x.victimName}, ${x.city}` })),
@@ -335,7 +336,7 @@ export async function POST(req: Request) {
                 })
               : await tx.player.updateMany({
                   where: { id: me.id, gold: { gte: amount } },
-                  data: { gold: { decrement: amount } }
+                                  data: { gold: { decrement: amount } }
                 });
           if (taken.count !== 1) throw new Refuse(kind === "cash" ? "You do not have that much cash on hand." : "You do not have that much gold.");
 
@@ -352,6 +353,7 @@ export async function POST(req: Request) {
           const car = await tx.car.findFirst({ where: { id: carId, ownerId: me.id, escrowId: null } });
           const model = car ? carModel(car.model) : undefined;
           if (!car || !model) throw new Refuse("Choose one of your cars.");
+          if (model.birthday) throw new Refuse("The birthday car is a present. It can't be traded.");
           if (car.shipArrivesAt && car.shipArrivesAt.getTime() > Date.now()) {
             throw new Refuse("That car is still on a train. Wait for it to arrive.");
           }
