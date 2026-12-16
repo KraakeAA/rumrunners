@@ -9,7 +9,7 @@ import { timerClock } from "@/lib/timers";
 // Missions: 13 story jobs played one after another (see src/lib/missions.ts).
 // Each one opens with a cutscene, has objectives that use the rest of the game, and closes with a cutscene and a reward.
 
-type Prisoner = { name: string; security: number; freed: boolean; chance: number };
+type Prisoner = { name: string; username: string; security: number; freed: boolean; chance: number };
 type Obj = {
   i: number;
   text: string;
@@ -17,6 +17,7 @@ type Obj = {
   need: number;
   done: boolean;
   action: "pay" | "deliver" | "jailbreak" | "boss" | null;
+  payTo?: string; // the bank name to send a payment to, e.g. Solly_Brandt
   amount?: number;
   inBoot?: number;
   here?: boolean;
@@ -24,6 +25,7 @@ type Obj = {
   city?: string;
   prisoners?: Prisoner[];
   name?: string;
+  username?: string; // the boss's account name, e.g. Knuckles_Malone
   hp?: number;
   maxHp?: number;
   bullets?: number;
@@ -111,8 +113,6 @@ export default function MissionsSection() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [good, setGood] = useState(false);
-  const [log, setLog] = useState<string[]>([]);
-  const [hit, setHit] = useState(0);
   const [scene, setScene] = useState<Scene | null>(null);
   const [reward, setReward] = useState<Reward | null>(null);
   const [talk, setTalk] = useState<{ who: ContactKey; line: string } | null>(null);
@@ -171,7 +171,6 @@ export default function MissionsSection() {
       apply(j.view);
       setGood(!j.caught);
       setMsg(String(j.message ?? ""));
-      if (Array.isArray(j.log)) setLog(j.log);
       if (j.caught) refresh();
       return j;
     } catch {
@@ -195,11 +194,6 @@ export default function MissionsSection() {
     if (!j?.reward) return;
     refresh();
     play(m, "outro", () => setReward(j.reward as Reward));
-  }
-
-  async function fire(i: number) {
-    const j = await act({ action: "boss", i });
-    if (j) setHit((h) => h + 1);
   }
 
   function chat(who: ContactKey) {
@@ -362,7 +356,7 @@ export default function MissionsSection() {
               {cur.objectives.map((o) => (
                 <div key={o.i} style={{ padding: "8px 10px", marginTop: 6, borderRadius: 8, background: o.done ? "rgba(47,93,58,0.25)" : "#121815", border: `1px solid ${o.done ? "#2f5d3a" : "#2a342d"}` }}>
                   <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-                    <span style={{ width: 18, height: 18, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", fontSize: 11, background: o.done ? "#2f8a4a" : "#0e1411", border: `1px solid ${o.done ? "#4fbf6f" : "#3d4a41"}`, color: "#fff", marginTop: 1 }}>
+                                        <span style={{ width: 18, height: 18, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", fontSize: 11, background: o.done ? "#2f8a4a" : "#0e1411", border: `1px solid ${o.done ? "#4fbf6f" : "#3d4a41"}`, color: "#fff", marginTop: 1 }}>
                       {o.done ? "✓" : ""}
                     </span>
                     <div style={{ flex: 1, minWidth: 0, fontSize: 13.5, lineHeight: 1.4, color: o.done ? "#a9d8b4" : "#f1e8d3" }}>{o.text}</div>
@@ -376,11 +370,14 @@ export default function MissionsSection() {
 
                   {/* Pay */}
                   {o.action === "pay" && !o.done && (
-                    <div style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                      <button type="button" disabled={busy} style={smallBtn(!busy)} onClick={() => act({ action: "pay", i: o.i })}>
-                        Pay £{n(o.amount ?? 0)}
+                    <div style={{ marginTop: 8 }}>
+                      <div style={{ fontSize: 11, color: "#c9bfa6", marginBottom: 6 }}>
+                        Open Send Money at the Local Bank and send £{n(o.amount ?? 0)} to <b style={{ color: GOLD }}>{o.payTo}</b>. It comes out of your cash
+                        (you have £{n(p.money)}), and ticks off here as soon as it lands.
+                      </div>
+                      <button type="button" style={smallBtn(true)} onClick={() => g.go("Local Bank")}>
+                        Go to the Local Bank
                       </button>
-                      <span style={{ fontSize: 11, color: "#9c927a" }}>You have £{n(p.money)} in cash.</span>
                     </div>
                   )}
 
@@ -398,40 +395,45 @@ export default function MissionsSection() {
 
                   {/* Jailbreak */}
                   {o.action === "jailbreak" && o.prisoners && (
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginTop: 8 }}>
-                      {o.prisoners.map((pr) => (
-                        <div key={pr.name} style={{ padding: 8, borderRadius: 8, background: pr.freed ? "rgba(47,93,58,0.3)" : "repeating-linear-gradient(90deg, #0e1411 0 10px, #1a221e 10px 12px)", border: `1px solid ${pr.freed ? "#2f5d3a" : "#3d4a41"}`, textAlign: "center" }}>
-                          <div style={{ fontFamily: "Georgia, serif", fontSize: 13 }}>{pr.name.replace(" Hartigan", "")}</div>
-                          <div style={{ fontSize: 11, color: "#9c927a", margin: "2px 0 6px" }}>
-                            Security {"■".repeat(pr.security)}
-                            {"□".repeat(5 - pr.security)}
+                    <div style={{ marginTop: 8 }}>
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+                        {o.prisoners.map((pr) => (
+                          <div key={pr.name} style={{ padding: 8, borderRadius: 8, background: pr.freed ? "rgba(47,93,58,0.3)" : "repeating-linear-gradient(90deg, #0e1411 0 10px, #1a221e 10px 12px)", border: `1px solid ${pr.freed ? "#2f5d3a" : "#3d4a41"}`, textAlign: "center" }}>
+                            <div style={{ fontFamily: "Georgia, serif", fontSize: 13, overflowWrap: "anywhere" }}>{pr.username}</div>
+                            <div style={{ fontSize: 11, color: "#9c927a", margin: "2px 0 4px" }}>
+                              Security {"■".repeat(pr.security)}
+                              {"□".repeat(5 - pr.security)}
+                            </div>
+                            {pr.freed ? (
+                              <span style={{ fontSize: 12, color: "#7fe08f" }}>Free ✓</span>
+                            ) : (
+                              <span style={{ fontSize: 11, color: "#c9bfa6" }}>Bust chance {pr.chance}%</span>
+                            )}
                           </div>
-                          {pr.freed ? (
-                            <span style={{ fontSize: 12, color: "#7fe08f" }}>Free ✓</span>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={busy || p.jailed > 0 || !o.here}
-                              style={smallBtn(!busy && p.jailed <= 0 && !!o.here)}
-                              onClick={() => act({ action: "jailbreak", i: o.i, name: pr.name })}
-                            >
-                              Break out · {pr.chance}%
-                            </button>
-                          )}
-                        </div>
-                      ))}
-                      <div style={{ gridColumn: "1 / -1", fontSize: 11, color: "#9c927a", textAlign: "center" }}>
-                        {p.jailed > 0 ? `You're locked up yourself for ${timerClock(Math.max(0, p.jailed - spent))}.` : !o.here ? `Get yourself to ${o.city} first.` : "Get caught and you'll be the one behind bars."}
+                        ))}
                       </div>
+                      {!o.done && (
+                        <div style={{ marginTop: 8, textAlign: "center" }}>
+                          <div style={{ fontSize: 11, color: "#c9bfa6", marginBottom: 6 }}>
+                            {p.jailed > 0
+                              ? `You're locked up yourself for ${timerClock(Math.max(0, p.jailed - spent))}.`
+                              : !o.here
+                                ? `They're in ${o.city}. Get yourself there, then bust them from the Jail page. Only you can see them in the list.`
+                                : "They're in the Jail list now. Only you can see them. Get caught and you'll be the one behind bars."}
+                          </div>
+                          <button type="button" style={smallBtn(true)} onClick={() => g.go("Jail")}>
+                            Go to the Jail
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
 
-                  {/* Shoot-out */}
+                  {/* Shoot-out: done from the Whack page */}
                   {o.action === "boss" && (
-                    <div key={hit} style={{ position: "relative", marginTop: 8, padding: 10, borderRadius: 8, background: "radial-gradient(circle at 50% 0%, #3a1512, #120a09)", border: "1px solid #5d2a22", animation: hit ? "rrShake 0.35s" : "none", overflow: "hidden" }}>
-                      {hit > 0 && <div style={{ position: "absolute", inset: 0, background: "#fff3c4", animation: "rrFlash 0.4s forwards", pointerEvents: "none" }} />}
+                    <div style={{ marginTop: 8, padding: 10, borderRadius: 8, background: "radial-gradient(circle at 50% 0%, #3a1512, #120a09)", border: "1px solid #5d2a22" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
-                        <strong style={{ fontFamily: "Georgia, serif", fontSize: 14 }}>{o.name}</strong>
+                        <strong style={{ fontFamily: "Georgia, serif", fontSize: 14 }}>{o.username ?? o.name}</strong>
                         <span style={{ color: "#f09a8c" }}>
                           {n(o.hp ?? 0)} / {n(o.maxHp ?? 0)}
                         </span>
@@ -443,28 +445,18 @@ export default function MissionsSection() {
                       </div>
                       <Progress have={p.health} need={100} colour="#2f8a4a" />
                       <div style={{ fontSize: 11, color: "#c9a89a", marginTop: 8 }}>
-                        Gun attack {p.firepower} · Protection {p.protection} · Bullets {n(p.bullets)}
+                        Gun attack {p.firepower} · Protection {p.protection} · Bullets {n(p.bullets)} · {n(o.bullets ?? 0)} a round
                       </div>
-                      {log.length > 0 && (
-                        <div style={{ marginTop: 6, fontSize: 12, lineHeight: 1.45, color: "#f1e8d3", fontFamily: "Georgia, serif", fontStyle: "italic" }}>
-                          {log.map((l, k) => (
-                            <div key={k}>{l}</div>
-                          ))}
-                        </div>
-                      )}
                       {!o.done && (
                         <div style={{ marginTop: 10, textAlign: "center" }}>
-                          <button
-                            type="button"
-                            disabled={busy || !o.here || p.jailed > 0}
-                            style={{ ...goldBtn(!busy && !!o.here && p.jailed <= 0), background: !busy && o.here ? "linear-gradient(180deg, #e0573f, #8f1d10)" : undefined, color: !busy && o.here ? "#fff" : undefined, border: !busy && o.here ? "1px solid #f08a6c" : undefined }}
-                            onClick={() => fire(o.i)}
-                          >
-                            🔫 Open fire · {n(o.bullets ?? 0)} bullets
-                          </button>
-                          <div style={{ fontSize: 11, color: "#c9a89a", marginTop: 6 }}>
-                            {!o.here ? `${o.name} is in ${o.city}. Get there first.` : "A better gun hits harder. Better protection keeps you standing."}
+                          <div style={{ fontSize: 11, color: "#c9a89a", marginBottom: 6 }}>
+                            {!o.here
+                              ? `${o.username ?? o.name} is in ${o.city}. Get there, then open fire from the Whack page. No detective needed.`
+                              : `${o.username ?? o.name} is waiting for you on the Whack page. No detective needed.`}
                           </div>
+                          <button type="button" style={smallBtn(true)} onClick={() => g.go("Whack")}>
+                            Go to Whack
+                          </button>
                         </div>
                       )}
                     </div>
