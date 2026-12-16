@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { rankForLevel } from "@/lib/ranks";
+import StaffLetters from "@/components/StaffLetters";
 
 type Car = { id: string; name: string; plate: string; city: string; held: boolean };
 type Prop = { id: string; city: string; game?: string };
@@ -171,6 +172,7 @@ const ACTION_NAMES: Record<string, string> = {
   clearheat: "Cleared border heat",
   resetoc: "Reset organised crime timer",
   setstaff: "Changed staff role",
+  viewletters: "Read a player's letters",
   setcaps: "Changed admin limits",
   renameplayer: "Renamed a player",
   renamecrew: "Renamed a crew",
@@ -1609,7 +1611,10 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
               </Section>
             </>
           )}
-
+          
+          <Section title="Letters between players" open={Boolean(open.letters)} onToggle={() => toggle("letters")}>
+          <StaffLetters username={t.username} />
+          </Section>
           <Section title="Send a letter" open={Boolean(open.letter)} onToggle={() => toggle("letter")}>
             <input value={subject} maxLength={100} placeholder="Subject" onChange={(e) => setSubject(e.target.value)} style={field} />
             <textarea value={text} rows={4} maxLength={5000} placeholder="Message" onChange={(e) => setText(e.target.value)} style={{ ...field, resize: "vertical" }} />
