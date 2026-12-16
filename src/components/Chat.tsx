@@ -1,8 +1,9 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { markChatSeen, markCrewSeen, seenMoments, setChatOpen } from "@/components/useChatUnread";
+import { IMG_TAG, imgTag } from "@/lib/imgtags";
 
 type Line = { id: string; name: string; rank: string; crew?: string; crewColor?: string; role: string; body: string; mine: boolean; alive?: boolean; reply?: { id: string; name: string; body: string; mine: boolean } | null; reports: number; at: string };
 
@@ -106,6 +107,56 @@ function Avatar({ name, role }: { name: string; role: string }) {
 const MENTION = /(@[A-Za-z0-9_]+)/g;
 const MENTION_END = /(^|\s)@([A-Za-z0-9_]*)$/;
 
+// A line with its picture (if it has one) shown under the words. Tapping the picture opens it full size.
+function renderLine(body: string, meLower: string, known: Set<string>) {
+  const re = new RegExp(IMG_TAG.source, "gi");
+  const out: ReactNode[] = [];
+  let last = 0;
+  let k = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(body))) {
+    const before = body.slice(last, m.index).trim();
+    if (before) out.push(<Fragment key={`t${k++}`}>{renderBody(before, meLower, known)}</Fragment>);
+    out.push(
+      <a key={`p${k++}`} href={`/api/img/${m[1]}`} target="_blank" rel="noreferrer" style={{ display: "block", margin: "4px 0 2px" }} onClick={(e) => e.stopPropagation()}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={`/api/img/${m[1]}`}
+          alt="Picture"
+          loading="lazy"
+          style={{ display: "block", maxWidth: "min(220px, 100%)", maxHeight: 240, borderRadius: 8, border: "1px solid rgba(214,178,94,0.35)", background: "#0e1411" }}
+        />
+      </a>
+    );
+    last = m.index + m[0].length;
+  }
+  const after = body.slice(last).trim();
+  if (after) out.push(<Fragment key={`t${k++}`}>{renderBody(after, meLower, known)}</Fragment>);
+  return out;
+}
+
+// A picture written out as words, for the little reply preview.
+const picWords = (body: string) => body.replace(new RegExp(IMG_TAG.source, "gi"), "📷 Picture").trim();
+
+// Shrinks a phone photo before it is sent, so it uploads quickly. GIFs are left alone so they keep moving.
+async function shrinkPicture(file: File): Promise<Blob> {
+  if (file.type === "image/gif" || !file.type.startsWith("image/")) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bmp.width * scale));
+    canvas.height = Math.max(1, Math.round(bmp.height * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    const out = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/jpeg", 0.9));
+    return out && out.size < file.size ? out : file;
+  } catch {
+    return file;
+  }
+}
+
 // Draws @names in gold. An @ that points at you is brighter.
 function renderBody(body: string, meLower: string, known: Set<string>) {
   return body.split(MENTION).map((part, i) => {
@@ -191,7 +242,7 @@ const CSS = `
   @keyframes rr-flash { 0% { filter: brightness(1.9); } 100% { filter: none; } }
   .rr-cv-row.pop { animation: rr-pop 0.16s ease-out; }
   @keyframes rr-pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-    .rr-cv-ment { position: absolute; left: 0; right: 0; bottom: 42px; z-index: 5; border: 1px solid #b0904a; border-radius: 10px; overflow: hidden; background: #141b17; box-shadow: 0 4px 14px rgba(0,0,0,0.6); }
+      .rr-cv-ment { position: absolute; left: 0; right: 0; bottom: 42px; z-index: 5; border: 1px solid #b0904a; border-radius: 10px; overflow: hidden; background: #141b17; box-shadow: 0 4px 14px rgba(0,0,0,0.6); }
   .rr-cv-ment button { display: block; width: 100%; text-align: left; padding: 8px 12px; font-size: 13px; font-family: inherit; color: #f1e8d3; background: transparent; border: 0; border-top: 1px solid rgba(176,144,74,0.25); cursor: pointer; }
   .rr-cv-ment button:first-child { border-top: 0; }
   .rr-cv-ment button:active { background: rgba(217,185,95,0.2); }
@@ -209,6 +260,8 @@ const CSS = `
   .rr-cv-send { flex-shrink: 0; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid #e0c46e; cursor: pointer; background: linear-gradient(180deg, #d9b95f, #8a6c26); color: #1a1405; box-shadow: 0 2px 6px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.35); transition: transform 0.1s, opacity 0.15s; }
   .rr-cv-send:active:not(:disabled) { transform: scale(0.92); }
   .rr-cv-send:disabled { opacity: 0.4; cursor: default; }
+  .rr-cv-pic { flex-shrink: 0; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid #b0904a; cursor: pointer; background: rgba(0,0,0,0.35); color: #f3e6bd; font-size: 16px; -webkit-tap-highlight-color: transparent; }
+  .rr-cv-pic:disabled { opacity: 0.5; cursor: default; }
   .rr-cv-new { position: absolute; left: 50%; transform: translateX(-50%); bottom: 96px; padding: 4px 13px; font-size: 11px; border-radius: 999px; border: 1px solid #e0c46e; background: linear-gradient(180deg, #d9b95f, #8a6c26); color: #1a1405; font-weight: 700; cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,0.55); }
   .rr-cv-close { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 0; background: transparent; color: #f3e6bd; font-size: 14px; cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
   .rr-cv-close span { width: 22px; height: 22px; border-radius: 50%; border: 1px solid #b0904a; background: rgba(0,0,0,0.35); display: grid; place-items: center; font-size: 11px; }
@@ -248,6 +301,8 @@ export default function ChatSection({ height, onClose, glass = false }: { height
   const [waiting, setWaiting] = useState({ g: 0, gTag: 0, c: 0, cTag: 0, f: 0 });
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const picRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
   const autoUntil = useRef(0);
   const prevLen = useRef(0);
   const stick = useRef(true);
@@ -439,8 +494,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     });
     return () => cancelAnimationFrame(f);
   }, [shown]);
-
-  // Names to offer after an @: the people who have spoken lately, newest first.
+    // Names to offer after an @: the people who have spoken lately, newest first.
   const names = useMemo(() => {
     const seen = new Set<string>();
     const out: string[] = [];
@@ -507,7 +561,8 @@ export default function ChatSection({ height, onClose, glass = false }: { height
 
   // Reply works like a messaging app: the line being answered shows in a small box above the input.
   const startReply = (m: Line) => {
-    setReplying({ id: m.id, name: m.name, body: m.body.length > 90 ? `${m.body.slice(0, 90)}…` : m.body });
+    const words = picWords(m.body);
+    setReplying({ id: m.id, name: m.name, body: words.length > 90 ? `${words.slice(0, 90)}…` : words });
     setOpen("");
     inputRef.current?.focus();
   };
@@ -565,8 +620,32 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     }
   };
 
-  const send = async () => {
-    const t = text.trim();
+  // A picture goes out straight away, with whatever is typed in the box as its caption.
+  const sendPicture = async (file: File | undefined) => {
+    if (picRef.current) picRef.current.value = "";
+    if (!file || uploading) return;
+    setUploading(true);
+    setNote("");
+    try {
+      const form = new FormData();
+      form.append("file", await shrinkPicture(file), file.name || "picture.jpg");
+      const res = await fetch("/api/img", { method: "POST", body: form });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok || !d.id) {
+        setNote(d.error ?? "The picture didn't upload. Try again.");
+        return;
+      }
+      await send(imgTag(String(d.id)));
+    } catch {
+      setNote("Couldn't reach the game. Try again.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const send = async (pic = "") => {
+    const words = text.trim();
+    const t = pic ? `${words}${words ? " " : ""}${pic}` : words;
     if (!t) return;
     const tmp = `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     const myName = me || lines.find((l) => l.mine)?.name || "";
@@ -587,7 +666,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     setPending((p) => p.filter((x) => x.id !== tmp));
     // If it didn't go, put the words back so nothing is lost.
     if (!ok) {
-      setText((cur) => (cur ? cur : t));
+      setText((cur) => (cur ? cur : words));
       setReplying((cur) => cur ?? quoted);
     }
   };
@@ -728,8 +807,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
 
                 <div data-mid={m.id} className={m.id.startsWith("tmp-") ? "rr-cv-row pop" : "rr-cv-row"} style={{ flexDirection: m.mine ? "row-reverse" : "row", marginTop: grouped ? 2 : newDay ? 4 : 10 }}>
                   <div style={{ width: 28, flexShrink: 0 }}>{!grouped && !m.mine && <Avatar name={m.name} role={m.role} />}</div>
-
-                  <div style={{ maxWidth: "80%", minWidth: 0, display: "flex", flexDirection: "column", alignItems: m.mine ? "flex-end" : "flex-start" }}>
+                                    <div style={{ maxWidth: "80%", minWidth: 0, display: "flex", flexDirection: "column", alignItems: m.mine ? "flex-end" : "flex-start" }}>
                     {!grouped && !m.mine && (
                       <div style={{ display: "flex", alignItems: "center", gap: 5, margin: "0 5px 2px", fontSize: 11 }}>
                         <Link
@@ -808,7 +886,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                           <span>{m.reply.body || "Message not shown"}</span>
                         </span>
                       )}
-                      {renderBody(m.body, meLower, known)}
+                      {renderLine(m.body, meLower, known)}
                       {staff >= 2 && m.reports > 0 && <span style={{ color: "#f0988a", fontSize: 11 }}> ⚑{m.reports}</span>}
                     </div>
 
@@ -879,10 +957,14 @@ export default function ChatSection({ height, onClose, glass = false }: { height
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                send();
+                void send();
               }}
               style={{ display: "flex", gap: 7, alignItems: "center" }}
             >
+              <input ref={picRef} type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => void sendPicture(e.target.files?.[0])} />
+              <button type="button" className="rr-cv-pic" disabled={uploading} onClick={() => picRef.current?.click()} aria-label="Send a picture" title="Send a picture">
+                {uploading ? "…" : "📷"}
+              </button>
               <div style={{ position: "relative", flex: 1, minWidth: 0, display: "flex" }}>
                 {suggestions.length > 0 && (
                   <div className="rr-cv-ment">
