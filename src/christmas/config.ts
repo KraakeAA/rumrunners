@@ -10,7 +10,7 @@ const day = (now: number) => new Date(now).getUTCDate();
 
 // The ornaments and the Ornament Store are switched off. Set this to true to bring them back.
 // (The snow still falls in December either way.)
-export const ORNAMENTS_ENABLED = false;
+export const ORNAMENTS_ENABLED = true;
 
 export const christmasOn = (now: number = Date.now()) => month(now) === 11;
 export const storeOpen = (now: number = Date.now()) =>
