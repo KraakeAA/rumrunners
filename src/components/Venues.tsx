@@ -772,7 +772,7 @@ export function CitiesSection() {
         <TitleRow label="Nation Don" name={data.boss} tone="gold" />
       </div>
 
-      <RaidBannerView state={raidState} />
+          <RaidBannerView state={raidState} noBanner />
 
       <div style={{ display: "grid", gap: 3, marginTop: 3 }}>
         {cities.map((city) => {
