@@ -32,7 +32,8 @@ type Supply = {
   image: string;
   uses: number; // uses one find gives: 20 for a packet of cigarettes, otherwise 1
   quantity: number; // uses left
-  waitLeft: number;
+  waitLeft: number; // seconds left when the panel last loaded
+  waitTotal?: number; // the full wait after a use, in seconds
 };
 type Data = {
   name: string;
@@ -44,6 +45,7 @@ type Data = {
   bullets: number;
   wealth: string;
   retireInHours: number;
+  shield?: { left: number; total: number } | null;
   ride?: { name: string; plate: string; city: string; boot: number; loaded: number } | null;
   life: {
     crimes: number;
@@ -417,13 +419,13 @@ function CharacterArt({
       {/* The guard dog stands beside him even with the Hit Squad behind. */}
       {weapon === "gun:hit_squad" && protection === "protection:guard_dog" && <Layer src="/images/scene/guard_dog.webp" />}
       {/* The hired heavy stands in front on his right, smaller, when the Hit Squad is behind. */}
-      {weapon === "gun:hit_squad" && protection === "protection:bodyguard" && <Layer src="/images/scene/bodyguard_small.webp" />}
+            {weapon === "gun:hit_squad" && protection === "protection:bodyguard" && <Layer src="/images/scene/bodyguard_small.webp" />}
     </div>
   );
 }
 
 function LegacyArt({ worn }: { worn: Record<string, string | undefined> }) {
-    const paths = artPaths(worn.primary);
+  const paths = artPaths(worn.primary);
   const key = paths[0];
   const [state, setState] = useState({ key, attempt: 0 });
   const attempt = state.key === key ? state.attempt : 0;
@@ -536,6 +538,21 @@ export default function CharacterPanel({
     setBusy(false);
   }
   const [tab, setTab] = useState<"character" | "kit" | "stats" | "settings">("character");
+  // Item cool-downs count down live: the time each answer arrived, and a clock that ticks once a second.
+  const [loadedAt, setLoadedAt] = useState(() => Date.now());
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  useEffect(() => {
+    setLoadedAt(Date.now());
+    setNowTick(Date.now());
+  }, [data]);
+  const anyWaiting = (data?.supplies ?? []).some((x) => x.waitLeft > 0) || (data?.shield?.left ?? 0) > 0;
+  useEffect(() => {
+    if (!anyWaiting) return;
+    const t = window.setInterval(() => setNowTick(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, [anyWaiting]);
+  const shieldLeft = Math.max(0, (data?.shield?.left ?? 0) - Math.floor((nowTick - loadedAt) / 1000));
+  const leftOf = (x: Supply) => Math.max(0, x.waitLeft - Math.floor((nowTick - loadedAt) / 1000));
     const load = useCallback(async () => {
     try {
       const res = await fetch("/api/character", { cache: "no-store" });
@@ -743,6 +760,27 @@ export default function CharacterPanel({
                   </div>
                 ))}
               </div>
+              {data.shield && shieldLeft > 0 && (
+                <div
+                  title="No one can shoot you while this lasts. It ends early if you go after another player or are worth £300,000,000 or more."
+                  style={{ marginTop: 8, border: "1px solid #2f5a72", background: "linear-gradient(180deg, #10222c, #0a141a)", borderRadius: 3, padding: "5px 8px" }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                    <span style={{ fontSize: 10, letterSpacing: 1.2, textTransform: "uppercase", color: "#8ec9e8", whiteSpace: "nowrap" }}>🛡 New-player protection</span>
+                    <span style={{ fontSize: 13, color: "#d6eefa", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{shieldText(shieldLeft)}</span>
+                  </div>
+                  <div style={{ marginTop: 4, height: 4, background: "#06090b", borderRadius: 2, overflow: "hidden" }}>
+                    <div
+                      style={{
+                        width: `${Math.max(0, Math.min(100, (shieldLeft / data.shield.total) * 100))}%`,
+                        height: "100%",
+                        background: "linear-gradient(90deg, #3a86bf, #8ad0f5)"
+                      }}
+                    />
+                  </div>
+                  <div style={{ fontSize: 10, color: "#7f9aa8", marginTop: 3 }}>No one can shoot you. Attacking another player ends it.</div>
+                </div>
+              )}
             </div>
 
             <div style={{ display: "flex", background: "#0f0d09" }}>
@@ -779,7 +817,7 @@ export default function CharacterPanel({
             <>
             {/* STAGE: THE PICTURE, THEN THE TWO SLOTS IN A ROW UNDER IT */}
             <div style={{ background: "#0b0b0a", borderBottom: "1px solid #3a372f" }}>
-              <CharacterArt
+                            <CharacterArt
                 gender={data.gender}
                 worn={wornFor(data.slots)}
                 weapon={slotCol("right")[0]?.item?.type}
@@ -850,7 +888,7 @@ export default function CharacterPanel({
                 aria-hidden="true"
                 style={{
                   writingMode: "vertical-rl",
-                                    transform: "rotate(180deg)",
+                  transform: "rotate(180deg)",
                   fontSize: 9,
                   letterSpacing: 2,
                   color: "#a8a59a",
@@ -1081,7 +1119,7 @@ export default function CharacterPanel({
                       </div>
                     )}
                     {kitItem.equipped && (
-                      <div style={{ marginTop: 6, fontSize: 9, letterSpacing: 1.6, textTransform: "uppercase", color: "#c69a48" }}>Equipped</div>
+                                        <div style={{ marginTop: 6, fontSize: 9, letterSpacing: 1.6, textTransform: "uppercase", color: "#c69a48" }}>Equipped</div>
                     )}
                   </div>
                   <div style={{ marginTop: 8 }}>
@@ -1119,7 +1157,7 @@ export default function CharacterPanel({
                   <div style={{ border: "1px solid #3d3b34", background: "#232321", padding: "8px 10px", borderRadius: 3, fontSize: 12, lineHeight: 1.4 }}>
                     <div style={{ color: "#b7ad93" }}>{foundItem.line}</div>
                     <div style={{ marginTop: 6, color: foundItem.state === "Opened" ? "#e0a24f" : "#6fcf6f" }}>{foundItem.state}</div>
-                                        <div style={{ marginTop: 6, fontSize: 11, color: "#8f8873" }}>Open it under Whack, in the Witness Statements tab, or sell it here. Listing costs 1% of the price (at least £50, or 1 gold). Gold sales pay no sale tax.</div>
+                    <div style={{ marginTop: 6, fontSize: 11, color: "#8f8873" }}>Open it under Whack, in the Witness Statements tab, or sell it here. Listing costs 1% of the price (at least £50, or 1 gold). Gold sales pay no sale tax.</div>
                   </div>
                   <div style={{ marginTop: 8, display: "flex", gap: 6, alignItems: "center" }}>
                     <input
@@ -1157,18 +1195,25 @@ export default function CharacterPanel({
                   <div style={{ marginTop: 8, display: "flex", gap: 8, alignItems: "center" }}>
                     <button
                       type="button"
-                      disabled={busy || supplyItem.waitLeft > 0}
+                      disabled={busy || leftOf(supplyItem) > 0}
                       onClick={() => useSupply(supplyItem.type)}
-                      style={{ ...smallBtn, opacity: busy || supplyItem.waitLeft > 0 ? 0.45 : 1 }}
+                      style={{ ...smallBtn, opacity: busy || leftOf(supplyItem) > 0 ? 0.45 : 1 }}
                     >
-                      {supplyItem.button}
+                      {leftOf(supplyItem) > 0 ? `Ready in ${coolText(leftOf(supplyItem))}` : supplyItem.button}
                     </button>
-                    {supplyItem.waitLeft > 0 && (
-                      <span style={{ fontSize: 11, color: "#e0a24f" }}>
-                        Ready in {Math.floor(supplyItem.waitLeft / 3600) > 0 ? `${Math.floor(supplyItem.waitLeft / 3600)}h ` : ""}
-                        {Math.ceil((supplyItem.waitLeft % 3600) / 60)}m
+                    {leftOf(supplyItem) > 0 && supplyItem.waitTotal ? (
+                      <span style={{ flex: 1, height: 6, borderRadius: 3, background: "#2a2a26", overflow: "hidden" }}>
+                        <span
+                          style={{
+                            display: "block",
+                            height: "100%",
+                            width: `${Math.max(0, Math.min(100, 100 - (leftOf(supplyItem) / supplyItem.waitTotal) * 100))}%`,
+                            background: "linear-gradient(90deg, #8a7038, #e4c04d)",
+                            transition: "width 1s linear"
+                          }}
+                        />
                       </span>
-                    )}
+                    ) : null}
                   </div>
                 </>
               ) : (
@@ -1274,6 +1319,29 @@ export default function CharacterPanel({
                       }}
                     >
                       <SupplyTile src={x.image} k={x.key} />
+                      {leftOf(x) > 0 && (
+                        // Cooling down: the tile darkens, a clock-hand sweep shows how far through the wait it is, and the time left counts down.
+                        <span
+                          aria-label={`Ready in ${coolText(leftOf(x))}`}
+                          style={{
+                            position: "absolute",
+                            inset: 0,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            background: x.waitTotal
+                              ? `conic-gradient(rgba(0,0,0,0.25) ${Math.max(0, Math.min(100, 100 - (leftOf(x) / x.waitTotal) * 100))}%, rgba(0,0,0,0.72) 0)`
+                              : "rgba(0,0,0,0.65)",
+                            color: "#f7efdb",
+                            fontSize: 10,
+                            fontWeight: 700,
+                            textShadow: "0 1px 2px #000",
+                            letterSpacing: 0.2
+                          }}
+                        >
+                          {coolText(leftOf(x))}
+                        </span>
+                      )}
                       {x.quantity > 1 && (
                         <span style={{ position: "absolute", right: 2, bottom: 1, fontSize: 10, fontWeight: 700, color: "#f7efdb", textShadow: "0 1px 2px #000" }}>
                           {x.quantity}
@@ -1294,6 +1362,24 @@ export default function CharacterPanel({
     </div>
   );
 }
+// The shield's time left: "6d 23:59:12", or "23:59:12" on the last day.
+function shieldText(secs: number): string {
+  const d = Math.floor(secs / 86400);
+  const h = Math.floor((secs % 86400) / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  const s = secs % 60;
+  const clock = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  return d > 0 ? `${d}d ${clock}` : clock;
+}
+
+// A cool-down as a short clock: "1:45" under an hour, "1h 05m" over.
+function coolText(secs: number): string {
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  const s = secs % 60;
+  return h > 0 ? `${h}h ${String(m).padStart(2, "0")}m` : `${m}:${String(s).padStart(2, "0")}`;
+}
+
 // The picture on an item tile, from public/images/items/supplies/. If the picture is missing, a simple sign shows.
 const SUPPLY_SIGN: Record<string, string> = { cigarette: "🚬", cigarettes: "🚬", coffee: "☕", beer: "🍺", joint: "🌿", ticket: "🎫", lootbox: "📦" };
 function SupplyTile({ src, k }: { src: string; k: string }) {
