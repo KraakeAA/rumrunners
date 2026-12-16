@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CITIES } from "@/lib/venues";
 
-// Police raids (see src/lib/raids.ts): one city at a time, for an hour. Crimes there pay 50% more,
+// Police raids (see src/lib/raids.ts): one city at a time, for 15 minutes. Crimes there pay 50% more,
 // but you are twice as likely to be caught.
 
 export type RaidInfo = { city: string; startsAt: string; endsAt: string };
@@ -59,19 +59,27 @@ export function raidClock(secs: number): string {
 // The flashing red light used on the banner and on the raided city's card.
 export const RAID_CSS = `
 @keyframes rrRaidFlash {
-  0%, 100% { background-color: rgba(120, 12, 12, 0.92); border-color: #ff4a3a; box-shadow: 0 0 14px rgba(255, 40, 30, 0.75); }
-  50% { background-color: rgba(40, 6, 6, 0.92); border-color: #7a1810; box-shadow: 0 0 2px rgba(255, 40, 30, 0.2); }
+  0%, 100% { background-color: rgba(110, 14, 12, 0.85); border-color: #e0453a; box-shadow: 0 0 8px rgba(255, 40, 30, 0.45); }
+  50% { background-color: rgba(45, 10, 8, 0.85); border-color: #6a1a14; box-shadow: 0 0 1px rgba(255, 40, 30, 0.1); }
 }
 @keyframes rrRaidCard {
-  0%, 100% { box-shadow: 0 0 0 2px #ff3b2f, 0 0 18px rgba(255, 40, 30, 0.8); border-color: #ff3b2f; }
-  50% { box-shadow: 0 0 0 2px #5a120c, 0 0 2px rgba(255, 40, 30, 0.15); border-color: #5a120c; }
+  0%, 100% { box-shadow: 0 0 8px rgba(255, 40, 30, 0.5); border-color: #e0453a; }
+  50% { box-shadow: 0 0 1px rgba(255, 40, 30, 0.1); border-color: #5a2a22; }
 }
 @keyframes rrRaidTint {
-  0%, 100% { opacity: 0.38; }
-  50% { opacity: 0.05; }
+  0%, 100% { opacity: 0.16; }
+  50% { opacity: 0.02; }
+}
+@keyframes rrSirenRed {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.2; }
+}
+@keyframes rrSirenBlue {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rr-raid-flash, .rr-raid-card, .rr-raid-tint { animation: none !important; }
+  .rr-raid-flash, .rr-raid-card, .rr-raid-tint, .rr-siren-red, .rr-siren-blue { animation: none !important; }
 }
 `;
 
@@ -115,7 +123,7 @@ export function RaidBannerView({ state, onlyHere = false, noBanner = false }: { 
           style={{
             margin: "6px 0",
             padding: "8px 10px",
-            border: "1px solid #ff4a3a",
+            border: "1px solid #e0453a",
             borderRadius: 4,
             color: "#fff1ea",
             textAlign: "center",
