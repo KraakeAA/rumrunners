@@ -23,7 +23,8 @@ import {
   drinkBoostLeft,
   cashPrice,
   drinkByKey,
-  drinkPrice
+  drinkPrice,
+  safeZone
 } from "@/lib/speakeasy";
 
 const HOUR = 3_600_000;
@@ -38,20 +39,23 @@ function whenText(at: number, now: number): string {
   return `in ${h} hour${h === 1 ? "" : "s"}${m ? ` ${m} minute${m === 1 ? "" : "s"}` : ""}`;
 }
 
+// The player's timezone, sent by their browser, so the bar keeps their local evening hours.
+const zoneOf = (req: Request) => safeZone(req.headers.get("x-time-zone"));
+
 // What the page needs: opening hours, your cash, the drinks with today's prices and waits, and any boosts running.
-async function view(playerId: string) {
+async function view(playerId: string, tz: string) {
   const p = await prisma.player.findUnique({
     where: { id: playerId },
     select: { money: true, gold: true, rankLevel: true, currentCity: true, suppliesUsedAt: true }
   });
   if (!p) return null;
   const now = Date.now();
-  const open = barOpenNow(now);
+  const open = barOpenNow(now, tz);
   return {
     open,
     closedText: SPEAKEASY_OPEN ? SHUT_TEXT : CLOSED_TEXT,
     hoursText: HOURS_TEXT,
-    changeIn: SPEAKEASY_OPEN ? barChangeIn(now) : 0,
+    changeIn: SPEAKEASY_OPEN ? barChangeIn(now, tz) : 0,
     city: p.currentCity,
     money: p.money,
     gold: p.gold,
@@ -74,12 +78,12 @@ async function view(playerId: string) {
   };
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const me = await prisma.player.findUnique({ where: { userId }, select: { id: true } });
   if (!me) return NextResponse.json({ error: "Player not found." }, { status: 404 });
-  return NextResponse.json(await view(me.id));
+  return NextResponse.json(await view(me.id, zoneOf(req)));
 }
 
 // Eddie's word on the street. One of a few kinds of tip, picked at random.
@@ -135,7 +139,7 @@ export async function POST(req: Request) {
   if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
 
   // Eddie only serves in opening hours (and not at all while the master switch is off).
-  if (!barOpenNow()) return NextResponse.json({ error: SPEAKEASY_OPEN ? SHUT_TEXT : CLOSED_TEXT }, { status: 400 });
+  if (!barOpenNow(Date.now(), zoneOf(req))) return NextResponse.json({ error: SPEAKEASY_OPEN ? SHUT_TEXT : CLOSED_TEXT }, { status: 400 });
 
   const body = await req.json().catch(() => ({}));
   const action = String(body.action ?? "");
@@ -185,7 +189,7 @@ export async function POST(req: Request) {
     });
 
     const me = await prisma.player.findUnique({ where: { userId }, select: { id: true } });
-    return NextResponse.json({ ok: true, message: result.text, ...(me ? await view(me.id) : {}) });
+    return NextResponse.json({ ok: true, message: result.text, ...(me ? await view(me.id, zoneOf(req)) : {}) });
   } catch (err) {
     const m = err instanceof Error ? err.message : "";
     if (m.startsWith("WAIT:")) {
