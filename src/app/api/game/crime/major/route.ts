@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
-import { isAdminUser } from "@/lib/admin-bypass";
+import { isAdminUser, strengthFor } from "@/lib/admin-bypass";
 import { levelOf } from "@/lib/training";
-import { crimeAttemptsToMaster, energyAfterRegen, maxEnergyFor } from "@/lib/game";
+import { energyAfterRegen, maxEnergyFor } from "@/lib/game";
 import { playMajor } from "@/lib/major-play";
-import { majorCooldownSeconds, MAJOR_CRIMES, majorMinEnergy, majorPay, tierCrimes, tierMastered } from "@/lib/major-crimes";
+import { crimeDone, gunBonusOf, majorCooldownSeconds, MAJOR_CRIMES, majorMinEnergy, majorPay, tierCrimes, tierMastered } from "@/lib/major-crimes";
 
 // Which major jobs are open to this player, how long each has to wait, and what each would pay with the energy on hand.
 export async function GET() {
@@ -22,6 +22,8 @@ export async function GET() {
     _count: { _all: true }
   });
   const practice = new Map(groups.map((g) => [g.crimeType, g._count._all]));
+  // The gun in hand counts towards 100%, the same as on the Crimes page.
+  const gun = gunBonusOf(player.equipped, strengthFor(admin, player.strengthPts));
   const staminaLevel = levelOf(player.staminaPts);
   const regen = energyAfterRegen(player.energy, maxEnergyFor(player.rankLevel), player.lastEnergyAt, now, staminaLevel);
 
@@ -39,11 +41,11 @@ export async function GET() {
     jobs.push({
       id: m.id,
       tier: m.tier,
-      open: admin || tierMastered(m.tier, practice),
+      open: admin || tierMastered(m.tier, practice, gun),
       wait: admin ? 0 : wait,
       minEnergy: majorMinEnergy(m.tier),
       pay: majorPay(m.tier, player.rankLevel, staminaLevel, majorMinEnergy(m.tier)),
-      mastered: crimes.filter((c) => (practice.get(c.name) ?? 0) >= crimeAttemptsToMaster(c)).length,
+      mastered: crimes.filter((c) => crimeDone(c, practice, gun)).length,
       total: crimes.length
     });
   }
