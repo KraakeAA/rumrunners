@@ -7,11 +7,10 @@ import { getSessionUserId } from "@/lib/session";
 import { ABSOLUTE_MAX_BET, HOUSE_MAX_BET, MIN_BET, MIN_OWNER_MAX_BET, OPENING_WINDOW_MS, houseMaxBet, isHouseOnly } from "@/lib/venues";
 import { expireEscrowIfStale } from "@/lib/escrow";
 import { getPlinkoSettings } from "@/lib/plinko-settings";
-import { staffLevel } from "@/lib/staff";
+import { STAFF_ONLY_CASINO_CITIES, staffLevel } from "@/lib/staff";
 
-// Cities whose casinos belong to the staff. Admins and moderators may only gamble here,
-// and everyone else is turned away at the door. Every other city is for players only.
-const STAFF_ONLY_CASINO_CITIES = ["Glasgow"];
+// Casinos in STAFF_ONLY_CASINO_CITIES (see src/lib/staff.ts) belong to the staff. Admins and moderators may only gamble
+// there, and everyone else is turned away at the door. Every other city is for players only.
 
 type Tx = Prisma.TransactionClient;
 
