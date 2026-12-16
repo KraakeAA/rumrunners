@@ -297,6 +297,8 @@ export default function CrimesPage() {
   const [crimeTier, setCrimeTier] = useState(-1);
     // How many times you have tried each crime: your chance grows with every attempt.
   const [practice, setPractice] = useState<Record<string, number>>({});
+  // The gun in your hand and the small boost it gives every crime (see gunCrimeBonus in src/lib/game.ts).
+  const [gun, setGun] = useState<{ name: string; bonus: number } | null>(null);
   useEffect(() => {
     if (g.busy) return;
     let alive = true;
@@ -304,6 +306,7 @@ export default function CrimesPage() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (alive && d && d.practice && typeof d.practice === "object") setPractice(d.practice);
+        if (alive && d) setGun(d.gun && typeof d.gun.bonus === "number" ? { name: String(d.gun.name), bonus: d.gun.bonus } : null);
       })
       .catch(() => {});
     return () => {
@@ -363,7 +366,7 @@ export default function CrimesPage() {
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-      <style>{`@keyframes crimeInR { from { opacity: 0; } to { opacity: 1; } } @keyframes crimeInL { from { opacity: 0; } to { opacity: 1; } }`}</style>
+            <style>{`@keyframes crimeInR { from { opacity: 0; } to { opacity: 1; } } @keyframes crimeInL { from { opacity: 0; } to { opacity: 1; } }`}</style>
       <div style={titleBarStyle}>Crimes</div>
       <HalfTimerBadge what="crime" />
 
@@ -441,6 +444,11 @@ export default function CrimesPage() {
       </div>
 
       <div style={{ height: 4 }} />
+
+      {/* The gun in your hand gives a small boost to every crime. */}
+      <div style={{ fontSize: 11.5, color: gun ? "#a6f09c" : "#a89f86", textAlign: "center", margin: "0 0 4px" }}>
+        {gun ? `🔫 ${gun.name}: +${Math.round(gun.bonus * 100)}% success on crimes` : "🔫 Equip a gun in Character for a small boost on crimes."}
+      </div>
 
       <div
         key={activeTier}
@@ -545,7 +553,7 @@ export default function CrimesPage() {
                 name={crime.name}
                 text={locked ? `Unlocks at ${rankForLevel(crime.minRankLevel)}` : PLAIN[crime.id] ?? crime.description}
                 locked={locked}
-                chance={crimeChance(baseCrime, practice[crime.id] ?? 0)}
+                chance={crimeChance(baseCrime, practice[crime.id] ?? 0, gun?.bonus ?? 0)}
                 energy={crimeEnergy}
                 wait={waitShown(crimeCooldownSeconds(crime.energyCost))}
                 halved={half}
@@ -584,7 +592,7 @@ export default function CrimesPage() {
                     <ClockIcon color={half ? "#f0c14b" : undefined} />
                     {waitShown(crimeCooldownSeconds(crime.energyCost))}
                   </span>
-                  <ChanceBar chance={crimeChance(baseCrime, practice[crime.id] ?? 0)} />
+                  <ChanceBar chance={crimeChance(baseCrime, practice[crime.id] ?? 0, gun?.bonus ?? 0)} />
                   <button
                     type="button"
                     disabled={disabled}
