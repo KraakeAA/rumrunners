@@ -1,3 +1,7 @@
+// Cities whose casinos are staff-only: admins and moderators gamble here and nowhere else, and players are turned away.
+// Because they are staff-run, these casinos are left out of every statistic and money total, and their wealth isn't shown.
+export const STAFF_ONLY_CASINO_CITIES = ["Glasgow"];
+
 // Staff levels: 0 player, 1 helper (tickets), 2 moderator (tickets, bans, reports), 3 admin (everything).
 export function staffLevel(user: { isAdmin: boolean; staffRole?: string | null } | null | undefined): number {
   if (!user) return 0;
