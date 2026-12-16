@@ -2,6 +2,7 @@
 //
 // Each mission has a contact who gives the job, an opening and a closing cutscene, a list of objectives and a
 // reward. After a mission is finished there is a wait (waitHours) before the next one can be taken.
+// Each mission asks for more than the last, and the waits grow too, so the story gets longer as you climb.
 // Missions are open to everyone. Later objectives use places that open with rank (auto theft at Thug, rackets
 // and organised crime later), and the XP the missions pay helps you get there.
 //
@@ -198,16 +199,16 @@ export const MISSIONS: Mission[] = [
       { who: "narrator", text: "A note in your pocket says one thing: the Crooked Anchor, Wapping. Ask for Nell." },
       { who: "nell", text: "So you're the one my sister wrote about. You look like a drowned cat." },
       { who: "you", text: "I can earn my keep." },
-      { who: "nell", text: "Everybody says that. Few mean it. Go out there and work the streets. Ten clean jobs, no excuses." },
+      { who: "nell", text: "Everybody says that. Few mean it. Go out there and work the streets. Twenty clean jobs, no excuses." },
       { who: "nell", text: "Then come back here, to London, and we'll talk about real money." }
     ],
     outro: [
-      { who: "nell", text: "Ten jobs and you're still in one piece. Not bad for a drowned cat." },
+      { who: "nell", text: "Twenty jobs and you're still in one piece. Not bad for a drowned cat." },
       { who: "nell", text: "Here. That's your cut, and a bit extra for not getting nicked." },
       { who: "nell", text: "Rest your legs. I've got a friend in Birmingham who needs a favour, and he doesn't like waiting." }
     ],
     objectives: [
-      { kind: "crimes", n: 10 },
+      { kind: "crimes", n: 20 },
       { kind: "city", city: "London" }
     ],
     reward: { cash: 2_000, xp: 800, items: [{ key: "cigarette", n: 2 }] },
@@ -226,7 +227,7 @@ export const MISSIONS: Mission[] = [
       { who: "narrator", text: "Digbeth. The smell of the canal, the clatter of the gun works, and a narrow office above a tobacconist." },
       { who: "solly", text: "Nell's new runner. Sit, sit. You know what this is?" },
       { who: "solly", text: "This is a ledger. Every debt in the Midlands lives in here. Including hers." },
-      { who: "solly", text: "Pay what she owes, then show me you can make money in my city. Fifteen good jobs. I'll be watching the books." }
+      { who: "solly", text: "Pay what she owes, then show me you can make money in my city. Thirty-five good jobs. I'll be watching the books." }
     ],
     outro: [
       { who: "solly", text: "Paid in full, and you earned on top. I'm crossing Nell's name out. First time in nine years." },
@@ -234,7 +235,7 @@ export const MISSIONS: Mission[] = [
     ],
     objectives: [
       { kind: "pay", amount: 1_500, to: "Solly Brandt" },
-      { kind: "crimes", n: 15 },
+      { kind: "crimes", n: 35 },
       { kind: "city", city: "Birmingham" }
     ],
     reward: { cash: 5_000, xp: 1_500, items: [{ key: "coffee", n: 1 }] },
@@ -274,7 +275,7 @@ export const MISSIONS: Mission[] = [
       }
     ],
     reward: { cash: 10_000, xp: 3_000, items: [{ key: "joint", n: 2 }] },
-    waitHours: 2
+    waitHours: 3
   },
   {
     n: 4,
@@ -282,20 +283,20 @@ export const MISSIONS: Mission[] = [
     contact: "solly",
     city: "Birmingham",
     scene: "/images/banners/cars.webp",
-    brief: "Solly needs motors for the racecourse season. Steal him three cars.",
+    brief: "Solly needs motors for the racecourse season. Steal him six cars.",
     intro: [
       { who: "solly", text: "Race season. Every bookie in the Midlands needs to get to Doncaster, Epsom, Aintree. Fast." },
       { who: "solly", text: "Fast needs motors. Motors cost money. Unless, of course, somebody finds them lying about." },
       { who: "you", text: "How many?" },
-      { who: "solly", text: "Three will do. I'm not fussy about the colour. I am fussy about the plates." }
+      { who: "solly", text: "Six will do. I'm not fussy about the colour. I am fussy about the plates." }
     ],
     outro: [
-      { who: "solly", text: "Three motors, three new plates. My lads will be at Epsom before the Yard has its boots on." },
+      { who: "solly", text: "Six motors, six new plates. My lads will be at Epsom before the Yard has its boots on." },
       { who: "solly", text: "A railway pass, for a traveller. You'll be going north soon. Ma Kelly has asked about you." }
     ],
-    objectives: [{ kind: "thefts", n: 3 }],
+    objectives: [{ kind: "thefts", n: 6 }],
     reward: { cash: 15_000, xp: 6_000, items: [{ key: "ticket", n: 1 }] },
-    waitHours: 2
+    waitHours: 3
   },
   {
     n: 5,
@@ -307,20 +308,20 @@ export const MISSIONS: Mission[] = [
     intro: [
       { who: "narrator", text: "Liverpool. The great liners sit in the Mersey like sleeping whales, waiting for the tide." },
       { who: "kelly", text: "So you're Nell's. She says you've got quick hands. Let's see if you've got a strong back." },
-      { who: "kelly", text: "The Laconia sails Friday. In her hold there's a space shaped exactly like ten crates of rum." },
+      { who: "kelly", text: "The Laconia sails Friday. In her hold there's a space shaped exactly like twenty crates of rum." },
       { who: "kelly", text: "America's dry as a bone, lad. They'll pay anything for a drop of the good stuff." },
       { who: "kelly", text: "Bring the crates here, to Liverpool, in the boot of your own motor. I'll be waiting on the quay." }
     ],
     outro: [
-      { who: "kelly", text: "Ten crates, stowed under the third-class linen. New York won't know what hit it." },
+      { who: "kelly", text: "Twenty crates, stowed under the third-class linen. New York won't know what hit it." },
       { who: "kelly", text: "You did all right. Have a pint on me. And go and see Ruby Lark in Manchester. She's got ears everywhere." }
     ],
     objectives: [
-      { kind: "deliver", booze: "rum", n: 10, city: "Liverpool", to: "Ma Kelly" },
+      { kind: "deliver", booze: "rum", n: 20, city: "Liverpool", to: "Ma Kelly" },
       { kind: "city", city: "Liverpool" }
     ],
-        reward: { cash: 25_000, xp: 9_000, items: [{ key: "beer", n: 1 }] },
-    waitHours: 2
+    reward: { cash: 25_000, xp: 9_000, items: [{ key: "beer", n: 1 }] },
+    waitHours: 4
   },
   {
     n: 6,
@@ -333,21 +334,21 @@ export const MISSIONS: Mission[] = [
       { who: "narrator", text: "Manchester. Smoke, rain, and a jazz band in a cellar off Deansgate." },
       { who: "ruby", text: "Nell's little bird. Sit down, darling, you're blocking my light." },
       { who: "ruby", text: "I only talk to people who matter. People who move money. Lots of it." },
-      { who: "ruby", text: "Sell a hundred crates of anything, anywhere. Then go and have a proper drink at Eddie's place, like a gentleman." },
-      { who: "eddie", text: "Ruby sent you? Then the first one's not on the house. Nothing's on the house." },
+      { who: "ruby", text: "Sell two hundred and fifty crates of anything, anywhere. Then go and have a proper drink at Eddie's place, like a gentleman." },
+            { who: "eddie", text: "Ruby sent you? Then the first one's not on the house. Nothing's on the house." },
       { who: "ruby", text: "Do that, and I'll tell you something about Inspector Crane that'll curl your hair." }
     ],
     outro: [
-      { who: "ruby", text: "A hundred crates. You're making a name for yourself. That's dangerous, you know." },
+      { who: "ruby", text: "Two hundred and fifty crates. You're making a name for yourself. That's dangerous, you know." },
       { who: "ruby", text: "Here's my secret. Crane doesn't just take bribes. He's on Don Moretti's payroll. It was Moretti who wanted Nell's boys locked up." },
       { who: "ruby", text: "Moretti wants Wapping. And Nell's in the way." }
     ],
     objectives: [
-      { kind: "crates", n: 100 },
+      { kind: "crates", n: 250 },
       { kind: "drink" }
     ],
     reward: { cash: 40_000, xp: 15_000, items: [{ key: "coffee", n: 2 }] },
-    waitHours: 2
+    waitHours: 4
   },
   {
     n: 7,
@@ -361,7 +362,7 @@ export const MISSIONS: Mission[] = [
       { who: "narrator", text: "Glasgow. The shipyards roar on the Clyde. In the Gorbals, every doorway has a pair of eyes." },
       { who: "jock", text: "An English runner in ma close. Ye've either got guts or nae sense." },
       { who: "jock", text: "Ma boys respect strength, and they respect loyalty. Show me both." },
-      { who: "jock", text: "Get yersel' to the gym and toughen up. Then go and spring some poor souls from the jail. Three of them." },
+      { who: "jock", text: "Get yersel' to the gym and toughen up. Then go and spring some poor souls from the jail. Eight of them." },
       { who: "jock", text: "Then come back here. Tae Glasgow. Face me like a man." }
     ],
     outro: [
@@ -369,12 +370,12 @@ export const MISSIONS: Mission[] = [
       { who: "jock", text: "When Nell needs us, the Razors will come. Tell her that. And tell her she still owes me a dance." }
     ],
     objectives: [
-      { kind: "gym", n: 500 },
-      { kind: "busts", n: 3 },
+      { kind: "gym", n: 1_200 },
+      { kind: "busts", n: 8 },
       { kind: "city", city: "Glasgow" }
     ],
     reward: { cash: 60_000, xp: 25_000, items: [{ key: "lootbox", n: 1 }] },
-    waitHours: 2
+    waitHours: 6
   },
   {
     n: 8,
@@ -387,9 +388,9 @@ export const MISSIONS: Mission[] = [
       { who: "narrator", text: "A black Wolseley pulls up beside you on the Embankment. The back door opens." },
       { who: "crane", text: "Get in. Don't make me ask twice. I hate asking twice." },
       { who: "crane", text: "You've been busy. Wormwood Scrubs. Liverpool. Glasgow. I have a very thick file with your name on it." },
-      { who: "crane", text: "Files get lost, of course. Fifty thousand pounds makes a file very easy to lose." },
+      { who: "crane", text: "Files get lost, of course. Seventy-five thousand pounds makes a file very easy to lose." },
       { who: "you", text: "And if I don't pay?" },
-      { who: "crane", text: "Then you'll hang. Pay up, keep working, twenty-five clean jobs, and I won't see a thing. Not yet." }
+      { who: "crane", text: "Then you'll hang. Pay up, keep working, eighty clean jobs, and I won't see a thing. Not yet." }
     ],
     outro: [
       { who: "crane", text: "Pleasure doing business. Your file has been mislaid. Tragic." },
@@ -398,12 +399,12 @@ export const MISSIONS: Mission[] = [
       { who: "nell", text: "Here. I've made back what he took, and more besides." }
     ],
     objectives: [
-      { kind: "pay", amount: 50_000, to: "Inspector Crane" },
-      { kind: "crimes", n: 25 },
+      { kind: "pay", amount: 75_000, to: "Inspector Crane" },
+      { kind: "crimes", n: 80 },
       { kind: "city", city: "London" }
     ],
     reward: { cash: 100_000, xp: 40_000, items: [{ key: "beer", n: 1 }, { key: "joint", n: 1 }] },
-    waitHours: 2
+    waitHours: 6
   },
   {
     n: 9,
@@ -414,8 +415,8 @@ export const MISSIONS: Mission[] = [
     brief: "A war needs a war chest. Set up rackets and work the casino tables for Solly's books.",
     intro: [
       { who: "solly", text: "Wars are expensive. Guns, cars, bail money, funerals. Mostly funerals." },
-      { who: "solly", text: "We need money that comes in while you sleep. Get two rackets running." },
-      { who: "solly", text: "And the casinos. Play the tables. Twenty bets. I want to know which tables are honest and which are Moretti's." },
+      { who: "solly", text: "We need money that comes in while you sleep. Get three rackets running." },
+      { who: "solly", text: "And the casinos. Play the tables. Sixty bets. I want to know which tables are honest and which are Moretti's." },
       { who: "you", text: "And if I lose?" },
       { who: "solly", text: "Then you've paid for information. Information is never a loss." }
     ],
@@ -424,11 +425,11 @@ export const MISSIONS: Mission[] = [
       { who: "solly", text: "We follow his money, we find his weak spots. Every king has a counting house." }
     ],
     objectives: [
-      { kind: "rackets", n: 2 },
-      { kind: "casino", n: 20 }
+      { kind: "rackets", n: 3 },
+      { kind: "casino", n: 60 }
     ],
     reward: { cash: 120_000, xp: 60_000, items: [{ key: "lootbox", n: 1 }] },
-    waitHours: 2
+    waitHours: 8
   },
   {
     n: 10,
@@ -436,22 +437,22 @@ export const MISSIONS: Mission[] = [
     contact: "nell",
     city: "London",
     scene: "/images/banners/organised-crime.webp",
-    brief: "Moretti's money sits in a counting house in Clerkenwell. Put a crew together and pull a job.",
+    brief: "Moretti's money sits in a counting house in Clerkenwell. Put a crew together and hit it three times.",
     intro: [
       { who: "nell", text: "Solly found it. Every penny Moretti skims ends up in a counting house on Saffron Hill." },
       { who: "nell", text: "You can't do this one alone. You need a crew. A gun, a blaster and a driver." },
-      { who: "nell", text: "Pull an organised job. Any job. Show Moretti that his money isn't safe anywhere." },
+      { who: "nell", text: "Pull three organised jobs. Any jobs. Show Moretti that his money isn't safe anywhere." },
       { who: "narrator", text: "Across town, in a back room that smells of olive oil and cigar smoke, a man in a black suit reads a note about you." },
       { who: "moretti", text: "Nell's runner. Find out where this one sleeps." }
     ],
     outro: [
-      { who: "narrator", text: "The job is done. Somewhere in Clerkenwell, a ledger has a very large hole in it." },
+      { who: "narrator", text: "Three jobs done. Somewhere in Clerkenwell, a ledger has a very large hole in it." },
       { who: "nell", text: "He'll be raging. Good. Angry men make mistakes." },
       { who: "nell", text: "But keep your eyes open. He knows your name now." }
     ],
-    objectives: [{ kind: "ocs", n: 1 }],
+    objectives: [{ kind: "ocs", n: 3 }],
     reward: { cash: 150_000, xp: 90_000, items: [{ key: "lootbox", n: 2 }] },
-    waitHours: 2
+    waitHours: 8
   },
   {
     n: 11,
@@ -473,10 +474,10 @@ export const MISSIONS: Mission[] = [
       { who: "kelly", text: "Malone talks when he's frightened. He says Moretti's holding a meeting. All his captains. Next month." }
     ],
     objectives: [
-      { kind: "boss", name: "Knuckles Malone", city: "Liverpool", hp: 180, bullets: 120, hit: 14 }
+      { kind: "boss", name: "Knuckles Malone", city: "Liverpool", hp: 400, bullets: 120, hit: 16 }
     ],
     reward: { cash: 200_000, xp: 130_000, items: [{ key: "lootbox", n: 2 }, { key: "beer", n: 1 }] },
-    waitHours: 2
+    waitHours: 12
   },
   {
     n: 12,
@@ -489,7 +490,7 @@ export const MISSIONS: Mission[] = [
       { who: "nell", text: "This is it. Moretti's meeting. Every captain he has, in one room. We'll only get one chance." },
       { who: "nell", text: "We need Jock's boys. And Jock doesn't march for promises." },
       { who: "jock", text: "Ma lads'll fight. But a Glasgow man fights on a full stomach and a warm throat." },
-      { who: "jock", text: "Twenty-five crates o' good whisky, brought here tae Glasgow. And motors. Five of them. We're no' walkin' tae London." },
+      { who: "jock", text: "Sixty crates o' good whisky, brought here tae Glasgow. And motors. Twelve of them. We're no' walkin' tae London." },
       { who: "jock", text: "Bring me that, and the Razors ride south." }
     ],
     outro: [
@@ -497,11 +498,11 @@ export const MISSIONS: Mission[] = [
       { who: "jock", text: "Tell Nell we're comin'. And tell Moretti nothin'. Let it be a surprise." }
     ],
     objectives: [
-      { kind: "deliver", booze: "scotch", n: 25, city: "Glasgow", to: "Jock McRae" },
-      { kind: "thefts", n: 5 }
+      { kind: "deliver", booze: "scotch", n: 60, city: "Glasgow", to: "Jock McRae" },
+      { kind: "thefts", n: 12 }
     ],
     reward: { cash: 300_000, xp: 180_000, items: [{ key: "lootbox", n: 3 }, { key: "coffee", n: 2 }] },
-    waitHours: 2
+    waitHours: 12
   },
   {
     n: 13,
@@ -527,7 +528,7 @@ export const MISSIONS: Mission[] = [
       { who: "nell", text: "The Don won't be needing his motor. It's yours. Drive it like you own the place. You do." }
     ],
     objectives: [
-      { kind: "boss", name: "Don Salvatore Moretti", city: "London", hp: 400, bullets: 300, hit: 22 }
+      { kind: "boss", name: "Don Salvatore Moretti", city: "London", hp: 900, bullets: 300, hit: 26 }
     ],
     reward: { cash: 500_000, xp: 250_000, items: [{ key: "lootbox", n: 5 }], car: MISSION_CAR },
     waitHours: 0
