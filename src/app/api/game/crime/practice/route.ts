@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
-import { CRIMES } from "@/lib/game";
+import { CRIMES, gunCrimeBonus } from "@/lib/game";
+import { canWield, cleanEquipped, findByType } from "@/lib/store";
+import { levelOf } from "@/lib/training";
 
 // How many times the player has tried each crime, keyed by crime id.
 // A player's chance at a crime grows with every attempt.
@@ -10,7 +12,7 @@ export async function GET() {
   if (!userId) {
     return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   }
-  const player = await prisma.player.findUnique({ where: { userId }, select: { id: true } });
+  const player = await prisma.player.findUnique({ where: { userId }, select: { id: true, equipped: true, strengthPts: true } });
   if (!player) {
     return NextResponse.json({ error: "Player not found." }, { status: 404 });
   }
@@ -25,5 +27,12 @@ export async function GET() {
     const n = byName.get(c.name);
     if (n) practice[c.id] = n;
   }
-  return NextResponse.json({ practice });
+  // The best gun in hand that the player is strong enough to hold, and the small boost it gives every crime.
+  const strength = levelOf(player.strengthPts);
+  let gun: { name: string; value: number } | null = null;
+  for (const key of Object.values(cleanEquipped(player.equipped))) {
+    const item = key ? findByType(key) : undefined;
+    if (item && item.kind === "gun" && canWield(item, strength) && (!gun || item.value > gun.value)) gun = { name: item.name, value: item.value };
+  }
+  return NextResponse.json({ practice, gun: gun ? { name: gun.name, bonus: gunCrimeBonus(gun.value) } : null });
 }
