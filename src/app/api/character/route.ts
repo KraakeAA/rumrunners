@@ -98,6 +98,7 @@ async function view(playerId: string) {
 
   return {
     name: player.username,
+    gender: player.gender,
     rank: player.rank,
     health: player.health,
     money: player.money,
