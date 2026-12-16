@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { STAFF_ONLY_CASINO_CITIES } from "@/lib/staff";
 
 export type GameStats = {
   // Bumped when the shape changes, so an old saved copy is worked out again.
@@ -164,7 +165,11 @@ async function compute(saved: Partial<GameStats> | null): Promise<GameStats> {
     safe("crew banks", prisma.crew.aggregate({ where: { leader: { is: notStaff } }, _sum: { bank: true } }), null),
     safe(
       "casino chips",
-      prisma.casino.aggregate({ where: { OR: [{ ownerId: null }, { owner: { is: notStaff } }] }, _sum: { chips: true } }),
+      // The staff-run casinos (Glasgow) are never counted, whoever owns them.
+      prisma.casino.aggregate({
+        where: { city: { notIn: STAFF_ONLY_CASINO_CITIES }, OR: [{ ownerId: null }, { owner: { is: notStaff } }] },
+        _sum: { chips: true }
+      }),
       null
     ),
     safe(
