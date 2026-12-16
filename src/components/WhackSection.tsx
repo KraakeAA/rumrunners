@@ -25,7 +25,20 @@ type Statement = {
   opened: boolean;
   killerName: string | null;
 };
+type MissionTarget = {
+  username: string;
+  mission: number;
+  title: string;
+  city: string;
+  here: boolean;
+  hp: number;
+  maxHp: number;
+  bullets: number;
+  health: number;
+  protection: number;
+};
 type Data = {
+  mission: MissionTarget | null;
   money: number;
   city: string;
   firepower: number;
@@ -209,6 +222,66 @@ export default function WhackSection({
         </div>
       )}
 
+      {data?.mission && (() => {
+        const t = data.mission;
+        const ready = !busy && t.here && data.firepower > 0 && data.bullets >= t.bullets;
+        const barBox: CSSProperties = { height: 8, borderRadius: 4, background: "#0e1411", overflow: "hidden", border: "1px solid #3d4a41", marginTop: 3 };
+        return (
+          <div style={{ ...card, marginTop: 8, background: "radial-gradient(circle at 50% 0%, #3a1512, #120a09)", border: "1px solid #5d2a22" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={badge("#f09a8c")}>Mission {t.mission}</span>
+              <span style={{ fontFamily: "Georgia, serif", fontSize: 14, color: "#f7efdb", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.title}</span>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginTop: 8 }}>
+              <a href={`/profile/${t.username}`} style={{ fontFamily: "Georgia, serif", fontSize: 14, color: "#f7efdb", fontWeight: 700 }}>
+                {t.username}
+              </a>
+              <span style={{ color: "#f09a8c" }}>
+                {t.hp} / {t.maxHp}
+              </span>
+            </div>
+            <div style={barBox}>
+              <div style={{ width: `${Math.max(0, Math.min(100, (t.hp / t.maxHp) * 100))}%`, height: "100%", background: "#b3261e" }} />
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginTop: 6 }}>
+              <span>You</span>
+              <span style={{ color: t.health < 30 ? "#f09a8c" : "#7fe08f" }}>{t.health} / 100</span>
+            </div>
+            <div style={barBox}>
+              <div style={{ width: `${Math.max(0, Math.min(100, t.health))}%`, height: "100%", background: "#2f8a4a" }} />
+            </div>
+            <div style={{ textAlign: "center", marginTop: 10 }}>
+              <button
+                type="button"
+                disabled={!ready}
+                onClick={() => act({ action: "boss" })}
+                style={{
+                  padding: "7px 16px",
+                  borderRadius: 8,
+                  fontFamily: "Georgia, serif",
+                  fontSize: 14,
+                  cursor: ready ? "pointer" : "default",
+                  color: ready ? "#fff" : "#8a8170",
+                  background: ready ? "linear-gradient(180deg, #e0573f, #8f1d10)" : "#2a2a26",
+                  border: `1px solid ${ready ? "#f08a6c" : "#3d4a41"}`
+                }}
+              >
+                🔫 Open fire · {t.bullets.toLocaleString("en-GB")} bullets
+              </button>
+              <div style={{ fontSize: 11, color: "#c9a89a", marginTop: 6 }}>
+                {!t.here
+                  ? `${t.username} is in ${t.city}. Get there first.`
+                  : data.firepower <= 0
+                    ? "Equip a gun in Character first."
+                    : data.bullets < t.bullets
+                      ? `You need ${t.bullets} bullets a round.`
+                      : `No detective needed: he's waiting for you. Protection ${t.protection} keeps you standing.`}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {error && <p className="notice" role="alert" style={{ color: "#f09a8c" }}>{error}</p>}
       {message && (
         <div
@@ -300,7 +373,7 @@ export default function WhackSection({
           ) : (
             targets.map((h) => {
               const live = isAdmin || (h.status === "found" && h.windowEndsAt && new Date(h.windowEndsAt).getTime() > now);
-              const where = h.targetCity ?? h.foundCity;
+                            const where = h.targetCity ?? h.foundCity;
               const here = isAdmin || data.city === where;
               const state = h.status === "searching" ? "Searching" : live ? "Found" : "Cold";
               const stateColor = h.status === "searching" ? "#8ec9e8" : live ? "#7fe08f" : "#b7ad93";
