@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import ItemIcon from "@/components/ItemIcon";
 import { commas } from "@/lib/commas";
 import LootboxReveal, { type LootReveal } from "@/components/LootboxReveal";
+import PresentReveal from "@/components/PresentReveal";
 import { characterSrcs } from "@/lib/character";
 
 type SlotItem = { type: string; name: string; kind: string; value: number };
@@ -471,6 +472,8 @@ export default function CharacterPanel({
   const [supplyPick, setSupplyPick] = useState("");
   // The prizes from a loot box just opened, shown full screen.
   const [loot, setLoot] = useState<LootReveal[] | null>(null);
+  // True when the prizes came out of the birthday present (it has its own unwrapping, not the crate).
+  const [lootPresent, setLootPresent] = useState(false);
   const [sellPrice, setSellPrice] = useState("");
   const [sellCur, setSellCur] = useState<"cash" | "gold">("cash");
   const [busy, setBusy] = useState(false);
@@ -658,7 +661,10 @@ export default function CharacterPanel({
         setData(d);
         setMessage(d.message ?? "");
         if (typeof d.energy === "number") window.dispatchEvent(new CustomEvent("rr:energy", { detail: d.energy }));
-        if (Array.isArray(d.loot) && d.loot.length > 0) setLoot(d.loot);
+        if (Array.isArray(d.loot) && d.loot.length > 0) {
+          setLootPresent(type === "supply:birthday");
+          setLoot(d.loot);
+        }
         if (!(d.supplies ?? []).some((x: Supply) => x.type === type)) setSupplyPick("");
       }
     } catch {
@@ -813,11 +819,11 @@ export default function CharacterPanel({
                 </button>
               ))}
             </div>
-                        {tab === "character" && (
+                                    {tab === "character" && (
             <>
             {/* STAGE: THE PICTURE, THEN THE TWO SLOTS IN A ROW UNDER IT */}
             <div style={{ background: "#0b0b0a", borderBottom: "1px solid #3a372f" }}>
-                            <CharacterArt
+              <CharacterArt
                 gender={data.gender}
                 worn={wornFor(data.slots)}
                 weapon={slotCol("right")[0]?.item?.type}
@@ -1115,11 +1121,11 @@ export default function CharacterPanel({
                     </div>
                     {kitItem.kind === "protection" && typeof kitItem.condition === "number" && (
                       <div style={{ marginTop: 4, color: kitItem.condition <= 0 ? "#e08a7a" : "#8ad0f5" }}>
-                        Protection health {kitItem.condition}%{kitItem.condition <= 0 ? " · broken, repair it in the Store" : ""}
+                                                Protection health {kitItem.condition}%{kitItem.condition <= 0 ? " · broken, repair it in the Store" : ""}
                       </div>
                     )}
                     {kitItem.equipped && (
-                                        <div style={{ marginTop: 6, fontSize: 9, letterSpacing: 1.6, textTransform: "uppercase", color: "#c69a48" }}>Equipped</div>
+                      <div style={{ marginTop: 6, fontSize: 9, letterSpacing: 1.6, textTransform: "uppercase", color: "#c69a48" }}>Equipped</div>
                     )}
                   </div>
                   <div style={{ marginTop: 8 }}>
@@ -1190,7 +1196,7 @@ export default function CharacterPanel({
                   <div style={{ border: "1px solid #3d3b34", background: "#232321", padding: "8px 10px", borderRadius: 3, fontSize: 12, lineHeight: 1.4 }}>
                     <div style={{ color: "#b7ad93" }}>{supplyItem.note}</div>
                     <div style={{ marginTop: 6, color: "#6fcf6f" }}>{supplyItem.effect}</div>
-                    <div style={{ marginTop: 4, fontSize: 11, color: "#8f8873" }}>Found on crimes.</div>
+                    <div style={{ marginTop: 4, fontSize: 11, color: "#8f8873" }}>{supplyItem.key === "birthday" ? "A present from Lawyer." : "Found on crimes."}</div>
                   </div>
                   <div style={{ marginTop: 8, display: "flex", gap: 8, alignItems: "center" }}>
                     <button
@@ -1358,7 +1364,8 @@ export default function CharacterPanel({
           </>
         )}
       </div>
-      {loot && <LootboxReveal loot={loot} onClose={() => setLoot(null)} />}
+      {loot &&
+        (lootPresent ? <PresentReveal loot={loot} onClose={() => setLoot(null)} /> : <LootboxReveal loot={loot} onClose={() => setLoot(null)} />)}
     </div>
   );
 }
@@ -1381,7 +1388,7 @@ function coolText(secs: number): string {
 }
 
 // The picture on an item tile, from public/images/items/supplies/. If the picture is missing, a simple sign shows.
-const SUPPLY_SIGN: Record<string, string> = { cigarette: "🚬", cigarettes: "🚬", coffee: "☕", beer: "🍺", joint: "🌿", ticket: "🎫", lootbox: "📦" };
+const SUPPLY_SIGN: Record<string, string> = { cigarette: "🚬", cigarettes: "🚬", coffee: "☕", beer: "🍺", joint: "🌿", ticket: "🎫", lootbox: "📦", birthday: "🎁" };
 function SupplyTile({ src, k }: { src: string; k: string }) {
   const [failed, setFailed] = useState(false);
   if (failed) {
