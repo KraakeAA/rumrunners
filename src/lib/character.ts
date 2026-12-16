@@ -26,6 +26,6 @@ export const CHARACTER_INFO: Record<Gender, { name: string; nick: string; from: 
   woman: { name: "Evelyn Hart", nick: "Evie", from: "Soho, London", tagline: "Singer. Bookkeeper. Keeper of secrets." }
 };
 
-// Everyone who picked before this moment is asked to pick again (and sees the new cut scene) the next time
-// they come in. To make everyone choose again in future, set this to the current date and time.
-export const CHARACTER_RESET_AT = new Date("2026-12-16T17:30:00Z");
+// Which round of picking we are on. Anyone who last picked in an earlier round is asked to pick again (and sees
+// the cut scene) the next time they come in. To make everyone choose again in future, add 1 to this number.
+export const CHARACTER_ROUND = 1;
