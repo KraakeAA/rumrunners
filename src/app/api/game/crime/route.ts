@@ -32,6 +32,7 @@ import { crimeForCity } from "@/lib/city-crimes";
 import { jailRemaining, sendToJail, sentenceFor } from "@/lib/jail";
 import { notifyPromotion } from "@/lib/promotion";
 import { playMajor } from "@/lib/major-play";
+import { RAID_CAUGHT_SHARE, RAID_PAY, currentRaid } from "@/lib/raids";
 
 // Energy, and how long until each job can be tried again.
 export async function GET() {
@@ -148,6 +149,9 @@ export async function POST(req: Request) {
     );
   }
 
+  // A police raid going on now, if any (it only matters if it is in the player's city).
+  const raid = await currentRaid();
+
   try {
     const result = await prisma.$transaction(async (tx) => {
       await lockPlayer(tx, userId);
@@ -223,6 +227,8 @@ export async function POST(req: Request) {
       });
       // A gun in your hand (one you are strong enough to hold, the same check as the Character page) gives a small boost on top of practice.
       const gunBonus = gunCrimeBonus(equipmentStats(cleanEquipped(player.equipped), strengthFor(admin, player.strengthPts)).firepower);
+      // A police raid in this city: crimes pay 50% more, but twice as many failures end with you in a cell.
+      const raided = !!raid && raid.city === player.currentCity;
       const roll = playCrime(
         local,
         player.rankLevel,
@@ -230,13 +236,16 @@ export async function POST(req: Request) {
         player.money,
         attempts,
         Math.random,
-        gunBonus
+        gunBonus,
+        raided ? RAID_CAUGHT_SHARE : undefined
       );
       // A Dutch Courage (rum) or Single Malt (whisky) from the Speakeasy that is still working: more cash or more XP.
       const payBoost = boostNow(player.suppliesUsedAt, "pay", now.getTime());
       const xpBoost = boostNow(player.suppliesUsedAt, "xp", now.getTime());
       if (payBoost > 0 && roll.cash > 0) roll.cash = Math.round(roll.cash * (1 + payBoost));
       if (xpBoost > 0 && roll.xp > 0) roll.xp = Math.round(roll.xp * (1 + xpBoost));
+      if (raided && roll.success && roll.cash > 0) roll.cash = Math.round(roll.cash * RAID_PAY);
+      if (raided && roll.tier === "caught") roll.result = `${roll.result} The raid squad had the streets sealed off.`;
       // Guv'nor of the city and the Boss of Britain take a cut of a successful crime, out of the criminal's cash.
       const titlesCut = roll.cash > 0 ? await crimeCut(tx, player.id, player.currentCity, roll.cash) : 0;
       // The crew takes its tax off what is left, into the crew bank.
@@ -326,7 +335,8 @@ export async function POST(req: Request) {
         chance: Math.round(crimeChance(crime, attempts, gunBonus) * 100),
         gunBonus: Math.round(gunBonus * 100),
         attempts: attempts + 1,
-        jailSeconds
+        jailSeconds,
+        raided
       };
     });
 
