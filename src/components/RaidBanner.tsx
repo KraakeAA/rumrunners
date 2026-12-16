@@ -82,7 +82,7 @@ export function RaidBanner({ onlyHere = false }: { onlyHere?: boolean }) {
 }
 
 // The same banner, using raid details the page already has (the Cities page shares them with its city cards).
-export function RaidBannerView({ state, onlyHere = false }: { state: ReturnType<typeof useRaid>; onlyHere?: boolean }) {
+export function RaidBannerView({ state, onlyHere = false, noBanner = false }: { state: ReturnType<typeof useRaid>; onlyHere?: boolean; noBanner?: boolean }) {
   const { raid, left, city, staff, setRaid } = state;
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
@@ -103,7 +103,7 @@ export function RaidBannerView({ state, onlyHere = false }: { state: ReturnType<
   }
 
   const here = !!raid && raid.city === city;
-  const showBanner = !!raid && (!onlyHere || here);
+  const showBanner = !noBanner && !!raid && (!onlyHere || here);
 
   return (
     <>
