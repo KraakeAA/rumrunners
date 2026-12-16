@@ -211,6 +211,8 @@ export async function POST(req: Request) {
 
       // The star can be put on or taken off any car, wherever it is.
       if (action === "favourite") {
+        // The birthday car is always starred, so it can never be sold, dropped or melted.
+        if (model.birthday) return { favourite: true, message: `The ${model.name} stays starred. It's a present: it can't be sold, dropped or melted.` };
         const next = !car.favourite;
         await tx.car.update({ where: { id: car.id }, data: { favourite: next } });
         return {
@@ -346,7 +348,7 @@ export async function POST(req: Request) {
         await tx.car.update({
           where: { id: car.id },
           data: {
-            city: destination,
+                        city: destination,
             // Back to where it was stolen: red at once. First trip away on stolen plates: amber.
             // A plated car otherwise keeps the heat it has.
             ...(car.plateChanged
