@@ -74,7 +74,7 @@ export default function LostPassword() {
           {error}
         </div>
       )}
-      <button type="submit" disabled={busy} style={{ ...parchmentButton, fontSize: 24, opacity: busy ? 0.7 : 1, cursor: busy ? "default" : "pointer" }}>
+        <button type="submit" disabled={busy} style={{ ...parchmentButton, fontSize: 26, opacity: busy ? 0.7 : 1, cursor: busy ? "default" : "pointer" }}>
         {state === "busy" ? "Sending…" : "Send Reset Link!"}
       </button>
       <p style={{ margin: 0, fontSize: 14, color: MUTED, textAlign: "center" }}>
