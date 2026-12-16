@@ -24,6 +24,9 @@ import {
   windowMinutesFor
 } from "@/lib/whack";
 
+import { isStoryName } from "@/lib/storynames";
+import { bossJob, ensureStoryNpcs, fightBoss } from "@/lib/storynpc";
+
 class Refuse extends Error {}
 
 async function view(playerId: string) {
@@ -69,7 +72,26 @@ async function view(playerId: string) {
     huntRows.push({ ...h, bulletsNeeded, targetCity });
   }
 
+  // A mission boss to take down, shot straight from this page (see src/lib/storynpc.ts).
+  const job = await bossJob(prisma, playerId);
+  const healed = regenHealth(me.health, me.healthAt, now.getTime());
+  const mission = job
+    ? {
+        username: job.username,
+        mission: job.m.n,
+        title: job.m.title,
+        city: job.o.city,
+        here: me.currentCity === job.o.city,
+        hp: job.hp,
+        maxHp: job.o.hp,
+        bullets: job.o.bullets,
+        health: healed.health,
+        protection: stats.protection
+      }
+    : null;
+
   return {
+    mission,
     money: me.money,
     city: me.currentCity,
     firepower: stats.firepower,
@@ -108,6 +130,7 @@ export async function GET() {
     if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
     const me = await prisma.player.findUnique({ where: { userId }, select: { id: true } });
     if (!me) return NextResponse.json({ error: "Player not found." }, { status: 404 });
+    await ensureStoryNpcs();
     return NextResponse.json(await view(me.id));
   } catch (error) {
     console.error("Whack load failed:", error);
@@ -118,8 +141,8 @@ export async function POST(req: Request) {
   try {
     const userId = await getSessionUserId();
     if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
-    // Testing switch: Whack is closed while NEXT_PUBLIC_WHACK_OFF=true. Opening a witness statement still works.
-    if (WHACK_OFF && String((await req.clone().json().catch(() => ({}))).action ?? "") !== "openStatement") {
+    // Testing switch: Whack is closed while NEXT_PUBLIC_WHACK_OFF=true. Opening a witness statement and mission shoot-outs still work.
+    if (WHACK_OFF && !["openStatement", "boss"].includes(String((await req.clone().json().catch(() => ({}))).action ?? ""))) {
       return NextResponse.json({ error: "Whack is closed for testing." }, { status: 400 });
     }
 
@@ -162,6 +185,16 @@ export async function POST(req: Request) {
         return;
       }
 
+      // One round against the mission boss. His account never dies; the damage is kept on your mission.
+      if (action === "boss") {
+        const job = await bossJob(tx, me.id);
+        if (!job) throw new Refuse("You have nobody to take down right now.");
+        const r = await fightBoss(tx, me, job, now);
+        if (!r.ok) throw new Refuse(r.error);
+        message = [...r.log, r.message].join(" ");
+        return;
+      }
+
       if (action === "hire" || action === "hireall") {
         const chosen = action === "hireall" ? DETECTIVES : DETECTIVES.filter((d) => d.key === String(body.tier ?? ""));
         if (chosen.length === 0) throw new Refuse("Choose a detective.");
@@ -175,6 +208,7 @@ export async function POST(req: Request) {
         if (!target) throw new Refuse("There is nobody by that name.");
         const targetUser = await tx.user.findUnique({ where: { id: target.userId }, select: { isAdmin: true, staffRole: true } });
         if (isHiddenStaff(targetUser)) throw new Refuse("There is nobody by that name.");
+        if (isStoryName(target.username)) throw new Refuse("The detectives won't touch that name. If he's your mission target, he's waiting for you on the Whack page.");
         if (target.id === me.id) throw new Refuse("You can't hire a detective to find yourself.");
         if (target.health <= 0) throw new Refuse("That man is already dead.");
         if (!admin && isShielded(target, now)) throw new Refuse("That player is new to the city and under protection.");
@@ -277,7 +311,7 @@ export async function POST(req: Request) {
         const needed = bulletsToKill(me.rankLevel, target.rankLevel, stats.firepower, armourNow, healed.health);
         // The choice is the chance of killing him: 50, 75, 90 or 95%. A bigger chance costs more of the bullets it takes to kill him.
         const pct = Math.floor(Number(body.percent));
-        if (![50, 75, 90, 100].includes(pct)) throw new Refuse("Choose your chance of killing him.");
+                if (![50, 75, 90, 100].includes(pct)) throw new Refuse("Choose your chance of killing him.");
         // The price in lib/whack.ts is for a 50% chance. 75% costs 1.5 times that, 90% 1.8 times, 100% twice.
         const cost = Math.max(1, Math.ceil((needed * pct) / 50));
         if (!admin) {
