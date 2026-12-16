@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { MUTED, errorBox, fieldLabel, parchmentButton, parchmentField } from "@/components/LoginTheme";
 
 // Step 1 of a forgotten password: ask for the e-mail with the reset link.
 export default function LostPassword() {
@@ -33,35 +34,33 @@ export default function LostPassword() {
     }
   }
 
-  const gold = { color: "#e4c04d" };
-  const field = { display: "block", width: "100%", boxSizing: "border-box" as const, height: 38, margin: "6px 0 10px", padding: "0 10px", borderRadius: 8, border: "1px solid #46534a", background: "#18211c", color: "#f6eedb", fontSize: 16 };
-
   if (state === "sent") {
     return (
       <>
-        <p style={{ marginTop: 0 }}>{message}</p>
-        <p style={{ fontSize: 13, color: "#c9bfa6" }}>
-          The link works once and lasts an hour. If nothing arrives in a few minutes, check your junk folder, then you can ask again. If you still have no e-mail, <a href="/contact" style={gold}>contact us</a> with your username.
+        <p style={{ marginTop: 0, textAlign: "center", fontSize: 19, fontWeight: 700 }}>{message}</p>
+        <p style={{ fontSize: 15, color: MUTED, textAlign: "center" }}>
+          The link works once and lasts an hour. If nothing arrives in a few minutes, check your junk folder, then you can ask again. Still nothing?{" "}
+          <a href="/contact">Contact us</a> with your username.
         </p>
-        <p><a href="/login" style={gold}>Back to sign in →</a></p>
       </>
     );
   }
+  const busy = state === "busy" || !login.trim();
   return (
-    <>
-      <p style={{ marginTop: 0 }}>Enter your username or the e-mail address on your account, and we will send you a link to choose a new password.</p>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          send();
-        }}
-      >
-        <label htmlFor="rr-forgot-login" style={{ fontSize: 13, color: "#c9bfa6" }}>
-          Username or e-mail
-        </label>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        send();
+      }}
+      style={{ display: "grid", gap: 14 }}
+    >
+      <p style={{ margin: 0, textAlign: "center", color: MUTED, fontSize: 16 }}>
+        Forgotten your password? Enter your username or e-mail and we&apos;ll send you a link to choose a new one.
+      </p>
+      <label>
+        <span style={fieldLabel}>Username or Email:</span>
         <input
-          id="rr-forgot-login"
-          style={field}
+          style={parchmentField}
           value={login}
           onChange={(e) => setLogin(e.target.value)}
           autoCapitalize="none"
@@ -69,14 +68,18 @@ export default function LostPassword() {
           autoComplete="username"
           maxLength={254}
         />
-        {error && <p style={{ color: "#e08a7a", margin: "0 0 10px" }}>{error}</p>}
-        <button className="button" type="submit" disabled={state === "busy" || !login.trim()}>
-          {state === "busy" ? "Sending…" : "Send me a reset link"}
-        </button>
-      </form>
-      <p style={{ fontSize: 13, color: "#c9bfa6" }}>
-        Locked out and can&apos;t get the e-mail? <a href="/contact" style={gold}>Contact us</a> with your username.
+      </label>
+      {error && (
+        <div role="alert" style={errorBox}>
+          {error}
+        </div>
+      )}
+      <button type="submit" disabled={busy} style={{ ...parchmentButton, fontSize: 24, opacity: busy ? 0.7 : 1, cursor: busy ? "default" : "pointer" }}>
+        {state === "busy" ? "Sending…" : "Send Reset Link!"}
+      </button>
+      <p style={{ margin: 0, fontSize: 14, color: MUTED, textAlign: "center" }}>
+        Locked out and can&apos;t get the e-mail? <a href="/contact">Contact us</a> with your username.
       </p>
-    </>
+    </form>
   );
 }
