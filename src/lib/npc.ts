@@ -7,6 +7,7 @@ import { CRIMES, ENERGY_UNIT, levelFromXp } from "@/lib/game";
 import { rankForLevel } from "@/lib/ranks";
 import { bustChance, sentenceFor } from "@/lib/jail";
 import { userTag } from "@/lib/mailtext";
+import { STORY_NAMES } from "@/lib/storynames";
 
 // Computer-run filler accounts. They are ordinary players in every list, profile and fight,
 // but nobody can sign in to them: their password is random and thrown away.
@@ -203,7 +204,7 @@ async function createMissing(names: string[]) {
 
   for (const name of names) {
     if (skip.has(name)) continue;
-    const joined = new Date(Date.now() - rand(1, 9) * 24 * 3600_000);
+        const joined = new Date(Date.now() - rand(1, 9) * 24 * 3600_000);
     try {
       await prisma.user.create({
         data: {
@@ -233,13 +234,14 @@ async function createMissing(names: string[]) {
 
 async function npcTick() {
   const now = new Date();
+  // Story characters from the Missions (src/lib/storynames.ts) are left out of everything here.
   const npcs = await prisma.player.findMany({
-    where: { isNpc: true },
+    where: { isNpc: true, username: { notIn: STORY_NAMES } },
     select: { id: true, username: true, experience: true, rankLevel: true, health: true, diedAt: true, jailUntil: true, bustWins: true, bustFails: true }
   });
 
   // Any computer-run account that is no longer on the list is removed, as a staff removal would do it.
-  const retired = await prisma.player.findMany({ where: { isNpc: true, username: { notIn: NPC_NAMES } }, select: { id: true, userId: true }, take: 25 });
+  const retired = await prisma.player.findMany({ where: { isNpc: true, username: { notIn: [...NPC_NAMES, ...STORY_NAMES] } }, select: { id: true, userId: true }, take: 25 });
   for (const r of retired) {
     try {
       await prisma.$transaction(async (tx) => {
@@ -290,7 +292,7 @@ async function npcTick() {
 
   // Everyone locked up right now: someone out on the street may try to break them out.
   const inside = await prisma.player.findMany({
-    where: { jailUntil: { gt: now }, health: { gt: 0 } },
+    where: { jailUntil: { gt: now }, health: { gt: 0 }, username: { notIn: STORY_NAMES } },
     select: { id: true, username: true, jailSecurity: true, bustNotices: true, isNpc: true }
   });
 
