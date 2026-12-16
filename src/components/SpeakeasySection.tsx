@@ -6,7 +6,16 @@ import { useGame } from "@/components/GameContext";
 import { EDDIE_GREETINGS } from "@/lib/speakeasy";
 
 // The Speakeasy: Eddie's bar. Drag round the room, tap Eddie at the bar, then swipe through the drinks.
-// Every drink boosts one part of the game for a while (see src/lib/speakeasy.ts). Open 6pm till 2am, UK time.
+// Every drink boosts one part of the game for a while (see src/lib/speakeasy.ts). Open 6pm till 2am, the player's local time.
+
+// The player's own timezone, sent with every request so Eddie keeps their local evening hours.
+const zoneHeader = (): Record<string, string> => {
+  try {
+    return { "X-Time-Zone": Intl.DateTimeFormat().resolvedOptions().timeZone || "" };
+  } catch {
+    return {};
+  }
+};
 // Pictures: public/images/speakeasy/room.webp (the room), public/images/speakeasy/eddie.webp (Eddie),
 // and each drink uses its booze picture, public/images/<key>.webp.
 
@@ -172,7 +181,7 @@ export default function SpeakeasySection() {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch("/api/speakeasy", { cache: "no-store" });
+      const res = await fetch("/api/speakeasy", { cache: "no-store", headers: zoneHeader() });
       const body = await res.json();
       if (!res.ok) {
         setError(body.error || "The bar is shut right now.");
@@ -202,7 +211,7 @@ export default function SpeakeasySection() {
     try {
       const res = await fetch("/api/speakeasy", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...zoneHeader() },
         body: JSON.stringify(body)
       });
       const j = await res.json().catch(() => ({}));
@@ -404,7 +413,7 @@ export default function SpeakeasySection() {
               <div style={{ marginTop: 7 }}>
                 {!data.open ? (
                   <button type="button" style={{ ...pillOff, height: 26, fontSize: 11, padding: "0 10px" }} disabled>
-                    Eddie&apos;s shut for the night
+                    Eddie's shut for the night
                   </button>
                 ) : tipLeft > 0 ? (
                   <button type="button" style={{ ...pillOff, height: 26, fontSize: 11, padding: "0 10px" }} disabled>
