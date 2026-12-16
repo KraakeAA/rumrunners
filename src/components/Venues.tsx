@@ -9,6 +9,7 @@ import TableGames from "@/components/TableGames";
 import SlotsMachine from "@/components/SlotsMachine";
 import { betText, FACTORY, isHouseOnly, PLINKO_MAX_BET, UNLIMITED_BET, type CasinoGameKey, type CasinoView, type FactoryView, type VenueData } from "@/lib/venues";
 import { commas } from "@/lib/commas";
+import { RaidBannerView, raidClock, useRaid } from "@/components/RaidBanner";
 
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
 
@@ -436,7 +437,7 @@ export function CasinoSection({
             get what is left. Top prize here is {casino.topMultiplier.toLocaleString("en-GB")}x the bet, so keep enough
             chips in the casino. When the casino is sold, its chips are returned to you as cash.
           </div>
-          {msg && <div style={{ padding: "6px 10px", color: "#ddc18d", fontSize: 13, textAlign: "center" }}>{msg}</div>}
+                    {msg && <div style={{ padding: "6px 10px", color: "#ddc18d", fontSize: 13, textAlign: "center" }}>{msg}</div>}
           <div style={{ padding: "8px 10px", textAlign: "center", borderTop: "1px solid rgba(185,163,106,.35)" }}>
             <button
               type="button"
@@ -744,6 +745,9 @@ function TitleRow({ label, name, tone }: { label: string; name: string | null; t
 
 export function CitiesSection() {
   const { data, error } = useVenues();
+  // A police raid flashes its city's card red for the hour it lasts.
+  const raidState = useRaid();
+  const raid = raidState.raid;
 
   if (error && !data) return <p className="flavour">{error}</p>;
   if (!data) return <p className="flavour">Loading cities...</p>;
@@ -768,27 +772,69 @@ export function CitiesSection() {
         <TitleRow label="Nation Don" name={data.boss} tone="gold" />
       </div>
 
+      <RaidBannerView state={raidState} />
+
       <div style={{ display: "grid", gap: 3, marginTop: 3 }}>
         {cities.map((city) => {
           const rows = data.casinos.filter((c) => c.city === city);
           const factory = data.factories.find((f) => f.city === city);
+          const raided = raid?.city === city;
 
           return (
             <div
               key={city}
+              className={raided ? "rr-raid-card" : undefined}
               style={{
+                position: "relative",
                 border: "1px solid #6b5d3a",
-                background: "#1f2a25"
+                background: "#1f2a25",
+                ...(raided ? { borderColor: "#ff3b2f", animation: "rrRaidCard 1.2s ease-in-out infinite" } : {})
               }}
             >
+              {raided && (
+                // A red wash over the whole card, pulsing with the border.
+                <div
+                  aria-hidden="true"
+                  className="rr-raid-tint"
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    background: "#c0140c",
+                    pointerEvents: "none",
+                    zIndex: 1,
+                    animation: "rrRaidTint 1.2s ease-in-out infinite"
+                  }}
+                />
+              )}
               <div
                 style={{
+                  position: "relative",
                   padding: "8px 8px 6px",
                   textAlign: "center",
-                  background: "#2a3630",
+                  background: raided ? "#3a1512" : "#2a3630",
                   borderBottom: "1px solid #6b5d3a"
                 }}
               >
+                {raided && (
+                  <div
+                    style={{
+                      position: "relative",
+                      zIndex: 2,
+                      display: "inline-block",
+                      marginBottom: 4,
+                      padding: "2px 8px",
+                      borderRadius: 3,
+                      background: "#ff3b2f",
+                      color: "#fff",
+                      fontSize: 11,
+                      fontWeight: 700,
+                      letterSpacing: 1,
+                      fontVariantNumeric: "tabular-nums"
+                    }}
+                  >
+                    🚨 POLICE RAID · {raidClock(raidState.left)}
+                  </div>
+                )}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={`/images/cities/${city.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.webp`}
@@ -809,7 +855,7 @@ export function CitiesSection() {
                   const c = rows.find((r) => r.game === game);
                   if (!c) return null;
                   return (
-                                        <CityRow key={c.id} label={`${c.game === "Poker" ? "Jacks" : c.label} Owner`}>
+                                                            <CityRow key={c.id} label={`${c.game === "Poker" ? "Jacks" : c.label} Owner`}>
                       <OwnerLine
                         owner={c.ownerName}
                         figure={c.ownerId ? betText(c.maxBet) : `Buy ${gbp(c.price)}`}
@@ -839,7 +885,7 @@ export function CitiesSection() {
                     {casinoRow("Keno")}
                     {casinoRow("Poker")}
                     <CityRow label="Plinko Owner">
-                    <OwnerLine owner="Rumrunners" figure={betText(data.plinkoMaxBet ?? PLINKO_MAX_BET)} wealth={null} />
+                      <OwnerLine owner="Rumrunners" figure={betText(data.plinkoMaxBet ?? PLINKO_MAX_BET)} wealth={null} />
                     </CityRow>
                   </>
                 );
@@ -1217,7 +1263,7 @@ export function BulletFactorySection({
                   alignItems: "center",
                   gap: 8,
                   padding: "6px 0",
-                  borderTop: i === 0 ? "none" : "1px solid #2a352e",
+                                    borderTop: i === 0 ? "none" : "1px solid #2a352e",
                 }}
               >
                 <span>
