@@ -2,6 +2,7 @@
 // Server only. Everything here comes from records the game already keeps; nothing private is printed
 // (killers are named only once the game has made it public, and fortunes are given as wealth titles, never sums).
 import { prisma } from "@/lib/prisma";
+import { STORY_NAMES } from "@/lib/storynames";
 import { wealthStatus } from "@/lib/wealth";
 import { carModel } from "@/lib/era";
 import { activeSpike, boozeByKey } from "@/lib/booze";
@@ -151,7 +152,7 @@ export async function buildEdition(day: string): Promise<Edition> {
     prisma.sportsMatch.findMany({ where: { status: "FINISHED", kickoff: when }, orderBy: { kickoff: "desc" }, take: 8 }),
     prisma.crimeLog.count({ where: { createdAt: when } }),
     prisma.crimeLog.count({ where: { createdAt: when, success: true } }),
-    today ? prisma.player.count({ where: { jailUntil: { gt: now } } }) : Promise.resolve(null),
+    today ? prisma.player.count({ where: { jailUntil: { gt: now }, username: { notIn: STORY_NAMES } } }) : Promise.resolve(null),
     prisma.title.findMany({ where: { holderId: { not: null } }, include: { holder: { select: { username: true } } } }),
     prisma.forumTopic.findMany({ where: { category: "CLASSIFIEDS" }, orderBy: { createdAt: "desc" }, take: 4, include: { author: { select: { username: true } } } })
   ]);
@@ -256,7 +257,7 @@ export async function buildEdition(day: string): Promise<Edition> {
         image: "/images/banners/graveyard.webp",
         caption: `Mourners gather in ${city}.`
       }
-    });
+          });
   }
 
   if (ocs.length > 0) {
