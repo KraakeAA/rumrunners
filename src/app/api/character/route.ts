@@ -7,7 +7,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { wealthStatus } from "@/lib/wealth";
-import { carModel } from "@/lib/era";
+import { carModel, makePlate } from "@/lib/era";
 import { equippedCar } from "@/lib/cars-server";
 import { cargoOf, cargoTotal } from "@/lib/booze";
 import { lockPlayer } from "@/lib/lock";
@@ -243,6 +243,38 @@ export async function POST(req: Request) {
           });
           if (!running) throw new Error("NO_CRIME_WAIT");
           text = "Down in one. Every crime wait is cleared, so you can go again straight away.";
+        } else if (e.kind === "gift") {
+          // The birthday present: a set amount of cash, bullets and gold (and maybe a car), shown with its own unwrapping.
+          if (e.cash > 0) data.money = { increment: e.cash };
+          if (e.bullets > 0) data.bullets = { increment: e.bullets };
+          if (e.gold > 0) data.gold = { increment: e.gold };
+          loot = [
+            { kind: "cash", label: `£${e.cash.toLocaleString("en-GB")}`, image: null },
+            { kind: "bullets", label: `${e.bullets.toLocaleString("en-GB")} bullets`, image: null },
+            { kind: "gold", label: `${e.gold} gold`, image: null }
+          ];
+          // The present's car: clean, green, with a false plate, parked where they are. Starred so it can't be sold or melted.
+          const giftCar = e.car ? carModel(e.car) : undefined;
+          if (giftCar) {
+            await tx.car.create({
+              data: {
+                ownerId: p.id,
+                model: giftCar.key,
+                originCity: p.currentCity,
+                city: p.currentCity,
+                heat: 0,
+                plate: makePlate(p.currentCity),
+                damage: 0,
+                heatAt: now,
+                sweptAt: now,
+                plateChanged: true,
+                hasShipped: true,
+                favourite: true
+              }
+            });
+            loot.push({ kind: "car", label: giftCar.name, image: `/images/cars/${giftCar.key}.webp` });
+          }
+          text = `Happy birthday from Lawyer! Inside: ${loot.map((x) => x.label).join(", ")}.${giftCar ? ` The ${giftCar.name} is in your Cars: drive it on one organised crime that can't fail.` : ""}`;
         } else {
           // A loot box: 2 or 3 prizes, each cash, bullets, gold or an item. Items go straight into Items.
           const prizes = rollLoot(p.rankLevel);
@@ -289,7 +321,7 @@ export async function POST(req: Request) {
         await tx.player.update({ where: { id: p.id }, data });
         return { text, energy: energyNow, loot };
       }).catch((err: unknown) => {
-        const m = err instanceof Error ? err.message : "";
+                const m = err instanceof Error ? err.message : "";
         if (m.startsWith("WAIT:")) {
           const secs = Number(m.slice(5));
           const h = Math.floor(secs / 3600);
@@ -328,7 +360,7 @@ export async function POST(req: Request) {
       if (!have || have.quantity < 1) {
         return NextResponse.json({ error: "You don't own that." }, { status: 400 });
       }
-            const adminUser = await isAdminUser(userId);
+      const adminUser = await isAdminUser(userId);
       if (!adminUser && !TESTER_GEAR && !canWield(item, levelOf(me.strengthPts))) {
         return NextResponse.json(
           { error: `You need Strength ${item.strength} to hold that. Train at the Gymnasium.` },
