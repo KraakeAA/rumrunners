@@ -41,6 +41,8 @@ export async function policeSweep(tx: Db, userId: string, now = new Date()): Pro
   for (const car of cars) {
     // A car on a train can't be found until it arrives, and the journey doesn't count as sweeps.
     if (car.shipArrivesAt && car.shipArrivesAt.getTime() > t) continue;
+    // The birthday car is never found by the police.
+    if (carModel(car.model)?.birthday) continue;
 
     if (!car.sweptAt) {
       await tx.car.update({ where: { id: car.id }, data: { sweptAt: now } });
