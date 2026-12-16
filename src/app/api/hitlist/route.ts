@@ -1,4 +1,5 @@
 import { isHiddenStaff } from "@/lib/staff";
+import { isStoryName } from "@/lib/storynames";
 import { lockPlayerId } from "@/lib/lock";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -123,6 +124,7 @@ export async function POST(req: Request) {
         if (!target) throw new Refuse("There is nobody by that name.");
         const targetUser = await tx.user.findUnique({ where: { id: target.userId }, select: { isAdmin: true, staffRole: true } });
         if (isHiddenStaff(targetUser)) throw new Refuse("There is nobody by that name.");
+        if (isStoryName(target.username)) throw new Refuse("Nobody will take a contract on that name.");
         if (target.id === me.id) throw new Refuse("You can't put a price on your own head.");
         if (target.health <= 0) throw new Refuse("That man is already dead.");
                 const fee = bountyFee(amount);
