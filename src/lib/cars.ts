@@ -38,7 +38,7 @@ const SPEED_LOW = 38;
 const SPEED_HIGH = 130;
 
 export function driverOdds(model: CarModel, damage: number, heat: number): number {
-  if (model.police) return 100;
+  if (model.police || model.birthday) return 100;
   const s = Math.max(0, Math.min(1, (model.speed - SPEED_LOW) / (SPEED_HIGH - SPEED_LOW)));
   const base = DRIVER_ODDS_MIN + s * (DRIVER_ODDS_MAX - DRIVER_ODDS_MIN);
   const hurt = Math.min(10, Math.max(0, damage) / 5); // up to 10 points for a wreck
@@ -51,6 +51,8 @@ export function driverOdds(model: CarModel, damage: number, heat: number): numbe
 export const DRIVER_VAULT_MIN = 0.9;
 export const DRIVER_VAULT_MAX = 1.5;
 export const POLICE_VAULT_BONUS = 1.6; // the police car's job pays 1.6 times the normal vault
+// The birthday car's one job: nobody can slip, and the vault is exactly this (no lucky boost on top).
+export const BIRTHDAY_VAULT = 3_000_000;
 export const DRIVER_BOOT_FULL = 900; // crates for the biggest boost
 export function driverVaultMultiplier(model: CarModel): number {
   if (model.police) return (DRIVER_VAULT_MIN + DRIVER_VAULT_MAX) / 2; // an average car's roll, then the bonus
