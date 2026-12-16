@@ -31,7 +31,7 @@ const SLOT = 108; // width of each prize in the row
 const ROW_H = 132; // height of the prize row (picture and label)
 const GAP = 18; // between the row and the crate
 
-function PrizeArt({ p }: { p: LootReveal }) {
+export function PrizeArt({ p }: { p: LootReveal }) {
   const [bad, setBad] = useState(false);
   const [noBullets, setNoBullets] = useState(false);
   if (p.kind === "item" && p.image && !bad) {
@@ -183,7 +183,8 @@ export default function LootboxReveal({ loot, onClose }: { loot: LootReveal[]; o
           to { transform: rotate(360deg); }
         }
       `}</style>
-            {/* The prizes, which fly up out of the crate into this row. They sit in front of the crate. */}
+
+      {/* The prizes, which fly up out of the crate into this row. They sit in front of the crate. */}
       <div style={{ position: "relative", zIndex: 5, height: ROW_H, width: Math.max(1, loot.length) * SLOT, display: "flex", justifyContent: "center" }}>
         {loot.slice(0, shown).map((p, i) => {
           const dx = ((loot.length - 1) / 2 - i) * SLOT; // back to the middle, where the crate is
@@ -367,7 +368,7 @@ export default function LootboxReveal({ loot, onClose }: { loot: LootReveal[]; o
                 <span
                   key={i}
                   style={
-                    {
+                                        {
                       position: "absolute",
                       left: -2,
                       top: -9,
