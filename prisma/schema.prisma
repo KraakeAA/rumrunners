@@ -263,6 +263,7 @@ model Crew {
   members      Player[]          @relation("CrewMembers")
   applications CrewApplication[]
   donations    CrewDonation[]
+  logs         CrewLog[]
 }
 
 // A player's application to join a crew, with their answers. Deleted once the leader decides.
@@ -291,6 +292,26 @@ model CrewDonation {
   player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
 
   @@index([crewId])
+}
+
+// Every movement of money in or out of the crew bank, for the leader's ledger.
+// kind: donate, tax, withdraw, pay, gear. "amount" is what moved in or out of the bank.
+// Crew tax is added up into one row per member per day ("day" is the London date, e.g. 2026-12-16).
+model CrewLog {
+  id        String   @id @default(cuid())
+  crewId    String
+  kind      String
+  actor     String
+  target    String?
+  amount    Float
+  note      String?
+  day       String?
+  createdAt DateTime @default(now())
+
+  crew Crew @relation(fields: [crewId], references: [id], onDelete: Cascade)
+
+  @@index([crewId, createdAt])
+  @@index([crewId, kind, actor, day])
 }
 
 // A car in a player's garage. The model key points into src/lib/era.ts.
@@ -346,7 +367,6 @@ model Casino {
   escrowId   String?
 
   owner Player? @relation("CasinoOwner", fields: [ownerId], references: [id], onDelete: SetNull)
-
   @@unique([city, game])
   @@index([ownerId])
 }
