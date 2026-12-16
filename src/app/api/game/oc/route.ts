@@ -11,7 +11,7 @@ import { cleanEquipped } from "@/lib/store";
 import { levelFromXp, maxEnergyFor } from "@/lib/game";
 import { notifyPromotion } from "@/lib/promotion";
 import { carModel, currentHeat } from "@/lib/era";
-import { driverCost, driverOdds, driverVaultBonus, driverVaultMultiplier, policeBackedOdds } from "@/lib/cars";
+import { BIRTHDAY_VAULT, driverCost, driverOdds, driverVaultBonus, driverVaultMultiplier, policeBackedOdds } from "@/lib/cars";
 import { equippedCar } from "@/lib/cars-server";
 import { ocCut, rankFor } from "@/lib/titles";
 import { crewTax } from "@/lib/crew-tax";
@@ -171,6 +171,7 @@ export async function GET() {
                 : null,
           carKey: ride ? ride.model.key : null,
           police: !!ride?.model.police,
+          birthday: !!ride?.model.birthday,
           odds,
           mine: s?.playerId === me.id
         };
@@ -181,6 +182,10 @@ export async function GET() {
     const policeDriving = slotViews.some((x) => x.police);
     if (policeDriving) {
       for (const x of slotViews) if (!x.police) x.odds = policeBackedOdds(x.odds);
+    }
+    // With the birthday car driving, nobody can slip.
+    if (slotViews.some((x) => x.birthday)) {
+      for (const x of slotViews) x.odds = 100;
     }
 
     view = {
@@ -415,7 +420,7 @@ export async function POST(req: Request) {
         await tx.ocSlot.update({
           where: { id: joined.id },
           data: { state: "empty", playerId: null, choice: null, carId: null }
-        });
+                  });
 
         if (leader) {
           await mail(
@@ -472,10 +477,14 @@ export async function POST(req: Request) {
           if (driverRide.car.city !== led.city) throw new Error("DRIVER_CAR_ELSEWHERE");
         }
 
+        // The birthday car's one job: it can't fail and the vault is a set amount. The car is gone afterwards.
+        const birthdayJob = !!driverRide?.model.birthday;
         const take =
           wrongCombo || !weapons || !explosives || !driver
             ? { vault: 0, boostNote: undefined as string | undefined }
-            : rollVault({
+            : birthdayJob
+              ? { vault: BIRTHDAY_VAULT, boostNote: `It was Lawyer's birthday job. ${driverRide!.model.name} has done its one run and is gone now.` as string | undefined }
+              : rollVault({
                 weapons: weapons.choice as OcChoice,
                 explosives: explosives.choice as OcChoice,
                 driver: driverRide ? { multiplier: driverRide.vault, bonus: driverRide.bonus } : (driver.choice as OcChoice)
@@ -498,7 +507,9 @@ export async function POST(req: Request) {
         const costOf = (m: Member) => (m.role === "driver" && driverRide ? driverRide.cost : ocCost(m.role, m.choice, crewmen.find((c) => c.id === m.playerId)?.rankLevel ?? 1));
         // With the police car driving, the rest of the crew slip half as often.
         const oddsOf = (m: Member) =>
-          m.role === "driver" && driverRide
+          birthdayJob
+            ? 100
+            : m.role === "driver" && driverRide
             ? driverRide.odds
             : driverRide?.model.police
               ? policeBackedOdds(ocOdds(m.choice))
@@ -583,7 +594,7 @@ export async function POST(req: Request) {
           ...members.map((m) => ({ ...m, cost: costOf(m) }))
         ];
 
-        // Rank comes from experience: each person earns XP by their own rank (see ocXp), so low ranks climb fast.
+        // Rank comes from experience: each person earns XP by their own rank (see ocXp), one job per rank at Scum, two at Mug, and so on.
         const chance = jobChanceFromOdds(members.map(oddsOf));
         let leaderTax = 0;
         for (const p of payouts) {
@@ -644,6 +655,15 @@ export async function POST(req: Request) {
         }
 
         await tx.organisedCrime.delete({ where: { id: led.id } });
+
+        // The birthday car does one job, then it's gone (and taken off the driver if they had it equipped).
+        if (birthdayJob && driverRide) {
+          await tx.car.deleteMany({ where: { id: driverRide.car.id } });
+          await tx.player.updateMany({
+            where: { id: driverRide.car.ownerId, equippedCarId: driverRide.car.id },
+            data: { equippedCarId: null, cargo: {}, cargoFrom: {} }
+          });
+        }
 
         return `Clean job. The vault held £${take.vault.toLocaleString("en-GB")}. You were on ${leaderPercent}% and walked away with £${(leaderAmount - titlesTook - leaderTax).toLocaleString("en-GB")}.${leaderTax > 0 ? ` Your crew took £${leaderTax.toLocaleString("en-GB")} for its bank.` : ""}${take.boostNote ? " " + take.boostNote : ""}`;
       }
@@ -713,7 +733,7 @@ export async function POST(req: Request) {
         if (slot.state === "empty") throw new Error("SLOT_EMPTY");
         // A share is final once set. To change it, remove them and invite them again.
         if (slot.percent !== null) throw new Error("SHARE_LOCKED");
-        await tx.ocSlot.update({ where: { id: slot.id }, data: { percent: parsePercent() } });
+                await tx.ocSlot.update({ where: { id: slot.id }, data: { percent: parsePercent() } });
         return "Share updated.";
       }
 
@@ -753,7 +773,7 @@ export async function POST(req: Request) {
         const target = await tx.player.findFirst({
           where: { username: { equals: name, mode: "insensitive" } },
           select: { id: true, username: true, isNpc: true, jailUntil: true }
-                  });
+        });
         if (!target) throw new Error("NO_SUCH_PLAYER");
         if (target.id === me.id) throw new Error("SELF_INVITE");
         if (me.currentCity !== led.city) throw new Error("LEADER_AWAY");
@@ -776,28 +796,8 @@ export async function POST(req: Request) {
         // A position keeps its share once the leader has set it, whoever fills it.
         const percent: number | null = slot.percent;
 
-        // A computer-run player says yes straight away: they travel to the team's city, buy their kit
-        // and are ready. Locked up, they can't, and that looks like any player who is tied up.
-        if (target.isNpc) {
-          if (jailRemaining(target.jailUntil, now) > 0) throw new Error("TARGET_BUSY");
-          await tx.player.update({
-            where: { id: target.id },
-            data: { currentCity: led.city, travelDestination: null, travelStartedAt: null, travelArrivesAt: null }
-          });
-          await tx.ocSlot.update({
-            where: { id: slot.id },
-            data: { state: "ready", playerId: target.id, position, percent, choice: "high", carId: null }
-          });
-          await mail(
-            tx,
-            me.id,
-            target.username,
-            "Invitation accepted",
-            `${userTag(target.username)} is in. They will be your ${roleName(position)}.`,
-            led.id
-          );
-          return `${target.username} is in as ${roleName(position)}.`;
-        }
+        // Computer-run players never take part in organised crime: they always look tied up.
+        if (target.isNpc) throw new Error("TARGET_UNAVAILABLE");
 
         await tx.ocSlot.update({
           where: { id: slot.id },
@@ -903,6 +903,7 @@ export async function POST(req: Request) {
       NO_SUCH_PLAYER: ["There is no player with that name.", 404],
       SELF_INVITE: ["You are already the leader.", 400],
       TARGET_BUSY: ["That player is already in a team.", 400],
+      TARGET_UNAVAILABLE: ["That player isn't taking on jobs right now.", 400],
       ALREADY_ASKED: ["That player already has an offer from you.", 400],
       BAD_ACTION: ["Unknown action.", 400]
     };
