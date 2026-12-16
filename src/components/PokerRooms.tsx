@@ -64,6 +64,20 @@ const bar: CSSProperties = {
   border: "1px solid #6b5d3a",
   borderBottom: "1px solid #b0904a"
 };
+// The room around the poker table: dark wooden floorboards under a warm lamp, darker towards the corners.
+// A picture at public/images/poker/room.webp, if one is uploaded, is laid over the top and fills the space instead.
+const ROOM_BG: CSSProperties = {
+  backgroundColor: "#2a1a0e",
+  backgroundImage: [
+    'url("/images/poker/room.webp")',
+    "radial-gradient(ellipse 70% 55% at 50% 48%, rgba(255,190,100,.2) 0%, rgba(255,190,100,0) 70%)",
+    "radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 50%, rgba(0,0,0,.7) 100%)",
+    "repeating-linear-gradient(90deg, rgba(0,0,0,.45) 0 2px, transparent 2px 34px)",
+    "repeating-linear-gradient(90deg, #4b2f19 0 34px, #57381f 34px 68px, #452a16 68px 102px)"
+  ].join(", "),
+  backgroundSize: "cover, auto, auto, auto, auto",
+  backgroundPosition: "center"
+};
 const panel: CSSProperties = { background: "#1a1f1c", border: "1px solid #3d4a41", borderTop: 0, padding: 8, color: "#f1e8d3", fontSize: 13 };
 const input: CSSProperties = { background: "#fff", color: "#111", border: 0, borderRadius: 8, padding: "5px 8px", fontSize: 16, minWidth: 0 };
 const btn: CSSProperties = {
@@ -317,6 +331,7 @@ async function call(url: string, body?: unknown) {
   const data = await res.json().catch(() => ({}));
   return { ok: res.ok, status: res.status, data };
 }
+
 export default function PokerRooms() {
   const [lobby, setLobby] = useState<Lobby | null>(null);
   const [roomId, setRoomId] = useState<string | null>(null);
@@ -397,7 +412,7 @@ export default function PokerRooms() {
       <div style={{ ...bar, marginTop: 8 }}>Open a room</div>
       <div style={{ ...panel, display: "grid", gap: 6 }}>
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={24} placeholder="Room name" style={input} />
-        <select value={bb} onChange={(e) => setBb(Number(e.target.value))} style={input}>
+                <select value={bb} onChange={(e) => setBb(Number(e.target.value))} style={input}>
           {(lobby?.blinds ?? [100]).map((b) => (
             <option key={b} value={b}>
               Blinds {short(b / 2)} / {short(b)} · buy-in {short(b * 20)} to {short(b * 100)}
@@ -575,7 +590,8 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
     },
     [onCash]
   );
-    // Keep the table up to date while this screen is open.
+
+  // Keep the table up to date while this screen is open.
   useEffect(() => {
     stop.current = false;
     let timer: ReturnType<typeof setTimeout>;
@@ -756,7 +772,8 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
   const sitMax = room.maxBuyIn;
   const typed = Number(amount.replace(/[^0-9]/g, "")) || 0;
   const topMax = me ? Math.max(0, sitMax - me.stack) : 0;
-    return (
+
+  return (
     <div style={{ fontFamily: "Arial, sans-serif" }} onPointerDown={unlockSound}>
       <div style={{ ...bar, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
         <button style={{ ...btn, padding: "2px 8px", fontSize: 12 }} onClick={onExit}>
@@ -771,11 +788,11 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
         </span>
       </div>
 
-      <div ref={stageRef} style={{ position: "relative", height: 500, background: "radial-gradient(ellipse at 50% 40%, #1b2520 0%, #090c0a 100%)", borderLeft: "1px solid #3d4a41", borderRight: "1px solid #3d4a41", overflow: "hidden" }}>
+      <div ref={stageRef} style={{ position: "relative", height: 500, ...ROOM_BG, borderLeft: "1px solid #3d4a41", borderRight: "1px solid #3d4a41", overflow: "hidden" }}>
         <style>{`
           @keyframes pkpulse { 0%,100% { box-shadow: 0 0 0 2px #f2cf5a, 0 0 10px 2px rgba(242,207,90,.55); } 50% { box-shadow: 0 0 0 2px #f2cf5a, 0 0 18px 5px rgba(242,207,90,.9); } }
           @keyframes pkwin { 0%,100% { box-shadow: 0 0 0 2px #5fd07a, 0 0 10px 2px rgba(95,208,122,.5); } 50% { box-shadow: 0 0 0 2px #5fd07a, 0 0 20px 6px rgba(95,208,122,.9); } }
-          @keyframes pkboard { from { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(-25deg) scale(.55); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+                    @keyframes pkboard { from { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(-25deg) scale(.55); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
           @keyframes pkhole { from { opacity: 0; transform: translate(var(--hx), var(--hy)) rotate(40deg) scale(.5); } 70% { opacity: 1; } }
           @keyframes pkflip { 0% { transform: perspective(300px) rotateY(90deg) scale(1.12); } 60% { transform: perspective(300px) rotateY(-8deg) scale(1.08); } }
           @keyframes pkfly { 0% { opacity: 1; } 80% { opacity: 1; } 100% { left: var(--tx); top: var(--ty); opacity: 0; transform: translate(-50%,-50%) scale(.6); } }
@@ -1061,7 +1078,7 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
               <button style={{ ...btn, flex: 1, background: "linear-gradient(180deg,#a03a32,#6a211c)" }} disabled={busy} onClick={() => send({ action: "act", move: { type: "fold" } })}>
                 Fold
                               </button>
-              <button style={{ ...btn, flex: 1 }} disabled={busy} onClick={() => send({ action: "act", move: { type: legal.canCheck ? "check" : "call" } })}>
+                            <button style={{ ...btn, flex: 1 }} disabled={busy} onClick={() => send({ action: "act", move: { type: legal.canCheck ? "check" : "call" } })}>
                 {legal.canCheck ? "Check" : `Call ${short(toCall)}`}
               </button>
               <button style={{ ...btn, flex: 1, background: "linear-gradient(180deg,#3f7a4a,#245230)" }} disabled={busy} onClick={() => send({ action: "act", move: { type: "allin" } })}>
