@@ -6,6 +6,13 @@ import { prisma } from "@/lib/prisma";
 import { carModel, scrapFor } from "@/lib/era";
 import { carInJob } from "@/lib/cars-server";
 import { FACTORY } from "@/lib/venues";
+import { cargoOf, cargoTotal } from "@/lib/booze";
+
+// How many crates are in a car's boot: the equipped car's load is kept on the player, a parked car keeps its own.
+function parkedLoad(raw: unknown): number {
+  const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  return cargoTotal(cargoOf(o.cargo));
+}
 
 // Melt a car down at the bullet factory for bullets.
 export async function POST(req: Request) {
@@ -42,6 +49,9 @@ export async function POST(req: Request) {
       if (car.garaged) throw new Error("GARAGED");
       if (car.shipArrivesAt && car.shipArrivesAt.getTime() > Date.now()) throw new Error("IN_TRANSIT");
       if (await carInJob(tx, car.id)) throw new Error("IN_JOB");
+      // A car with booze in its boot can't be melted: sell the crates first.
+      const load = player.equippedCarId === car.id ? cargoTotal(cargoOf(player.cargo)) : parkedLoad(car.cargo);
+      if (load > 0) throw new Error("LOADED");
 
       // Melting costs cash: so much for every bullet it gives. The owner keeps a small share and the
       // rest leaves the game.
@@ -104,6 +114,9 @@ export async function POST(req: Request) {
     }
     if (m === "IN_JOB") {
       return NextResponse.json({ error: "That car is lined up for an organised crime job. Leave the job first." }, { status: 400 });
+    }
+    if (m === "LOADED") {
+      return NextResponse.json({ error: "That car has booze in its boot. Sell the crates first." }, { status: 400 });
     }
     if (m === "NO_CAR") {
       return NextResponse.json({ error: "You do not own that car." }, { status: 400 });
