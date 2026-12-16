@@ -215,7 +215,8 @@ export async function loadGame(): Promise<GameLoad> {
         maxEnergy: maxEnergyFor(player.rankLevel),
         experience: player.experience,
         lastCrimeAt: player.lastCrimeAt?.toISOString() ?? null,
-        currentCity: player.currentCity
+        currentCity: player.currentCity,
+        gender: player.gender
       },
       stats: {
         crimeByType: Array.from(crimeTotals, ([crimeType, v]) => ({
