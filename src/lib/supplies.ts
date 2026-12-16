@@ -61,7 +61,7 @@ export const SUPPLIES: Supply[] = [
     effect: { kind: "energy", amount: 400 },
     uses: 1,
     wait: "coffee",
-    waitMs: 2 * HOUR,
+    waitMs: 10 * MINUTE,
     button: "Drink",
     image: "coffee",
     found: "You found a strong coffee. It's in your Items."
@@ -121,14 +121,15 @@ export const SUPPLIES: Supply[] = [
 // heists). Their chances are higher to match, so every crime finds about the same number of items per full tank:
 //   cigarettes about 2 a tank, coffee about 1.5, a packet of 20 about 0.8, a railway pass about 0.8,
 //   a joint about 0.8, a loot box about 1, and beer (kept rare) about 0.45.
-export const CRIME_FINDS: Record<string, { key: SupplyKey; chance: number }> = {
+// "extra" is a second, rarer find a crime can turn up instead (the rank 4 to 6 crimes can turn up a loot box).
+export const CRIME_FINDS: Record<string, { key: SupplyKey; chance: number; extra?: { key: SupplyKey; chance: number } }> = {
   pickpocket: { key: "cigarette", chance: 0.06 },
   street_robbery: { key: "cigarette", chance: 0.07 },
   shop_job: { key: "coffee", chance: 0.06 },
   car_breakin: { key: "cigarettes", chance: 0.035 },
-  warehouse: { key: "beer", chance: 0.02 },
-  pub_shakedown: { key: "beer", chance: 0.022 },
-  lorry_hijack: { key: "ticket", chance: 0.045 },
+  warehouse: { key: "beer", chance: 0.02, extra: { key: "lootbox", chance: 0.004 } },
+  pub_shakedown: { key: "beer", chance: 0.022, extra: { key: "lootbox", chance: 0.004 } },
+  lorry_hijack: { key: "ticket", chance: 0.045, extra: { key: "lootbox", chance: 0.004 } },
   armoured: { key: "lootbox", chance: 0.06 },
   jewellery: { key: "coffee", chance: 0.09 },
   dockside_run: { key: "joint", chance: 0.05 },
@@ -200,8 +201,11 @@ export function jointLeft(raw: unknown, now = Date.now()): number {
 // After a successful crime: maybe the item that crime turns up. "times" multiplies the chance (2 = twice as likely).
 export function rollSupplyFind(crimeId: string, rng: () => number = Math.random, times = 1): Supply | null {
   const find = CRIME_FINDS[crimeId];
-  if (!find || rng() >= find.chance * Math.max(1, times)) return null;
-  return supplyOf(find.key) ?? null;
+  if (!find) return null;
+  const boost = Math.max(1, times);
+  if (rng() < find.chance * boost) return supplyOf(find.key) ?? null;
+  if (find.extra && rng() < find.extra.chance * boost) return supplyOf(find.extra.key) ?? null;
+  return null;
 }
 
 // What a loot box holds: 2 or 3 different prizes (2 more often), never two of the same kind.
