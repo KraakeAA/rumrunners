@@ -9,6 +9,8 @@
 //   public/images/missions/<contact key>.webp   a portrait of each contact (Eddie uses the Speakeasy picture)
 // Each cutscene's backdrop is one of the page banners in public/images/banners/.
 
+import { STORY_NAMES, storyUsername } from "@/lib/storynames";
+
 export type ContactKey = "nell" | "solly" | "kelly" | "ruby" | "jock" | "crane" | "moretti" | "eddie";
 
 export type Contact = {
@@ -317,7 +319,7 @@ export const MISSIONS: Mission[] = [
       { kind: "deliver", booze: "rum", n: 10, city: "Liverpool", to: "Ma Kelly" },
       { kind: "city", city: "Liverpool" }
     ],
-    reward: { cash: 25_000, xp: 9_000, items: [{ key: "beer", n: 1 }] },
+        reward: { cash: 25_000, xp: 9_000, items: [{ key: "beer", n: 1 }] },
     waitHours: 2
   },
   {
@@ -534,6 +536,20 @@ export const MISSIONS: Mission[] = [
 
 export const missionByNumber = (n: number) => MISSIONS.find((m) => m.n === n);
 
+// Everyone a mission sends you after is a real account in the game (see src/lib/storynames.ts), e.g. Solly_Brandt.
+// Pay them from Send Money at the Local Bank, bust them on the Jail page, shoot them from the Whack page.
+// Players can't take these names.
+export const contactHandle = (name: string) => storyUsername(name);
+const PAY_CONTACTS = [...new Set(MISSIONS.flatMap((m) => m.objectives.flatMap((o) => (o.kind === "pay" ? [o.to] : []))))];
+export function payContactFor(name: string): string | null {
+  const want = contactHandle(name).toLowerCase();
+  return PAY_CONTACTS.find((c) => contactHandle(c).toLowerCase() === want) ?? null;
+}
+const RESERVED = new Set(
+  [...PAY_CONTACTS, ...STORY_NAMES, ...Object.values(CONTACTS).map((c) => c.name)].map((n) => contactHandle(n).toLowerCase())
+);
+export const isContactName = (name: string) => RESERVED.has(contactHandle(name).toLowerCase());
+
 // How a shoot-out works, the same for every boss.
 // Each round costs the boss's bullet price. Your shot does 10 damage plus half your gun's attack, give or take 30%.
 // The boss shoots back half the time; your protection soaks up 10% of it for each level. You can't fight below 30 health,
@@ -567,12 +583,12 @@ export function objectiveText(o: Objective, crimeName: (id: string) => string, b
     case "city":
       return `Be in ${o.city} to finish`;
     case "pay":
-      return `Pay £${o.amount.toLocaleString("en-GB")} to ${o.to}`;
+      return `Send £${o.amount.toLocaleString("en-GB")} to ${contactHandle(o.to)} from the Local Bank`;
     case "deliver":
       return `Deliver ${o.n} crates of ${boozeName(o.booze)} to ${o.to} in ${o.city}`;
     case "jailbreak":
-      return `Break ${o.prisoners.length} men out of ${o.prison}`;
+      return `Bust ${o.prisoners.map((x) => contactHandle(x.name)).join(", ")} out of ${o.prison} on the Jail page`;
     case "boss":
-      return `Take down ${o.name} in ${o.city}`;
+      return `Shoot ${contactHandle(o.name)} in ${o.city} from the Whack page`;
   }
 }
