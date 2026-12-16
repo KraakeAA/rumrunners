@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type TouchEvent } from "react";
+import { RaidBanner } from "@/components/RaidBanner";
 import { rankForLevel } from "@/lib/ranks";
 import { clock } from "@/components/EnergyBar";
 import { crimeForCity } from "@/lib/city-crimes";
@@ -366,9 +367,11 @@ export default function CrimesPage() {
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-            <style>{`@keyframes crimeInR { from { opacity: 0; } to { opacity: 1; } } @keyframes crimeInL { from { opacity: 0; } to { opacity: 1; } }`}</style>
+      <style>{`@keyframes crimeInR { from { opacity: 0; } to { opacity: 1; } } @keyframes crimeInL { from { opacity: 0; } to { opacity: 1; } }`}</style>
       <div style={titleBarStyle}>Crimes</div>
       <HalfTimerBadge what="crime" />
+      {/* A police raid in the city you're in: crimes pay more, but the law is everywhere. */}
+      <RaidBanner onlyHere />
 
       {g.jailLeft > 0 && (
         <p className="notice">
@@ -413,7 +416,7 @@ export default function CrimesPage() {
                     ? "linear-gradient(180deg, rgba(255,255,255,0.2), rgba(255,255,255,0.06))"
                     : "linear-gradient(180deg, rgba(255,255,255,0.1), rgba(255,255,255,0.03))",
                 boxShadow: open ? undefined : "inset 0 1px 0 rgba(255,255,255,0.22)",
-                backdropFilter: open ? undefined : "blur(3px)",
+                                backdropFilter: open ? undefined : "blur(3px)",
                 WebkitBackdropFilter: open ? undefined : "blur(3px)",
                 color: open ? "#f7efdb" : "rgba(247,239,219,0.45)",
                 opacity: open ? 1 : on ? 0.8 : 0.6,
