@@ -7,6 +7,11 @@ import { getSessionUserId } from "@/lib/session";
 import { ABSOLUTE_MAX_BET, HOUSE_MAX_BET, MIN_BET, MIN_OWNER_MAX_BET, OPENING_WINDOW_MS, houseMaxBet, isHouseOnly } from "@/lib/venues";
 import { expireEscrowIfStale } from "@/lib/escrow";
 import { getPlinkoSettings } from "@/lib/plinko-settings";
+import { staffLevel } from "@/lib/staff";
+
+// Cities whose casinos belong to the staff. Admins and moderators may only gamble here,
+// and everyone else is turned away at the door. Every other city is for players only.
+const STAFF_ONLY_CASINO_CITIES = ["Glasgow"];
 
 type Tx = Prisma.TransactionClient;
 
@@ -28,6 +33,11 @@ async function openTable(tx: Tx, userId: string, game: string, bet: number) {
   if (player.jailUntil && player.jailUntil.getTime() > Date.now()) throw new Error("JAILED");
 
   const city = player.currentCity || "London";
+  const user = await tx.user.findUnique({ where: { id: userId }, select: { isAdmin: true, staffRole: true } });
+  const staff = staffLevel(user) >= 2;
+  const staffCity = STAFF_ONLY_CASINO_CITIES.includes(city);
+  if (staffCity && !staff) throw new Error("STAFF_ONLY_CITY");
+  if (!staffCity && staff) throw new Error("PLAYERS_ONLY_CITY");
   await tx.casino.createMany({ data: [{ city, game, maxBet: houseMaxBet(game) }], skipDuplicates: true });
   const found = await tx.casino.findUnique({ where: { city_game: { city, game } } });
   if (!found) throw new Error("CASINO_NOT_FOUND");
@@ -168,7 +178,7 @@ async function settle(
                 `Taken by: ${who}\n` +
                 `Busted: ${new Date().toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).replace(",", " at")}\n` +
                 `Their bet: ${gbp(bet)}\n` +
-                `Their win: ${gbp(fullPayout)}\n` +
+                                `Their win: ${gbp(fullPayout)}\n` +
                 (paidInFull
                   ? `Paid out: ${gbp(payout)} (every chip the casino had)\n\n`
                   : `Paid out: ${gbp(payout)} (all the casino had left)\n\n`) +
@@ -214,6 +224,10 @@ export function wagerError(error: unknown, game: string) {
 
   if (message === "JAILED")
     return NextResponse.json({ error: "There is no gambling from a prison cell." }, { status: 403 });
+  if (message === "STAFF_ONLY_CITY")
+    return NextResponse.json({ error: "The Glasgow casinos are closed to the public. Try your luck in another city." }, { status: 403 });
+  if (message === "PLAYERS_ONLY_CITY")
+    return NextResponse.json({ error: `Staff can't gamble here. Staff tables are in ${STAFF_ONLY_CASINO_CITIES.join(", ")}.` }, { status: 403 });
   if (message === "INSUFFICIENT_FUNDS")
     return NextResponse.json({ error: "You do not have enough cash." }, { status: 400 });
   if (message === "OWN_CASINO")
