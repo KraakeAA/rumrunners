@@ -75,9 +75,11 @@ async function activeMission(db: Db, playerId: string) {
   return { m, state: stateOf(run.state) };
 }
 
-// Breaking a mission prisoner out is easier than a real cell: a 30% head start, never more than 90%.
+// Breaking a mission prisoner out is a little easier than a real cell (a 10% head start), but never more than 45%,
+// so each man usually takes a few tries, and every failed try lands you in a cell yourself.
+// Rank 3 with no Agility: about 31% for Tommy down to 22% for Big Mick.
 export function jailbreakChance(p: Pick<Player, "rankLevel" | "agilityPts">, security: number) {
-  return Math.min(0.9, bustChance(p.rankLevel, levelOf(p.agilityPts), security) + 0.3);
+  return Math.min(0.45, Math.max(0.1, bustChance(p.rankLevel, levelOf(p.agilityPts), security) + 0.1));
 }
 
 export type PrisonerJob = { m: Mission; k: string; prison: string; name: string; security: number; freed: string[]; total: number; state: State };
