@@ -27,6 +27,88 @@ export const NPC_NAMES = [
 ];
 // Taking a name off this list removes that account from the game on the next update (see npcTick).
 
+// How each one looks to other players: the flag by their name, the quote and status bar on their profile, a picture
+// (the game's own artwork) and a Messages total, so no two look alike. Put on when the account is made, and once on
+// any older one that has no flag yet. A name missing here just gets none of it.
+type NpcLook = { flag: string; quote: string; status?: string; picture?: string; messages: number };
+const NPC_LOOKS: Record<string, NpcLook> = {
+  "Harlow": { flag: "gb-eng", quote: "[b]Harlow Family[/b]\nWe don't recruit. You get noticed.\n\nPay your debts and we'll get on fine.", picture: "/images/characters/thompson-leather-coat.webp", messages: 214 },
+  "Vexton": { flag: "nl", quote: "dutch player, english not perfect sorry 😅\nhappy to do OCs, just mail me", picture: "/images/cars/mercedes_ssk.webp", messages: 88 },
+  "mr_dunn": { flag: "gb-sct", quote: "Glasgow born n bred. If ye shoot me I WILL come back for ye.", status: "back on tonight after 8", messages: 341 },
+  "Kestrel9": { flag: "ca", quote: "Canadian. Night shift so I'm on at weird times.\nAlways looking for a driver for OCs.", picture: "/images/cars/ss1.webp", messages: 57 },
+  "BlueMarlin": { flag: "au", quote: "[center][i]Slow and steady.[/i][/center]\nNot here to fight, here to get rich. Leave me be and I'll leave you be.", picture: "/images/rum.webp", messages: 120 },
+  "Tobz": { flag: "gb-eng", quote: "lol", messages: 433 },
+  "Ravenscar": { flag: "gb-eng", quote: "Ravenscar. Played every one of these games going.\nOld school rules: no bullying lowbies, no snitching, pay what you owe.", status: "Recruiting for a crew, mail me", picture: "/images/characters/webley-plain.webp", messages: 512 },
+  "Dukes": { flag: "us", quote: "NYC. been playing these games since 2006 lol\nrespect the grind", picture: "/images/cars/duesenberg_sj.webp", messages: 76 },
+  "ZeroCool_": { flag: "de", quote: "hack the planet\n\n(not really, I just steal cars)", messages: 29 },
+  "Fenwick": { flag: "gb-eng", quote: "[b]Fenwick & Sons Ltd.[/b]\nBooze runs London to Glasgow, discreet and on time.\nRates on request.", picture: "/images/scene/limousine.webp", messages: 198 },
+  "oakley88": { flag: "gb-wls", quote: "welsh girl doing crimes, dont send me weird mail ty", picture: "/images/woodbine.webp", messages: 302 },
+  "Marnie": { flag: "ie", quote: "Dublin. Here for the craic and the casino.\nRoulette has taken more off me than any gunman ever has.", picture: "/images/casino/roulette-arch.webp", messages: 245 },
+  "Skylark": { flag: "nz", quote: "kiwi 🥝 on when you lot are asleep", messages: 64 },
+  "Brixton_Boy": { flag: "gb-eng", quote: "South London till I die.\nBrixton > everywhere else\n\nIf you want beef I'm in London.", status: "dont test me", picture: "/images/cities/london.webp", messages: 389 },
+  "Quill": { flag: "gb-eng", quote: "[i]\"The pen is mightier than the sword, but a Tommy gun beats both.\"[/i]", picture: "/images/items/thompson-submachine-gun.webp", messages: 47 },
+  "Hartley": { flag: "gb-eng", quote: "Manchester lad. Bullet factory one day hopefully.\nAdd me if you need a hand with OCs.", picture: "/images/cities/manchester.webp", messages: 160 },
+  "NoodleKing": { flag: "gb", quote: "i just like the busting lmao\n1000 busts club soon", messages: 271 },
+  "Coldwater": { flag: "us", quote: "Quiet player. I read more than I type.\nYou won't see me coming.", picture: "/images/characters/colt-plated-jacket.webp", messages: 18 },
+  "dazza_k": { flag: "gb-eng", quote: "dazza here, 34, from leeds. proper addicted to this game ngl. if your in my crew and dont pay tax your out", messages: 467 },
+  "Ironside": { flag: "gb-sct", quote: "[center][b]IRONSIDE[/b][/center]\nGuv'nor material. Just watch.\n\nKill me and my crew will have yours.", status: "Glasgow is mine", picture: "/images/characters/greener-vest.webp", messages: 233 },
+  "Pelham": { flag: "gb-eng", quote: "Retired from proper gaming, this is my wind-down game. Friendly, mail me if you're new and need help.", picture: "/images/cars/rolls_phantom_ii.webp", messages: 154 },
+  "Wrenn": { flag: "se", quote: "Swedish. Good at blackjack, bad at everything else.", picture: "/images/casino/blackjack-table-navy.webp", messages: 91 },
+  "S1lverfox": { flag: "gb-eng", quote: "old fox, new tricks\n\nhighest bidder gets my bullets", picture: "/images/items/guard-dog.webp", messages: 199 },
+  "Tamsin": { flag: "gb-eng", quote: "Cornwall 🌊\nPlaying on my lunch breaks. Don't take it personal if I go quiet.", picture: "/images/champagne.webp", messages: 112 },
+  "Boyce": { flag: "gb-nir", quote: "Belfast. Here for the long haul.\nI never forget a name.", messages: 36 },
+  "Gravel": { flag: "za", quote: "South African, living in London now. Into the booze trade, mail me for runs.", picture: "/images/crimes/dockside_run.webp", messages: 68 },
+  "MoonDog": { flag: "us", quote: "🐺 howl at the moon 🐺\nchill player, mostly casino and races", picture: "/images/cars/ford_v8.webp", messages: 140 },
+  "Callum_R": { flag: "gb-sct", quote: "Callum, Edinburgh. Uni student so I'm on a lot lol.\nAnyone want to do OCs hit me up", messages: 205 },
+  "Ashgrove": { flag: "gb-eng", quote: "[i]Keep your friends close and your enemies on the Hitlist.[/i]", picture: "/images/havana.webp", messages: 81 },
+  "Yorkie": { flag: "gb-eng", quote: "Proud Yorkshireman. Tea, pudding and organised crime.\nEy up.", picture: "/images/cars/austin_seven.webp", messages: 297 },
+  "Lemmy2": { flag: "gb-eng", quote: "Lemmy was taken so here we are.\nRock n roll, crime and cheap whisky.", picture: "/images/scotch.webp", messages: 154 },
+  "Drover": { flag: "au", quote: "Aussie. Driver for hire, any OC, any city. Fair cut.", picture: "/images/cars/bentley_blower.webp", messages: 73 },
+  "Sable": { flag: "fr", quote: "French. I play slow but I play smart.\nBonne chance.", picture: "/images/characters/browning-leather-coat.webp", messages: 39 },
+  "Thorne_": { flag: "gb-eng", quote: "Thorne was taken. Typical.\n\nDon't mail me asking for money, the answer is no.", status: "AFK till friday", messages: 186 },
+  "bigmikey": { flag: "us", quote: "BIG MIKEY IN THE HOUSE\nsend gold (jk... unless?)", messages: 522 },
+  "Juno": { flag: "pl", quote: "Polish girl in Birmingham. Quiet, but don't confuse quiet with soft.", picture: "/images/cities/birmingham.webp", messages: 104 },
+  "Crispin": { flag: "gb-eng", quote: "[b]Crispin[/b], of the Kensington Crispins.\nOne does not rob shops. One robs [i]banks[/i].", picture: "/images/crimes/bank_job.webp", messages: 61 },
+  "Ratchet": { flag: "gb-wls", quote: "Mechanic irl so obviously I nick cars.\nNeed a plate swapped? Mail me.", picture: "/images/cars/morris_commercial_van.webp", messages: 147 },
+  "Wolfie": { flag: "gb-eng", quote: "Liverpool born\nYNWA\nOCs every few hours if anyone wants in", picture: "/images/cities/liverpool.webp", messages: 318 },
+  "Elm_Street": { flag: "us", quote: "one, two, Elm Street's coming for you\n\nhorror fan, crime player", messages: 42 },
+  "Bramble": { flag: "gb-eng", quote: "New-ish. Still learning the ropes, be nice 🙂", messages: 9 },
+  "Saxby": { flag: "gb-eng", quote: "Saxby. Bookie by day, bootlegger by night.\nAll bets settled in cash.", picture: "/images/bookmaking.webp", messages: 133 },
+  "kipper_j": { flag: "gb-eng", quote: "kipper. from grimsby. dont ask about the name", messages: 77 },
+  "Holloway": { flag: "gb-eng", quote: "Did my time in the cells (the game ones, relax).\nNever again. Mostly.", picture: "/images/characters/lee-enfield-vest.webp", messages: 166 },
+  "Ezzo": { flag: "it", quote: "Italiano 🇮🇹\nFamily first. Always.", picture: "/images/cars/alfa_8c.webp", messages: 95 },
+  "Lockjaw": { flag: "gb-eng", quote: "I don't talk much. Ask around.", picture: "/images/characters/unarmed-plain.webp", messages: 12 },
+  "Tilly_B": { flag: "gb-eng", quote: "Tilly 🌸\nbusting, casino and gossip in chat. what more do you need", status: "on most evenings 💕", messages: 401 },
+  "Grimshaw": { flag: "gb-eng", quote: "Grimshaw. Bolton.\nIf I owe you, I'll pay. If you owe me, I'll find you.", picture: "/images/characters/thompson-plated-jacket.webp", messages: 228 },
+  "RedLion7": { flag: "gb-eng", quote: "Named after my local. Drinks are on me if I win the lottery (I never win the lottery).", picture: "/images/stout.webp", messages: 186 },
+  "Mortlake": { flag: "gb-eng", quote: "[center]Mortlake[/center]\nSouth West London. Running rackets and minding my own business.", picture: "/images/crimes/train_robbery.webp", messages: 74 }
+};
+
+function lookOf(name: string) {
+  const look = NPC_LOOKS[name];
+  if (!look) return {};
+  return {
+    country: look.flag,
+    profileQuote: look.quote,
+    profileStatus: look.status ?? null,
+    statusExpiresAt: null,
+    profilePictureUrl: look.picture ?? null,
+    chatSent: look.messages
+  };
+}
+
+// Once per server start: any computer player with no flag yet gets their look.
+let dressed = false;
+async function dressNpcs() {
+  if (dressed) return;
+  dressed = true;
+  const bare = await prisma.player.findMany({ where: { isNpc: true, country: null }, select: { id: true, username: true } });
+  for (const b of bare) {
+    if (!NPC_LOOKS[b.username]) continue;
+    await prisma.player.update({ where: { id: b.id }, data: lookOf(b.username) });
+  }
+}
+
 // The highest rank they climb to, so real players stay ahead of them.
 const MAX_NPC_LEVEL = 7;
 // The update runs at most this often. Players' pages ping every 30 seconds, so it lands about every 30 s.
@@ -119,7 +201,8 @@ async function createMissing(names: string[]) {
               bornAt: joined,
               experience: Math.floor(rand(0, 120)),
               money: Math.round(rand(500, 6000)),
-              currentCity: pick(CITIES)
+              currentCity: pick(CITIES),
+              ...lookOf(name)
             }
           }
         }
@@ -159,6 +242,7 @@ async function npcTick() {
     await createMissing(missing);
     return;
   }
+  await dressNpcs();
 
   // Only those who are "logged in" right now get their last-seen time refreshed; the rest slip offline after five minutes.
   const online = onlineNow(NPC_NAMES, now);
