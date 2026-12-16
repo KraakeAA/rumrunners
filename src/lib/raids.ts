@@ -6,7 +6,7 @@ import { CITIES } from "@/lib/venues";
 // The raid starts by itself the first time anyone looks after the quiet spell is over, so there is no timer to run.
 // The state is kept in the Setting table under one key, as JSON.
 
-export const RAID_MS = 60 * 60 * 1000; // a raid lasts an hour
+export const RAID_MS = 15 * 60 * 1000; // a raid lasts 15 minutes
 const GAP_MIN_MS = 4 * 60 * 60 * 1000; // then a quiet spell of 4 to 10 hours before the next
 const GAP_MAX_MS = 10 * 60 * 60 * 1000;
 export const RAID_PAY = 1.5; // crimes pay 50% more
