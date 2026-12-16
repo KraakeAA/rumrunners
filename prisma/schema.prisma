@@ -62,6 +62,9 @@ model Player {
   userId       String   @unique
   username     String   @unique
   rank         String   @default("Scum")
+  // Who they play as: "man" or "woman". It only changes the pictures. New players start empty and pick on the
+  // character screen after the opening scene; players from before it existed are filled in as "man".
+  gender       String?  @default("man")
   rankLevel    Int      @default(1)
   money        Float      @default(500)
   bank         Float      @default(0)
