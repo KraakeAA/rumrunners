@@ -14,7 +14,7 @@ import { lockPlayer } from "@/lib/lock";
 import { CRIMES, crimeCooldownSeconds, energyAfterRegen, maxEnergyFor } from "@/lib/game";
 import { factorAt, halfWindow } from "@/lib/brothel-server";
 import { SUPPLIES, effectText, isSupplyType, rollLoot, supplyImage, supplyOf, supplyType, supplyWaitLeft } from "@/lib/supplies";
-import { regenHealth } from "@/lib/whack";
+import { isShielded, regenHealth } from "@/lib/whack";
 import { jailRemaining } from "@/lib/jail";
 import { STATION_JAIL_REASON } from "@/lib/borderheat";
 import {
@@ -93,7 +93,8 @@ async function view(playerId: string) {
     image: supplyImage(s),
     uses: s.uses,
     quantity: owned.find((o) => o.itemType === supplyType(s.key))?.quantity ?? 0,
-    waitLeft: supplyWaitLeft(player.suppliesUsedAt, s)
+    waitLeft: supplyWaitLeft(player.suppliesUsedAt, s),
+    waitTotal: Math.round(s.waitMs / 1000) // the full wait after a use, so the panel can draw how far through it is
   })).filter((s) => s.quantity > 0);
 
   return {
@@ -106,6 +107,10 @@ async function view(playerId: string) {
     bullets: player.bullets,
     retireInHours: retireLeft > 0 ? Math.ceil(retireLeft / 3_600_000) : 0,
     wealth: wealthStatus(player.money, player.bank),
+    // New-player protection: seconds left on the seven-day shield, or null once it has ended or been lost.
+    shield: isShielded(player)
+      ? { left: Math.max(0, Math.round((player.shieldUntil!.getTime() - Date.now()) / 1000)), total: 7 * 24 * 60 * 60 }
+      : null,
     ride: rideCar && rideModel ? { name: rideModel.name, plate: rideCar.plate, city: rideCar.city, boot: rideModel.boot, loaded: cargoTotal(cargoOf(player.cargo)) } : null,
     life: {
       crimes,
@@ -323,7 +328,7 @@ export async function POST(req: Request) {
       if (!have || have.quantity < 1) {
         return NextResponse.json({ error: "You don't own that." }, { status: 400 });
       }
-      const adminUser = await isAdminUser(userId);
+            const adminUser = await isAdminUser(userId);
       if (!adminUser && !TESTER_GEAR && !canWield(item, levelOf(me.strengthPts))) {
         return NextResponse.json(
           { error: `You need Strength ${item.strength} to hold that. Train at the Gymnasium.` },
