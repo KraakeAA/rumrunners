@@ -8,10 +8,14 @@ import { staffLevel } from "@/lib/staff";
 import { jailRemaining } from "@/lib/jail";
 import { STATION_JAIL_REASON } from "@/lib/borderheat";
 import { tooMany } from "@/lib/ratelimit";
+import { IMG_TAG } from "@/lib/imgtags";
 
 const SHOWN = 60; // lines shown
 const MAX_LEN = 300;
 const KEEP_DAYS = 7;
+
+// A picture in a chat line, written out as words for the little reply preview.
+const picWords = (body: string) => body.replace(new RegExp(IMG_TAG.source, "gi"), "📷 Picture").trim();
 
 // Players who keep tripping the spam checks are muted for a short while. Kept in memory, so it resets on restart.
 const MUTE_MS = 2 * 60_000;
@@ -174,7 +178,10 @@ export async function GET(req: Request) {
             : {
                 id: m.replyTo.id,
                 name: m.replyTo.author.username,
-                body: m.replyTo.body.length > 90 ? `${m.replyTo.body.slice(0, 90)}…` : m.replyTo.body,
+                body: (() => {
+                  const b = picWords(m.replyTo.body);
+                  return b.length > 90 ? `${b.slice(0, 90)}…` : b;
+                })(),
                 mine: m.replyTo.author.id === me.id
               }
           : null,
@@ -226,9 +233,22 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Slow down." }, { status: 429 });
     }
 
+    // A line can carry one picture, and only one of our own uploads (see /api/img), never a link to another site.
+    // The picture is taken out first, so the words around it are checked on their own.
+    const pics: string[] = [];
+    const words = String(body.body ?? "").replace(new RegExp(IMG_TAG.source, "gi"), (_tag: string, id: string) => {
+      pics.push(id);
+      return " ";
+    });
+    if (pics.length > 1) return NextResponse.json({ error: "One picture per line." }, { status: 400 });
+    if (pics.length === 1) {
+      const pic = await prisma.userImage.findUnique({ where: { id: pics[0] }, select: { id: true } });
+      if (!pic) return NextResponse.json({ error: "That picture has gone. Upload it again." }, { status: 400 });
+    }
+
     // One line only. A player's own "[[" is broken up so it can never act as one of the game's name tags.
-    const text = String(body.body ?? "").replace(/\s+/g, " ").trim().replace(/\[\[/g, "[ [");
-    if (!text) return NextResponse.json({ error: "Type something first." }, { status: 400 });
+    const text = words.replace(/\s+/g, " ").trim().replace(/\[\[/g, "[ [");
+    if (!text && pics.length === 0) return NextResponse.json({ error: "Type something first." }, { status: 400 });
     if (text.length > MAX_LEN) {
       return NextResponse.json({ error: `Chat lines can be up to ${MAX_LEN} characters.` }, { status: 400 });
     }
@@ -283,7 +303,9 @@ export async function POST(req: Request) {
     ]);
     await prisma.player.update({ where: { id: me.id }, data: { chatSent: Math.max(tally?.chatSent ?? 0, kept) + 1 } });
 
-    await prisma.chatMessage.create({ data: { authorId: me.id, body: text, crewId: room, dmKey, ...(replyTo ? { replyToId: replyTo.id } : {}) } });
+    // The picture is kept as a short tag after the words, e.g. "look at this [img]/api/img/abc123[/img]".
+    const stored = pics.length ? `${text}${text ? " " : ""}[img]/api/img/${pics[0]}[/img]` : text;
+    await prisma.chatMessage.create({ data: { authorId: me.id, body: stored, crewId: room, dmKey, ...(replyTo ? { replyToId: replyTo.id } : {}) } });
 
     // Now and then, clear out old lines so the table stays small.
     if (Math.random() < 0.02) {
