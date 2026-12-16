@@ -445,11 +445,6 @@ export default function CrimesPage() {
 
       <div style={{ height: 4 }} />
 
-      {/* The gun in your hand gives a small boost to every crime. */}
-      <div style={{ fontSize: 11.5, color: gun ? "#a6f09c" : "#a89f86", textAlign: "center", margin: "0 0 4px" }}>
-        {gun ? `🔫 ${gun.name}: +${Math.round(gun.bonus * 100)}% success on crimes` : "🔫 Equip a gun in Character for a small boost on crimes."}
-      </div>
-
       <div
         key={activeTier}
         style={{
