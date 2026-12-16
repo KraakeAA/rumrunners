@@ -3,14 +3,15 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { GENDERS, type Gender } from "@/lib/character";
 
-// The character screen: new players pick a man or a woman once, after the opening scene.
+// The character screen: every player picks a man or a woman once. New players see it after the opening scene;
+// players from before characters existed see it the next time they come in.
 // GET says whether they still need to pick, and whether the opening scene is still to come first.
 export async function GET() {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ pick: false });
-  const player = await prisma.player.findUnique({ where: { userId }, select: { gender: true, introSeenAt: true } });
+  const player = await prisma.player.findUnique({ where: { userId }, select: { characterChosenAt: true, introSeenAt: true } });
   return NextResponse.json(
-    { pick: !!player && !player.gender, introFirst: !!player && !player.introSeenAt },
+    { pick: !!player && !player.characterChosenAt, introFirst: !!player && !player.introSeenAt },
     { headers: { "Cache-Control": "no-store" } }
   );
 }
@@ -24,7 +25,7 @@ export async function POST(req: Request) {
   if (typeof gender !== "string" || !GENDERS.includes(gender as Gender)) {
     return NextResponse.json({ error: "Pick a man or a woman." }, { status: 400 });
   }
-  const done = await prisma.player.updateMany({ where: { userId, gender: null }, data: { gender } });
+  const done = await prisma.player.updateMany({ where: { userId, characterChosenAt: null }, data: { gender, characterChosenAt: new Date() } });
   if (done.count === 0) return NextResponse.json({ error: "You have already picked your character." }, { status: 409 });
   return NextResponse.json({ ok: true });
 }
