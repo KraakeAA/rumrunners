@@ -149,7 +149,8 @@ export default function OpeningScene() {
       g.gain.setValueAtTime(0.6, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
       o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.5);
     }
-          /* ---------- the docks at night ---------- */
+
+    /* ---------- the docks at night ---------- */
     function build() {
       const w = Math.round(W * DPR), h = Math.round(H * DPR);
       bg = document.createElement("canvas"); bg.width = w; bg.height = h;
@@ -190,7 +191,7 @@ export default function OpeningScene() {
       b.fillStyle = "#090a0b"; b.fillRect(W * 0.78, qy - 14, 16, 26); b.beginPath(); b.ellipse(W * 0.78 + 8, qy - 14, 11, 4, 0, 0, 7); b.fill();
       // the gas lamp
       const lx = W * 0.16, lb = qy + 8, lt = lb - H * 0.44; b.fillStyle = "#07090a";
-      b.fillRect(lx - 3, lt, 6, H * 0.44); b.fillRect(lx - 9, lb - 8, 18, 8);
+              b.fillRect(lx - 3, lt, 6, H * 0.44); b.fillRect(lx - 9, lb - 8, 18, 8);
       b.beginPath(); b.moveTo(lx - 14, lt); b.lineTo(lx + 14, lt); b.lineTo(lx + 9, lt - 30); b.lineTo(lx - 9, lt - 30); b.fill();
       b.beginPath(); b.moveTo(lx - 13, lt - 30); b.lineTo(lx, lt - 44); b.lineTo(lx + 13, lt - 30); b.fill();
       lamp = { x: lx, y: lt - 15, foot: lb };
@@ -329,7 +330,11 @@ export default function OpeningScene() {
     const onEnter = () => {
       fade(rainGain, 0, 1.4); fade(droneGain, 0, 1.4);
       setClosing(true);
-      timers.push(window.setTimeout(() => setShow(false), 1500));
+      timers.push(window.setTimeout(() => {
+        setShow(false);
+        // Lets the character screen know it can open now (new players pick a man or a woman after this).
+        window.dispatchEvent(new Event("rr:intro-done"));
+      }, 1500));
     };
     goBtn.addEventListener("click", onGo);
     skipBtn.addEventListener("click", onSkip);
