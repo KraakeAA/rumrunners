@@ -39,6 +39,7 @@ const CHAPTERS: Chapter[] = [
     blocks: [
       { list: [
         "You start in London with £500, 400 energy and a seven-day shield, so other players cannot attack you while you learn.",
+        "Open Missions and meet Nell Hartigan at the Crooked Anchor. The story jobs pay well and help you rank up.",
         "Open Crimes and try Pickpocket and Street Robbery. They cost little energy and are open to everyone.",
         "Keep repeating the same crime. Your chance of success grows with every attempt you make at that crime (see Crimes).",
         "Your energy refills on its own, about 15 points a minute. Spend it before it sits full and goes to waste.",
@@ -47,6 +48,25 @@ const CHAPTERS: Chapter[] = [
         "Train in the Gymnasium. Stamina cuts what jobs cost, Strength unlocks bigger guns, Agility helps in jail.",
         "Check the Updates page now and then for news."
       ] }
+    ]
+  },
+  {
+    id: "missions",
+    title: "Missions",
+    blocks: [
+      { p: "Missions are a story of 13 jobs, from the gutters of Wapping to the head of the table. Every mission opens and closes with a scene where the characters talk to you. Tap to move the words along, or Skip." },
+      { p: "Missions are open to everyone, but they grow with you. The early ones need nothing more than crimes and a train ticket. Later ones send you to steal cars, run booze, start rackets, pull an organised crime and shoot it out with gangsters, so you will rank up along the way. The XP they pay helps." },
+      { list: [
+        "Take the job to start a mission. Everything you do after that counts towards it.",
+        "Some objectives are special: paying someone, handing over crates from your car's boot, breaking four prisoners out of Wormwood Scrubs, or a shoot-out with a boss.",
+        "Breaking out a mission prisoner is easier than a real cell, but get caught and you go to jail.",
+        "In a shoot-out every round costs bullets. Your gun decides how hard you hit, and your protection how much you take back. You can't fight under 30 health, and a boss never takes you below 10.",
+        "When every objective is ticked, finish the mission for your reward: cash, XP and found items. The last mission gives a car you can't get anywhere else.",
+        "After a mission there is a 2 hour wait before your contact is ready with the next one.",
+        "Tap Talk to chat to your contact. Everyone you meet is listed under Your contacts, and you can talk to them any time.",
+        "Tap a ticked mission at the top to watch its scenes again."
+      ] },
+      { tip: "Keep the Next mission timer on your menu (Profile, Timers tab) so you know when the next job is ready." }
     ]
   },
   {
@@ -60,7 +80,7 @@ const CHAPTERS: Chapter[] = [
         ["Refill", "About 15 points a minute at Scum, easing to 12.5 a minute at the top. An empty tank fills in under half an hour at Scum and about 6 hours at the top."],
         ["Job costs", "As your tank grows, jobs cost more energy to match, so a full tank always buys about the same number of jobs. The costs shown in this guide are at Scum."],
         ["Stamina", "Each Stamina level takes 1% off the energy cost of crimes and auto theft, up to 30% off at level 30."],
-        ["Found items", "Every crime can turn up its own item on a successful job. Pickpocket and Street Robbery: a cigarette (+200 energy). Car Break-In: a packet of 20 cigarettes (+200 energy a smoke). Shop Job and Jewellery Heist: strong coffee (+400 energy). Warehouse Score and Pub Shakedown: a pint of beer (+30 health). Lorry Hijack and Train Robbery: a free railway pass (clears your travel wait). Dockside Smuggling Run and Casino Heist: a joint (for 10 minutes any jail time is cut in half, and time you are already serving is halved). Armoured Van, Bank Job and Gold Bullion Heist: a loot box (2 or 3 different prizes: cash, bullets, gold or an item, with more cash and bullets at higher ranks). They go in your Items: tap one and press its button. Smokes can be had every 2 minutes, coffee every 2 hours, and beer and joints every hour. Energy and health never go past full."]
+        ["Found items", "Every crime can turn up its own item on a successful job. Pickpocket and Street Robbery: a cigarette (+200 energy). Car Break-In: a packet of 20 cigarettes (+200 energy a smoke). Shop Job and Jewellery Heist: strong coffee (+400 energy). Warehouse Score and Pub Shakedown, now and then: a pint of beer (every crime wait finishes at once, but not major crimes). Lorry Hijack and Train Robbery: a free railway pass (clears your travel wait). Dockside Smuggling Run and Casino Heist: a joint (for 10 minutes any jail time is cut in half, and time you are already serving is halved). Armoured Van, Bank Job and Gold Bullion Heist: a loot box (2 or 3 different prizes: cash, bullets, gold or an item, with more cash and bullets at higher ranks). Bigger crimes have a bigger chance of a find, so every crime turns up about the same number of items for a full tank of energy. They go in your Items: tap one and press its button. Smokes can be had every 2 minutes, coffee every 2 hours, and beer and joints every hour. Energy never goes past full."]
       ] },
       { tip: "A full tank stops refilling. If you are away for long, spend some energy before you leave and the clock starts again." }
     ]
@@ -176,7 +196,7 @@ const CHAPTERS: Chapter[] = [
         ["3 · Garage Break-In", "rank 7 · 40 energy · wait 1 hour"],
         ["4 · Special Cars", "rank 9 · 50 energy · wait 2 hours"]
       ] },
-      { p: "Your chance on each level starts at 0% and rises with every attempt, up to a cap of 50%. It takes about 100 attempts to reach the cap on level 1, 60 on level 2, 40 on level 3 and 25 on level 4. Nobody gets better than 50%." },
+      { p: "Your chance on each level starts at 0% and rises with every attempt, up to a cap of 50%. It takes about 100 attempts to reach the cap on level 1, 60 on level 2, 40 on level 3 and 25 on level 4. Nobody gets better than 50%, unless they have had Mother's Ruin at the Speakeasy, which adds 10% (up to 60%)." },
       { p: "Each car belongs to a class from 1 (cheap) to 5 (the supercars). Higher levels find finer cars. A failure gives 3 XP and a 40% chance of being arrested." },
       { p: "A very rare chance on any job turns up the police car (about 1 in 2,000). It never fails as an Organised Crime driver and is covered in the Organised Crime chapter." }
     ]
@@ -226,7 +246,7 @@ const CHAPTERS: Chapter[] = [
     title: "Travel",
     blocks: [
       { p: "You can only act in the city you are standing in. Travel by train or by car." },
-      { rows: [
+            { rows: [
         ["Train", "Free. After a trip you wait 60 minutes before you can take the train again. Gold can clear the wait (10 gold)."],
         ["Car", "Uses the car you have equipped. You pay fuel. The drive takes the road miles divided by the car's speed, scaled so a few hours on the road is a few minutes in the game (never less than 5 minutes). A damaged car is slower, by up to half as long again. The car and the train have separate waits."]
       ] },
@@ -378,7 +398,7 @@ const CHAPTERS: Chapter[] = [
     title: "The Store",
     blocks: [
       { p: "The Store sells guns, protection and garage space. You wear one weapon and one protection at a time." },
-      { p: "Guns: a stronger gun hurts more, but you need enough Strength to hold it." },
+            { p: "Guns: a stronger gun hurts more, but you need enough Strength to hold it." },
       { rows: [
         ["Webley Revolver", "£50 · attack 5 · Strength 0"],
         ["Colt M1911", "£200 · attack 12 · Strength 5"],
@@ -433,7 +453,7 @@ const CHAPTERS: Chapter[] = [
     title: "Crews",
     blocks: [
       { p: "A crew is a gang with a leader, a colour, a bank and up to 24 members. Only ten crews can exist at once, so a place in one is worth having." },
-      { list: [
+            { list: [
         "Starting a crew costs £250,000.",
         "To join one, apply on the Crew page and answer the leader's questions (up to five). The leader decides.",
         "Roles are leader, council and member.",
@@ -487,14 +507,14 @@ const CHAPTERS: Chapter[] = [
     id: "rackets",
     title: "Rackets",
     blocks: [
-      { p: "Rackets are businesses that earn you money by the hour. Each one uses up Criminal Influence while it runs, so you have to choose which to keep. Takings build up to 72 hours' worth until you collect them." },
+      { p: "Rackets are businesses that earn you money by the hour. Each one uses up Criminal Influence while it runs, so you have to choose which to keep. Takings build up to 72 hours' worth until you collect them. A racket pays 5% more for every rank you are above the rank it opens at, up to 50% more." },
       { rows: [
-        ["Numbers Racket", "rank 3 · £5 an hour · influence 1"],
-        ["Milk Round Racket", "rank 4 · £10 an hour · influence 2"],
-        ["Shopkeeper Protection", "rank 6 · £20 an hour · influence 3"],
-        ["Loan Sharking", "rank 8 · £32 an hour · influence 4"],
-        ["Illegal Bookmaking", "rank 10 · £45 an hour · influence 6"],
-        ["Dock Levy", "rank 12 · £60 an hour · influence 8"]
+        ["Numbers Racket", "rank 3 · from £75 an hour · influence 1"],
+        ["Milk Round Racket", "rank 4 · from £160 an hour · influence 2"],
+        ["Shopkeeper Protection", "rank 6 · from £270 an hour · influence 3"],
+        ["Loan Sharking", "rank 8 · from £400 an hour · influence 4"],
+        ["Illegal Bookmaking", "rank 10 · from £660 an hour · influence 6"],
+        ["Dock Levy", "rank 12 · from £960 an hour · influence 8"]
       ] },
       { p: "Your Criminal Influence grows with rank: 2 up to rank 3, then 4 at Crook, 6 at Villain, 7 at Gunman, 9 at Gangster, 11 at Boss, 13 at Respected Boss, 15 at Crime Boss, 16 at Notorious Boss, 18 at Crime Baron and 20 at the top." },
       { tip: "Takings stop building after 72 hours, so collect before then. Takings must be collected in the city where the racket was started." }
@@ -531,11 +551,11 @@ const CHAPTERS: Chapter[] = [
     id: "speakeasy",
     title: "The Speakeasy",
     blocks: [
-      { p: "Every city has a hidden bar run by Eddie the barman. Open the Speakeasy, tap Eddie at the bar, then swipe through his drinks. Eddie only serves from 6pm till 2am, UK time. You cannot drink while you are in jail." },
+      { p: "Every city has a hidden bar run by Eddie the barman. Open the Speakeasy, tap Eddie at the bar, then swipe through his drinks. Eddie only serves from 6pm till 2am, your own local time (the time on your phone or computer). You cannot drink while you are in jail." },
       { p: "Every drink gives a boost to one part of the game for a while. The dearer the drink, the longer it lasts. Cash prices go up with your rank; the two best drinks cost gold, a little more at higher ranks. A boost keeps working after the bar shuts." },
       { rows: [
         ["Prison Brew", "Breaking players out of jail +10% · lasts 30 minutes · one an hour"],
-        ["Mother's Ruin", "Auto theft chance +10% (never above 50%) · lasts 30 minutes · one an hour"],
+        ["Mother's Ruin", "Auto theft chance +10%, even past the 50% cap (up to 60%) · lasts 30 minutes · one an hour"],
         ["Dutch Courage", "Crimes pay 25% more · lasts 45 minutes · one every 2 hours"],
         ["Smuggler's Tipple", "Border heat from crossing is halved · lasts 45 minutes · one every 2 hours"],
         ["Single Malt", "Crimes give 15% more XP · lasts 1 hour · one every 3 hours"],
