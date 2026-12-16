@@ -18,19 +18,20 @@ function sniff(b: Buffer): string | null {
 
 type Row = { id: string; size: number; createdAt: Date };
 
-// Of these pictures, the ones not used in any post, topic or letter of this player's.
+// Of these pictures, the ones not used in any post, topic, letter or chat line of this player's.
 async function unused(userId: string, rows: Row[]): Promise<Row[]> {
   if (rows.length === 0) return [];
   const me = await prisma.player.findUnique({ where: { userId }, select: { id: true, username: true, profilePictureUrl: true, profileQuote: true } });
   if (!me) return rows;
   const any = rows.map((r) => ({ body: { contains: `/api/img/${r.id}` } }));
-  const [posts, topics, mails] = await Promise.all([
+  const [posts, topics, mails, chats] = await Promise.all([
     prisma.forumPost.findMany({ where: { authorId: me.id, OR: any }, select: { body: true } }),
     prisma.forumTopic.findMany({ where: { authorId: me.id, OR: any }, select: { body: true } }),
-    prisma.message.findMany({ where: { fromName: me.username, OR: any }, select: { body: true } })
+    prisma.message.findMany({ where: { fromName: me.username, OR: any }, select: { body: true } }),
+    prisma.chatMessage.findMany({ where: { authorId: me.id, OR: any }, select: { body: true } })
   ]);
   // A picture set as the profile picture, or shown in the profile quote, counts as used too.
-  const used = [...posts, ...topics, ...mails].map((x) => x.body).join("\n") + "\n" + (me.profilePictureUrl ?? "") + "\n" + (me.profileQuote ?? "");
+  const used = [...posts, ...topics, ...mails, ...chats].map((x) => x.body).join("\n") + "\n" + (me.profilePictureUrl ?? "") + "\n" + (me.profileQuote ?? "");
   return rows.filter((r) => !used.includes(`/api/img/${r.id}`));
 }
 
