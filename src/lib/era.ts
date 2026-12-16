@@ -14,6 +14,7 @@ export type CarModel = {
   scrap: number; // bullets from melting it down (worked out from its price)
   event?: boolean; // event car: never stolen, only handed out by an admin
   police?: boolean; // the police car: never in the normal theft pool, turns up very rarely
+  birthday?: boolean; // the birthday car: one guaranteed organised crime, then it's gone (see lib/cars.ts)
   note: string;
 };
 
@@ -47,6 +48,9 @@ const CAR_DATA: (Omit<CarModel, "scrap"> & { scrapPct?: number; finalPrice?: num
   { key: "beuford", name: "Beuford", maker: "American coachbuilt", year: "1930-37", speed: 115, boot: 350, price: 28_000, finalPrice: 95_000, tier: 5, scrapPct: 6.5, event: true, note: "A huge American tourer in dark cream. A prize car: you can't steal one." },
   // The reward for finishing all 13 missions.
   { key: "dons_lincoln", name: "The Don's Lincoln", maker: "Lincoln", year: "1932-34", speed: 125, boot: 250, price: 35_000, finalPrice: 120_000, tier: 5, scrapPct: 6.5, event: true, note: "Don Moretti's black Lincoln V12, with armoured doors and bulletproof glass. Only given to those who finish every mission." },
+  // The birthday car, from the boss's birthday present. One organised crime that can't fail and pays a set vault,
+  // then the car is gone. It can't be sold, traded, melted, dropped or found by the police.
+  { key: "birthday_bentley", name: "Lawyer's Birthday Bentley", maker: "Bentley", year: "1933", speed: 105, boot: 300, price: 50_000, finalPrice: 50_000, tier: 5, scrapPct: 6.5, event: true, birthday: true, note: "Lawyer's birthday present to the city, with his name painted down the side. Drive it on one organised crime: the job can't fail and the vault holds £3,000,000. The car is gone after the job. It can't be sold, traded or melted." },
   // The police car. Never in the normal pool: a very rare find on any Auto Theft job.
   { key: "police_wolseley", name: "Wolseley Police Car", maker: "Wolseley (Metropolitan Police)", year: "1930-39", speed: 90, boot: 600, price: 25_000, finalPrice: 80_000, tier: 4, scrapPct: 6.5, police: true, note: "A police car. Nobody searches it and nobody stops it. As the driver it never fails, the rest of the crew slip half as often, and the job pays 1.6 times the vault. Incredibly rare." }
 ];
@@ -139,6 +143,7 @@ export function sweepChance(heat: number, shipped: boolean): number {
   const base = z === "red" ? 0.12 : z === "amber" ? 0.05 : 0;
   return shipped ? base / 2 : base;
 }
+
 // Auto theft: four jobs, each unlocked at a certain rank. The better the job, the better
 // the cars, and the special cars job opens at rank 9.
 export type TheftLevel = {
