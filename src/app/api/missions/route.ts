@@ -8,7 +8,8 @@ import { CRIMES, levelFromXp, maxEnergyFor } from "@/lib/game";
 import { levelOf } from "@/lib/training";
 import { rankFor } from "@/lib/titles";
 import { notifyPromotion } from "@/lib/promotion";
-import { bustChance, jailRemaining, sendToJail, sentenceFor } from "@/lib/jail";
+import { jailRemaining } from "@/lib/jail";
+import { ensureStoryNpcs, jailbreakChance } from "@/lib/storynpc";
 import { regenHealth } from "@/lib/whack";
 import { cleanEquipped, equipmentStats } from "@/lib/store";
 import { boozeByKey, cargoFromOf, cargoOf } from "@/lib/booze";
@@ -17,8 +18,7 @@ import { makePlate, carModel } from "@/lib/era";
 import { supplyOf, supplyType } from "@/lib/supplies";
 import { TIP_KEY } from "@/lib/speakeasy";
 import {
-  BOSS_FLOOR_HEALTH,
-  BOSS_MIN_HEALTH,
+  contactHandle,
   MISSIONS,
   missionByNumber,
   objectiveText,
@@ -164,7 +164,7 @@ async function view(playerId: string) {
       objectives: m.objectives.map((o, i) => {
         const k = String(i);
         const base = { i, text: objectiveText(o, crimeName, boozeName), ...prog[i] };
-        if (o.kind === "pay") return { ...base, action: "pay", amount: o.amount };
+        if (o.kind === "pay") return { ...base, action: "pay", amount: o.amount, payTo: contactHandle(o.to) };
         if (o.kind === "deliver") return { ...base, action: "deliver", inBoot: cargo[o.booze] ?? 0, here: p.currentCity === o.city, hasCar: !!ride, city: o.city };
         if (o.kind === "jailbreak") {
           const freed = state.freed?.[k] ?? [];
@@ -175,6 +175,7 @@ async function view(playerId: string) {
             city: m.city,
             prisoners: o.prisoners.map((x) => ({
               name: x.name,
+              username: contactHandle(x.name),
               security: x.security,
               freed: freed.includes(x.name),
               chance: Math.round(jailbreakChance(p, x.security) * 100)
@@ -183,7 +184,7 @@ async function view(playerId: string) {
         }
         if (o.kind === "boss") {
           const hp = Math.max(0, state.bossHp?.[k] ?? o.hp);
-          return { ...base, action: "boss", name: o.name, hp, maxHp: o.hp, bullets: o.bullets, here: p.currentCity === o.city, city: o.city };
+          return { ...base, action: "boss", name: o.name, username: contactHandle(o.name), hp, maxHp: o.hp, bullets: o.bullets, here: p.currentCity === o.city, city: o.city };
         }
         return { ...base, action: null };
       })
@@ -207,16 +208,12 @@ async function view(playerId: string) {
   };
 }
 
-// Breaking a mission prisoner out is easier than a real cell: a 30% head start, never more than 90%.
-function jailbreakChance(p: PlayerRow, security: number) {
-  return Math.min(0.9, bustChance(p.rankLevel, levelOf(p.agilityPts), security) + 0.3);
-}
-
 export async function GET() {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const me = await prisma.player.findUnique({ where: { userId }, select: { id: true } });
   if (!me) return NextResponse.json({ error: "Player not found." }, { status: 404 });
+  await ensureStoryNpcs();
   return NextResponse.json(await view(me.id), { headers: { "Cache-Control": "no-store" } });
 }
 
@@ -259,12 +256,10 @@ export async function POST(req: Request) {
 
       // ----- Hand over cash -----
       if (action === "pay") {
+        // Payments are made like any other: from Send Money at the Local Bank (see api/bank/transfer).
         if (!o || o.kind !== "pay") throw new Refuse("There's nothing to pay.");
         if (state.paid?.[k]) throw new Refuse("You've already paid.");
-        const paid = await tx.player.updateMany({ where: { id: p.id, money: { gte: o.amount } }, data: { money: { decrement: o.amount } } });
-        if (paid.count !== 1) throw new Refuse(`You need £${o.amount.toLocaleString("en-GB")} in cash.`);
-        state.paid = { ...(state.paid ?? {}), [k]: true };
-        message = `You hand £${o.amount.toLocaleString("en-GB")} to ${o.to}.`;
+        throw new Refuse(`Send £${o.amount.toLocaleString("en-GB")} to ${contactHandle(o.to)} from the Local Bank.`);
       }
 
       // ----- Hand over crates from the boot -----
@@ -298,62 +293,13 @@ export async function POST(req: Request) {
       // ----- Break a mission prisoner out -----
       else if (action === "jailbreak") {
         if (!o || o.kind !== "jailbreak") throw new Refuse("There's nobody to break out.");
-        if (jailRemaining(p.jailUntil, now) > 0) throw new Refuse("You're locked up yourself.");
-        if (p.currentCity !== m.city) throw new Refuse(`${o.prison} is in ${m.city}. Get yourself there first.`);
-        const who = o.prisoners.find((x) => x.name === String(body.name ?? ""));
-        if (!who) throw new Refuse("Pick a prisoner.");
-        const freed = state.freed?.[k] ?? [];
-        if (freed.includes(who.name)) throw new Refuse(`${who.name} is already out.`);
-        if (Math.random() < jailbreakChance(p, who.security)) {
-          state.freed = { ...(state.freed ?? {}), [k]: [...freed, who.name] };
-          message = `You get ${who.name} over the wall. ${o.prisoners.length - freed.length - 1 > 0 ? "Keep going." : "That's all of them!"}`;
-        } else {
-          const sentence = sentenceFor(who.security + 1, p.rankLevel);
-          const secs = await sendToJail(tx, p.id, sentence.seconds, who.security, `Caught breaking ${who.name} out of ${o.prison}`, now);
-          await tx.missionRun.update({ where: { playerId: p.id }, data: { state } });
-          return {
-            message: `A guard's whistle! You're caught trying to free ${who.name} and thrown in a cell for ${secs >= 60 ? `${Math.ceil(secs / 60)} minutes` : `${secs} seconds`}.`,
-            log,
-            reward,
-            caught: true
-          };
-        }
+        throw new Refuse(`Go to the Jail page and bust them out from there: ${o.prisoners.map((x) => contactHandle(x.name)).join(", ")}.`);
       }
 
-      // ----- Shoot it out with a boss -----
+      // ----- Bosses are shot from the Whack page -----
       else if (action === "boss") {
         if (!o || o.kind !== "boss") throw new Refuse("There's nobody to fight.");
-        if (jailRemaining(p.jailUntil, now) > 0) throw new Refuse("You're locked up.");
-        if (p.currentCity !== o.city) throw new Refuse(`${o.name} is in ${o.city}.`);
-        const hp = state.bossHp?.[k] ?? o.hp;
-        if (hp <= 0) throw new Refuse(`${o.name} is already down.`);
-        const h = regenHealth(p.health, p.healthAt, now.getTime());
-        if (h.health < BOSS_MIN_HEALTH) throw new Refuse(`You're too badly hurt to fight (you need ${BOSS_MIN_HEALTH} health). Get patched up at the Hospital.`);
-        if (p.bullets < o.bullets) throw new Refuse(`You need ${o.bullets} bullets for each round. You have ${Math.floor(p.bullets)}.`);
-        const stats = equipmentStats(cleanEquipped(p.equipped), levelOf(p.strengthPts));
-        const roll = () => 0.7 + Math.random() * 0.6;
-        const dealt = Math.max(1, Math.round((10 + stats.firepower * 0.5) * roll()));
-        const hpLeft = Math.max(0, hp - dealt);
-        log.push(`You fire ${o.bullets} rounds and hit ${o.name} for ${dealt}.`);
-        let health = h.health;
-        if (hpLeft > 0 && Math.random() < 0.5) {
-          const incoming = Math.max(1, Math.round(o.hit * roll() * (1 - 0.1 * stats.protection)));
-          health = Math.max(BOSS_FLOOR_HEALTH, h.health - incoming);
-          log.push(`${o.name} fires back and hits you for ${h.health - health}.`);
-        } else if (hpLeft > 0) {
-          log.push(`${o.name} fires back and misses.`);
-        }
-        await tx.player.update({
-          where: { id: p.id },
-          data: {
-            bullets: { decrement: o.bullets },
-            ...(health !== h.health ? { health, healthAt: health >= 100 ? null : h.healthAt ?? now } : {})
-          }
-        });
-        state.bossHp = { ...(state.bossHp ?? {}), [k]: hpLeft };
-        if (hpLeft <= 0) log.push(`${o.name} goes down and stays down.`);
-        else if (health < BOSS_MIN_HEALTH) log.push("You're bleeding badly. Get patched up before you go again.");
-        message = hpLeft <= 0 ? `${o.name} is finished.` : `${o.name} has ${hpLeft} of ${o.hp} left.`;
+        throw new Refuse(`Go to the Whack page in ${o.city} to take on ${contactHandle(o.name)}.`);
       }
 
       // ----- Finish the mission and collect -----
