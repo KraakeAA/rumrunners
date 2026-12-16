@@ -3,7 +3,7 @@
 // Each one is kept as an inventory item with itemType "supply:<key>". The quantity is how many uses are left:
 // a packet of cigarettes adds 20 (one smoke a use), everything else adds 1.
 
-export type SupplyKey = "cigarette" | "cigarettes" | "coffee" | "beer" | "joint" | "ticket" | "lootbox";
+export type SupplyKey = "cigarette" | "cigarettes" | "coffee" | "beer" | "joint" | "ticket" | "lootbox" | "birthday";
 
 export type SupplyEffect =
   | { kind: "energy"; amount: number } // energy, never past the top of the tank
@@ -11,7 +11,8 @@ export type SupplyEffect =
   | { kind: "jail"; share: number; minutes: number } // for this many minutes, every jail sentence is cut by this share
   | { kind: "travel" } // clears the railway and driving waits
   | { kind: "crimes" } // every crime wait finishes at once (not major crimes)
-  | { kind: "lootbox" }; // 2 or 3 different prizes: cash, bullets, gold or an item
+  | { kind: "lootbox" } // 2 or 3 different prizes: cash, bullets, gold or an item
+  | { kind: "gift"; cash: number; bullets: number; gold: number; car?: string }; // a set present: this cash, bullets, gold and maybe a car (a car key from lib/era.ts)
 
 export type Supply = {
   key: SupplyKey;
@@ -113,6 +114,20 @@ export const SUPPLIES: Supply[] = [
     button: "Open",
     image: "lootbox",
     found: "You found a locked loot box. It's in your Items."
+  },
+  {
+    // The boss's birthday present to the city. Never found on crimes or in loot boxes: an admin hands it out
+    // as a gift on a forum post (pick "Birthday Present" as the item). Change the amounts on the effect line.
+    key: "birthday",
+    name: "Birthday Present",
+    note: "It's Lawyer's birthday, and everyone gets a present. Unwrap it for cash, bullets, gold and Lawyer's Birthday Bentley: drive it on one organised crime that can't fail, with £3,000,000 in the vault.",
+    effect: { kind: "gift", cash: 100_000, bullets: 1_000, gold: 10, car: "birthday_bentley" },
+    uses: 1,
+    wait: "birthday",
+    waitMs: 0,
+    button: "Unwrap",
+    image: "birthday",
+    found: "You got a birthday present. It's in your Items."
   }
 ];
 
@@ -156,6 +171,7 @@ export function effectText(s: Supply): string {
   if (e.kind === "jail") return `Half jail time for ${e.minutes} minutes`;
   if (e.kind === "travel") return "Clears your travel wait";
   if (e.kind === "crimes") return "Clears your crime waits";
+  if (e.kind === "gift") return `£${e.cash.toLocaleString("en-GB")}, ${e.bullets.toLocaleString("en-GB")} bullets, ${e.gold} gold${e.car ? " and a car" : ""}`;
   return "2 or 3 different prizes: cash, bullets, gold or an item";
 }
 
