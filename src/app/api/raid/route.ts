@@ -36,7 +36,7 @@ export async function POST(req: Request) {
     const city = CITIES.includes(asked) ? asked : CITIES[Math.floor(Math.random() * CITIES.length)];
     const raid = await setRaid(city);
     await logAdmin(viewer.player.id, viewer.player.username, "raid", "", `Started a police raid in ${city}`);
-    return NextResponse.json({ ok: true, message: `Police raid started in ${city} for an hour.`, raid, city: viewer.player.currentCity, staff: true });
+    return NextResponse.json({ ok: true, message: `Police raid started in ${city} for 15 minutes.`, raid, city: viewer.player.currentCity, staff: true });
   }
   if (action === "end") {
     await setRaid(null);
