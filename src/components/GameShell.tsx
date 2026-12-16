@@ -15,6 +15,7 @@ import JailSection from "@/components/Jail";
 import { useActionStatus, clock } from "@/components/EnergyBar";
 import Christmas from "@/christmas/Christmas";
 import OpeningScene from "@/components/OpeningScene";
+import CharacterSelect from "@/components/CharacterSelect";
 import { storeOpen } from "@/christmas/config";
 import CharacterPanel from "@/components/CharacterPanel";
 import { CashIcon, GoldIcon } from "@/components/CurrencyIcons";
@@ -27,6 +28,7 @@ import { Banner, slugify } from "@/components/GameImage";
 import { wealthStatus } from "@/lib/wealth";
 import { isBalanceHeld } from "@/lib/balance-hold";
 import MenuTimers from "@/components/MenuTimers";
+import { characterSrcs } from "@/lib/character";
 import {
   MAX_STREAK,
   streakFromLogs,
@@ -48,6 +50,7 @@ type Player = {
   experience: number;
   lastCrimeAt: string | null;
   currentCity: string;
+  gender?: string | null;
 };
 
 type CrimeLog = {
@@ -521,10 +524,12 @@ function TopIcon({ src, lit, size, fallback }: { src: string; lit: boolean; size
 const FACE_ZOOM = 3.2; // bigger = closer in
 const FACE_X = 50; // % across the picture where the face is
 const FACE_Y = 22; // % down the picture where the face is
-const FACE_SRC = "/images/characters/unarmed-plain.webp";
-
-function FaceIcon({ bottom = 10 }: { bottom?: number }) {
-  const [bad, setBad] = useState(false);
+function FaceIcon({ bottom = 10, gender }: { bottom?: number; gender?: string | null }) {
+  // A woman's face falls back to the man's until her picture is uploaded.
+  const srcs = characterSrcs(gender, "unarmed-plain");
+  const [tried, setTried] = useState(0);
+  const bad = tried >= srcs.length;
+  const FACE_SRC = srcs[Math.min(tried, srcs.length - 1)];
   if (bad) {
     return (
       <svg viewBox="0 0 40 44" width="24" height="27" aria-hidden="true" style={{ display: "block", margin: "2px auto 0" }}>
@@ -535,9 +540,9 @@ function FaceIcon({ bottom = 10 }: { bottom?: number }) {
       </svg>
     );
   }
-  return (
+    return (
     <>
-      <img src={FACE_SRC} alt="" onError={() => setBad(true)} style={{ display: "none" }} />
+      <img key={FACE_SRC} src={FACE_SRC} alt="" onError={() => setTried((t) => t + 1)} style={{ display: "none" }} />
       <span
         aria-hidden="true"
         style={{
@@ -638,7 +643,7 @@ export default function GameShell({
     energy: player.energy,
     maxEnergy: player.maxEnergy
   });
-    const energy = status.energy;
+  const energy = status.energy;
   const setEnergy = status.setEnergy;
   const [money, setMoney] = useState(player.money);
   const [bullets, setBullets] = useState(player.bullets);
@@ -918,7 +923,7 @@ export default function GameShell({
     return () => {
       alive = false;
       window.clearInterval(t);
-      window.removeEventListener("rr-jail", fromPage);
+            window.removeEventListener("rr-jail", fromPage);
       window.removeEventListener("focus", look);
       document.removeEventListener("visibilitychange", look);
     };
@@ -1306,7 +1311,7 @@ export default function GameShell({
 
   // The gavel and the new-lot banner go straight to the Live Auction tab.
   function openLiveAuction() {
-        try {
+    try {
       sessionStorage.setItem("rr-auction-live", "1");
     } catch {
       /* storage unavailable */
@@ -1397,7 +1402,7 @@ export default function GameShell({
           }}
         >
           {statsCategory === "Current" && (
-            <>
+                      <>
               <StatGroup title="Crimes" />
               <StatRow label="Crimes succeeded" value={succeeded.toLocaleString("en-GB")} />
               <StatRow label="Success percentage" value={pct(succeeded, attempts)} />
@@ -1658,7 +1663,7 @@ export default function GameShell({
               cursor: "pointer"
             }}
           >
-            <FaceIcon />
+            <FaceIcon gender={player.gender} />
             <span
               aria-label={`Health ${player.health}%`}
               style={{
@@ -1790,7 +1795,7 @@ export default function GameShell({
                   left: 0,
                   right: 0,
                   marginTop: 1,
-                  textAlign: "center",
+                                    textAlign: "center",
                   fontSize: 8,
                   lineHeight: "9px",
                   color: "#fff",
@@ -1936,7 +1941,7 @@ export default function GameShell({
                   fontSize: 9,
                   lineHeight: "15px",
                   fontWeight: 700,
-                                    textAlign: "center",
+                  textAlign: "center",
                   textShadow: "none"
                 }}
               >
@@ -2217,8 +2222,7 @@ export default function GameShell({
               <span>Overcast</span>
             </div>
           </div>
-
-          <div
+                    <div
             className="city-era"
             role="button"
             title={showLocal ? "Tap for game time" : "Tap for your local time"}
@@ -2461,7 +2465,7 @@ export default function GameShell({
           <div className="rc-box">
             <p className="rc-head">Character</p>
             <button type="button" className="rc-face" onClick={() => setCharacterOpen(true)} aria-label="Character">
-              <span className="rc-faceimg"><FaceIcon bottom={0} /></span>
+              <span className="rc-faceimg"><FaceIcon bottom={0} gender={player.gender} /></span>
               <small>{rank}</small>
             </button>
             <div className="info-bar" title="Health">
@@ -2530,6 +2534,7 @@ export default function GameShell({
 
       <Christmas />
       <OpeningScene />
+      <CharacterSelect />
       <footer className="footer">
         RUMRUNNERS · A CITY WITH ITS OWN RULES
       </footer>
