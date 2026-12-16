@@ -13,8 +13,11 @@ const ART_H = 749;
 const HEAD_H = 268; // the logo and the characters
 const SKY = { x: 26, y: 282, w: 374, h: 112 }; // the skyline at the top of the painted panel
 
-// The login page's lettering: a tall, bold, old-style serif.
-export const TIMES = "'Times New Roman', Times, 'Liberation Serif', serif";
+// The login page's lettering: a heavy old-style book serif (Crimson Text, free to use: SIL Open Font License),
+// served from public/fonts so every phone shows the same letters.
+export const TIMES = "'RR Serif', 'Crimson Text', Georgia, serif";
+// The painted letters on the login page are heavier than any bold font, so bold text gets a hairline outline.
+const HEAVY = "0.35px";
 export const CREAM = "#ecdcb8";
 export const GOLD = "#c9a35a";
 export const MUTED = "#b3a283";
@@ -23,12 +26,12 @@ export const fieldLabel: CSSProperties = {
   display: "block",
   margin: "0 0 4px",
   fontFamily: TIMES,
-  fontSize: 19,
+  fontSize: 20,
   fontWeight: 700,
   color: CREAM,
   textShadow: "0 1px 2px #000"
 };
-export const fieldHint: CSSProperties = { fontFamily: TIMES, fontSize: 14, fontWeight: 400, color: MUTED, marginLeft: 6 };
+export const fieldHint: CSSProperties = { fontFamily: TIMES, fontSize: 15, fontWeight: 400, WebkitTextStroke: 0, color: MUTED, marginLeft: 6 };
 export const parchmentField: CSSProperties = {
   display: "block",
   width: "100%",
@@ -55,7 +58,7 @@ export const parchmentButton: CSSProperties = {
   boxShadow: "0 3px 0 #4a3820, 0 6px 14px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.5)",
   color: "#140d06",
   fontFamily: TIMES,
-  fontSize: 27,
+  fontSize: 30,
   fontWeight: 700,
   letterSpacing: 0.2,
   cursor: "pointer"
@@ -115,10 +118,13 @@ export default function LoginTheme({
       }}
     >
       <style>{`
+        @font-face { font-family: 'RR Serif'; src: url('/fonts/rr-serif.woff') format('woff'); font-weight: 400; font-display: swap; }
+        @font-face { font-family: 'RR Serif'; src: url('/fonts/rr-serif-bold.woff') format('woff'); font-weight: 700; font-display: swap; }
+        .rr-theme label > span:first-child, .rr-theme h1, .rr-theme button, .rr-theme-links a { -webkit-text-stroke: ${HEAVY} currentColor; }
         .rr-theme input:focus, .rr-theme textarea:focus { border-color: ${GOLD} !important; box-shadow: inset 0 2px 4px rgba(60,40,15,.35), 0 0 0 2px rgba(201,163,90,.45) !important; }
         .rr-theme button:active { transform: translateY(1px); }
         .rr-theme a { color: ${GOLD}; }
-        .rr-theme-links a { color: ${CREAM}; text-decoration: none; }
+        .rr-theme-links a { color: #d8c7a3; text-decoration: none; }
         .rr-theme-links a:active { color: ${GOLD}; }
       `}</style>
       <div className="rr-theme" style={{ width: "100%", maxWidth: wide ? 560 : 440 }}>
@@ -176,7 +182,7 @@ export default function LoginTheme({
               }}
             >
               <div style={{ fontSize: 12, letterSpacing: 4, color: GOLD }}>{eyebrow}</div>
-              <h1 style={{ margin: 0, fontSize: 30, fontWeight: 700, color: CREAM, textShadow: "0 2px 4px #000", lineHeight: 1.1 }}>{title}</h1>
+              <h1 style={{ margin: 0, fontSize: 29, fontWeight: 700, color: CREAM, textShadow: "0 2px 4px #000", lineHeight: 1.1 }}>{title}</h1>
             </div>
           </div>
 
@@ -184,7 +190,7 @@ export default function LoginTheme({
         </section>
 
         {/* The same links as the login page */}
-        <nav className="rr-theme-links" style={{ margin: "12px 7% 0", fontSize: 21, fontWeight: 700 }}>
+        <nav className="rr-theme-links" style={{ margin: "12px 7% 0", fontSize: 20, fontWeight: 700 }}>
           {LINKS.map((row, i) => (
             <div key={i}>
               <div style={{ display: "flex", padding: "8px 0", textShadow: "0 1px 2px #000" }}>
