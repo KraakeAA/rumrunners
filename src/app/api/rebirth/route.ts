@@ -4,6 +4,7 @@ import { lockPlayer } from "@/lib/lock";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
+import { isContactName } from "@/lib/missions";
 
 import { cancelEscrowsFor } from "@/lib/escrow";
 import { dropPokerSeatsForRebirth } from "@/lib/holdem/server";
@@ -63,7 +64,7 @@ export async function POST(req: Request) {
           where: { username: { equals: wanted, mode: "insensitive" } },
           select: { id: true }
         });
-        if (taken || ghost) throw new Refuse("That name is already taken.");
+        if (taken || ghost || isContactName(wanted)) throw new Refuse("That name is already taken.");
         newName = wanted;
       } else if (mode === "revive") {
         const life = await tx.pastLife.findUnique({ where: { id: String(body.id ?? "") } });
