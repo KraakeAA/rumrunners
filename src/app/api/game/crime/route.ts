@@ -20,12 +20,14 @@ import {
   maxEnergyFor,
   crimeCooldownSeconds,
   crimeChance,
+  gunCrimeBonus,
   energyAfterRegen,
   levelFromXp,
   playCrime,
   streakFromLogs
 } from "@/lib/game";
 import { THEFT_COOLDOWNS } from "@/lib/era";
+import { cleanEquipped, equipmentStats } from "@/lib/store";
 import { crimeForCity } from "@/lib/city-crimes";
 import { jailRemaining, sendToJail, sentenceFor } from "@/lib/jail";
 import { notifyPromotion } from "@/lib/promotion";
@@ -219,12 +221,16 @@ export async function POST(req: Request) {
       const attempts = await tx.crimeLog.count({
         where: { playerId: player.id, crimeType: crime.name }
       });
+      // A gun in your hand (one you are strong enough to hold) gives a small boost on top of practice.
+      const gunBonus = gunCrimeBonus(equipmentStats(cleanEquipped(player.equipped), levelOf(player.strengthPts)).firepower);
       const roll = playCrime(
         local,
         player.rankLevel,
         streak,
         player.money,
-        attempts
+        attempts,
+        Math.random,
+        gunBonus
       );
       // A Dutch Courage (rum) or Single Malt (whisky) from the Speakeasy that is still working: more cash or more XP.
       const payBoost = boostNow(player.suppliesUsedAt, "pay", now.getTime());
@@ -317,7 +323,8 @@ export async function POST(req: Request) {
         streak: newStreak,
         streakBonus: roll.streakBonus,
         cooldown: crimeCooldownSeconds(crime.energyCost) * factor,
-        chance: Math.round(crimeChance(crime, attempts) * 100),
+        chance: Math.round(crimeChance(crime, attempts, gunBonus) * 100),
+        gunBonus: Math.round(gunBonus * 100),
         attempts: attempts + 1,
         jailSeconds
       };
