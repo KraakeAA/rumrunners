@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
-import { isAdminUser } from "@/lib/admin-bypass";
+import { isAdminUser, strengthFor } from "@/lib/admin-bypass";
 import { lockPlayer } from "@/lib/lock";
 import { denyIfDead } from "@/lib/alive";
 import { FREE_ENERGY } from "@/lib/testing";
@@ -18,6 +18,7 @@ import {
   MAJOR_CRIMES,
   majorMinEnergy,
   majorPay,
+  gunBonusOf,
   tierBase,
   tierMastered
 } from "@/lib/major-crimes";
@@ -50,7 +51,9 @@ export async function playMajor(tierNumber: number): Promise<NextResponse> {
         _count: { _all: true }
       });
       const practice = new Map(groups.map((g) => [g.crimeType, g._count._all]));
-      if (!admin && !tierMastered(major.tier, practice)) throw new Error("NOT_MASTERED");
+      // The gun in hand counts towards 100%, the same as on the Crimes page.
+      const gun = gunBonusOf(player.equipped, strengthFor(admin, player.strengthPts));
+      if (!admin && !tierMastered(major.tier, practice, gun)) throw new Error("NOT_MASTERED");
 
       const lastTry = await tx.crimeLog.findFirst({
         where: { playerId: player.id, crimeType: major.name },
