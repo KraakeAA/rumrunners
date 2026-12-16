@@ -407,7 +407,7 @@ export const CRIMES: CrimeDef[] = [
     id: "jewellery",
     name: "Jewellery Heist",
     description: "Diamonds, pearls and a very quiet exit.",
-    energyCost: 40,
+        energyCost: 40,
     minRankLevel: 7,
     baseSuccess: 0.44,
     minCash: 2200,
@@ -463,7 +463,7 @@ export const CRIMES: CrimeDef[] = [
         setup: "A coaster at Wapping is unloading rum under a false bill of lading.",
         win: "The customs man looks the other way, and the crates vanish before sunrise.",
         messy: "A crate falls and shatters. You rush the rest through the shed.",
-                fail: "A customs launch cuts across the water.",
+        fail: "A customs launch cuts across the water.",
         risk: 0.03,
         pay: 0.9
       },
@@ -808,7 +808,9 @@ export function playCrime(
   cashOnHand: number,
   attempts: number = 0,
   rng: () => number = Math.random,
-  gunBonus: number = 0
+  gunBonus: number = 0,
+  // Share of failures that end in jail. A police raid in the city raises it (see src/lib/raids.ts).
+  caughtShare: number = CAUGHT_SHARE
 ): CrimeOutcome {
   const scene = pick(crime.scenes, rng);
   // Practice sets the chance, plus a small boost for the gun in your hand. The bar on the Crimes page shows the same.
@@ -855,7 +857,7 @@ export function playCrime(
     return {
       ...base,
       success: true,
-      tier,
+            tier,
       label:
         tier === "perfect"
           ? "Perfect score"
@@ -883,7 +885,7 @@ export function playCrime(
     };
   }
 
-  if (roll > 1 - CAUGHT_SHARE) {
+  if (roll > 1 - caughtShare) {
     return {
       ...base,
       success: false,
