@@ -143,7 +143,8 @@ export async function buildEdition(day: string): Promise<Edition> {
     prisma.pastLife.findMany({ where: { diedAt: when }, orderBy: { diedAt: "desc" }, take: 8 }),
     prisma.ocRecord.findMany({ where: { createdAt: when, amount: { gt: 0 } }, orderBy: { vault: "desc" }, take: 40, include: { player: { select: { username: true } } } }),
     prisma.casinoLog.findMany({ where: { createdAt: when, payout: { gt: 0 } }, orderBy: { payout: "desc" }, take: 5, include: { player: { select: { username: true, isNpc: true } } } }),
-    prisma.casinoLog.aggregate({ where: { createdAt: when }, _sum: { bet: true, payout: true } }),
+    // The casinos' takings. From STAFF_HIDDEN_FROM on, staff bets (only ever placed in the staff-run casinos) are left out.
+    prisma.casinoLog.aggregate({ where: { createdAt: when, ...(hideStaff ? { player: { user: NOT_HIDDEN_STAFF } } : {}) }, _sum: { bet: true, payout: true } }),
     prisma.bounty.groupBy({ by: ["targetName"], where: { status: "active" }, _sum: { amount: true }, orderBy: { _sum: { amount: "desc" } }, take: 3 }),
     prisma.bounty.findMany({ where: { status: "paid", resolvedAt: when }, orderBy: { amount: "desc" }, take: 5 }),
     prisma.bustMilestone.findMany({ where: { createdAt: when, number: { gte: 10 } }, orderBy: { number: "desc" }, take: 5, include: { player: { select: { username: true } } } }),
