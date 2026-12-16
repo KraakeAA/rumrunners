@@ -2,6 +2,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getPlinkoSettings } from "@/lib/plinko-settings";
+import { STAFF_ONLY_CASINO_CITIES } from "@/lib/staff";
 import {
   CASINO_GAMES,
   CITIES,
@@ -136,8 +137,8 @@ export async function loadVenueData(playerId: string): Promise<VenueData | null>
         ownerId: houseOnly ? null : c.ownerId,
         ownerName: houseOnly ? null : c.owner?.username ?? null,
         ownerCrewColor: houseOnly ? null : c.owner?.crew?.color ?? null,
-        // A casino's wealth is its chips, not the owner's cash.
-        ownerWealth: !houseOnly && c.owner ? wealthLabel(c.chips) : null,
+        // A casino's wealth is its chips, not the owner's cash. The staff-run casinos (Glasgow) never show theirs.
+        ownerWealth: !houseOnly && c.owner && !STAFF_ONLY_CASINO_CITIES.includes(c.city) ? wealthLabel(c.chips) : null,
         openAt: c.openAt && c.openAt.getTime() > Date.now() ? c.openAt.toISOString() : null,
         inEscrow: Boolean(c.escrowId),
         maxBet: c.game === "Plinko" ? plinkoMax : houseOnly ? houseMaxBet(c.game) : c.ownerId ? c.maxBet : HOUSE_MAX_BET,
