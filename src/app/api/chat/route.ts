@@ -5,8 +5,6 @@ import { denyIfDead } from "@/lib/alive";
 import { denyIfUnverified } from "@/lib/verified";
 import { BANNED_MESSAGE, hasBannedWord } from "@/lib/filter";
 import { staffLevel } from "@/lib/staff";
-import { jailRemaining } from "@/lib/jail";
-import { STATION_JAIL_REASON } from "@/lib/borderheat";
 import { tooMany } from "@/lib/ratelimit";
 import { IMG_TAG } from "@/lib/imgtags";
 
@@ -211,10 +209,7 @@ export async function POST(req: Request) {
     const unverified = await denyIfUnverified(userId);
     if (unverified) return unverified;
 
-    // The station cell (caught smuggling cigarettes) still lets you chat.
-    if (staff < 2 && me.jailReason !== STATION_JAIL_REASON && jailRemaining(me.jailUntil, new Date()) > 0) {
-      return NextResponse.json({ error: "You can't chat while you're locked up." }, { status: 403 });
-    }
+    // Players can chat from a prison cell too.
 
     // Muted for a bit after repeated spam. Staff are never held up.
     if (staff < 2) {
