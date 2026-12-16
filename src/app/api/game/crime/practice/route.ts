@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { CRIMES, gunCrimeBonus } from "@/lib/game";
 import { canWield, cleanEquipped, findByType } from "@/lib/store";
-import { levelOf } from "@/lib/training";
+import { isAdminUser, strengthFor } from "@/lib/admin-bypass";
 
 // How many times the player has tried each crime, keyed by crime id.
 // A player's chance at a crime grows with every attempt.
@@ -28,7 +28,8 @@ export async function GET() {
     if (n) practice[c.id] = n;
   }
   // The best gun in hand that the player is strong enough to hold, and the small boost it gives every crime.
-  const strength = levelOf(player.strengthPts);
+  // The same strength check as the Character page (admins, and testers with TESTER_GEAR on, can hold anything).
+  const strength = strengthFor(await isAdminUser(userId), player.strengthPts);
   let gun: { name: string; value: number } | null = null;
   for (const key of Object.values(cleanEquipped(player.equipped))) {
     const item = key ? findByType(key) : undefined;
