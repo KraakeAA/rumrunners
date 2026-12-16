@@ -235,7 +235,7 @@ export const CRIMES: CrimeDef[] = [
       }
     ]
   },
-    {
+  {
     id: "warehouse",
     name: "Warehouse Score",
     description: "Break into a goods warehouse on the docks. Serious cash if you get clean.",
@@ -263,14 +263,14 @@ export const CRIMES: CrimeDef[] = [
         win: "You load the van in silence and drive off with the lot.",
         messy: "The van's engine coughs loudly. You leave a third of the load behind.",
         fail: "A lamp swings across the yard.",
-        risk: 0,
+                risk: 0,
         pay: 1
       },
       {
         title: "A clothing wholesaler by the canal",
         setup: "A wholesaler by the canal keeps the week's takings in an office above the stockroom.",
         win: "The office door yields. The takings and a few good coats are yours.",
-        messy: "The stairs creak. You take the cash tin and skip the coats.",
+                messy: "The stairs creak. You take the cash tin and skip the coats.",
         fail: "Someone is whistling in the yard below.",
         risk: -0.06,
         pay: 1.35
@@ -445,7 +445,7 @@ export const CRIMES: CrimeDef[] = [
       }
     ]
   },
-    {
+  {
     id: "dockside_run",
     name: "Dockside Smuggling Run",
     description: "Move contraband past the customs men.",
@@ -463,7 +463,7 @@ export const CRIMES: CrimeDef[] = [
         setup: "A coaster at Wapping is unloading rum under a false bill of lading.",
         win: "The customs man looks the other way, and the crates vanish before sunrise.",
         messy: "A crate falls and shatters. You rush the rest through the shed.",
-        fail: "A customs launch cuts across the water.",
+                fail: "A customs launch cuts across the water.",
         risk: 0.03,
         pay: 0.9
       },
@@ -503,7 +503,7 @@ export const CRIMES: CrimeDef[] = [
       {
         title: "A provincial branch with a weak lock",
         setup: "A small-town branch has a famously weak lock and a manager who sleeps heavily.",
-        win: "The vault door swings open. By dawn you're two counties away.",
+                win: "The vault door swings open. By dawn you're two counties away.",
         messy: "The vault door sticks. You empty one drawer and leave the rest.",
         fail: "A night watchman checks his round early.",
         risk: 0.03,
@@ -556,7 +556,7 @@ export const CRIMES: CrimeDef[] = [
         setup: "A payroll carriage leaves Euston with a mountain of wage packets.",
         win: "The coupling slips and the carriage rolls into a siding, quiet as you like.",
         messy: "A coupling jams and the carriage stops short. You carry off what you can.",
-        fail: "A signalman picks up his telephone.",
+                fail: "A signalman picks up his telephone.",
         risk: 0,
         pay: 1
       },
@@ -656,6 +656,7 @@ export const CRIMES: CrimeDef[] = [
     ]
   }
 ];
+
 export type CrimeTier =
   | "perfect"
   | "clean"
@@ -755,9 +756,25 @@ export function crimeAttemptsToMaster(crime: CrimeDef): number {
   const i = Math.max(0, CRIMES.findIndex((c) => c.id === crime.id));
   return 25 + i * 12;
 }
-export function crimeChance(crime: CrimeDef, attempts: number): number {
-  const m = Math.min(1, Math.max(0, attempts) / crimeAttemptsToMaster(crime));
-  return CRIME_START_CHANCE + (1 - CRIME_START_CHANCE) * m;
+// A gun in your hand makes every crime a little easier: a small boost on top of practice, bigger for a better gun.
+// Worked out from the gun's attack (its value in the Store): the Webley gives +2%, up to +8% for the Hit Squad.
+// Only a gun you are strong enough to hold counts (see equipmentStats in src/lib/store.ts).
+const GUN_CRIME_BONUS: [number, number][] = [
+  [120, 0.08], // The Hit Squad
+  [80, 0.07], // Browning Automatic Rifle
+  [50, 0.06], // Thompson
+  [30, 0.05], // Lee-Enfield
+  [20, 0.04], // Greener shotgun
+  [12, 0.03], // Colt M1911
+  [1, 0.02] // Webley
+];
+export function gunCrimeBonus(firepower: number): number {
+  return GUN_CRIME_BONUS.find(([min]) => firepower >= min)?.[1] ?? 0;
+}
+
+export function crimeChance(crime: CrimeDef, attempts: number, gunBonus = 0): number {
+    const m = Math.min(1, Math.max(0, attempts) / crimeAttemptsToMaster(crime));
+  return Math.min(1, CRIME_START_CHANCE + (1 - CRIME_START_CHANCE) * m + Math.max(0, gunBonus));
 }
 
 export function payScale(crime: CrimeDef, rankLevel: number) {
@@ -790,11 +807,12 @@ export function playCrime(
   streak: number,
   cashOnHand: number,
   attempts: number = 0,
-  rng: () => number = Math.random
+  rng: () => number = Math.random,
+  gunBonus: number = 0
 ): CrimeOutcome {
   const scene = pick(crime.scenes, rng);
-  // Practice alone sets the chance, so the bar on the Crimes page is the real chance.
-  const chance = crimeChance(crime, attempts);
+  // Practice sets the chance, plus a small boost for the gun in your hand. The bar on the Crimes page shows the same.
+  const chance = crimeChance(crime, attempts, gunBonus);
   const xpFactor = xpScale(crime, rankLevel);
   const streakBonus = streakBonusFor(streak);
 
@@ -909,7 +927,7 @@ export function energyAfterRegen(
     energy: current + gained,
     lastEnergyAt:
       gained > 0
-        ? new Date(lastAt.getTime() + gained * step)
+            ? new Date(lastAt.getTime() + gained * step)
         : lastAt
   };
 }
