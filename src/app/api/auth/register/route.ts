@@ -8,6 +8,7 @@ import { sendVerification } from "@/lib/verify";
 import { emailKeyOf, isDisposable } from "@/lib/disposable";
 import { ensureEmailKeys } from "@/lib/emailkey";
 import { attachReferral } from "@/lib/referral";
+import { isContactName } from "@/lib/missions";
 
 const schema = z.object({
   email: z.string().email().max(254),
@@ -81,7 +82,8 @@ export async function POST(req: Request) {
     where: { username: { equals: username, mode: "insensitive" } }
   });
 
-  if (existing || nameTaken || ghostName) {
+  // Names of mission characters (Solly_Brandt and so on) are kept for them.
+  if (existing || nameTaken || ghostName || isContactName(username)) {
     return NextResponse.json(
       { error: "That email or username is already registered." },
       { status: 409 }
@@ -99,6 +101,7 @@ export async function POST(req: Request) {
       player: {
         create: {
           username,
+          gender: null, // picked on the character screen after the opening scene
           shieldUntil: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
         }
       }
