@@ -78,8 +78,7 @@ export async function POST(req: Request, ctx: Ctx) {
     const res = await withRoom(id, new Set(), async (tx, room, row, credits, now) => {
       if (kind === "sit" || kind === "rebuy") {
         await lockPlayer(tx, who.userId);
-        const p = await tx.player.findUnique({ where: { id: pid }, select: { jailUntil: true } });
-        if (p?.jailUntil && p.jailUntil.getTime() > now) throw new UserError("You can't sit down while you are in jail.");
+        // Poker can be played from a cell: being in jail doesn't stop you sitting down or adding chips.
         const amount = Number(body.amount);
         if (!Number.isSafeInteger(amount) || amount <= 0) throw new UserError("Choose an amount.");
         if (kind === "sit") {
