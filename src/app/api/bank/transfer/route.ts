@@ -8,6 +8,7 @@ import { denyIfUnverified } from "@/lib/verified";
 import { transferCut } from "@/lib/titles";
 import { splitTransfer, TRANSFER_FEE } from "@/lib/fees";
 import { INTEREST_MS, INTEREST_RATE, interestOn, settleInterest } from "@/lib/interest";
+import { contactHandle, missionByNumber, payContactFor } from "@/lib/missions";
 
 class Refuse extends Error {}
 
@@ -36,7 +37,7 @@ async function history(meId: string, all: boolean) {
     sent: sent.map((t) => ({
       id: t.id,
       at: t.createdAt.toISOString(),
-      who: t.kind === "player" ? t.toName : t.kind === "escrow" ? "Escrow trade" : "Marketplace transaction",
+      who: t.kind === "player" || t.kind === "mission" ? t.toName : t.kind === "escrow" ? "Escrow trade" : "Marketplace transaction",
       player: t.kind === "player",
       amount: t.amount,
       reference: t.reference
@@ -93,6 +94,40 @@ export async function POST(req: Request) {
       const me = await tx.player.findUnique({ where: { userId } });
       if (!me) throw new Refuse("Player not found.");
 
+      // A mission contact (Solly_Brandt, Inspector_Crane): the money is their price for the mission you are on.
+      const contact = payContactFor(name);
+      const handle = contact ? contactHandle(contact) : "";
+      if (contact) {
+        const run = await tx.missionRun.findUnique({ where: { playerId: me.id } });
+        const m = run?.active ? missionByNumber(run.mission) : undefined;
+        const i = m ? m.objectives.findIndex((o) => o.kind === "pay" && o.to === contact) : -1;
+        const o = m && i >= 0 ? m.objectives[i] : undefined;
+        if (!run || !o || o.kind !== "pay") throw new Refuse(`${handle} isn't expecting any money from you.`);
+        const state = (run.state && typeof run.state === "object" ? run.state : {}) as Record<string, unknown>;
+        const paidSoFar = (state.paid && typeof state.paid === "object" ? state.paid : {}) as Record<string, boolean>;
+        if (paidSoFar[String(i)]) throw new Refuse(`You've already paid ${handle}.`);
+        if (amount < o.amount) throw new Refuse(`${handle} wants £${o.amount.toLocaleString("en-GB")}, not a penny less.`);
+        // Only what is owed is taken, even if more was typed in. Contacts pay no bank fee.
+        const took = await tx.player.updateMany({ where: { id: me.id, money: { gte: o.amount } }, data: { money: { decrement: o.amount } } });
+        if (took.count !== 1) throw new Refuse("You do not have that much cash on hand.");
+        await tx.missionRun.update({ where: { playerId: me.id }, data: { state: { ...state, paid: { ...paidSoFar, [String(i)]: true } } } });
+        await tx.transfer.create({
+          data: {
+            fromId: me.id,
+            fromName: me.username,
+            toId: `contact:${contact}`,
+            toName: handle,
+            amount: o.amount,
+            fee: 0,
+            received: o.amount,
+            reference: reference || `Mission ${m!.n}`,
+            kind: "mission"
+          }
+        });
+        const updated = await tx.player.findUnique({ where: { id: me.id }, select: { money: true, bank: true } });
+        return { to: handle, received: o.amount, fee: 0, money: updated?.money ?? 0, bank: updated?.bank ?? 0, mission: true };
+      }
+
       const to = await tx.player.findFirst({
         where: { username: { equals: name, mode: "insensitive" } }
       });
@@ -138,14 +173,16 @@ export async function POST(req: Request) {
       });
 
       const updated = await tx.player.findUnique({ where: { id: me.id }, select: { money: true, bank: true } });
-      return { to: to.username, received, fee, money: updated?.money ?? 0, bank: updated?.bank ?? 0 };
+      return { to: to.username, received, fee, money: updated?.money ?? 0, bank: updated?.bank ?? 0, mission: false };
     });
 
     const me = await prisma.player.findUnique({ where: { userId }, select: { id: true } });
     const data = me ? await history(me.id, false) : {};
     return NextResponse.json({
       ok: true,
-      message: `Sent £${amount.toLocaleString("en-GB")} to ${result.to}. They received £${result.received.toLocaleString("en-GB")} after the £${result.fee.toLocaleString("en-GB")} fee.`,
+      message: result.mission
+        ? `Sent £${result.received.toLocaleString("en-GB")} to ${result.to}. Payment received. Check your mission.`
+        : `Sent £${amount.toLocaleString("en-GB")} to ${result.to}. They received £${result.received.toLocaleString("en-GB")} after the £${result.fee.toLocaleString("en-GB")} fee.`,
       money: result.money,
       bank: result.bank,
       ...data
