@@ -3,6 +3,7 @@ import type { MissionRun, Player, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { lockPlayer } from "@/lib/lock";
+import { isAdminUser } from "@/lib/admin-bypass";
 import { denyIfDead } from "@/lib/alive";
 import { CRIMES, levelFromXp, maxEnergyFor } from "@/lib/game";
 import { levelOf } from "@/lib/training";
@@ -148,6 +149,8 @@ async function view(playerId: string) {
   const h = regenHealth(p.health, p.healthAt, now);
   const stats = equipmentStats(cleanEquipped(p.equipped), levelOf(p.strengthPts));
   const state = stateOf(run.state);
+  // Admins never wait between missions, so they can test them back to back.
+  const admin = await isAdminUser(p.userId);
 
   // The mission being played or next up (none once all 13 are done).
   const currentOf = async (m: Mission) => {
@@ -159,7 +162,7 @@ async function view(playerId: string) {
     return {
       n: m.n,
       active: run.active,
-      readyIn: run.readyAt ? Math.max(0, Math.ceil((run.readyAt.getTime() - now) / 1000)) : 0,
+      readyIn: !admin && run.readyAt ? Math.max(0, Math.ceil((run.readyAt.getTime() - now) / 1000)) : 0,
       allDone: run.active && prog.every((x) => x.done),
       objectives: m.objectives.map((o, i) => {
         const k = String(i);
@@ -244,7 +247,9 @@ export async function POST(req: Request) {
       // ----- Take the job -----
       if (action === "start") {
         if (run.active) throw new Refuse("You're already on this mission.");
-        if (run.readyAt && run.readyAt.getTime() > now.getTime()) throw new Refuse("Your contact isn't ready for you yet.");
+        // Admins skip the wait between missions.
+        const admin = await isAdminUser(userId, tx);
+        if (!admin && run.readyAt && run.readyAt.getTime() > now.getTime()) throw new Refuse("Your contact isn't ready for you yet.");
         const base: Base = { theftWins: p.theftWins, bustWins: p.bustWins, boozeSold: p.boozeSold, ocsDone: p.ocsDone, gym: gymOf(p) };
         await tx.missionRun.update({ where: { playerId: p.id }, data: { active: true, startedAt: now, base, state: {} } });
         return { message: `Mission ${m.n}: ${m.title}. Good luck.`, log, reward };
@@ -367,7 +372,7 @@ export async function POST(req: Request) {
             toId: p.id,
             fromName: "Nell Hartigan",
             subject: `Mission ${m.n} complete: ${m.title}`,
-            body: `Good work. Here's what you've earned: ${parts.join(", ")}.${m.n < MISSIONS.length ? ` Come and see me when you've rested.` : " You've done it all. London is yours."}`
+                        body: `Good work. Here's what you've earned: ${parts.join(", ")}.${m.n < MISSIONS.length ? ` Come and see me when you've rested.` : " You've done it all. London is yours."}`
           }
         });
         reward = { cash: r.cash, xp: r.xp, items, car };
