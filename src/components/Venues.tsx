@@ -745,7 +745,7 @@ function TitleRow({ label, name, tone }: { label: string; name: string | null; t
 
 export function CitiesSection() {
   const { data, error } = useVenues();
-  // A police raid flashes its city's card red for the hour it lasts.
+  // A police raid flashes its city's card red for the 15 minutes it lasts.
   const raidState = useRaid();
   const raid = raidState.raid;
 
@@ -772,7 +772,7 @@ export function CitiesSection() {
         <TitleRow label="Nation Don" name={data.boss} tone="gold" />
       </div>
 
-          <RaidBannerView state={raidState} noBanner />
+      <RaidBannerView state={raidState} noBanner />
 
       <div style={{ display: "grid", gap: 3, marginTop: 3 }}>
         {cities.map((city) => {
@@ -783,56 +783,41 @@ export function CitiesSection() {
           return (
             <div
               key={city}
-              className={raided ? "rr-raid-card" : undefined}
               style={{
-                position: "relative",
                 border: "1px solid #6b5d3a",
-                background: "#1f2a25",
-                ...(raided ? { borderColor: "#ff3b2f", animation: "rrRaidCard 1.2s ease-in-out infinite" } : {})
+                background: "#1f2a25"
               }}
             >
-              {raided && (
-                // A red wash over the whole card, pulsing with the border.
-                <div
-                  aria-hidden="true"
-                  className="rr-raid-tint"
-                  style={{
-                    position: "absolute",
-                    inset: 0,
-                    background: "#c0140c",
-                    pointerEvents: "none",
-                    zIndex: 1,
-                    animation: "rrRaidTint 1.2s ease-in-out infinite"
-                  }}
-                />
-              )}
               <div
                 style={{
-                  position: "relative",
                   padding: "8px 8px 6px",
                   textAlign: "center",
-                  background: raided ? "#3a1512" : "#2a3630",
+                  background: "#2a3630",
                   borderBottom: "1px solid #6b5d3a"
                 }}
               >
                 {raided && (
+                  // A police raid here: a small dark badge with two little siren lamps, red and blue, taking turns.
                   <div
                     style={{
-                      position: "relative",
-                      zIndex: 2,
-                      display: "inline-block",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
                       marginBottom: 4,
                       padding: "2px 8px",
                       borderRadius: 3,
-                      background: "#ff3b2f",
-                      color: "#fff",
+                      border: "1px solid #6b5d3a",
+                      background: "#141210",
+                      color: "#f1e8d3",
                       fontSize: 11,
                       fontWeight: 700,
                       letterSpacing: 1,
                       fontVariantNumeric: "tabular-nums"
                     }}
                   >
-                    🚨 POLICE RAID · {raidClock(raidState.left)}
+                    <span aria-hidden="true" className="rr-siren-red" style={{ width: 7, height: 7, borderRadius: "50%", background: "#e0453a", animation: "rrSirenRed 1.4s ease-in-out infinite" }} />
+                    POLICE RAID · {raidClock(raidState.left)}
+                    <span aria-hidden="true" className="rr-siren-blue" style={{ width: 7, height: 7, borderRadius: "50%", background: "#4a8fe0", animation: "rrSirenBlue 1.4s ease-in-out infinite" }} />
                   </div>
                 )}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -855,11 +840,11 @@ export function CitiesSection() {
                   const c = rows.find((r) => r.game === game);
                   if (!c) return null;
                   return (
-                                                            <CityRow key={c.id} label={`${c.game === "Poker" ? "Jacks" : c.label} Owner`}>
+                                        <CityRow key={c.id} label={`${c.game === "Poker" ? "Jacks" : c.label} Owner`}>
                       <OwnerLine
                         owner={c.ownerName}
                         figure={c.ownerId ? betText(c.maxBet) : `Buy ${gbp(c.price)}`}
-                        figureNote={undefined}
+                                                figureNote={undefined}
                         wealth={c.ownerWealth}
                         best={!!c.ownerId && effBet(c.maxBet) === topBet[c.game]}
                       />
@@ -1263,12 +1248,12 @@ export function BulletFactorySection({
                   alignItems: "center",
                   gap: 8,
                   padding: "6px 0",
-                                    borderTop: i === 0 ? "none" : "1px solid #2a352e",
+                  borderTop: i === 0 ? "none" : "1px solid #2a352e",
                 }}
               >
                 <span>
                   {c.name}
-                  <div style={{ fontSize: 11, color: "#c9bfa6" }}>{c.scrap.toLocaleString("en-GB")} bullets for {gbp(c.scrap * FACTORY.meltFeePerBullet)}</div>
+                                    <div style={{ fontSize: 11, color: "#c9bfa6" }}>{c.scrap.toLocaleString("en-GB")} bullets for {gbp(c.scrap * FACTORY.meltFeePerBullet)}</div>
                 </span>
                 <button type="button" style={busy ? pillOff : pill} disabled={busy} onClick={() => melt(c.id)}>
                   Melt down
