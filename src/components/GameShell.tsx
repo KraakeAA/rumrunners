@@ -322,7 +322,7 @@ const BANNER_PAGES = new Set([
 const JAIL_BLOCKED = new Set([
   "Crimes", "Auto Theft", "Bootlegging", "Smuggling", "Whack", "Hitlist", "Organised Crime",
   "Rackets", "Search", "Gymnasium", "Travel", "Bullet Factory", "Store",
-  "Blackjack", "Keno", "Racetrack", "Roulette", "Slot Machines", "Jacks or Better", "Poker Rooms", "Plinko", "Sportsbook"
+  "Blackjack", "Keno", "Racetrack", "Roulette", "Slot Machines", "Jacks or Better", "Plinko", "Sportsbook"
 ]);
 
 const menuGroups = [
