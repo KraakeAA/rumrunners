@@ -17,7 +17,13 @@ export const NPC_NAMES = [
   "Harlow", "Vexton", "mr_dunn", "Kestrel9", "BlueMarlin",
   "Tobz", "Ravenscar", "Dukes", "ZeroCool_", "Fenwick",
   "oakley88", "Marnie", "Skylark", "Brixton_Boy", "Quill",
-  "Hartley", "NoodleKing", "Coldwater", "dazza_k", "Ironside"
+  "Hartley", "NoodleKing", "Coldwater", "dazza_k", "Ironside",
+  "Pelham", "Wrenn", "S1lverfox", "Tamsin", "Boyce",
+  "Gravel", "MoonDog", "Callum_R", "Ashgrove", "Yorkie",
+  "Lemmy2", "Drover", "Sable", "Thorne_", "bigmikey",
+  "Juno", "Crispin", "Ratchet", "Wolfie", "Elm_Street",
+  "Bramble", "Saxby", "kipper_j", "Holloway", "Ezzo",
+  "Lockjaw", "Tilly_B", "Grimshaw", "RedLion7", "Mortlake"
 ];
 // Taking a name off this list removes that account from the game on the next update (see npcTick).
 
@@ -34,7 +40,7 @@ const nextCheck = new Map<string, number>();
 const lastCheck = new Map<string, number>();
 const REVIVE_AFTER_MS = 2 * 60_000;
 // About this many are online at once. It drifts a few either way through the day, highest in the evening.
-const ONLINE_TARGET = 14;
+const ONLINE_TARGET = 36;
 const ONLINE_SWING = 3;
 
 let lastTick = 0;
@@ -57,7 +63,7 @@ function hashOf(text: string, salt: number) {
 }
 
 // Who is "logged in" right now. Each one has its own cycle of 100 to 240 minutes, so they drift in and out at different times.
-// At any moment exactly the target number are online (about 14, a few more in the evening and a few fewer in the small hours,
+// At any moment exactly the target number are online (about 36, a few more in the evening and a few fewer in the small hours,
 // British time), and it is the ones nearest the start of their cycle. Worked out from the clock, so nothing needs storing.
 function onlineNow(names: string[], at: Date) {
   const hour = Number(
