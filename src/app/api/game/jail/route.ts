@@ -17,6 +17,11 @@ import { notifyPromotion } from "@/lib/promotion";
 import { userTag } from "@/lib/mailtext";
 import { STATION_JAIL_REASON } from "@/lib/borderheat";
 import { boostNow } from "@/lib/speakeasy";
+import { STORY_NAMES, storyNpc, storyUsername } from "@/lib/storynames";
+import { ensureStoryNpcs, jailbreakChance, markFreed, prisonerJob, prisonersWanted } from "@/lib/storynpc";
+
+// A refusal whose words are shown to the player as they are.
+class Say extends Error {}
 
 const BUST_MILESTONES = [1, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000];
 
@@ -34,10 +39,25 @@ export async function GET() {
     return NextResponse.json({ error: "Player not found." }, { status: 404 });
   }
 
+  await ensureStoryNpcs();
   const now = new Date();
 
+  // Mission prisoners are only shown to a player whose mission needs them busted out.
+  const wanted = await prisonersWanted(prisma, me.id);
+  const storyInmates = wanted.length
+    ? await prisma.player.findMany({
+        where: { username: { in: wanted.map((w) => storyUsername(w.name)) }, isNpc: true },
+        select: { username: true, rank: true, jailReason: true, jailSecurity: true, jailUntil: true, crew: { select: { name: true, color: true } } }
+      })
+    : [];
+  // Their sentence never really ends, so the clock shown just goes round.
+  const storyClock = (security: number) => {
+    const cycle = 3600 * (1 + security);
+    return cycle - (Math.floor(now.getTime() / 1000) % cycle);
+  };
+
   const inmates = await prisma.player.findMany({
-    where: { jailUntil: { gt: now } },
+    where: { jailUntil: { gt: now }, username: { notIn: STORY_NAMES } },
     orderBy: [{ jailSecurity: "desc" }, { jailUntil: "desc" }],
     take: 60,
     select: {
@@ -76,15 +96,27 @@ export async function GET() {
       security: me.jailSecurity,
       selfBustUsed: me.selfBustUsed
     },
-    inmates: inmates.map((i) => ({
-      username: i.username,
-      rank: i.rank,
-      reason: i.jailReason ?? "Unknown",
-      crewName: i.crew?.name ?? null,
-      crewColor: i.crew?.color ?? null,
-      security: i.jailSecurity,
-      remaining: jailRemaining(i.jailUntil, now)
-    }))
+    inmates: [
+      ...storyInmates.map((i) => ({
+        username: i.username,
+        rank: i.rank,
+        reason: i.jailReason ?? "Unknown",
+        crewName: null,
+        crewColor: null,
+        security: i.jailSecurity,
+        remaining: storyClock(i.jailSecurity),
+        mission: true
+      })),
+      ...inmates.map((i) => ({
+        username: i.username,
+        rank: i.rank,
+        reason: i.jailReason ?? "Unknown",
+        crewName: i.crew?.name ?? null,
+        crewColor: i.crew?.color ?? null,
+        security: i.jailSecurity,
+        remaining: jailRemaining(i.jailUntil, now)
+      }))
+    ]
   });
 }
 
@@ -171,25 +203,44 @@ export async function POST(req: Request) {
 
         const username =
           typeof body.username === "string" ? body.username : "";
-        const target = await tx.player.findUnique({ where: { username } });
-        if (!target) throw new Error("NO_TARGET");
-        if (target.id === me.id) throw new Error("NO_TARGET");
-        if (jailRemaining(target.jailUntil, now) <= 0) throw new Error("ALREADY_FREE");
-        if (target.jailReason === STATION_JAIL_REASON) throw new Error("STATION_CELL_OTHER");
 
-        const security = target.jailSecurity;
+        // A mission prisoner: only the player whose mission needs him can get to him, and he stays inside for everyone else.
+        const story = storyNpc(username);
+        let job: Awaited<ReturnType<typeof prisonerJob>> = null;
+        if (story) {
+          if (story.role !== "prisoner") throw new Error("NO_TARGET");
+          job = await prisonerJob(tx, me.id, story.username);
+          if (!job) throw new Say(`Nobody's getting ${story.username} out. Not without a job that needs him.`);
+          if (me.currentCity !== job.m.city) throw new Say(`${job.prison} is in ${job.m.city}. Get yourself there first.`);
+        }
+
+        const target = story ? null : await tx.player.findUnique({ where: { username } });
+        if (!story) {
+          if (!target) throw new Error("NO_TARGET");
+          if (target.id === me.id) throw new Error("NO_TARGET");
+          if (jailRemaining(target.jailUntil, now) <= 0) throw new Error("ALREADY_FREE");
+          if (target.jailReason === STATION_JAIL_REASON) throw new Error("STATION_CELL_OTHER");
+        }
+        const targetName = story ? story.username : target!.username;
+
+        const security = job ? job.security : target!.jailSecurity;
         // A new player frees the odd one; the chance climbs with rank and Agility (see bustChance).
-        // Prison Brew (stout) from the Speakeasy adds 10% while it lasts.
-        const chance = Math.min(0.95, bustChance(me.rankLevel, levelOf(me.agilityPts), security) + boostNow(me.suppliesUsedAt, "bust", now.getTime()));
+        // Prison Brew (stout) from the Speakeasy adds 10% while it lasts. Mission prisoners are easier (jailbreakChance).
+        const base = job ? jailbreakChance(me, security) : bustChance(me.rankLevel, levelOf(me.agilityPts), security);
+        const chance = Math.min(0.95, base + boostNow(me.suppliesUsedAt, "bust", now.getTime()));
         const success = Math.random() < chance;
 
         if (success) {
-          // Only one buster can free a given prisoner.
-          const freed = await tx.player.updateMany({
-            where: { id: target.id, jailUntil: { gt: now } },
-            data: { jailUntil: null, jailReason: null }
-          });
-          if (freed.count === 0) throw new Error("ALREADY_FREE");
+          if (job) {
+            await markFreed(tx, me.id, job);
+          } else {
+            // Only one buster can free a given prisoner.
+            const freed = await tx.player.updateMany({
+              where: { id: target!.id, jailUntil: { gt: now } },
+              data: { jailUntil: null, jailReason: null }
+            });
+            if (freed.count === 0) throw new Error("ALREADY_FREE");
+          }
 
           // XP for a bust: more for a tougher cell, and a little more as you climb the ranks (up to half as much again).
           // Security 1 to 5 gives 12 to 36 XP at Scum, and 17 to 53 at the top rank.
@@ -211,12 +262,12 @@ export async function POST(req: Request) {
           });
           if (BUST_MILESTONES.includes(wins)) {
             await tx.bustMilestone.create({
-              data: { playerId: me.id, number: wins, freed: target.username }
+              data: { playerId: me.id, number: wins, freed: targetName }
             });
           }
           await notifyPromotion(tx, me.id, me.rankLevel, newLevel);
           // Tell the prisoner who freed them, unless they have switched these messages off.
-          if (target.bustNotices) {
+          if (target && target.bustNotices) {
             await tx.message.create({
               data: {
                 toId: target.id,
@@ -226,10 +277,14 @@ export async function POST(req: Request) {
               }
             });
           }
+          const left = job ? job.freed.length + 1 : 0;
+          const total = job ? job.total : 0;
           return {
             success: true,
             milestone: BUST_MILESTONES.includes(wins),
-            message: `You successfully busted ${target.username} out of prison!`
+            message: job
+              ? `You get ${targetName} over the wall! ${left < total ? `${total - left} to go.` : "That's all of them. Go back to your Missions."}`
+              : `You successfully busted ${targetName} out of prison!`
           };
         }
 
@@ -250,12 +305,12 @@ export async function POST(req: Request) {
           me.id,
           penalty,
           security,
-          `Caught trying to bust out ${target.username}`,
+          job ? `Caught breaking ${targetName} out of ${job.prison}` : `Caught trying to bust out ${targetName}`,
           now
         );
         return {
           success: false,
-          message: `You failed to bust ${target.username} and are now in jail!`
+          message: `You failed to bust ${targetName} and are now in jail!`
         };
       }
 
@@ -264,6 +319,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json(result);
   } catch (error) {
+    if (error instanceof Say) return NextResponse.json({ error: error.message }, { status: 400 });
     const m = error instanceof Error ? error.message : "";
     const map: Record<string, [string, number]> = {
       NOT_JAILED: ["You're not in jail.", 400],
