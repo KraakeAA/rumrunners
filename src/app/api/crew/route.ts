@@ -11,6 +11,7 @@ import { levelOf } from "@/lib/training";
 import { TESTER_GEAR } from "@/lib/testing";
 import { canWield, cleanEquipped, equipmentStats, findByType, findItem, itemKey, slotOf } from "@/lib/store";
 import { isHeadAdmin } from "@/lib/staff";
+import { CREW_LOG_IN, crewLog } from "@/lib/crew-log";
 import {
   COUNTED_CREWS,
   CREW_CHANGE_COST,
@@ -158,8 +159,46 @@ export async function GET(req: Request) {
     const me = await prisma.player.findUnique({ where: { userId }, select: { id: true } });
     if (!me) return NextResponse.json({ error: "Player not found." }, { status: 404 });
 
+    const params = new URL(req.url).searchParams;
+
+    // The crew ledger: every payment in and out of the crew bank. Only the crew boss (the leader) can see it.
+    if (params.get("log")) {
+      const p = await prisma.player.findUnique({ where: { id: me.id }, select: { crew: { select: { id: true, leaderId: true } } } });
+      if (!p?.crew || p.crew.leaderId !== me.id) {
+        return NextResponse.json({ error: "Only the crew boss can see the ledger." }, { status: 403 });
+      }
+      const crewId = p.crew.id;
+      const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      const [rows, week] = await Promise.all([
+        prisma.crewLog.findMany({ where: { crewId }, orderBy: { createdAt: "desc" }, take: 200 }),
+        prisma.crewLog.groupBy({ by: ["kind"], where: { crewId, createdAt: { gte: weekAgo } }, _sum: { amount: true } })
+      ]);
+      let weekIn = 0;
+      let weekOut = 0;
+      for (const w of week) {
+        const sum = w._sum.amount ?? 0;
+        if (CREW_LOG_IN.includes(w.kind)) weekIn += sum;
+        else weekOut += sum;
+      }
+      return NextResponse.json({
+        weekIn,
+        weekOut,
+        rows: rows.map((r) => ({
+          id: r.id,
+          kind: r.kind,
+          into: CREW_LOG_IN.includes(r.kind),
+          actor: r.actor,
+          target: r.target,
+          amount: r.amount,
+          note: r.note,
+          day: r.day,
+          at: r.createdAt.toISOString()
+        }))
+      });
+    }
+
     // The questionnaire for one crew, shown when you press Apply.
-    const apply = new URL(req.url).searchParams.get("apply");
+    const apply = params.get("apply");
     if (apply) {
       const crew = await prisma.crew.findUnique({
         where: { id: apply },
@@ -351,10 +390,11 @@ export async function POST(req: Request) {
           where: { id: me.id, money: { gte: amount } },
           data: { money: { decrement: amount } }
         });
-        if (paid.count !== 1) throw new Refuse("You don't have that much cash.");
+                if (paid.count !== 1) throw new Refuse("You don't have that much cash.");
         // Donations go in whole. The 10% fee is taken when the leader withdraws.
         await tx.crew.update({ where: { id: crewId }, data: { bank: { increment: amount } } });
         await tx.crewDonation.create({ data: { crewId, playerId: me.id, amount } });
+        await crewLog(tx, { crewId, kind: "donate", actor: me.username, amount });
       });
       message = `You put ${gbp(amount)} into the crew bank.`;
     }
@@ -377,8 +417,9 @@ export async function POST(req: Request) {
         });
         if (taken.count !== 1) throw new Refuse("The crew bank doesn't hold that much.");
         // Whoever takes the money out gets it less the 10% fee.
-        const { received } = splitTransfer(amount);
+        const { received, fee } = splitTransfer(amount);
         await tx.player.update({ where: { id: me.id }, data: { money: { increment: received } } });
+        await crewLog(tx, { crewId: crew.id, kind: "withdraw", actor: me.username, amount, note: `received ${gbp(received)} after the ${gbp(fee)} fee` });
       });
       const { received: landed, fee } = splitTransfer(amount);
       message = `You took ${gbp(amount)} out of the crew bank. ${gbp(fee)} was taken as the 10% fee, so you received ${gbp(landed)}.`;
@@ -504,6 +545,14 @@ export async function POST(req: Request) {
         });
         if (taken.count !== 1) throw new Refuse("The crew bank doesn't hold that much.");
         await tx.player.update({ where: { id: target.id }, data: { money: { increment: received } } });
+        await crewLog(tx, {
+          crewId: crew.id,
+          kind: "pay",
+          actor: me.username,
+          target: target.username,
+          amount,
+          note: `received ${gbp(received)} after the ${gbp(fee)} fee`
+        });
       });
       await mail(target.id, crew.name, `${crew.name} sent you ${gbp(received)}`, `${userTag(me.username)} sent you ${gbp(received)} from the crew bank.`);
       message = `You sent ${target.username} ${gbp(amount)} from the crew bank. ${gbp(fee)} was taken as the 10% fee, so they received ${gbp(received)}.`;
@@ -541,6 +590,7 @@ export async function POST(req: Request) {
           data: { bank: { decrement: item.price } }
         });
         if (taken.count !== 1) throw new Refuse("The crew bank doesn't hold that much.");
+        await crewLog(tx, { crewId: crew.id, kind: "gear", actor: me.username, target: t.username, amount: item.price, note: item.name });
         await tx.inventoryItem.upsert({
           where: { playerId_itemType: { playerId: t.id, itemType: type } },
           create: { playerId: t.id, itemType: type, quantity: 1, condition: 100 },
@@ -620,7 +670,7 @@ export async function POST(req: Request) {
       const crew = await prisma.crew.findUnique({ where: { id: me.crewId }, select: { leaderId: true, name: true } });
       if (crew && crew.leaderId === me.id) {
         return NextResponse.json({ error: "A leader can't leave. Disband the crew instead." }, { status: 400 });
-      }
+              }
       await prisma.player.update({ where: { id: me.id }, data: { crewId: null, crewRole: "member" } });
       message = `You left ${crew?.name ?? "the crew"}.`;
     }
