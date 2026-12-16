@@ -1,8 +1,11 @@
 // The Daily Herald: a newspaper written from what happened in the game on one UK day.
 // Server only. Everything here comes from records the game already keeps; nothing private is printed
 // (killers are named only once the game has made it public, and fortunes are given as wealth titles, never sums).
+// From STAFF_HIDDEN_FROM on, admins and moderators are never reported: nothing they do, win, own or suffer makes the paper.
+// Editions for earlier days are left as they were printed.
 import { prisma } from "@/lib/prisma";
 import { STORY_NAMES } from "@/lib/storynames";
+import { NOT_HIDDEN_STAFF } from "@/lib/staff";
 import { wealthStatus } from "@/lib/wealth";
 import { carModel } from "@/lib/era";
 import { activeSpike, boozeByKey } from "@/lib/booze";
@@ -39,6 +42,8 @@ export type Edition = {
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DAYS = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+// The first UK day on which admins and moderators are kept out of the paper.
+const STAFF_HIDDEN_FROM = "2026-12-16";
 // The paper's first issue: edition numbers count from here.
 const FIRST_ISSUE = Date.UTC(2026, 11, 16);
 const gbp = (n: number) => `£${Math.round(n).toLocaleString("en-GB")}`;
@@ -106,31 +111,34 @@ export async function buildEdition(day: string): Promise<Edition> {
   const to = today ? now : ukDayStart(ukDay(nextDay));
   const when = { gte: from, lt: to };
   const r = rngFor(`herald:${day}`);
+  const hideStaff = day >= STAFF_HIDDEN_FROM;
+  // Who may be named in the rich list. Before STAFF_HIDDEN_FROM only admins were left off it.
+  const richUser = hideStaff ? NOT_HIDDEN_STAFF : { isAdmin: false };
 
   const [
-    deaths,
+    deathsAll,
     ocRows,
-    bigWins,
+    bigWinsAll,
     casinoSum,
-    wanted,
-    paid,
-    busts,
-    promos,
-    missionMail,
-    arrivals,
+    wantedAll,
+    paidAll,
+    bustsAll,
+    promosAll,
+    missionMailAll,
+    arrivalsAll,
     arrivalCount,
     richCash,
     richBank,
     goldSale,
     goldSales,
     lots,
-    lottery,
+    lotteryAll,
     matches,
     crimes,
     crimesWon,
     jailed,
-    titles,
-    classifieds
+    titlesAll,
+    classifiedsAll
   ] = await Promise.all([
     prisma.pastLife.findMany({ where: { diedAt: when }, orderBy: { diedAt: "desc" }, take: 8 }),
     prisma.ocRecord.findMany({ where: { createdAt: when, amount: { gt: 0 } }, orderBy: { vault: "desc" }, take: 40, include: { player: { select: { username: true } } } }),
@@ -142,9 +150,9 @@ export async function buildEdition(day: string): Promise<Edition> {
     prisma.message.findMany({ where: { createdAt: when, fromName: "The Underworld", subject: "You were promoted", to: { isNpc: false } }, orderBy: { createdAt: "desc" }, take: 12, include: { to: { select: { username: true } } } }),
     prisma.message.findMany({ where: { createdAt: when, fromName: "Nell Hartigan", subject: { startsWith: "Mission " } }, orderBy: { createdAt: "desc" }, take: 12, include: { to: { select: { username: true } } } }),
     prisma.player.findMany({ where: { createdAt: when, isNpc: false }, orderBy: { createdAt: "desc" }, take: 8, select: { username: true } }),
-    prisma.player.count({ where: { createdAt: when, isNpc: false } }),
-    prisma.player.findMany({ where: { isNpc: false, health: { gt: 0 }, user: { isAdmin: false } }, orderBy: { money: "desc" }, take: 15, select: { username: true, money: true, bank: true } }),
-    prisma.player.findMany({ where: { isNpc: false, health: { gt: 0 }, user: { isAdmin: false } }, orderBy: { bank: "desc" }, take: 15, select: { username: true, money: true, bank: true } }),
+    prisma.player.count({ where: { createdAt: when, isNpc: false, ...(hideStaff ? { user: NOT_HIDDEN_STAFF } : {}) } }),
+    prisma.player.findMany({ where: { isNpc: false, health: { gt: 0 }, user: richUser }, orderBy: { money: "desc" }, take: 15, select: { username: true, money: true, bank: true } }),
+    prisma.player.findMany({ where: { isNpc: false, health: { gt: 0 }, user: richUser }, orderBy: { bank: "desc" }, take: 15, select: { username: true, money: true, bank: true } }),
     prisma.goldSale.findFirst({ where: { createdAt: { lt: to } }, orderBy: { createdAt: "desc" }, select: { price: true } }),
     prisma.goldSale.count({ where: { createdAt: when } }),
     prisma.auctionLot.findMany({ where: { status: "sold", finishedAt: when }, orderBy: { bid: "desc" }, take: 4 }),
@@ -157,12 +165,44 @@ export async function buildEdition(day: string): Promise<Edition> {
     prisma.forumTopic.findMany({ where: { category: "CLASSIFIEDS" }, orderBy: { createdAt: "desc" }, take: 4, include: { author: { select: { username: true } } } })
   ]);
 
-  // Organised crimes: one row per member, so put the crews back together.
+  // Admins and moderators, under their current names and every name they have died under, are kept out of the paper
+  // (from STAFF_HIDDEN_FROM on; earlier editions name everyone, as they always did).
+  const staffUsers: { id: string; player: { username: string } | null }[] = hideStaff
+    ? await prisma.user.findMany({
+        where: { OR: [{ isAdmin: true }, { staffRole: "MODERATOR" }] },
+        select: { id: true, player: { select: { username: true } } }
+      })
+    : [];
+  const staffIds = staffUsers.map((u) => u.id);
+  const staffPast = staffIds.length
+    ? await prisma.pastLife.findMany({ where: { userId: { in: staffIds } }, select: { username: true } })
+    : [];
+  const hidden = new Set(
+    [...staffUsers.map((u) => u.player?.username ?? ""), ...staffPast.map((p) => p.username)].filter(Boolean).map((n) => n.toLowerCase())
+  );
+  const isStaff = (name: string | null | undefined) => !!name && hidden.has(name.toLowerCase());
+
+  const deaths = deathsAll
+    .filter((d) => !staffIds.includes(d.userId) && !isStaff(d.username))
+    .map((d) => (isStaff(d.revealedKiller) ? { ...d, revealedKiller: null, revealedHow: null } : d));
+  const bigWins = bigWinsAll.filter((w) => !isStaff(w.player.username));
+  const wanted = wantedAll.filter((w) => !isStaff(w.targetName));
+  const paid = paidAll.filter((b) => !isStaff(b.claimedBy) && !isStaff(b.targetName));
+  const busts = bustsAll.filter((b) => !isStaff(b.player.username) && !isStaff(b.freed));
+  const promos = promosAll.filter((p) => !isStaff(p.to.username));
+  const missionMail = missionMailAll.filter((m) => !isStaff(m.to.username));
+  const arrivals = arrivalsAll.filter((a) => !isStaff(a.username));
+  const lottery = lotteryAll && isStaff(lotteryAll.winnerName) ? null : lotteryAll;
+  const titles = titlesAll.filter((t) => !isStaff(t.holder?.username));
+  const classifieds = classifiedsAll.filter((c) => !isStaff(c.author.username));
+    // Organised crimes: one row per member, so put the crews back together. A job led by staff is left out,
+  // and staff who rode along on someone else's job are not named.
   const jobs = new Map<string, { leader: string; city: string; vault: number; crew: string[]; at: Date }>();
   for (const o of ocRows) {
+    if (isStaff(o.leaderName)) continue;
     const key = `${o.leaderName}|${Math.floor(o.createdAt.getTime() / 60_000)}`;
     const j = jobs.get(key) ?? { leader: o.leaderName, city: o.city, vault: o.vault, crew: [], at: o.createdAt };
-    if (!j.crew.includes(o.player.username)) j.crew.push(o.player.username);
+    if (!j.crew.includes(o.player.username) && !isStaff(o.player.username)) j.crew.push(o.player.username);
     jobs.set(key, j);
   }
   const ocs = [...jobs.values()].sort((a, b) => b.vault - a.vault);
@@ -185,7 +225,7 @@ export async function buildEdition(day: string): Promise<Edition> {
   const promotions = promos.map((p) => ({ name: p.to.username, rank: /promoted to (.+?)\./.exec(p.body)?.[1] ?? "a new rank" }));
 
   const auctions = await Promise.all(
-    lots.map(async (l) => {
+    lots.filter((l) => !isStaff(l.bidderName) && !isStaff(l.sellerName)).map(async (l) => {
       let what = l.itemType === "casino" ? "a casino" : l.itemType === "factory" ? "a bullet factory" : l.itemType === "statement" ? "a witness statement" : "a lot";
       if (l.kind === "car" && l.carId) {
         const car = await prisma.car.findUnique({ where: { id: l.carId }, select: { model: true } });
@@ -257,7 +297,7 @@ export async function buildEdition(day: string): Promise<Edition> {
         image: "/images/banners/graveyard.webp",
         caption: `Mourners gather in ${city}.`
       }
-          });
+    });
   }
 
   if (ocs.length > 0) {
