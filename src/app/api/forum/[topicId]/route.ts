@@ -262,8 +262,9 @@ export async function DELETE(
       crewLeader = !!crew && crew.leaderId === user.player.id;
     }
 
+    // Every staff member (help desk operators included) can delete any topic.
     if (
-      !user.isAdmin &&
+      staffLevel(user) < 1 &&
       !crewLeader &&
       topic.authorId !== user.player.id
     ) {
