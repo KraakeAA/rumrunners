@@ -128,7 +128,10 @@ async function touchPassRow(playerId: string, rankLevel: number, now: number) {
 }
 
 // ---------- The page ----------
-export async function passView(playerId: string, rankLevel: number) {
+// notify: false inside a transaction that has locked the player. The tier-up letter is a new Message row that
+// points at the player, and Postgres makes that insert wait for the player lock, which the transaction is holding
+// while it waits for this: the request would hang until it timed out.
+export async function passView(playerId: string, rankLevel: number, opts: { notify?: boolean } = {}) {
   const row = await touchPass(playerId, rankLevel);
   if (!row) throw new Error("NO_PASS");
   const c = await countersOf(prisma, playerId);
@@ -144,7 +147,7 @@ export async function passView(playerId: string, rankLevel: number) {
       claimed: done.includes(k.key)
     }));
   const unlocks = await prisma.passUnlock.findMany({ where: { playerId }, select: { key: true } });
-  await tellNewTier(playerId, row, tier).catch(() => {});
+  if (opts.notify !== false) await tellNewTier(playerId, row, tier).catch(() => {});
   return {
     row,
     stars,
