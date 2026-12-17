@@ -11,6 +11,7 @@ import { refreshStatsIfDue } from "@/lib/gamestats";
 import { cookies } from "next/headers";
 import { DEVICE_COOKIE, noteDevice, noteFingerprint } from "@/lib/devicelog";
 import { STORY_NAMES } from "@/lib/storynames";
+import { touchPass } from "@/lib/racketpass-server";
 
 export async function POST(req: Request) {
   try {
@@ -29,7 +30,7 @@ export async function POST(req: Request) {
 
     const player = await prisma.player.findUnique({
       where: { userId },
-      select: { id: true, onlineSince: true, countryAt: true }
+      select: { id: true, onlineSince: true, countryAt: true, rankLevel: true }
     });
 
     if (!player) {
@@ -64,6 +65,9 @@ export async function POST(req: Request) {
     if (newDevice) deviceId = crypto.randomUUID();
     noteDevice(userId, deviceId, req.headers.get("user-agent") ?? "").catch(() => {});
     noteFingerprint(userId, sent?.fp, req.headers.get("user-agent") ?? "").catch(() => {});
+
+    // The Racket Pass: deals the day's contracts and banks yesterday's Stars once a new day starts. In the background.
+    touchPass(player.id, player.rankLevel).catch(() => {});
 
     // A referred friend earns a "day played" for each different day they are active.
     if (active) noteDay(player.id).catch(() => {});
@@ -117,6 +121,7 @@ export async function GET() {
         ...(seeNpc ? {} : { incognito: false })
       },
       select: {
+        id: true,
         username: true,
         rank: true,
         rankLevel: true,
@@ -151,9 +156,15 @@ export async function GET() {
     );
     const friendNames = new Set(links.flatMap((l) => [l.from.username, l.to.username]));
 
+    // Racket Pass tier 40 (Gold): the name glows gold on this list.
+    const glowing = new Set(
+      (await prisma.passUnlock.findMany({ where: { key: "glow", playerId: { in: players.map((p) => p.id) } }, select: { playerId: true } })).map((g) => g.playerId)
+    );
+
     return NextResponse.json({
       players: players.map((p) => ({
         friend: friendNames.has(p.username),
+        glow: glowing.has(p.id),
         username: p.username,
         rank: p.rank,
         rankLevel: p.rankLevel,
