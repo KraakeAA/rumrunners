@@ -190,7 +190,7 @@ function GiftCard({ gift, busy, onClaim }: { gift: GiftView; busy: boolean; onCl
       <div style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
         <div style={{ fontSize: 13, fontWeight: 700, color: "#f2cf5a" }}>{gift.label}</div>
         <div style={{ fontSize: SIZE.small + 1, color: "#cfc6ad", marginTop: 2 }}>
-          One claim each.{gift.claimed > 0 ? ` Claimed by ${gift.claimed.toLocaleString("en-GB")} ${gift.claimed === 1 ? "player" : "players"} so far.` : ""}
+              One claim each, Thug rank or above.{gift.claimed > 0 ? ` Claimed by ${gift.claimed.toLocaleString("en-GB")} ${gift.claimed === 1 ? "player" : "players"} so far.` : ""}
         </div>
       </div>
       {gift.mine ? (
