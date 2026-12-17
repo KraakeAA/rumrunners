@@ -36,12 +36,34 @@ function hms(ms: number): string {
 
 // A picture with a fallback when the file isn't there. A .webp that's missing is tried again as .png, so a
 // picture straight out of an image maker works too.
-function Pic({ src, fallback, style, className }: { src: string; fallback: ReactNode; style?: CSSProperties; className?: string }) {
+function Pic({ src, fallback, style, className, onOk }: { src: string; fallback: ReactNode; style?: CSSProperties; className?: string; onOk?: () => void }) {
   const tries = src.endsWith(".webp") ? [src, src.replace(/\.webp$/, ".png")] : [src];
   const [n, setN] = useState(0);
   if (n >= tries.length) return <>{fallback}</>;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img key={tries[n]} src={tries[n]} alt="" draggable={false} onError={() => setN((x) => x + 1)} className={className} style={style} />;
+  return <img key={tries[n]} src={tries[n]} alt="" draggable={false} onLoad={onOk} onError={() => setN((x) => x + 1)} className={className} style={style} />;
+}
+
+// The brass calendar at the top, with today's day of the run written on its blank page.
+function CalendarHead({ day }: { day: number }) {
+  const [ok, setOk] = useState(false);
+  return (
+    <div className="dl-cal" style={{ position: "relative", width: 118, height: 118, margin: "0 auto" }}>
+      <Pic
+        src="/images/daily/calendar.webp"
+        onOk={() => setOk(true)}
+        style={{ width: 118, height: 118, objectFit: "contain", display: "block" }}
+        fallback={<span style={{ display: "block", textAlign: "center", fontSize: 66, lineHeight: "110px" }}>📅</span>}
+      />
+      {ok && (
+        <div key={day} className="dl-page" aria-label={`Day ${day} of 7`}>
+          <span className="dl-page-day">DAY</span>
+          <span className="dl-page-n">{day}</span>
+          <span className="dl-page-of">of 7</span>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function RewardArt({ r, size }: { r: Reward; size: number }) {
@@ -244,12 +266,7 @@ export default function DailyRewards({ mode }: { mode: "popup" | "page" }) {
         </button>
       )}
       <div className="dl-head">
-        <Pic
-          src="/images/daily/calendar.webp"
-          className="dl-cal"
-          style={{ width: 118, height: 118, objectFit: "contain" }}
-          fallback={<span style={{ fontSize: 66, lineHeight: "110px" }}>📅</span>}
-        />
+        <CalendarHead day={data.next} />
         <div className="dl-title">DAILY REWARDS</div>
         <div className="dl-sub">Come back every day. Day 7 opens the Strongbox.</div>
         <div className="dl-chips">
@@ -318,7 +335,12 @@ const CSS = `
 @media (min-width:700px){.dl-back{align-items:center}.dl-sheet{border-radius:22px;border-bottom:2px solid #c99a32}}
 .dl-x{position:absolute;top:12px;right:12px;width:30px;height:30px;border-radius:50%;border:1px solid #6b5d3a;background:rgba(0,0,0,0.5);color:#d9c48f;font-size:13px;cursor:pointer;z-index:2}
 .dl-head{text-align:center}
-.dl-cal{display:block;margin:0 auto;filter:drop-shadow(0 0 16px rgba(255,205,90,0.45)) drop-shadow(0 4px 6px rgba(0,0,0,0.8));animation:dlFloat 3.6s ease-in-out infinite}
+.dl-cal{filter:drop-shadow(0 0 16px rgba(255,205,90,0.45)) drop-shadow(0 4px 6px rgba(0,0,0,0.8));animation:dlFloat 3.6s ease-in-out infinite}
+.dl-page{position:absolute;left:50.5%;top:45%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;line-height:1;color:#3a2608;font-family:Georgia,serif;pointer-events:none;animation:dlFlip 600ms cubic-bezier(.2,1.4,.4,1) both}
+.dl-page-day{font-size:8px;font-weight:900;letter-spacing:2px;color:#8a2a1e}
+.dl-page-n{font-size:34px;font-weight:700;margin-top:1px;text-shadow:0 1px 0 rgba(255,255,255,0.45)}
+.dl-page-of{font-size:7.5px;font-weight:700;letter-spacing:1px;color:#6b5230;margin-top:1px}
+@keyframes dlFlip{from{opacity:0;transform:translate(-50%,-80%) rotateX(80deg)}to{opacity:1;transform:translate(-50%,-50%)}}
 @keyframes dlFloat{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-5px) rotate(2deg)}}
 .dl-title{margin-top:2px;font-family:Georgia,serif;font-size:28px;font-weight:700;letter-spacing:1px;background:linear-gradient(100deg,#a8822f 0%,#ffe9a0 22%,#e4c04d 40%,#fff6d0 50%,#e4c04d 60%,#a8822f 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #000);animation:dlSheen 4s linear infinite}
 @keyframes dlSheen{0%{background-position:120% 0}100%{background-position:-120% 0}}
@@ -360,5 +382,5 @@ const CSS = `
 .dl-go{border-color:#ffe39a;background:linear-gradient(180deg,#f5d57a,#c99a32 60%,#a8822f);color:#2a1d05;box-shadow:0 4px 18px rgba(228,192,77,0.5),inset 0 1px 0 rgba(255,255,255,0.5);animation:dlGlow 1.8s ease-in-out infinite}
 .dl-go:disabled{opacity:0.7}
 .dl-foot{margin-top:10px;text-align:center;font-size:10.5px;color:#8f8873}
-@media (prefers-reduced-motion: reduce){.dl-back,.dl-sheet,.dl-cal,.dl-title,.dl-today,.dl-big.dl-today,.dl-slam,.dl-won,.dl-burst span,.dl-go{animation:none!important}}
+@media (prefers-reduced-motion: reduce){.dl-back,.dl-sheet,.dl-cal,.dl-page,.dl-title,.dl-today,.dl-big.dl-today,.dl-slam,.dl-won,.dl-burst span,.dl-go{animation:none!important}}
 `;
