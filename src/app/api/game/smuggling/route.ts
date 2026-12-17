@@ -1,6 +1,7 @@
 import { denyIfDead } from "@/lib/alive";
 import { lockPlayer } from "@/lib/lock";
 import { NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { boostNow } from "@/lib/speakeasy";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
@@ -10,6 +11,7 @@ import { rankForLevel } from "@/lib/ranks";
 import { notifyPromotion } from "@/lib/promotion";
 import { shelfAfterBuy, shelfNow } from "@/lib/booze";
 import { levelOf } from "@/lib/training";
+import { HAGGLE_MAX, HAGGLE_SMOKES_KEY, haggleChance, haggledPrice, haggleLevelIn, haggleOf, haggleWaitLeft, withHaggle } from "@/lib/haggle";
 import {
   SMOKES,
   smokeByKey,
@@ -47,6 +49,9 @@ export async function GET() {
   const carry = smokesCarry(levelOf(me.strengthPts));
   const stock = smokeStockOf(me.smokesStock);
   const spike = activeSmokeSpike(now);
+  // This player's haggled deal on smokes in this city (0 = normal prices).
+  const haggle = haggleOf(me.suppliesUsedAt, HAGGLE_SMOKES_KEY);
+  const level = haggleLevelIn(haggle, me.currentCity);
 
   const market = SMOKES.map((b) => {
     const shelf = shelfNow(stock, me.currentCity, b.key, capacity, now);
@@ -56,7 +61,7 @@ export async function GET() {
       key: b.key,
       name: b.name,
       kind: b.kind,
-      price: smokePrice(b, me.currentCity, now),
+      price: haggledPrice(smokePrice(b, me.currentCity, now), level),
       sold: smokeSoldIn(b.key, me.currentCity),
       held,
       sellable: Math.max(0, held - (from[b.key]?.[me.currentCity] ?? 0)),
@@ -72,6 +77,12 @@ export async function GET() {
     capacity: carry,
     used: smokeTotal(cargo),
     market,
+    haggle: {
+      level, // -2 to +2: each step is 4% off or on every price here
+      max: HAGGLE_MAX,
+      waitLeft: haggleWaitLeft(haggle, now),
+      chance: Math.round(haggleChance(me.rankLevel, haggle.tries) * 100)
+    },
     spike:
       spike && spike.city === me.currentCity
         ? { city: spike.city, key: spike.key, name: smokeByKey(spike.key)?.name ?? spike.key, endsAt: spike.endsAt }
@@ -94,6 +105,67 @@ export async function POST(req: Request) {
   const smokeKey = String(body.smoke ?? "");
   const qty = Math.floor(Number(body.qty));
 
+  // Haggling: try to talk every smokes price in this city up or down. One try every 5 minutes.
+  if (action === "haggle") {
+    const way = String(body.way ?? "");
+    if (way !== "up" && way !== "down") return NextResponse.json({ error: "Choose higher or lower." }, { status: 400 });
+    try {
+      const result = await prisma.$transaction(async (tx) => {
+        await lockPlayer(tx, userId);
+        const me = await tx.player.findUnique({ where: { userId } });
+        if (!me) throw new Error("PLAYER_NOT_FOUND");
+        if (jailRemaining(me.jailUntil, new Date()) > 0) throw new Error("JAILED");
+        const now = Date.now();
+        const h = haggleOf(me.suppliesUsedAt, HAGGLE_SMOKES_KEY);
+        const wait = haggleWaitLeft(h, now);
+        if (wait > 0) throw new Error(`HAGGLE_WAIT:${wait}`);
+        const level = haggleLevelIn(h, me.currentCity);
+        if (way === "up" && level >= HAGGLE_MAX) throw new Error("HAGGLE_TOP");
+        if (way === "down" && level <= -HAGGLE_MAX) throw new Error("HAGGLE_BOTTOM");
+
+        const won = Math.random() < haggleChance(me.rankLevel, h.tries);
+        const next = won ? level + (way === "up" ? 1 : -1) : level;
+        await tx.player.update({
+          where: { id: me.id },
+          data: {
+            suppliesUsedAt: withHaggle(
+              me.suppliesUsedAt,
+              { city: me.currentCity, level: next, at: now, tries: h.tries + 1 },
+              HAGGLE_SMOKES_KEY
+            ) as unknown as Prisma.InputJsonValue
+          }
+        });
+        const pct = Math.abs(next) * 4;
+        const deal = next === 0 ? "Prices are back to normal." : `Smokes prices here are now ${pct}% ${next > 0 ? "higher" : "lower"} for you.`;
+        return {
+          won,
+          message: won
+            ? `You successfully negotiated the price ${way === "up" ? "up" : "down"}. ${deal}`
+            : `You failed to negotiate the price. The fence wasn't having it. Try again in 5 minutes.`
+        };
+      });
+      return NextResponse.json({ ok: true, won: result.won, message: result.message });
+    } catch (error) {
+      const m = error instanceof Error ? error.message : "";
+      if (m.startsWith("HAGGLE_WAIT:")) {
+        const secs = Number(m.split(":")[1]) || 0;
+        return NextResponse.json(
+          { error: `The fence needs a breather. Try again in ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}.` },
+          { status: 400 }
+        );
+      }
+      const map: Record<string, [string, number]> = {
+        PLAYER_NOT_FOUND: ["Player not found.", 404],
+        JAILED: ["There is no smuggling from a prison cell.", 403],
+        HAGGLE_TOP: ["You can't push the price any higher. Sell now, or buy to start again.", 400],
+        HAGGLE_BOTTOM: ["You can't get the price any lower. Buy now while it lasts.", 400]
+      };
+      if (map[m]) return NextResponse.json({ error: map[m][0] }, { status: map[m][1] });
+      console.error("Smokes haggle failed:", error);
+      return NextResponse.json({ error: "That could not be completed." }, { status: 500 });
+    }
+  }
+
   if (action !== "buy" && action !== "sell" && action !== "drop") {
     return NextResponse.json({ error: "Choose buy, sell or drop." }, { status: 400 });
   }
@@ -114,7 +186,9 @@ export async function POST(req: Request) {
 
       const cargo: SmokeCargo = smokeCargoOf(me.smokes);
       const from = smokeFromOf(me.smokesFrom);
-      const price = smokePrice(smoke, me.currentCity);
+      // Any deal haggled in this city applies to buying and selling here.
+      const haggle = haggleOf(me.suppliesUsedAt, HAGGLE_SMOKES_KEY);
+      const price = haggledPrice(smokePrice(smoke, me.currentCity), haggleLevelIn(haggle, me.currentCity));
       const capacity = smokesCapacity(me.rankLevel);
       const carry = smokesCarry(levelOf(me.strengthPts));
 
@@ -163,7 +237,12 @@ export async function POST(req: Request) {
         const origin = (from[smoke.key] ??= {});
         origin[me.currentCity] = (origin[me.currentCity] ?? 0) + qty;
         (stock[me.currentCity] ??= {})[smoke.key] = shelfAfterBuy(stock, me.currentCity, smoke.key, capacity, qty);
-        await tx.player.update({ where: { id: me.id }, data: { smokes: cargo, smokesFrom: from, smokesStock: stock } });
+        // Buying ends any haggled deal: prices go back to normal (the 5 minute wait and the practice are kept).
+        const haggleReset =
+          haggle.level !== 0
+            ? { suppliesUsedAt: withHaggle(me.suppliesUsedAt, { ...haggle, city: null, level: 0 }, HAGGLE_SMOKES_KEY) as unknown as Prisma.InputJsonValue }
+            : {};
+        await tx.player.update({ where: { id: me.id }, data: { smokes: cargo, smokesFrom: from, smokesStock: stock, ...haggleReset } });
 
         return `Bought ${qty} case${qty === 1 ? "" : "s"} of ${smoke.name} for £${cost.toLocaleString("en-GB")}.`;
       }
