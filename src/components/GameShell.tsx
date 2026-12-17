@@ -24,6 +24,8 @@ import FoundItemPop, { type FoundItem } from "@/components/FoundItemPop";
 import CasinoManage, { type OwnedCasino } from "@/components/CasinoManage";
 import PromotionPopup from "@/components/PromotionPopup";
 import RacketPassAd from "@/components/RacketPassAd";
+import DailyRewards from "@/components/DailyRewards";
+import Tutorial from "@/components/Tutorial";
 import BreakoutPopup from "@/components/BreakoutPopup";
 import { Banner, slugify } from "@/components/GameImage";
 import { wealthStatus } from "@/lib/wealth";
@@ -354,7 +356,7 @@ const menuGroups = [
   {
     title: "Resources",
     items: [
-      "Bullet Factory", "Store", "Escrow", "Gold", "Racket Pass",
+      "Daily Rewards", "Bullet Factory", "Store", "Escrow", "Gold", "Racket Pass",
       "Marketplace", "Auction House", "Hospital", "Jail", "Safe House", "Local Bank",
       "Stock Market", "Travel", "Cars", "Brothel", "Speakeasy"
     ]
@@ -2532,7 +2534,9 @@ export default function GameShell({
       <Christmas />
       <OpeningScene />
       <CharacterSelect />
+      <DailyRewards mode="popup" />
       <RacketPassAd />
+      <Tutorial />
       <footer className="footer">
         RUMRUNNERS · A CITY WITH ITS OWN RULES
       </footer>
