@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 //  - auto: shown by itself once to every player when they come into the game (rendered once, in GameShell)
 //  - card: a big poster with a pulsing play button (on the Racket Pass page)
 //  - link: a small "Watch the trailer" button (in the login advert)
-// All open the same full-screen player, which plays once and closes itself at the end.
+// All open the same edge-to-edge player that takes over the whole screen, plays once and closes itself at the end.
 // Files: public/videos/racketpass-trailer.mp4 (720x1280, about 5MB) and public/images/racketpass/trailer.webp (poster).
 
 const VIDEO = "/videos/racketpass-trailer.mp4";
@@ -30,6 +30,9 @@ function screenBusy(): boolean {
 function Player({ auto, onClose }: { auto: boolean; onClose: () => void }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [muted, setMuted] = useState(false);
+  // iPhone in Low Power Mode won't start any video by itself, so a big play button is shown instead.
+  const [blocked, setBlocked] = useState(false);
+  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -44,7 +47,7 @@ function Player({ auto, onClose }: { auto: boolean; onClose: () => void }) {
       v.play().catch(() => {
         v.muted = true;
         setMuted(true);
-        v.play().catch(() => {});
+        v.play().catch(() => setBlocked(true));
       });
     }
     return () => {
@@ -53,34 +56,48 @@ function Player({ auto, onClose }: { auto: boolean; onClose: () => void }) {
     };
   }, [onClose]);
 
-  function soundOn() {
+  // Any tap starts it (if it was blocked) and turns the sound on.
+  function tap() {
     const v = ref.current;
     if (!v) return;
     v.muted = false;
     setMuted(false);
+    setBlocked(false);
     v.play().catch(() => {});
   }
 
   return (
-    <div className="tr-back" role="dialog" aria-modal="true" aria-label="The Racket Pass trailer" onClick={onClose}>
+    <div className="tr-back" role="dialog" aria-modal="true" aria-label="The Racket Pass trailer">
       <style>{CSS}</style>
-      <div className="tr-frame" onClick={(e) => e.stopPropagation()}>
-        <video
-          ref={ref}
-          src={VIDEO}
-          poster={POSTER}
-          controls
-          playsInline
-          preload="auto"
-          // Played once, then it closes by itself. Never on a loop.
-          onEnded={() => window.setTimeout(onClose, 700)}
-          className="tr-video"
-        />
-        {muted && (
-          <button type="button" className="tr-sound" onClick={soundOn}>
+      <video
+        ref={ref}
+        src={VIDEO}
+        poster={POSTER}
+        playsInline
+        preload="auto"
+        onClick={tap}
+        onTimeUpdate={(e) => {
+          const v = e.currentTarget;
+          if (v.duration) setProgress(v.currentTime / v.duration);
+        }}
+        // Played once, then it closes by itself. Never on a loop.
+        onEnded={() => window.setTimeout(onClose, 700)}
+        className="tr-video"
+      />
+      <div className="tr-bars" aria-hidden="true" />
+      {blocked ? (
+        <button type="button" className="tr-bigplay" onClick={tap} aria-label="Play the trailer">
+          <span>▶</span>
+        </button>
+      ) : (
+        muted && (
+          <button type="button" className="tr-sound" onClick={tap}>
             🔊 Tap for sound
           </button>
-        )}
+        )
+      )}
+      <div className="tr-prog" aria-hidden="true">
+        <span style={{ width: `${progress * 100}%` }} />
       </div>
       <button type="button" className={auto ? "tr-skip" : "tr-x"} aria-label="Close the trailer" onClick={onClose}>
         {auto ? "Skip ›" : "✕"}
@@ -188,12 +205,16 @@ const CSS = `
 .tr-badge{font-size:9.5px;font-weight:900;letter-spacing:2px;color:#2a1d05;background:linear-gradient(180deg,#ffe9a0,#e4c04d);border-radius:999px;padding:2px 9px}
 .tr-cta{font-family:Georgia,serif;font-size:17px;color:#fff1c0;text-shadow:0 2px 6px #000}
 .tr-link{display:inline-block;margin-top:10px;padding:6px 14px;border-radius:999px;border:1px solid #c99a32;background:rgba(0,0,0,0.45);color:#ffdd7a;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
-.tr-back{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,0.94);display:flex;align-items:center;justify-content:center;padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));animation:trFade 250ms ease both}
+.tr-back{position:fixed;inset:0;z-index:9500;background:#000;overflow:hidden;animation:trFade 350ms ease both}
 @keyframes trFade{from{opacity:0}to{opacity:1}}
-.tr-frame{position:relative;height:100%;max-height:92dvh;aspect-ratio:9/16;max-width:100%;border-radius:14px;overflow:hidden;border:1px solid #6b5d3a;box-shadow:0 0 40px rgba(228,192,77,0.25)}
-.tr-video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
-.tr-sound{position:absolute;left:50%;top:14px;transform:translateX(-50%);padding:9px 16px;border-radius:999px;border:2px solid #ffe39a;background:linear-gradient(180deg,#f5d57a,#c99a32 60%,#a8822f);color:#2a1d05;font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.6);animation:trPulse 1.6s ease-out infinite}
-.tr-skip{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;padding:8px 14px;border-radius:999px;border:1px solid #6b5d3a;background:rgba(0,0,0,0.7);color:#f1e8d3;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;z-index:2}
-.tr-x{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;width:38px;height:38px;border-radius:50%;border:1px solid #6b5d3a;background:rgba(0,0,0,0.7);color:#f1e8d3;font-size:16px;cursor:pointer;z-index:2}
-@media (prefers-reduced-motion: reduce){.tr-play,.tr-back,.tr-sound{animation:none!important}}
+.tr-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;background:#000}
+@media (min-aspect-ratio: 3/4){.tr-video{object-fit:contain}}
+.tr-bars{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,0.55) 0,rgba(0,0,0,0) 14%,rgba(0,0,0,0) 86%,rgba(0,0,0,0.55) 100%)}
+.tr-sound{position:absolute;left:50%;bottom:calc(34px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:10px 18px;border-radius:999px;border:2px solid #ffe39a;background:linear-gradient(180deg,#f5d57a,#c99a32 60%,#a8822f);color:#2a1d05;font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.6);animation:trPulse 1.6s ease-out infinite;z-index:2;white-space:nowrap}
+.tr-bigplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:92px;height:92px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 40% 30%,#ffe9a0,#e4c04d 55%,#a8822f);border:3px solid #fff1c0;color:#2a1d05;font-size:34px;padding-left:7px;cursor:pointer;animation:trPulse 1.6s ease-out infinite;z-index:2}
+.tr-prog{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,0.12);z-index:2}
+.tr-prog span{display:block;height:100%;background:linear-gradient(90deg,#a8822f,#ffe39a);box-shadow:0 0 8px #e4c04d;transition:width 250ms linear}
+.tr-skip{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;padding:8px 14px;border-radius:999px;border:1px solid #6b5d3a;background:rgba(0,0,0,0.7);color:#f1e8d3;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;z-index:2}
+.tr-x{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;width:38px;height:38px;border-radius:50%;border:1px solid #6b5d3a;background:rgba(0,0,0,0.7);color:#f1e8d3;font-size:16px;cursor:pointer;z-index:2}
+@media (prefers-reduced-motion: reduce){.tr-play,.tr-back,.tr-sound,.tr-bigplay{animation:none!important}}
 `;
