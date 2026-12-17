@@ -96,7 +96,7 @@ export async function POST(req: Request) {
 
       // ---- Claim one tier's reward, or everything that's ready ----
       if (action === "claim" || action === "claimall") {
-        const v = await passView(me.id, me.rankLevel); // stars as they are now
+        const v = await passView(me.id, me.rankLevel, { notify: false }); // stars as they are now
         const tier = tierOf(v.stars, row.skip);
         const wanted: { t: number; track: "free" | "gold" }[] = [];
         if (action === "claim") {
@@ -135,7 +135,7 @@ export async function POST(req: Request) {
       // ---- Hand in a finished contract ----
       if (action === "contract") {
         const key = String(body.key ?? "");
-        const v = await passView(me.id, me.rankLevel);
+        const v = await passView(me.id, me.rankLevel, { notify: false });
         const weekly = key.startsWith("w:");
         const list = weekly ? v.weekly : v.daily;
         const k = list.find((x) => x.key === key);
@@ -159,7 +159,7 @@ export async function POST(req: Request) {
 
       // ---- Skip a tier for gold ----
       if (action === "skip") {
-        const v = await passView(me.id, me.rankLevel);
+        const v = await passView(me.id, me.rankLevel, { notify: false });
         if (tierOf(v.stars, row.skip) >= PASS_TIERS) throw new Refuse("You're already at the top tier.");
         const paid = await tx.player.updateMany({ where: { id: me.id, gold: { gte: SKIP_GOLD } }, data: { gold: { decrement: SKIP_GOLD } } });
         if (paid.count !== 1) throw new Refuse(`Skipping a tier costs ${SKIP_GOLD} gold.`);
