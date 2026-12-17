@@ -26,7 +26,8 @@ function roleOf(p: OnlinePlayer): "admin" | "mod" | "helper" | "npc" | "user" {
 }
 // NPCs are only flagged for admins; the server never sends the flag to anyone else.
 const FRIEND_COLOUR = "#f0903a";
-// Racket Pass tier 40 (Gold): a gold name with a warm glow.
+// Racket Pass tier 40 (Gold): a gold name with a warm glow. Staff keep their own colour and get no glow,
+// so an admin or moderator is never mistaken for anyone else.
 const GLOW_COLOUR = "#ffdd7a";
 const GLOW_SHADOW = "0 0 6px rgba(255, 196, 60, 0.85), 0 0 12px rgba(255, 160, 0, 0.5)";
 const ROLE_COLOUR = { admin: "#e0584f", mod: "#6fcf6f", helper: "#e4c04d", npc: "#7fb3d5", user: "#f1e8d3" };
@@ -117,8 +118,8 @@ export default function UsersOnlinePage() {
                     title={roleOf(player) !== "user" ? ROLE_TITLE[roleOf(player)] : `${player.rank} (${player.rankLevel})`}
                     style={{
                       color: player.friend && roleOf(player) === "user" ? FRIEND_COLOUR : player.glow && roleOf(player) === "user" ? GLOW_COLOUR : ROLE_COLOUR[roleOf(player)],
-                      fontWeight: (roleOf(player) !== "user" && roleOf(player) !== "npc") || player.friend || player.glow ? 700 : 400,
-                      textShadow: player.glow ? GLOW_SHADOW : undefined,
+                      fontWeight: (roleOf(player) !== "user" && roleOf(player) !== "npc") || player.friend || (player.glow && roleOf(player) === "user") ? 700 : 400,
+                      textShadow: player.glow && roleOf(player) === "user" ? GLOW_SHADOW : undefined,
                       fontStyle: roleOf(player) === "npc" ? "italic" : "normal",
                       textDecoration: "none"
                     }}
@@ -152,6 +153,7 @@ export default function UsersOnlinePage() {
           <span style={{ color: ROLE_COLOUR.mod, fontWeight: 700 }}>Moderator</span>
           <span style={{ color: ROLE_COLOUR.helper, fontWeight: 700 }}>Help desk</span>
           <span style={{ color: FRIEND_COLOUR, fontWeight: 700 }}>Friend</span>
+          <span style={{ color: GLOW_COLOUR, fontWeight: 700, textShadow: GLOW_SHADOW }}>Racket Pass</span>
           <span style={{ color: ROLE_COLOUR.user }}>Player</span>
           {showNpc && <span style={{ color: ROLE_COLOUR.npc, fontStyle: "italic" }}>NPC</span>}
         </div>
