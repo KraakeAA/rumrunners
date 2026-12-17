@@ -25,6 +25,8 @@ import {
 } from "@/lib/whack";
 
 import { isStoryName } from "@/lib/storynames";
+import { inSafeHouse } from "@/lib/safehouse";
+import { SAFE_SELECT, wakeUp } from "@/lib/safehouse-server";
 import { bossJob, ensureStoryNpcs, fightBoss } from "@/lib/storynpc";
 
 class Refuse extends Error {}
@@ -149,8 +151,10 @@ export async function POST(req: Request) {
     const body = await req.json().catch(() => ({}));
     const action = String(body.action ?? "");
 
-    const first = await prisma.player.findUnique({ where: { userId }, select: { id: true } });
+    const first = await prisma.player.findUnique({ where: { userId }, select: { id: true, ...SAFE_SELECT } });
     if (!first) return NextResponse.json({ error: "Player not found." }, { status: 404 });
+    // Going after someone wakes you up: if you were in the safe house, you leave it.
+    if (first.safeEnteredAt && action !== "openStatement") await wakeUp(first.id, first).catch(() => {});
     await settleHunts(first.id);
 
     let message = "";
@@ -296,13 +300,15 @@ export async function POST(req: Request) {
         const shotUser = await tx.user.findUnique({ where: { id: target.userId }, select: { isAdmin: true, staffRole: true } });
         if (isHiddenStaff(shotUser)) throw new Refuse("The trail has gone cold.");
         if (!admin && isShielded(target, now)) throw new Refuse("That player is under protection.");
+        // Holed up in a safe house: nobody can get to him in there.
+        if (!admin && inSafeHouse(target, now.getTime())) throw new Refuse(`${target.username} is lying low in a safe house. Nobody can get to him in there.`);
 
         // Let them heal first. The volley is judged against what it takes to kill him as he is now.
         const healed = regenHealth(target.health, target.healthAt, now.getTime());
         const armourKey = cleanEquipped(target.equipped).protection;
         const armourLevel = equipmentStats(cleanEquipped(target.equipped)).protection;
         // The condition belongs to the particular protection he is wearing.
-        const armourRow = armourKey
+              const armourRow = armourKey
           ? await tx.inventoryItem.findUnique({ where: { playerId_itemType: { playerId: target.id, itemType: armourKey } } })
           : null;
         const armourCondition = armourRow ? armourRow.condition : 0;
@@ -311,7 +317,7 @@ export async function POST(req: Request) {
         const needed = bulletsToKill(me.rankLevel, target.rankLevel, stats.firepower, armourNow, healed.health);
         // The choice is the chance of killing him: 50, 75, 90 or 95%. A bigger chance costs more of the bullets it takes to kill him.
         const pct = Math.floor(Number(body.percent));
-                if (![50, 75, 90, 100].includes(pct)) throw new Refuse("Choose your chance of killing him.");
+        if (![50, 75, 90, 100].includes(pct)) throw new Refuse("Choose your chance of killing him.");
         // The price in lib/whack.ts is for a 50% chance. 75% costs 1.5 times that, 90% 1.8 times, 100% twice.
         const cost = Math.max(1, Math.ceil((needed * pct) / 50));
         if (!admin) {
@@ -336,12 +342,15 @@ export async function POST(req: Request) {
         await tx.player.update({
           where: { id: target.id },
           data: killed
-            ? { health: 0, healthAt: null, diedAt: now, killedBy: me.username }
+            ? { health: 0, healthAt: null, diedAt: now, killedBy: me.username, lastShotAt: now }
             : {
                 health: left,
-                healthAt: now
+                healthAt: now,
+                lastShotAt: now
               }
         });
+        // For the safe house: his crew can't hide for 2 hours, and the shooter can't for 30 minutes.
+        await tx.player.update({ where: { id: me.id }, data: { lastFiredAt: now } });
         if (!killed && armourRow && soaked > 0) {
           await tx.inventoryItem.update({ where: { id: armourRow.id }, data: { condition: worn - soaked } });
         }
