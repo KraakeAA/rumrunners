@@ -4,21 +4,31 @@ import { getSessionUserId } from "@/lib/session";
 import { lockPlayer } from "@/lib/lock";
 import { giftLabel } from "@/lib/forumgift";
 import { supplyOf, supplyType } from "@/lib/supplies";
+import { RANKS } from "@/lib/ranks";
+
+// Only players who have reached this rank can claim a forum gift (3 = Thug), so new throwaway accounts can't farm them.
+const MIN_CLAIM_RANK = 3;
 
 type Context = {
   params: Promise<{ topicId: string }>;
 };
 
-// A player claims the gift an admin put on a forum topic. Every player can claim it, once each.
+// A player claims the gift an admin put on a forum topic. Every player of rank MIN_CLAIM_RANK or above can claim it, once each.
 export async function POST(_request: Request, context: Context) {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
 
   try {
     const { topicId } = await context.params;
-    const me = await prisma.player.findUnique({ where: { userId }, select: { id: true, crewId: true, health: true } });
+    const me = await prisma.player.findUnique({ where: { userId }, select: { id: true, crewId: true, health: true, rankLevel: true } });
     if (!me) return NextResponse.json({ error: "Player not found." }, { status: 404 });
     if (me.health <= 0) return NextResponse.json({ error: "You're dead. You can't claim anything." }, { status: 403 });
+    if (me.rankLevel < MIN_CLAIM_RANK) {
+      return NextResponse.json(
+        { error: `You need to reach ${RANKS[MIN_CLAIM_RANK - 1]} (rank ${MIN_CLAIM_RANK}) before you can claim gifts. Keep at it and come back.` },
+        { status: 403 }
+      );
+    }
 
     const gift = await prisma.forumGift.findUnique({
       where: { topicId },
