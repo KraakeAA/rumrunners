@@ -295,7 +295,7 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
           {data.haggle && !data.jailed && (
             <div style={{ marginTop: 7, paddingTop: 7, borderTop: "1px solid #3d4a41" }}>
               <div style={{ fontSize: 11, color: "#f7efdb", marginBottom: 5 }}>Negotiate booze prices</div>
-              <div style={{ position: "relative", display: "flex", justifyContent: "center", alignItems: "center", minHeight: 30, paddingBottom: 14 }}>
+              <div style={{ position: "relative", display: "flex", justifyContent: "center", alignItems: "center", minHeight: 30 }}>
                 <div role="radiogroup" aria-label="Negotiate prices" style={{ display: "flex", gap: 16, fontSize: 12 }}>
                   {(["up", "down"] as const).map((w) => (
                     <label key={w} style={{ display: "flex", alignItems: "center", gap: 5, cursor: "pointer", color: way === w ? "#f7efdb" : "#9a917b" }}>
@@ -310,7 +310,7 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
                     </label>
                   ))}
                 </div>
-                {/* A small gold bubble to the right, a little lower than the choices. The pop-up says if it worked, or how long to wait. */}
+                {/* A small gold bubble on the right, in line with the choices. The pop-up says if it worked, or how long to wait. */}
                 <button
                   type="button"
                   disabled={busy}
@@ -318,7 +318,8 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
                   style={{
                     position: "absolute",
                     right: 0,
-                    top: 12,
+                    top: "50%",
+                    transform: "translateY(-50%)",
                     padding: "2px 14px",
                     border: "2px solid #e4c482",
                     borderRadius: 14,
