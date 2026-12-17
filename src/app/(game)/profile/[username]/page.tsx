@@ -11,6 +11,7 @@ import { ocShaveMs } from "@/lib/brothel-server";
 import { presenceState } from "@/lib/presence";
 import ProfileActions from "@/components/ProfileActions";
 import { countryName, flagUrl } from "@/lib/countries";
+import { TITLE_OF, type UnlockKey } from "@/lib/racketpass";
 
 const bar: CSSProperties = {
   padding: "6px 8px",
@@ -148,6 +149,11 @@ export default async function PlayerProfile({
 
   const level = staffLevel(player.user);
   const headAdmin = player.user.isAdmin && player.user.staffRole === "HEAD_ADMIN";
+  // Racket Pass titles (permanent). Racketeer outranks Made Man, so only the best one is shown.
+  const passTitles = (await prisma.passUnlock.findMany({ where: { playerId: player.id, key: { in: ["title_racketeer", "title_mademan"] } }, select: { key: true } })).map(
+    (t) => t.key as UnlockKey
+  );
+  const passTitle = passTitles.includes("title_racketeer") ? TITLE_OF.title_racketeer : passTitles.includes("title_mademan") ? TITLE_OF.title_mademan : null;
   const staffTitle = headAdmin ? "Head Admin" : level === 3 ? "Admin" : level === 2 ? "Mod" : level === 1 ? "Help Desk" : "";
   // A sitting Nation Don or City Don shows that as their rank. Their real level and XP don't change.
   const seat = await prisma.title.findFirst({ where: { holderId: player.id }, orderBy: { kind: "desc" }, select: { kind: true } });
@@ -171,7 +177,7 @@ export default async function PlayerProfile({
   // The flag: where they connect from (found automatically). Computer players are given a British one so they don't stand out.
   const flag = player.country ?? (player.isNpc ? "gb" : null);
 
-  return (
+    return (
     <div style={{ fontSize: 13 }}>
       {/* zoom shrinks the whole page a little without changing any of the real sizes */}
       <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, zoom: 0.82 }}>
@@ -232,6 +238,23 @@ export default async function PlayerProfile({
           </div>
         )}
 
+        {passTitle && (
+          <div
+            style={{
+              ...row,
+              justifyContent: "center",
+              padding: "4px 8px",
+              background: "linear-gradient(180deg, #3a2c0c, #1d1606)",
+              color: "#ffdd7a",
+              fontWeight: 700,
+              letterSpacing: 1.5,
+              textShadow: "0 0 6px rgba(255, 196, 60, 0.6)"
+            }}
+          >
+            ★ {passTitle.toUpperCase()} ★
+          </div>
+        )}
+
         {player.showOcStatus && (
           <div
             style={{
@@ -272,13 +295,13 @@ export default async function PlayerProfile({
             <div style={label}>Name:</div>
             <div style={{ ...value, display: "flex", alignItems: "center", gap: 6 }}>
               <span style={{ flex: 1, minWidth: 0 }}>
-                {isMe ? (
-                  player.username
-                ) : (
-                  <a href={`/?to=${encodeURIComponent(player.username)}`} style={{ color: "inherit", textDecoration: "none" }}>
-                    {player.username}
-                  </a>
-                )}
+              {isMe ? (
+                player.username
+              ) : (
+                <a href={`/?to=${encodeURIComponent(player.username)}`} style={{ color: "inherit", textDecoration: "none" }}>
+                  {player.username}
+                </a>
+              )}
                 {seeNpc && <span style={{ marginLeft: 6, fontSize: 11, fontStyle: "italic", color: "#7fb3d5" }}>(NPC)</span>}
               </span>
               {flag && countryName(flag) && (
@@ -355,7 +378,7 @@ export default async function PlayerProfile({
           }}
         >
           {player.profileQuote ? (
-            // Pictures in the quote show full width. Anyone who turned off "See pictures in other players' profiles?" sees the words only.
+                      // Pictures in the quote show full width. Anyone who turned off "See pictures in other players' profiles?" sees the words only.
             isMe || viewer?.allowProfileImages !== false ? (
               withImages(player.profileQuote, (chunk, key) => <span key={key}>{renderBB(chunk)}</span>, "quote", "full")
             ) : (
