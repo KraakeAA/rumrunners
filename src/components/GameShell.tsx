@@ -26,6 +26,7 @@ import PromotionPopup from "@/components/PromotionPopup";
 import RacketPassAd from "@/components/RacketPassAd";
 import DailyRewards from "@/components/DailyRewards";
 import Tutorial from "@/components/Tutorial";
+import Trailer from "@/components/Trailer";
 import BreakoutPopup from "@/components/BreakoutPopup";
 import { Banner, slugify } from "@/components/GameImage";
 import { wealthStatus } from "@/lib/wealth";
@@ -2535,6 +2536,7 @@ export default function GameShell({
       <OpeningScene />
       <CharacterSelect />
       <DailyRewards mode="popup" />
+      <Trailer variant="auto" />
       <RacketPassAd />
       <Tutorial />
       <footer className="footer">
