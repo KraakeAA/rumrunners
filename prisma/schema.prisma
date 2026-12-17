@@ -228,6 +228,18 @@ model Player {
   goldListings   GoldListing[]
   rackets        PlayerRacket[]
 
+  // Safe House (Racket Pass): the stay going on now (null when outside), today's use of the 12-hour time bank,
+  // and the last stay (so a detective who reported during it picks up the trail when you come out).
+  safeEnteredAt    DateTime?
+  safeUntil        DateTime?
+  safeDay          String?
+  safeUsedMs       Int       @default(0)
+  safeLastIn       DateTime?
+  safeLastOut      DateTime?
+  // When this player was last shot, and when they last shot someone (for the safe house lockouts).
+  lastShotAt       DateTime?
+  lastFiredAt      DateTime?
+
   // Crews (gangs): at most one crew joined or led, and any number of applications.
   crewId           String?
   // "member" or "council". The leader is whoever Crew.leaderId points at.
@@ -367,6 +379,7 @@ model Casino {
   escrowId   String?
 
   owner Player? @relation("CasinoOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+
   @@unique([city, game])
   @@index([ownerId])
 }
@@ -1350,6 +1363,9 @@ model GoldPurchase {
   username  String
   gold      Int
   pence     Int
+  // "gold" for a gold pack, "pass" or "passplus" for the Racket Pass (then gold is 0 and season says which season).
+  kind      String    @default("gold")
+  season    Int       @default(0)
   status    String    @default("pending")
   createdAt DateTime  @default(now())
   paidAt    DateTime?
@@ -1371,4 +1387,41 @@ model MissionRun {
   base      Json?
   state     Json?
   updatedAt DateTime  @updatedAt
+}
+
+// The Racket Pass: one row per player per season. A new season starts with every game reset, so the old row is
+// simply left behind. Stars come from banked points (contracts, streaks, past days' play) plus today's play.
+model PassProgress {
+  id          String   @id @default(cuid())
+  playerId    String
+  season      Int
+  gold        Boolean  @default(false) // owns the Gold track this season
+  skip        Int      @default(0) // tiers skipped (Gold+ gives 10, or 10 gold each)
+  bonus       Int      @default(0) // banked Stars
+  day         String   @default("") // the UK day the daily contracts belong to
+  dayBase     Json? // counters at the start of the day, and the day's contract targets
+  dayDone     String[] @default([])
+  week        String   @default("")
+  weekBase    Json?
+  weekDone    String[] @default([])
+  streak      Int      @default(0) // days in a row
+  claimedFree Int[]    @default([])
+  claimedGold Int[]    @default([])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([playerId, season])
+}
+
+// Permanent Racket Pass rewards (the safe house, its upgrades, cars, protection, titles, the name glow).
+// Never wiped: they carry over into every new reset.
+model PassUnlock {
+  id        String   @id @default(cuid())
+  playerId  String
+  key       String
+  season    Int
+  createdAt DateTime @default(now())
+
+  @@unique([playerId, key])
+  @@index([key])
 }
