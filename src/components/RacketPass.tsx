@@ -296,6 +296,14 @@ export default function RacketPass() {
   const [busy, setBusy] = useState(false);
   const [reveal, setReveal] = useState<{ cards: Card[]; big: boolean } | null>(null);
   const [agree, setAgree] = useState(false);
+  // Skipping a tier: the first tap arms the button, the second pays. (No pop-up box: Safari can be set to block them.)
+  const [skipArm, setSkipArm] = useState(false);
+  const [skipMsg, setSkipMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  useEffect(() => {
+    if (!skipArm) return;
+    const t = window.setTimeout(() => setSkipArm(false), 4000);
+    return () => window.clearTimeout(t);
+  }, [skipArm]);
   const [now, setNow] = useState(() => Date.now());
   const trackRef = useRef<HTMLDivElement>(null);
   const scrolled = useRef(false);
@@ -569,14 +577,25 @@ export default function RacketPass() {
               type="button"
               disabled={busy}
               onClick={async () => {
-                if (!window.confirm(`Skip to tier ${data.tier + 1} for ${data.skipGold} gold?`)) return;
+                if (!skipArm) {
+                  setSkipArm(true);
+                  setSkipMsg(null);
+                  return;
+                }
+                setSkipArm(false);
                 const d = await post({ action: "skip" });
-                if (d?.message) setNote(d.message);
+                setSkipMsg(d ? { ok: true, text: `Jumped to tier ${data.tier + 1}!` } : null);
               }}
-              style={{ ...pillButton(true), padding: "4px 12px", fontSize: 12 }}
+              className={skipArm ? "rp-ready" : undefined}
+              style={{ ...pillButton(true), padding: "4px 12px", fontSize: 12, ...(skipArm ? { background: "linear-gradient(180deg, #ffb35c, #d9762b)", borderColor: "#ffd9a0" } : {}) }}
             >
-              Skip · {data.skipGold} gold
+              {skipArm ? `Tap again · −${data.skipGold} gold` : `Skip · ${data.skipGold} gold`}
             </button>
+          </div>
+        )}
+        {(skipMsg || (error && !busy)) && (
+          <div role="status" style={{ padding: "0 12px 8px", fontSize: 12, textAlign: "right", color: skipMsg?.ok ? "#8fdf9a" : "#f5b3a8" }}>
+            {skipMsg?.text ?? error}
           </div>
         )}
       </div>
