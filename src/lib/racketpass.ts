@@ -1,8 +1,9 @@
 // The Racket Pass: the season's 50 tiers, what each one gives, how Stars are earned, and the daily and weekly
 // contracts. Pure data and sums, safe for server and browser. The database side is in lib/racketpass-server.ts.
 //
-// One season runs from one game reset to the next. Everyone gets the Free track. The Gold track costs £9.99
-// (or 90 gold); Gold+ is £19.99 (or 200 gold) and also skips 10 tiers. Any tier can be skipped for 10 gold.
+// One season runs from one game reset to the next. Everyone gets the Free track. The Gold track costs £9.99 by
+// card; Gold+ is £19.99 and also skips 10 tiers (card only, never gold coins). Any tier can be skipped for 10 gold.
+// For test rounds GOLD_FREE (below) hands everyone the Gold track for nothing.
 // Rewards marked "unlock" are permanent: they are kept through every reset (see PERMANENT below).
 import type { SupplyKey } from "@/lib/supplies";
 
@@ -17,6 +18,9 @@ export const PASS_PRICES = {
 } as const;
 export type PassPlan = keyof typeof PASS_PRICES;
 export const SKIP_GOLD = 10; // gold for one tier
+// While this is true, every player gets the Gold track for free (it unlocks the next time they open the game).
+// Set it back to false to start charging again. Anyone who already got it keeps it for the rest of the season.
+export const GOLD_FREE = true;
 
 // ---------- Rewards ----------
 export type UnlockKey =
