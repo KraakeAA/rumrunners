@@ -51,11 +51,15 @@ export default function RacketPassAd() {
       } catch {
         // The advert still shows without the player's numbers.
       }
+      // The daily rewards calendar goes first: wait (up to two minutes) until it has been closed.
+      for (let i = 0; i < 120 && !gone && document.body.dataset.rrDaily === "open"; i++) {
+        await new Promise((res) => window.setTimeout(res, 1000));
+      }
       if (!gone) {
         markSeen();
         setShow(true);
       }
-    }, 1200);
+    }, 2500);
     return () => {
       gone = true;
       window.clearTimeout(t);
