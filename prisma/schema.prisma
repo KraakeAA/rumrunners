@@ -1423,3 +1423,26 @@ model PassUnlock {
   @@unique([playerId, key])
   @@index([key])
 }
+
+// The 7-day login calendar (src/lib/daily.ts). One row per player. "day" is the last day of the run collected
+// (1 to 7, 0 = never) and "lastDay" the UK date it was collected on. Miss a day and the run starts again at day 1;
+// after day 7 it goes round again.
+model DailyLogin {
+  playerId  String   @id
+  day       Int      @default(0)
+  lastDay   String   @default("")
+  total     Int      @default(0) // days collected, ever
+  best      Int      @default(0) // the longest run of days in a row
+  run       Int      @default(0) // the current run of days in a row (not capped at 7)
+  updatedAt DateTime @updatedAt
+}
+
+// The starter guide (src/lib/tutorial.ts): the steps whose rewards a player has claimed, and whether they've
+// put the guide away. One row per player, made the first time they claim or hide.
+model Tutorial {
+  playerId   String    @id
+  claimed    String[]  @default([])
+  hidden     Boolean   @default(false)
+  finishedAt DateTime?
+  updatedAt  DateTime  @updatedAt
+}
