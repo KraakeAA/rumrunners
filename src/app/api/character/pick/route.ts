@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
+import { introDue } from "@/lib/intro";
 import { CHARACTER_ROUND, GENDERS, type Gender } from "@/lib/character";
 
 // The character screen: every player picks a man or a woman once. New players see it after the opening scene;
@@ -11,7 +12,7 @@ export async function GET() {
   if (!userId) return NextResponse.json({ pick: false });
   const player = await prisma.player.findUnique({ where: { userId }, select: { characterRound: true, introSeenAt: true } });
   return NextResponse.json(
-    { pick: !!player && player.characterRound < CHARACTER_ROUND, introFirst: !!player && !player.introSeenAt },
+    { pick: !!player && player.characterRound < CHARACTER_ROUND, introFirst: !!player && introDue(player.introSeenAt) },
     { headers: { "Cache-Control": "no-store" } }
   );
 }
