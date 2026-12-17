@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import ImagePicker from "@/components/ImagePicker";
 import { withImages } from "@/lib/imgtags";
+import { bbNodes } from "@/lib/bbcode";
 import { RULES_BODY, RULES_ID, RULES_TITLE } from "@/lib/forumrules";
 import { GIFT_SUPPLIES, type GiftKind, type GiftView } from "@/lib/forumgift";
 
@@ -54,6 +55,13 @@ const POSTS_PER_PAGE = 20;
 // Text sizes, copied from the Bootleggers forum. Change a number here and it
 // changes everywhere on the forums.
 const SIZE = { bar: 14, row: 11, name: 12, body: 12, small: 10, input: 16 };
+
+// A one-line reminder of the BB codes a post can use (see src/lib/bbcode.tsx).
+const BB_HINT = (
+  <div style={{ margin: "4px 4px 6px", fontSize: 10, lineHeight: 1.4, color: "#9a937d", textAlign: "center" }}>
+    [b]bold[/b] · [i]italic[/i] · [u]underline[/u] · [s]strike[/s] · [color=gold]colour[/color] · [size=5]big[/size] · [center]middle[/center] · [hr]
+  </div>
+);
 
 const bar: CSSProperties = {
   position: "relative",
@@ -437,13 +445,15 @@ const stamp = (value: string) => {
     second: "2-digit",
     hour12: true
   }).formatToParts(new Date(value));
-  const g = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+    const g = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
   return `${g("month")} ${nth(Number(g("day")))}, ${g("year")} ${g("hour")}:${g("minute")}:${g("second")} ${g("dayPeriod")}`;
 };
 // Turns "[quote=Name]...text...[/quote]" (what the (Q) button adds) into speech bubbles.
 // The older "[Name wrote]" quotes still work too.
 function renderBody(text: string) {
-  const sm = (t: string, k: string) => withImages(t, (c, kk) => withSmileys(c, kk), k).flat();
+  // Pictures first, then BB codes ([b], [color=red], [size=5], [center], [hr]...), then smileys and **bold** in the plain text.
+  const sm = (t: string, k: string) =>
+    withImages(t, (c, kk) => bbNodes(c, (x, xk) => withSmileys(x, `${kk}-${xk}`), kk), k).flat();
   const out: ReactNode[] = [];
   const re = /\[quote=([^\]\n]{1,40})\]([\s\S]*?)\[\/quote\]\n?|\[([^\]\n]{1,40}) wrote\]\n([\s\S]*?)(?:\n\n|$)/g;
   let last = 0;
@@ -861,7 +871,7 @@ export default function ForumBoard({
       <div
         style={{
           width: "100%",
-          maxWidth: 560,
+                    maxWidth: 560,
           margin: "0 auto",
           padding: "8px 6px",
           boxSizing: "border-box",
@@ -927,6 +937,7 @@ export default function ForumBoard({
                     </button>
                   ))}
                 </div>
+                {BB_HINT}
             </>
           </div>
         </>
@@ -954,6 +965,7 @@ export default function ForumBoard({
               onChange={(e) => setBody(e.target.value)}
               style={{ ...whiteBox, margin: "4px 0 6px" }}
             />
+            {BB_HINT}
             {category === "CLASSIFIEDS" && (
               <>
                 <label style={{ fontSize: SIZE.name, color: "#d4cab2" }}>Category:</label>
@@ -1234,7 +1246,7 @@ export default function ForumBoard({
                   </option>
                 ))}
               </select>
-            </div>
+                          </div>
           )}
 
           {selected.id !== RULES_ID && (staff >= 1 || isAdmin || leader || selected.authorId === playerId) && (
