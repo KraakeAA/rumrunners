@@ -9,16 +9,16 @@ import {
   PASS_TIERS,
   PLAY_LABELS,
   PLAY_STARS,
+  GOLD_FREE,
   SKIP_GOLD,
   STARS_PER_TIER,
   TIERS,
   UNLOCKS,
   rewardLabel,
   tierOf,
-  type PassPlan,
   type Reward
 } from "@/lib/racketpass";
-import { currentSeason, giveReward, grantGold, passView, touchPass } from "@/lib/racketpass-server";
+import { currentSeason, giveReward, passView, touchPass } from "@/lib/racketpass-server";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +67,7 @@ export async function GET() {
     unlocks: v.unlocks,
     prices: PASS_PRICES,
     skipGold: SKIP_GOLD,
+    freeGold: GOLD_FREE,
     canPayCard: stripeReady(),
     rewards: TIERS.map((t, i) => ({ tier: i + 1, free: t.free.map(card), gold: t.gold.map(card) }))
   });
@@ -150,18 +151,10 @@ export async function POST(req: Request) {
         return { message: `Contract done: +${k.stars.toLocaleString("en-GB")} Stars.` };
       }
 
-      // ---- Buy the Gold track with gold ----
+      // ---- Buying with gold is switched off ----
       if (action === "buy") {
-        const plan = (body.plan === "passplus" ? "passplus" : "pass") as PassPlan;
-        const p = PASS_PRICES[plan];
-        if (row.gold && plan === "pass") throw new Refuse("You already have the Gold Pass this season.");
-        // Someone who already has Gold can still buy Gold+ for the 10 tiers, at the difference in price.
-        const cost = row.gold ? p.gold - PASS_PRICES.pass.gold : p.gold;
-        const paid = await tx.player.updateMany({ where: { id: me.id, gold: { gte: cost } }, data: { gold: { decrement: cost } } });
-        if (paid.count !== 1) throw new Refuse(`You need ${cost} gold for that.`);
-        await tx.goldSpend.create({ data: { playerId: me.id, item: `Racket Pass: ${p.label}`, amount: cost } });
-        await grantGold(tx, me.id, season, p.skip, me.rankLevel);
-        return { message: `${p.label} unlocked! The Gold track is yours this season.${p.skip ? ` You jumped ${p.skip} tiers.` : ""}` };
+        // The pass is sold for real money only (card, through Stripe): see /api/racketpass/checkout.
+        throw new Refuse(GOLD_FREE ? "The Gold Pass is free right now, and you already have it." : "The pass is bought by card only.");
       }
 
       // ---- Skip a tier for gold ----
