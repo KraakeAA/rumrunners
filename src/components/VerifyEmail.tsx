@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { MUTED, errorBox, parchmentButton } from "@/components/LoginTheme";
 
 export default function VerifyEmail({ token }: { token: string }) {
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
@@ -26,28 +27,45 @@ export default function VerifyEmail({ token }: { token: string }) {
     }
   }
 
-  const gold = { color: "#e4c04d" };
+  const note = { margin: 0, textAlign: "center" as const, color: MUTED, fontSize: 16 };
+  const link = { margin: "12px 0 0", textAlign: "center" as const, fontSize: 18, fontWeight: 700 };
+
   if (!token) {
-    return <p style={{ marginTop: 0 }}>This link is incomplete. Open the link in your e-mail again, or ask for a new e-mail from the Account tab in the game.</p>;
+    return <p style={note}>This link is incomplete. Open the link in your e-mail again, or ask for a new e-mail from the Account tab in the game.</p>;
   }
   if (state === "done") {
     return (
       <>
-        <p style={{ marginTop: 0 }}>Your e-mail address is confirmed. Thank you.</p>
-        <p><a href="/" style={gold}>Back to the game →</a></p>
+        <p style={{ ...note, fontSize: 19, fontWeight: 700, color: "#ecdcb8" }}>Your e-mail address is confirmed.</p>
+        <p style={{ ...note, marginTop: 6 }}>Thank you.</p>
+        <p style={link}>
+          <a href="/">Back to the game →</a>
+        </p>
       </>
     );
   }
   return (
-    <>
-      <p style={{ marginTop: 0 }}>Tap the button to confirm your e-mail address.</p>
-      {state === "error" && <p style={{ color: "#e08a7a" }}>{error}</p>}
-      {state !== "error" && (
-        <button className="button" disabled={state === "busy"} onClick={confirm}>
-          {state === "busy" ? "Confirming…" : "Confirm my e-mail"}
-        </button>
+    <div style={{ display: "grid", gap: 14 }}>
+      <p style={note}>Tap the button to confirm your e-mail address.</p>
+      {state === "error" && (
+        <div role="alert" style={errorBox}>
+          {error}
+        </div>
       )}
-      {state === "error" && <p><a href="/" style={gold}>Back to the game →</a></p>}
-    </>
+      {state !== "error" ? (
+        <button
+          type="button"
+          disabled={state === "busy"}
+          onClick={confirm}
+          style={{ ...parchmentButton, fontSize: 26, opacity: state === "busy" ? 0.7 : 1, cursor: state === "busy" ? "default" : "pointer" }}
+        >
+          {state === "busy" ? "Confirming…" : "Confirm My E-mail!"}
+        </button>
+      ) : (
+        <p style={link}>
+          <a href="/">Back to the game →</a>
+        </p>
+      )}
+    </div>
   );
 }
