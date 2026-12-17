@@ -10,6 +10,7 @@ import { clientIp } from "@/lib/ratelimit";
 import { refreshStatsIfDue } from "@/lib/gamestats";
 import { cookies } from "next/headers";
 import { DEVICE_COOKIE, noteDevice, noteFingerprint } from "@/lib/devicelog";
+import { STORY_NAMES } from "@/lib/storynames";
 
 export async function POST(req: Request) {
   try {
@@ -110,6 +111,9 @@ export async function GET() {
       where: {
         // Admins are always listed, even when idle.
         OR: [{ updatedAt: { gte: cutoff } }, { user: { is: { isAdmin: true } } }],
+        // The mission characters are never listed, not even for admins. Any change to them (a boss being hit,
+        // a server restart) touches updatedAt, which would otherwise make them look online for 5 minutes.
+        username: { notIn: STORY_NAMES },
         ...(seeNpc ? {} : { incognito: false })
       },
       select: {
