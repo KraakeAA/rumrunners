@@ -6,6 +6,8 @@ import { commas } from "@/lib/commas";
 import LootboxReveal, { type LootReveal } from "@/components/LootboxReveal";
 import PresentReveal from "@/components/PresentReveal";
 import { characterSrcs } from "@/lib/character";
+import Link from "next/link";
+import { hm } from "@/lib/safehouse";
 
 type SlotItem = { type: string; name: string; kind: string; value: number };
 type Slot = { key: string; label: string; side: "left" | "right"; item: SlotItem | null };
@@ -414,13 +416,13 @@ function CharacterArt({
       }}
     >
       {behind && <Layer src={`/images/scene/${behind}.webp`} />}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
       <img key={manSrc} src={manSrc} alt="" draggable={false} onError={() => setFailed((f) => [...f, manSrc])} style={layerStyle} />
       {side && <Layer src={`/images/scene/${side}.webp`} />}
       {/* The guard dog stands beside him even with the Hit Squad behind. */}
       {weapon === "gun:hit_squad" && protection === "protection:guard_dog" && <Layer src="/images/scene/guard_dog.webp" />}
       {/* The hired heavy stands in front on his right, smaller, when the Hit Squad is behind. */}
-            {weapon === "gun:hit_squad" && protection === "protection:bodyguard" && <Layer src="/images/scene/bodyguard_small.webp" />}
+      {weapon === "gun:hit_squad" && protection === "protection:bodyguard" && <Layer src="/images/scene/bodyguard_small.webp" />}
     </div>
   );
 }
@@ -555,6 +557,15 @@ export default function CharacterPanel({
     return () => window.clearInterval(t);
   }, [anyWaiting]);
   const shieldLeft = Math.max(0, (data?.shield?.left ?? 0) - Math.floor((nowTick - loadedAt) / 1000));
+  // The Safe House line (Racket Pass): only shown to players who have one.
+  const [safe, setSafe] = useState<{ owned: boolean; inside: boolean; leftMs: number; at: number } | null>(null);
+  useEffect(() => {
+    fetch("/api/safehouse", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setSafe({ owned: Boolean(d.owned), inside: Boolean(d.inside), leftMs: Number(d.leftMs) || 0, at: Date.now() }))
+      .catch(() => {});
+  }, []);
+  const safeLeft = safe ? (safe.inside ? Math.max(0, safe.leftMs - (nowTick - safe.at)) : safe.leftMs) : 0;
   const leftOf = (x: Supply) => Math.max(0, x.waitLeft - Math.floor((nowTick - loadedAt) / 1000));
     const load = useCallback(async () => {
     try {
@@ -779,13 +790,38 @@ export default function CharacterPanel({
                     <div
                       style={{
                         width: `${Math.max(0, Math.min(100, (shieldLeft / data.shield.total) * 100))}%`,
-                        height: "100%",
+                                                height: "100%",
                         background: "linear-gradient(90deg, #3a86bf, #8ad0f5)"
                       }}
                     />
                   </div>
                   <div style={{ fontSize: 10, color: "#7f9aa8", marginTop: 3 }}>No one can shoot you. Attacking another player ends it.</div>
                 </div>
+              )}
+              {safe?.owned && (
+                <Link
+                  href="/safehouse"
+                  onClick={onClose}
+                  style={{
+                    marginTop: 8,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 8,
+                    border: `1px solid ${safe.inside ? "#2f6b44" : "#6b5d3a"}`,
+                    background: safe.inside ? "linear-gradient(180deg, #13281b, #0a130d)" : "linear-gradient(180deg, #221c0e, #120f08)",
+                    borderRadius: 3,
+                    padding: "5px 8px",
+                    textDecoration: "none"
+                  }}
+                >
+                  <span style={{ fontSize: 10, letterSpacing: 1.2, textTransform: "uppercase", color: safe.inside ? "#9fe0b0" : "#cfb27a", whiteSpace: "nowrap" }}>
+                    🏠 {safe.inside ? "In safe house" : safeLeft >= 60_000 ? "Safe house ready" : "Safe house used up"}
+                  </span>
+                  <span style={{ fontSize: 12, color: "#f1e8d3", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+                    {safe.inside ? `${hm(safeLeft)} left` : `${hm(safeLeft)} today`} ›
+                  </span>
+                </Link>
               )}
             </div>
 
@@ -819,7 +855,7 @@ export default function CharacterPanel({
                 </button>
               ))}
             </div>
-                                    {tab === "character" && (
+                        {tab === "character" && (
             <>
             {/* STAGE: THE PICTURE, THEN THE TWO SLOTS IN A ROW UNDER IT */}
             <div style={{ background: "#0b0b0a", borderBottom: "1px solid #3a372f" }}>
@@ -1058,7 +1094,7 @@ export default function CharacterPanel({
                     <button
                       type="button"
                       onClick={() => setDelOpen(true)}
-                      style={{ ...smallBtn, background: "linear-gradient(180deg, #8a2f24, #4a1812)", borderColor: "#a04a3c", fontSize: 12, padding: "5px 12px" }}
+                                            style={{ ...smallBtn, background: "linear-gradient(180deg, #8a2f24, #4a1812)", borderColor: "#a04a3c", fontSize: 12, padding: "5px 12px" }}
                     >
                       Delete my account
                     </button>
@@ -1121,7 +1157,7 @@ export default function CharacterPanel({
                     </div>
                     {kitItem.kind === "protection" && typeof kitItem.condition === "number" && (
                       <div style={{ marginTop: 4, color: kitItem.condition <= 0 ? "#e08a7a" : "#8ad0f5" }}>
-                                                Protection health {kitItem.condition}%{kitItem.condition <= 0 ? " · broken, repair it in the Store" : ""}
+                        Protection health {kitItem.condition}%{kitItem.condition <= 0 ? " · broken, repair it in the Store" : ""}
                       </div>
                     )}
                     {kitItem.equipped && (
@@ -1325,7 +1361,7 @@ export default function CharacterPanel({
                       }}
                     >
                       <SupplyTile src={x.image} k={x.key} />
-                      {leftOf(x) > 0 && (
+                                            {leftOf(x) > 0 && (
                         // Cooling down: the tile darkens, a clock-hand sweep shows how far through the wait it is, and the time left counts down.
                         <span
                           aria-label={`Ready in ${coolText(leftOf(x))}`}
