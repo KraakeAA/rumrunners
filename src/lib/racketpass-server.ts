@@ -1,0 +1,251 @@
+// The Racket Pass, database side. Server only. The tiers, rewards and contracts are in lib/racketpass.ts.
+import type { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { carModel, makePlate } from "@/lib/era";
+import { supplyType } from "@/lib/supplies";
+import {
+  PASS_TIERS,
+  TIERS,
+  UNLOCKS,
+  dayBefore,
+  pickContracts,
+  playStars,
+  streakBonus,
+  tierOf,
+  ukDay,
+  ukWeek,
+  type Contract,
+  type Counters,
+  type Reward,
+  type UnlockKey
+} from "@/lib/racketpass";
+
+type Db = Prisma.TransactionClient | typeof prisma;
+
+// ---------- The season ----------
+// Season 1 is the first. Every game reset moves it on by one (see lib/wipe.ts).
+export const SEASON_KEY = "racketpass:season";
+let seasonCache: { n: number; at: number } | null = null;
+export async function currentSeason(db: Db = prisma): Promise<number> {
+  if (seasonCache && Date.now() - seasonCache.at < 60_000) return seasonCache.n;
+  const row = await db.setting.findUnique({ where: { key: SEASON_KEY } });
+  const n = Math.max(1, Math.floor(Number(row?.value ?? 1)) || 1);
+  seasonCache = { n, at: Date.now() };
+  return n;
+}
+export async function nextSeason(tx: Prisma.TransactionClient): Promise<number> {
+  const row = await tx.setting.findUnique({ where: { key: SEASON_KEY } });
+  const n = Math.max(1, Math.floor(Number(row?.value ?? 1)) || 1) + 1;
+  await tx.setting.upsert({ where: { key: SEASON_KEY }, update: { value: String(n) }, create: { key: SEASON_KEY, value: String(n) } });
+  seasonCache = null;
+  return n;
+}
+
+// ---------- What a player has done (all-time counters) ----------
+export async function countersOf(db: Db, playerId: string): Promise<Counters> {
+  const [p, crimes] = await Promise.all([
+    db.player.findUnique({ where: { id: playerId }, select: { theftWins: true, boozeSold: true, bustWins: true, ocsDone: true } }),
+    db.crimeLog.count({ where: { playerId, success: true } })
+  ]);
+  return { crimes, thefts: p?.theftWins ?? 0, crates: p?.boozeSold ?? 0, busts: p?.bustWins ?? 0, ocs: p?.ocsDone ?? 0 };
+}
+
+type Base = { c: Counters; contracts: Contract[] };
+const baseOf = (v: unknown): Base | null => {
+  if (!v || typeof v !== "object") return null;
+  const b = v as Partial<Base>;
+  if (!b.c || !Array.isArray(b.contracts)) return null;
+  return b as Base;
+};
+
+// ---------- Keeping the row up to date ----------
+// Makes this season's row if it is missing and moves the day and week on. Cheap when nothing has changed:
+// the counters are only read when a new day or week starts. Called from the presence ping and the pass page.
+export async function touchPass(playerId: string, rankLevel: number, now = Date.now()) {
+  const season = await currentSeason();
+  const today = ukDay(now);
+  const week = ukWeek(now);
+  let row = await prisma.passProgress.findUnique({ where: { playerId_season: { playerId, season } } });
+
+  if (!row) {
+    const c = await countersOf(prisma, playerId);
+    try {
+      row = await prisma.passProgress.create({
+        data: {
+          playerId,
+          season,
+          day: today,
+          dayBase: { c, contracts: pickContracts(today, rankLevel, false) } as unknown as Prisma.InputJsonValue,
+          week,
+          weekBase: { c, contracts: pickContracts(week, rankLevel, true) } as unknown as Prisma.InputJsonValue,
+          streak: 1
+        }
+      });
+    } catch {
+      // Made a moment ago by another request.
+      row = await prisma.passProgress.findUnique({ where: { playerId_season: { playerId, season } } });
+    }
+    return row;
+  }
+
+  if (row.day === today && row.week === week) return row;
+
+  const c = await countersOf(prisma, playerId);
+  const data: Prisma.PassProgressUpdateManyMutationInput = {};
+  let bonus = 0;
+  if (row.day !== today) {
+    // Yesterday's play is banked (never more than the daily cap), the streak moves on, and new contracts are dealt.
+    bonus += playStars(baseOf(row.dayBase)?.c, c);
+    const streak = row.day === dayBefore(today) ? row.streak + 1 : 1;
+    bonus += streakBonus(streak);
+    data.streak = streak;
+    data.day = today;
+    data.dayDone = [];
+    data.dayBase = { c, contracts: pickContracts(today, rankLevel, false) } as unknown as Prisma.InputJsonValue;
+  }
+  if (row.week !== week) {
+    data.week = week;
+    data.weekDone = [];
+    data.weekBase = { c, contracts: pickContracts(week, rankLevel, true) } as unknown as Prisma.InputJsonValue;
+  }
+  if (bonus > 0) data.bonus = { increment: bonus };
+  // Only the request that still sees the old day does the roll, so two pings at midnight can't bank twice.
+  await prisma.passProgress.updateMany({ where: { id: row.id, day: row.day, week: row.week }, data });
+  return prisma.passProgress.findUnique({ where: { id: row.id } });
+}
+
+// ---------- The page ----------
+export async function passView(playerId: string, rankLevel: number) {
+  const row = await touchPass(playerId, rankLevel);
+  if (!row) throw new Error("NO_PASS");
+  const c = await countersOf(prisma, playerId);
+  const day = baseOf(row.dayBase);
+  const wk = baseOf(row.weekBase);
+  const todayPlay = playStars(day?.c, c);
+  const stars = row.bonus + todayPlay;
+  const tier = tierOf(stars, row.skip);
+  const progress = (list: Contract[] | undefined, base: Counters | undefined, done: string[]) =>
+    (list ?? []).map((k) => ({
+      ...k,
+      have: Math.min(k.target, Math.max(0, c[k.kind] - Number(base?.[k.kind] ?? c[k.kind]))),
+      claimed: done.includes(k.key)
+    }));
+  const unlocks = await prisma.passUnlock.findMany({ where: { playerId }, select: { key: true } });
+  return {
+    row,
+    stars,
+    tier,
+    todayPlay,
+    daily: progress(day?.contracts, day?.c, row.dayDone),
+    weekly: progress(wk?.contracts, wk?.c, row.weekDone),
+    unlocks: unlocks.map((u) => u.key)
+  };
+}
+
+// ---------- Rewards ----------
+// Gives one reward inside a transaction (the player row should already be locked). Returns a line for the result.
+export async function giveReward(tx: Prisma.TransactionClient, playerId: string, r: Reward, season: number, city: string): Promise<string> {
+  if (r.kind === "cash") {
+    await tx.player.update({ where: { id: playerId }, data: { money: { increment: r.amount } } });
+    return `£${r.amount.toLocaleString("en-GB")}`;
+  }
+  if (r.kind === "bullets") {
+    await tx.player.update({ where: { id: playerId }, data: { bullets: { increment: r.amount } } });
+    return `${r.amount.toLocaleString("en-GB")} bullets`;
+  }
+  if (r.kind === "gold") {
+    await tx.player.update({ where: { id: playerId }, data: { gold: { increment: r.amount } } });
+    return `${r.amount} gold`;
+  }
+  if (r.kind === "item") {
+    await tx.inventoryItem.upsert({
+      where: { playerId_itemType: { playerId, itemType: supplyType(r.key) } },
+      create: { playerId, itemType: supplyType(r.key), quantity: r.amount },
+      update: { quantity: { increment: r.amount } }
+    });
+    return `${r.amount} × ${r.key}`;
+  }
+  // A permanent unlock: noted for good, and its car or protection handed over now.
+  const had = await tx.passUnlock.findUnique({ where: { playerId_key: { playerId, key: r.key } } });
+  if (!had) await tx.passUnlock.create({ data: { playerId, key: r.key, season } });
+  await handOver(tx, playerId, r.key, city);
+  return UNLOCKS[r.key].name;
+}
+
+// The car or protection that comes with an unlock. Never doubled: a car is only made if they don't have one.
+async function handOver(tx: Prisma.TransactionClient, playerId: string, key: UnlockKey, city: string) {
+  const u = UNLOCKS[key];
+  if (u.car) {
+    const model = carModel(u.car);
+    const owned = await tx.car.findFirst({ where: { ownerId: playerId, model: u.car }, select: { id: true } });
+    if (model && !owned) {
+      const now = new Date();
+      await tx.car.create({
+        data: {
+          ownerId: playerId,
+          model: model.key,
+          originCity: city,
+          city,
+          heat: 0,
+          plate: makePlate(city),
+          damage: 0,
+          heatAt: now,
+          sweptAt: now,
+          plateChanged: true,
+          hasShipped: true,
+          favourite: true
+        }
+      });
+    }
+  }
+  if (u.protection) {
+    const have = await tx.inventoryItem.findUnique({ where: { playerId_itemType: { playerId, itemType: u.protection } } });
+    if (!have || have.quantity < 1) {
+      await tx.inventoryItem.upsert({
+        where: { playerId_itemType: { playerId, itemType: u.protection } },
+        create: { playerId, itemType: u.protection, quantity: 1, condition: 100 },
+        update: { quantity: 1, condition: 100 }
+      });
+    }
+  }
+}
+
+// After a game reset: every permanent car and protection is handed back. Players being kept (admins) are skipped.
+export async function regrantAfterWipe(tx: Prisma.TransactionClient, keep: string[]) {
+  const rows = await tx.passUnlock.findMany({
+    where: { key: { in: (Object.keys(UNLOCKS) as UnlockKey[]).filter((k) => UNLOCKS[k].car || UNLOCKS[k].protection) }, playerId: { notIn: keep } },
+    select: { playerId: true, key: true }
+  });
+  for (const r of rows) await handOver(tx, r.playerId, r.key as UnlockKey, "London");
+}
+
+export async function hasUnlock(db: Db, playerId: string, key: UnlockKey): Promise<boolean> {
+  return Boolean(await db.passUnlock.findUnique({ where: { playerId_key: { playerId, key } }, select: { id: true } }));
+}
+
+export const tierRewards = (tier: number) => TIERS[Math.max(1, Math.min(PASS_TIERS, tier)) - 1];
+
+// The Gold track for a season, handed over once (gold paid, or Stripe said the money went through).
+export async function grantGold(tx: Prisma.TransactionClient, playerId: string, season: number, skip: number, rankLevel: number) {
+  const row = await tx.passProgress.findUnique({ where: { playerId_season: { playerId, season } } });
+  if (!row) {
+    const today = ukDay();
+    const week = ukWeek();
+    const c = await countersOf(tx, playerId);
+    await tx.passProgress.create({
+      data: {
+        playerId,
+        season,
+        gold: true,
+        skip,
+        day: today,
+        dayBase: { c, contracts: pickContracts(today, rankLevel, false) } as unknown as Prisma.InputJsonValue,
+        week,
+        weekBase: { c, contracts: pickContracts(week, rankLevel, true) } as unknown as Prisma.InputJsonValue,
+        streak: 1
+      }
+    });
+    return;
+  }
+  await tx.passProgress.update({ where: { id: row.id }, data: { gold: true, skip: { increment: skip } } });
+}
