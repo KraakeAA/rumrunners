@@ -285,7 +285,6 @@ model CrewApplication {
   playerId  String
   answers   Json?
   createdAt DateTime @default(now())
-
   crew   Crew   @relation(fields: [crewId], references: [id], onDelete: Cascade)
   player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
 
@@ -665,7 +664,6 @@ model ChatMessage {
   crewId    String?
   // Set for a private chat between two friends: their two player ids, in order, joined by a colon. Empty for the global and crew rooms.
   dmKey     String?
-
   author     Player        @relation(fields: [authorId], references: [id], onDelete: Cascade)
   reportRows ChatReport[]
   replyTo    ChatMessage?  @relation("ChatReply", fields: [replyToId], references: [id], onDelete: SetNull)
@@ -1082,7 +1080,6 @@ model Referral {
   paidAt       DateTime?
   reviewedBy   String?
   gold         Int       @default(0)
-
   @@index([referrerId, status])
   @@index([referrerEmail, status])
   @@index([status, createdAt])
@@ -1407,6 +1404,7 @@ model PassProgress {
   streak      Int      @default(0) // days in a row
   claimedFree Int[]    @default([])
   claimedGold Int[]    @default([])
+  notified    Int      @default(0) // the highest tier the player has been sent an inbox message about
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
