@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import Trailer from "@/components/Trailer";
 
 // The big Racket Pass advert shown when a player comes into the game: once a day per browser (UK day), never on the
 // Racket Pass or Safe House pages themselves. It sits under the opening film (z-index 8500 vs 9000), so new players see
-// the film first and the advert after it.
+// the film first and the advert after it. It also waits for the daily rewards and the trailer (if they're showing).
 
 type Peek = { season: number; tier: number; tiers: number; ready: number; freeGold: boolean; gold: boolean };
 
@@ -51,8 +52,8 @@ export default function RacketPassAd() {
       } catch {
         // The advert still shows without the player's numbers.
       }
-      // The daily rewards calendar goes first: wait (up to two minutes) until it has been closed.
-      for (let i = 0; i < 120 && !gone && document.body.dataset.rrDaily === "open"; i++) {
+      // The daily rewards calendar and then the trailer go first: wait (up to five minutes) until both are done.
+      for (let i = 0; i < 300 && !gone && (document.body.dataset.rrDaily === "open" || document.body.dataset.rrTrailer); i++) {
         await new Promise((res) => window.setTimeout(res, 1000));
       }
       if (!gone) {
@@ -101,6 +102,7 @@ export default function RacketPassAd() {
         <img src="/images/racketpass/emblem.webp" alt="" className="rpa-emblem" draggable={false} />
         <div className="rpa-title">THE RACKET PASS</div>
         <div className="rpa-sub">50 tiers of cash, cars, armour and a hideout of your own.</div>
+        <Trailer variant="link" />
 
         {free && <div className="rpa-free">🎉 GOLD PASS FREE RIGHT NOW 🎉</div>}
 
