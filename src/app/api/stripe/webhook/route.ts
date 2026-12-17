@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { stripeSignatureOk } from "@/lib/stripe";
+import { PASS_PRICES } from "@/lib/racketpass";
+import { grantGold } from "@/lib/racketpass-server";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -42,6 +44,22 @@ export async function POST(req: Request) {
         data: { status: "paid", paidAt: new Date() }
       });
       if (done.count !== 1) return; // already paid out
+
+      // A Racket Pass bought with a card: the Gold track for the season it was bought in.
+      if (buy.kind === "pass" || buy.kind === "passplus") {
+        const plan = PASS_PRICES[buy.kind];
+        const who = await tx.player.findUnique({ where: { id: buy.playerId }, select: { rankLevel: true } });
+        await grantGold(tx, buy.playerId, buy.season, plan.skip, who?.rankLevel ?? 1);
+        await tx.message.create({
+          data: {
+            toId: buy.playerId,
+            fromName: "Rumrunners",
+            subject: `Your ${plan.label} is ready`,
+            body: `Thank you for your purchase. The Gold track of the Racket Pass is unlocked for this season${plan.skip ? `, and you have jumped ${plan.skip} tiers` : ""}. Open the Racket Pass to claim your rewards.`
+          }
+        });
+        return;
+      }
 
       await tx.player.update({ where: { id: buy.playerId }, data: { gold: { increment: buy.gold } } });
       await tx.message.create({
