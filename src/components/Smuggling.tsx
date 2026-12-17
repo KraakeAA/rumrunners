@@ -24,6 +24,8 @@ type Data = {
   used: number;
   market: Row[];
   spike: SpikeInfo | null;
+  // This player's haggled deal here: level -2 to +2 (4% a step), seconds to the next try, and their chance.
+  haggle?: { level: number; max: number; waitLeft: number; chance: number };
 };
 
 const bar: CSSProperties = {
@@ -140,6 +142,7 @@ export default function SmuggleSection({ onCash }: { onCash: (money: number) => 
   // Dumping cases: its own number boxes, and a second tap to confirm.
   const [dropQty, setDropQty] = useState<Record<string, string>>({});
   const [dropArm, setDropArm] = useState("");
+  const [way, setWay] = useState<"up" | "down">("down");
 
   // A result appears in the middle of the screen, then fades away.
   useEffect(() => {
@@ -212,7 +215,30 @@ export default function SmuggleSection({ onCash }: { onCash: (money: number) => 
       setBusy(false);
     }
   }
-    if (!data) {
+
+  // Try to talk the prices here up or down.
+  async function haggle() {
+    setBusy(true);
+    setMessage("");
+    try {
+      const r = await fetch("/api/game/smuggling", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "haggle", way })
+      });
+      const j = await r.json().catch(() => ({}));
+      setGood(r.ok && !!j.won);
+      setMessage(String(r.ok ? j.message ?? "Done." : j.error ?? "That did not work."));
+      await load();
+    } catch {
+      setGood(false);
+      setMessage("Could not reach the server.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!data) {
     return (
       <div style={{ width: "100%", maxWidth: 560, margin: "0 auto" }}>
         <div style={bar}>Smuggling</div>
@@ -269,9 +295,55 @@ export default function SmuggleSection({ onCash }: { onCash: (money: number) => 
           <div style={{ fontSize: 10, color: "#9a917b", marginTop: 2 }}>
             Carried on you, so it only travels by train. It can&apos;t go in a car.
           </div>
-        </div>
 
-        <div style={subBar}>Market</div>
+          {data.haggle && !data.jailed && (
+            <div style={{ marginTop: 7, paddingTop: 7, borderTop: "1px solid #3d4a41" }}>
+              <div style={{ fontSize: 11, color: "#f7efdb", marginBottom: 5 }}>Negotiate prices</div>
+              <div style={{ position: "relative", display: "flex", justifyContent: "center", alignItems: "center", minHeight: 30, paddingBottom: 14 }}>
+                <div role="radiogroup" aria-label="Negotiate prices" style={{ display: "flex", gap: 16, fontSize: 12 }}>
+                  {(["up", "down"] as const).map((w) => (
+                    <label key={w} style={{ display: "flex", alignItems: "center", gap: 5, cursor: "pointer", color: way === w ? "#f7efdb" : "#9a917b" }}>
+                      <input
+                        type="radio"
+                        name="haggle-way-smokes"
+                        checked={way === w}
+                        onChange={() => setWay(w)}
+                        style={{ width: 16, height: 16, margin: 0, accentColor: "#c9a35a" }}
+                      />
+                      {w === "up" ? "Higher" : "Lower"}
+                    </label>
+                  ))}
+                </div>
+                {/* A small gold bubble to the right, a little lower than the choices. The pop-up says if it worked, or how long to wait. */}
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={haggle}
+                  style={{
+                    position: "absolute",
+                    right: 0,
+                    top: 12,
+                    padding: "2px 14px",
+                    border: "2px solid #e4c482",
+                    borderRadius: 14,
+                    background: "linear-gradient(180deg, #d6b46a, #a8822f)",
+                    color: "#1a1208",
+                    fontSize: 12,
+                    fontWeight: 700,
+                    fontFamily: "inherit",
+                    lineHeight: 1.4,
+                    cursor: busy ? "default" : "pointer",
+                    opacity: busy ? 0.6 : 1,
+                    WebkitAppearance: "none"
+                  }}
+                >
+                  Commit
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+                <div style={subBar}>Market</div>
         <div style={grid}>
           {data.market.map((m) => (
             <div key={m.key} style={tile}>
