@@ -30,6 +30,7 @@ type PassData = {
   unlocks: string[];
   prices: { pass: Plan; passplus: Plan };
   skipGold: number;
+  freeGold?: boolean;
   canPayCard: boolean;
   rewards: { tier: number; free: Card[]; gold: Card[] }[];
 };
@@ -374,15 +375,6 @@ export default function RacketPass() {
     if (d?.cards?.length) setReveal({ cards: d.cards, big: d.cards.some((c) => c.permanent) || d.cards.length > 4 });
   }
 
-  async function buyGold(plan: "pass" | "passplus") {
-    if (!data) return;
-    const p = data.prices[plan];
-    const cost = data.gold ? p.gold - data.prices.pass.gold : p.gold;
-    if (!window.confirm(`Spend ${cost} gold on the ${p.label}?`)) return;
-    const d = await post({ action: "buy", plan });
-    if (d?.message) setNote(d.message);
-  }
-
   async function buyCard(plan: "pass" | "passplus") {
     if (!agree) {
       setError("Tick the box to agree to the Purchase Terms first.");
@@ -477,6 +469,13 @@ export default function RacketPass() {
           </div>
         </div>
       </div>
+
+      {data.freeGold && (
+        <div className="rp-ready" style={{ marginTop: 12, padding: "10px 12px", borderRadius: 12, border: "2px solid #ffe39a", background: "linear-gradient(180deg, #4a3a12, #1f180a)", textAlign: "center", boxShadow: "0 0 18px rgba(255,214,100,0.45)" }}>
+          <div style={{ fontFamily: "Georgia, serif", fontSize: 17, color: GOLD }}>🎉 The Gold Pass is FREE right now</div>
+          <div style={{ marginTop: 3, fontSize: 12, color: "#e8dfc8" }}>Every Gold reward is yours to earn, Safe House included, and you keep it all season.</div>
+        </div>
+      )}
 
       {note && <div style={{ marginTop: 10, padding: "8px 12px", borderRadius: 10, background: "#16301f", border: "1px solid #2f6b44", color: "#bfeccb", textAlign: "center" }}>{note}</div>}
       {error && <div role="alert" style={{ marginTop: 10, padding: "8px 12px", borderRadius: 10, background: "#3a1a16", border: "1px solid #7a3a30", color: "#f5b3a8", textAlign: "center" }}>{error}</div>}
@@ -601,7 +600,6 @@ export default function RacketPass() {
           <div style={{ display: "grid", gridTemplateColumns: data.gold ? "1fr" : "1fr 1fr", gap: 10, padding: 12 }}>
             {(data.gold ? (["passplus"] as const) : (["pass", "passplus"] as const)).map((k) => {
               const p = data.prices[k];
-              const goldCost = data.gold ? p.gold - data.prices.pass.gold : p.gold;
               return (
                 <div
                   key={k}
@@ -621,28 +619,22 @@ export default function RacketPass() {
                   )}
                   <div style={{ fontFamily: "Georgia, serif", fontSize: 16, color: "#f7efdb" }}>{data.gold ? "+10 tiers" : p.label}</div>
                   <div style={{ fontSize: 11, color: "#b7ad93", minHeight: 15 }}>{data.gold ? `Skip ${p.skip} tiers now` : p.skip ? `Gold track + ${p.skip} tiers` : "The Gold track"}</div>
-                  {data.canPayCard && !data.gold && (
+                  {data.canPayCard ? (
                     <button type="button" disabled={busy} onClick={() => buyCard(k)} style={{ ...pillButton(true), width: "100%", marginTop: 8, fontSize: 15 }}>
                       {p.price}
                     </button>
+                  ) : (
+                    <div style={{ marginTop: 8, fontSize: 11, color: "#9a937d" }}>{p.price} · card payments open soon</div>
                   )}
-                  <button
-                    type="button"
-                    disabled={busy || data.myGold < goldCost}
-                    onClick={() => buyGold(k)}
-                    style={{ ...pillButton(data.myGold >= goldCost), width: "100%", marginTop: 6, fontSize: 12 }}
-                  >
-                    {goldCost} gold
-                  </button>
                 </div>
               );
             })}
           </div>
-          {data.canPayCard && !data.gold && (
+          {data.canPayCard && (
             <label style={{ display: "flex", gap: 8, alignItems: "flex-start", padding: "0 14px 12px", fontSize: 11, color: "#b7ad93", lineHeight: 1.35 }}>
               <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ marginTop: 2 }} />
               <span>
-                I agree to the <Link href="/termsofservice" style={{ color: GOLD_SOFT }}>Purchase Terms</Link>. The pass is delivered straight away, so I lose my 14-day right to cancel.
+                I agree to the <Link href="/termsofservice" style={{ color: GOLD_SOFT }}>Purchase Terms</Link>. It is delivered straight away, so I lose my 14-day right to cancel.
               </span>
             </label>
           )}
