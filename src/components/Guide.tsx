@@ -58,11 +58,11 @@ const CHAPTERS: Chapter[] = [
       { p: "Missions are open to everyone, but they grow with you. The early ones need nothing more than crimes and a train ticket. Later ones send you to steal cars, run booze, start rackets, pull an organised crime and shoot it out with gangsters, so you will rank up along the way. The XP they pay helps." },
       { list: [
         "Take the job to start a mission. Everything you do after that counts towards it.",
-        "Some objectives are special: paying someone, handing over crates from your car's boot, breaking four prisoners out of Wormwood Scrubs, or a shoot-out with a boss.",
-        "Breaking out a mission prisoner is easier than a real cell, but get caught and you go to jail.",
+        "Some objectives are special: sending money to someone from the Local Bank, handing over crates from your car's boot, busting four prisoners out of Wormwood Scrubs on the Jail page, or a shoot-out with a boss on the Whack page.",
+        "Each mission prisoner usually takes a few tries to bust out, and every failed try puts you in jail.",
         "In a shoot-out every round costs bullets. Your gun decides how hard you hit, and your protection how much you take back. You can't fight under 30 health, and a boss never takes you below 10.",
         "When every objective is ticked, finish the mission for your reward: cash, XP and found items. The last mission gives a car you can't get anywhere else.",
-        "After a mission there is a 2 hour wait before your contact is ready with the next one.",
+        "Each mission asks for more than the last. After one, there is a wait before your contact is ready with the next: 2 hours at first, growing to 12 hours near the end.",
         "Tap Talk to chat to your contact. Everyone you meet is listed under Your contacts, and you can talk to them any time.",
         "Tap a ticked mission at the top to watch its scenes again."
       ] },
@@ -166,6 +166,7 @@ const CHAPTERS: Chapter[] = [
       { p: "When you succeed, the result can be Clean (normal pay), Messy (about half pay) or Perfect (double pay, about 1 success in 14). Wins in a row add a streak bonus of 4% per win, up to 5 wins (+20%)." },
       { p: "When you fail it is one of three things: you back off, you get away, or you are caught. About a third of failures are a catch, which sends you to jail." },
       { p: "The wait after a crime is 10 seconds plus 10 more for each 10 energy it costs." },
+      { p: "Police raids: every few hours the police flood one city for 15 minutes. The Cities page flashes that city red, and a banner shows on the Crimes page if you are there. While the raid lasts, crimes in that city pay 50% more, but you are twice as likely to be caught and jailed. Organised crimes and major crimes are not affected." },
       { rows: [
         ["Pickpocket", "rank 1 · 10 energy · £1–4 · 25 tries to master"],
         ["Street Robbery", "rank 1 · 10 energy · £4–10 · 37 tries"],
@@ -209,7 +210,7 @@ const CHAPTERS: Chapter[] = [
       { p: "Speed sets how fast you drive and how well you do as a driver. The boot is how many crates of booze it holds. Value is what it is worth." },
       { rows: [
         ["Austin Seven", "50 mph · boot 60 · £150"],
-        ["Ford Model Y", "58 mph · boot 110 · £250"],
+                ["Ford Model Y", "58 mph · boot 110 · £250"],
         ["Morris Eight", "60 mph · boot 135 · £350"],
         ["Morris-Commercial Van", "45 mph · boot 400 · £550"],
         ["Wolseley Hornet", "68 mph · boot 120 · £600"],
@@ -398,7 +399,7 @@ const CHAPTERS: Chapter[] = [
     title: "The Store",
     blocks: [
       { p: "The Store sells guns, protection and garage space. You wear one weapon and one protection at a time." },
-            { p: "Guns: a stronger gun hurts more, but you need enough Strength to hold it." },
+      { p: "Guns: a stronger gun hurts more, but you need enough Strength to hold it. A gun you can hold also gives a small boost to your chance on every crime: +2% for the Webley, then +3%, +4%, +5%, +6% and +7%, up to +8% for The Hit Squad." },
       { rows: [
         ["Webley Revolver", "£50 · attack 5 · Strength 0"],
         ["Colt M1911", "£200 · attack 12 · Strength 5"],
@@ -427,7 +428,7 @@ const CHAPTERS: Chapter[] = [
         ["Old Tram Depot", "£15,000 · 20 cars"]
       ] },
       { tip: "The Store buys guns and protection back for a quarter of the price. You cannot sell garages, and you cannot trade guns or protection with other players." }
-    ]
+          ]
   },
   {
     id: "oc",
@@ -458,6 +459,7 @@ const CHAPTERS: Chapter[] = [
         "To join one, apply on the Crew page and answer the leader's questions (up to five). The leader decides.",
         "Roles are leader, council and member.",
         "Any member can pay into the crew bank. Only the leader can take money out.",
+        "The leader has a Ledger tab showing every payment in and out of the crew bank.",
         "The crew colour is the banner on every member's profile.",
         "Crews have their own forum. If a leader dies, the crew ends."
       ] }
@@ -664,7 +666,6 @@ function BlockView({ b }: { b: Block }) {
     </div>
   );
 }
-
 export default function Guide() {
   const [open, setOpen] = useState<string | null>(null);
   const jump = useRef<string | null>(null);
@@ -687,13 +688,20 @@ export default function Guide() {
       <div style={bar}>Rumrunners Guide</div>
       <div style={{ border: `1px solid ${LINE}`, borderTop: 0, background: "#1f2a25", padding: "8px 10px", fontSize: 12.5, lineHeight: 1.5, color: "#c9bfa6" }}>
         Everything you need to know about the game, from your first crime to running a casino. Tap a chapter to open it.
-        <div style={{ marginTop: 8 }}>
+        <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", gap: 8 }}>
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event("rr:opening"))}
             style={{ padding: "6px 12px", border: "1px solid #b0904a", background: "linear-gradient(180deg, #8a7038, #4d3d1c)", color: "#f7efdb", fontFamily: "Georgia, serif", fontSize: 13, cursor: "pointer" }}
           >
             ▶ Watch the opening scene
+          </button>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event("rr:trailer"))}
+            style={{ padding: "6px 12px", border: "1px solid #e4c04d", background: "linear-gradient(180deg, #c99a32, #6f5b2c)", color: "#fff7dc", fontFamily: "Georgia, serif", fontSize: 13, cursor: "pointer" }}
+          >
+            🎬 Watch the Racket Pass trailer
           </button>
         </div>
       </div>
