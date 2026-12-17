@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from "react";
 const VIDEO = "/videos/racketpass-trailer.mp4";
 const POSTER = "/images/racketpass/trailer.webp";
 // Bump the number to show a new trailer to everyone once more.
-const SEEN_KEY = "rr:trailer-seen-1";
+const SEEN_KEY = "rr:trailer-seen-2";
 
 // Is something already covering the screen (the opening film, the character picker, the daily rewards)?
 // Looks at whatever sits in the middle of the screen and climbs up to see if it's inside a full-screen layer.
