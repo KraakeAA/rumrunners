@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { MUTED, errorBox, fieldLabel, parchmentButton, parchmentField } from "@/components/LoginTheme";
 
 // Step 2: the page the e-mail link opens. Choosing the new password is a button press, never just opening the link.
 export default function ResetPassword({ token }: { token: string }) {
@@ -33,47 +34,56 @@ export default function ResetPassword({ token }: { token: string }) {
     }
   }
 
-  const gold = { color: "#e4c04d" };
-  const field = { display: "block", width: "100%", boxSizing: "border-box" as const, height: 38, margin: "6px 0 10px", padding: "0 10px", borderRadius: 8, border: "1px solid #46534a", background: "#18211c", color: "#f6eedb", fontSize: 16 };
+  const note = { margin: 0, textAlign: "center" as const, color: MUTED, fontSize: 16 };
+  const link = { margin: "12px 0 0", textAlign: "center" as const, fontSize: 18, fontWeight: 700 };
 
   if (!token) {
     return (
       <>
-        <p style={{ marginTop: 0 }}>This link is incomplete. Open the link in your e-mail again, or ask for a new one.</p>
-        <p><a href="/lost-password" style={gold}>Ask for a new link →</a></p>
+        <p style={note}>This link is incomplete. Open the link in your e-mail again, or ask for a new one.</p>
+        <p style={link}>
+          <a href="/lost-password">Ask for a new link →</a>
+        </p>
       </>
     );
   }
   if (state === "done") {
     return (
       <>
-        <p style={{ marginTop: 0 }}>Your password has been changed. You can sign in with it now.</p>
-        <p><a href="/login" style={gold}>Go to sign in →</a></p>
+        <p style={{ ...note, fontSize: 19, fontWeight: 700, color: "#ecdcb8" }}>Your password has been changed.</p>
+        <p style={{ ...note, marginTop: 6 }}>You can sign in with it now.</p>
+        <p style={link}>
+          <a href="/login">Go to sign in →</a>
+        </p>
       </>
     );
   }
+  const busy = state === "busy" || !password || !confirm;
   return (
-    <>
-      <p style={{ marginTop: 0 }}>Choose a new password. It needs at least 10 characters.</p>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          save();
-        }}
-      >
-        <label htmlFor="rr-new-pw" style={{ fontSize: 13, color: "#c9bfa6" }}>New password</label>
-        <input id="rr-new-pw" style={field} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" maxLength={128} />
-        <label htmlFor="rr-new-pw2" style={{ fontSize: 13, color: "#c9bfa6" }}>New password again</label>
-        <input id="rr-new-pw2" style={field} type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" maxLength={128} />
-        {error && (
-          <p style={{ color: "#e08a7a", margin: "0 0 10px" }}>
-            {error} {/link|expired|used/i.test(error) && <a href="/lost-password" style={gold}>Ask for a new link →</a>}
-          </p>
-        )}
-        <button className="button" type="submit" disabled={state === "busy" || !password || !confirm}>
-          {state === "busy" ? "Saving…" : "Set my new password"}
-        </button>
-      </form>
-    </>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        save();
+      }}
+      style={{ display: "grid", gap: 14 }}
+    >
+      <p style={note}>Choose a new password. It needs at least 10 characters.</p>
+      <label>
+        <span style={fieldLabel}>New Password:</span>
+        <input style={parchmentField} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" maxLength={128} />
+      </label>
+      <label>
+        <span style={fieldLabel}>New Password Again:</span>
+        <input style={parchmentField} type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" maxLength={128} />
+      </label>
+      {error && (
+        <div role="alert" style={errorBox}>
+          {error} {/link|expired|used/i.test(error) && <a href="/lost-password">Ask for a new link →</a>}
+        </div>
+      )}
+      <button type="submit" disabled={busy} style={{ ...parchmentButton, fontSize: 26, opacity: busy ? 0.7 : 1, cursor: busy ? "default" : "pointer" }}>
+        {state === "busy" ? "Saving…" : "Set New Password!"}
+      </button>
+    </form>
   );
 }
