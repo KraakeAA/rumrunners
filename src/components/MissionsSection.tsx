@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useGame } from "@/components/GameContext";
 import Cutscene, { Portrait } from "@/components/Cutscene";
+import RankFilm, { missionFilmSrcs } from "@/components/RankFilm";
 import { CONTACTS, MISSIONS, missionByNumber, type ContactKey, type Line, type Mission } from "@/lib/missions";
 import { timerClock } from "@/lib/timers";
 
@@ -37,7 +38,8 @@ type View = {
   player: { money: number; bullets: number; health: number; city: string; jailed: number; firepower: number; protection: number };
 };
 type Reward = { cash: number; xp: number; items: string[]; car: string | null };
-type Scene = { lines: Line[]; scene: string; label: string; title: string; then?: () => void };
+// A mission scene plays as a film if there is one for it (film: the files to try), otherwise as the typed scene.
+type Scene = { lines: Line[]; scene: string; label: string; title: string; then?: () => void; film?: string[]; typed?: boolean };
 
 const GOLD = "#e4c04d";
 const n = (v: number) => Math.floor(v).toLocaleString("en-GB");
@@ -183,7 +185,7 @@ export default function MissionsSection() {
   }
 
   const play = (m: Mission, which: "intro" | "outro", then?: () => void) =>
-    setScene({ lines: m[which], scene: m.scene, label: `Mission ${m.n}`, title: m.title, then });
+    setScene({ lines: m[which], scene: m.scene, label: `Mission ${m.n}`, title: m.title, then, film: missionFilmSrcs(m.n, which, g.gender) });
 
   function takeJob(m: Mission) {
     play(m, "intro", () => act({ action: "start" }));
@@ -331,8 +333,7 @@ export default function MissionsSection() {
             </div>
           )}
           <p style={{ margin: "10px 12px 0", fontSize: 13, lineHeight: 1.5, color: "#c9bfa6" }}>{m.brief}</p>
-
-          {/* Not started yet */}
+                    {/* Not started yet */}
           {!cur.active && (
             <div style={{ padding: 12, textAlign: "center" }}>
               {readyIn > 0 ? (
@@ -356,7 +357,7 @@ export default function MissionsSection() {
               {cur.objectives.map((o) => (
                 <div key={o.i} style={{ padding: "8px 10px", marginTop: 6, borderRadius: 8, background: o.done ? "rgba(47,93,58,0.25)" : "#121815", border: `1px solid ${o.done ? "#2f5d3a" : "#2a342d"}` }}>
                   <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-                                        <span style={{ width: 18, height: 18, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", fontSize: 11, background: o.done ? "#2f8a4a" : "#0e1411", border: `1px solid ${o.done ? "#4fbf6f" : "#3d4a41"}`, color: "#fff", marginTop: 1 }}>
+                    <span style={{ width: 18, height: 18, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", fontSize: 11, background: o.done ? "#2f8a4a" : "#0e1411", border: `1px solid ${o.done ? "#4fbf6f" : "#3d4a41"}`, color: "#fff", marginTop: 1 }}>
                       {o.done ? "✓" : ""}
                     </span>
                     <div style={{ flex: 1, minWidth: 0, fontSize: 13.5, lineHeight: 1.4, color: o.done ? "#a9d8b4" : "#f1e8d3" }}>{o.text}</div>
@@ -510,7 +511,20 @@ export default function MissionsSection() {
         </>
       )}
 
-      {scene && (
+      {scene && scene.film && !scene.typed && (
+        <RankFilm
+          key={scene.film.join("|")}
+          srcs={scene.film}
+          onMissing={() => setScene((sc) => (sc ? { ...sc, typed: true } : sc))}
+          onDone={() => {
+            const then = scene.then;
+            setScene(null);
+            if (then) then();
+          }}
+        />
+      )}
+
+      {scene && (!scene.film || scene.typed) && (
         <Cutscene
           lines={scene.lines}
           scene={scene.scene}
