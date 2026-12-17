@@ -54,6 +54,9 @@ function CardArt({ c, size = 46 }: { c: Card; size?: number }) {
     const u = UNLOCKS[c.key as UnlockKey];
     if (u?.car) src = `/images/cars/${u.car}.webp`;
     else if (c.key === "armour") src = "/images/items/armoured-limousine.webp";
+    else if (c.key === "safehouse") src = "/images/racketpass/safehouse.webp";
+    else if (c.key === "safehouse_half") src = "/images/racketpass/key.webp";
+    else if (c.key.startsWith("title")) src = "/images/racketpass/seal.webp";
     emoji = c.key === "safehouse" ? "🏠" : c.key === "safehouse_half" ? "🔑" : c.key === "glow" ? "✨" : c.key.startsWith("title") ? "🎩" : "🎁";
   }
   if (c.kind === "item") emoji = c.key === "lootbox" ? "📦" : c.key === "coffee" ? "☕" : c.key === "beer" ? "🍺" : c.key === "ticket" ? "🎫" : c.key === "joint" ? "🌿" : "🎁";
@@ -181,6 +184,7 @@ function Reveal({ cards, big, onClose }: { cards: Card[]; big: boolean; onClose:
     </div>
   );
 }
+
 // ---------- One reward card on the track ----------
 function TierCard({
   cards,
@@ -283,7 +287,6 @@ function ContractRow({ k, busy, onHandIn }: { k: Contract; busy: boolean; onHand
     </div>
   );
 }
-
 // ---------- The page ----------
 export default function RacketPass() {
   const [data, setData] = useState<PassData | null>(null);
@@ -423,7 +426,8 @@ export default function RacketPass() {
     data.tier >= data.tiers
       ? trackWidth
       : (data.tier === 0 ? 0 : centre(data.tier)) + (centre(data.tier + 1) - (data.tier === 0 ? 0 : centre(data.tier))) * (intoTier / data.starsPerTier);
-    return (
+
+  return (
     <div className="rp" style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, color: "#f1e8d3", fontSize: 13 }}>
       <style>{CSS}</style>
 
@@ -448,7 +452,9 @@ export default function RacketPass() {
             <span style={{ fontSize: 10, letterSpacing: 1.5, color: "#9a937d" }}>FREE TRACK</span>
           )}
         </div>
-        <h1 className="rp-title" style={{ position: "relative", margin: "10px 0 2px", textAlign: "center", fontFamily: "Georgia, serif", fontSize: 31, lineHeight: 1.05, letterSpacing: 1 }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/racketpass/emblem.webp" alt="" className="rp-emblem" draggable={false} />
+        <h1 className="rp-title" style={{ position: "relative", margin: "2px 0 2px", textAlign: "center", fontFamily: "Georgia, serif", fontSize: 31, lineHeight: 1.05, letterSpacing: 1 }}>
           THE RACKET PASS
         </h1>
         <div style={{ position: "relative", textAlign: "center", fontSize: 12, color: "#b7ad93" }}>Every job you pull gets you closer to the top.</div>
@@ -575,8 +581,7 @@ export default function RacketPass() {
           </div>
         )}
       </div>
-
-      {/* ---------- GOLD PASS OFFER ---------- */}
+            {/* ---------- GOLD PASS OFFER ---------- */}
       {(!data.gold || data.skip < 10) && (
         <div className="rp-offer" style={{ ...section, border: "1px solid #a8822f", background: "radial-gradient(130% 100% at 50% 0%, #3a2c0c 0%, #15110a 70%)" }}>
           <div style={{ padding: "14px 14px 4px", textAlign: "center" }}>
@@ -689,9 +694,11 @@ export default function RacketPass() {
       </div>
 
       {data.unlocks.includes("safehouse") && (
-        <Link href="/safehouse" style={{ display: "block", ...section, padding: "12px 14px", textDecoration: "none", color: "#f1e8d3" }}>
-          <span style={{ fontSize: 15 }}>🏠 Your Safe House</span>
-          <span style={{ float: "right", color: GOLD_SOFT }}>Open ›</span>
+        <Link href="/safehouse" style={{ display: "flex", alignItems: "center", gap: 12, ...section, padding: "10px 14px", textDecoration: "none", color: "#f1e8d3" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/racketpass/safehouse.webp" alt="" width={44} height={44} style={{ objectFit: "contain", filter: "drop-shadow(0 2px 4px rgba(0,0,0,0.7))" }} />
+          <span style={{ flex: 1, fontFamily: "Georgia, serif", fontSize: 16 }}>Your Safe House</span>
+          <span style={{ color: GOLD_SOFT }}>Open ›</span>
         </Link>
       )}
 
@@ -703,6 +710,8 @@ export default function RacketPass() {
 const CSS = `
 .rp-title{background:linear-gradient(100deg,#a8822f 0%,#ffe9a0 22%,#e4c04d 40%,#fff6d0 50%,#e4c04d 60%,#a8822f 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #000);animation:rpSheen 4.5s linear infinite}
 @keyframes rpSheen{0%{background-position:120% 0}100%{background-position:-120% 0}}
+.rp-emblem{position:relative;display:block;width:92px;height:92px;margin:8px auto 0;object-fit:contain;filter:drop-shadow(0 0 14px rgba(255,205,90,0.55)) drop-shadow(0 4px 6px rgba(0,0,0,0.8));animation:rpFloat 4s ease-in-out infinite}
+@keyframes rpFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 .rp-deco{position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(228,192,77,0.06) 0 1px,transparent 1px 22px),radial-gradient(60% 40% at 50% 0%,rgba(255,220,120,0.25),transparent 70%);pointer-events:none}
 .rp-badge{width:66px;height:66px;flex-shrink:0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 28%,#fff3c4,#e4c04d 55%,#a8822f 100%);border:3px solid #ffe39a;box-shadow:0 0 0 3px #3d3112,0 0 22px rgba(228,192,77,0.65);animation:rpGlow 2.4s ease-in-out infinite}
 @keyframes rpGlow{0%,100%{box-shadow:0 0 0 3px #3d3112,0 0 14px rgba(228,192,77,0.45)}50%{box-shadow:0 0 0 3px #3d3112,0 0 28px rgba(255,214,100,0.9)}}
@@ -718,5 +727,5 @@ const CSS = `
 .rp-pop{opacity:0;transform:scale(0.3) rotate(-8deg);animation:rpPop 520ms cubic-bezier(.2,1.6,.4,1) forwards}
 @keyframes rpPop{to{opacity:1;transform:scale(1) rotate(0)}}
 .rp-title-pop{animation:rpPop 520ms cubic-bezier(.2,1.6,.4,1) both}
-@media (prefers-reduced-motion: reduce){.rp-title,.rp-badge,.rp-shine,.rp-ready,.rp-node-now,.rp-rays,.rp-pop,.rp-title-pop{animation:none!important;opacity:1!important;transform:none!important}}
+@media (prefers-reduced-motion: reduce){.rp-title,.rp-badge,.rp-shine,.rp-ready,.rp-node-now,.rp-rays,.rp-pop,.rp-title-pop,.rp-emblem{animation:none!important;opacity:1!important;transform:none!important}}
 `;
