@@ -11,7 +11,7 @@ import { refreshStatsIfDue } from "@/lib/gamestats";
 import { cookies } from "next/headers";
 import { DEVICE_COOKIE, noteDevice, noteFingerprint } from "@/lib/devicelog";
 import { STORY_NAMES } from "@/lib/storynames";
-import { touchPass } from "@/lib/racketpass-server";
+import { checkPassTier } from "@/lib/racketpass-server";
 
 export async function POST(req: Request) {
   try {
@@ -67,7 +67,7 @@ export async function POST(req: Request) {
     noteFingerprint(userId, sent?.fp, req.headers.get("user-agent") ?? "").catch(() => {});
 
     // The Racket Pass: deals the day's contracts and banks yesterday's Stars once a new day starts. In the background.
-    touchPass(player.id, player.rankLevel).catch(() => {});
+    checkPassTier(player.id, player.rankLevel).catch(() => {});
 
     // A referred friend earns a "day played" for each different day they are active.
     if (active) noteDay(player.id).catch(() => {});
