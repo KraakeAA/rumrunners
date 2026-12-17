@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { carModel, makePlate } from "@/lib/era";
 import { supplyType } from "@/lib/supplies";
 import {
+  GOLD_FREE,
   PASS_TIERS,
   TIERS,
   UNLOCKS,
@@ -14,6 +15,7 @@ import {
   tierOf,
   ukDay,
   ukWeek,
+  rewardLabel,
   type Contract,
   type Counters,
   type Reward,
@@ -62,6 +64,16 @@ const baseOf = (v: unknown): Base | null => {
 // Makes this season's row if it is missing and moves the day and week on. Cheap when nothing has changed:
 // the counters are only read when a new day or week starts. Called from the presence ping and the pass page.
 export async function touchPass(playerId: string, rankLevel: number, now = Date.now()) {
+  const row = await touchPassRow(playerId, rankLevel, now);
+  // The Gold track is free for now (GOLD_FREE in lib/racketpass.ts): hand it to anyone who hasn't got it yet.
+  if (GOLD_FREE && row && !row.gold) {
+    await prisma.passProgress.updateMany({ where: { id: row.id, gold: false }, data: { gold: true } });
+    return { ...row, gold: true };
+  }
+  return row;
+}
+
+async function touchPassRow(playerId: string, rankLevel: number, now: number) {
   const season = await currentSeason();
   const today = ukDay(now);
   const week = ukWeek(now);
@@ -78,7 +90,8 @@ export async function touchPass(playerId: string, rankLevel: number, now = Date.
           dayBase: { c, contracts: pickContracts(today, rankLevel, false) } as unknown as Prisma.InputJsonValue,
           week,
           weekBase: { c, contracts: pickContracts(week, rankLevel, true) } as unknown as Prisma.InputJsonValue,
-          streak: 1
+          streak: 1,
+          gold: GOLD_FREE
         }
       });
     } catch {
@@ -131,6 +144,7 @@ export async function passView(playerId: string, rankLevel: number) {
       claimed: done.includes(k.key)
     }));
   const unlocks = await prisma.passUnlock.findMany({ where: { playerId }, select: { key: true } });
+  await tellNewTier(playerId, row, tier).catch(() => {});
   return {
     row,
     stars,
@@ -140,6 +154,46 @@ export async function passView(playerId: string, rankLevel: number) {
     weekly: progress(wk?.contracts, wk?.c, row.weekDone),
     unlocks: unlocks.map((u) => u.key)
   };
+}
+
+// ---------- Tier-up mail ----------
+// When a player reaches a new tier, one message goes to their inbox listing what is waiting for them.
+// Only the request that moves "notified" on sends it, so two at once can't send it twice.
+async function tellNewTier(playerId: string, row: { id: string; notified: number; gold: boolean }, tier: number) {
+  if (tier <= row.notified) return;
+  const moved = await prisma.passProgress.updateMany({ where: { id: row.id, notified: row.notified }, data: { notified: tier } });
+  if (moved.count !== 1) return;
+  const from = row.notified + 1;
+  const lines: string[] = [];
+  for (let t = from; t <= tier && lines.length < 12; t++) {
+    const free = TIERS[t - 1]?.free.map(rewardLabel) ?? [];
+    const gold = row.gold ? (TIERS[t - 1]?.gold.map(rewardLabel) ?? []) : [];
+    lines.push(`Tier ${t}: ${[...free, ...gold].join(", ")}`);
+  }
+  if (tier - from + 1 > lines.length) lines.push(`…and ${tier - from + 1 - lines.length} more tiers.`);
+  const top = tier >= PASS_TIERS;
+  await prisma.message.create({
+    data: {
+      toId: playerId,
+      fromName: "The Racket Pass",
+      subject: top ? "🏆 You've reached the top tier!" : from === tier ? `⭐ Tier ${tier} reached!` : `⭐ Tiers ${from} to ${tier} reached!`,
+      body: `${top ? "You've done the whole Racket Pass this season. Well played." : "Nice work. You've climbed the Racket Pass."}\n\nWaiting for you:\n${lines.join("\n")}\n\nOpen the Racket Pass (Resources menu) to claim your rewards.${row.gold ? "" : "\n\nGold Pass owners get a second reward on every tier."}`
+    }
+  });
+}
+
+// Called from the presence ping, so a tier earned anywhere in the game is told about within a couple of minutes.
+// Checked at most once every 2 minutes per player to keep the database quiet.
+const lastCheck = new Map<string, number>();
+export async function checkPassTier(playerId: string, rankLevel: number) {
+  const now = Date.now();
+  if (now - (lastCheck.get(playerId) ?? 0) < 120_000) {
+    await touchPass(playerId, rankLevel);
+    return;
+  }
+  lastCheck.set(playerId, now);
+  if (lastCheck.size > 20_000) lastCheck.clear();
+  await passView(playerId, rankLevel);
 }
 
 // ---------- Rewards ----------
