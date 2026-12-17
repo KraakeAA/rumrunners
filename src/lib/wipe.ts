@@ -11,6 +11,7 @@
 // crew, everything. Only trades, listings and auctions are cancelled for them too, and whatever of theirs
 // was in one comes back to them.
 //
+// Racket Pass: a new season starts, but permanent pass rewards (safe house, titles, glow, pass cars and protection) are kept.
 // What stays for everyone: accounts, usernames, staff roles and bans, profile pictures and quotes, letters, the forums
 // (apart from disbanded crews' boards), the global and private chat, friends, the Graveyard, polls, updates, help tickets,
 // referrals and the admin log. Players' gold stays too unless wipeGold is set.
@@ -19,6 +20,7 @@ import { prisma } from "@/lib/prisma";
 import { FACTORY, HOUSE_MAX_BET } from "@/lib/venues";
 import { rankForLevel } from "@/lib/ranks";
 import { getGameStats, STATS_RESET_KEY } from "@/lib/gamestats";
+import { nextSeason, regrantAfterWipe } from "@/lib/racketpass-server";
 
 const SHIELD_MS = 7 * 24 * 60 * 60 * 1000; // the same new-player shield a sign-up or a rebirth gets
 
@@ -212,6 +214,15 @@ export async function wipeEverything(opts: { wipeGold: boolean }): Promise<WipeC
           introSeenAt: null, // everyone sees the opening scene again at the start of the new round
           suppliesUsedAt: Prisma.DbNull // found-item waits start fresh
         }
+      });
+
+      // 8b. The Racket Pass: a new season starts (everyone's tiers and Stars begin again), but permanent rewards carry
+      //     over. The safe house and titles simply stay unlocked; the pass cars and protection are handed back now.
+      await nextSeason(tx);
+      await regrantAfterWipe(tx, keep);
+      await tx.player.updateMany({
+        where: { id: player },
+        data: { safeEnteredAt: null, safeUntil: null, safeDay: null, safeUsedMs: 0, safeLastIn: null, safeLastOut: null, lastShotAt: null, lastFiredAt: null }
       });
 
       // 9. The game statistics start again from 0: lives that ended before the reset no longer count, saved copies
