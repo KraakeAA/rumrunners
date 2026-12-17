@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { UNLOCKS, type UnlockKey } from "@/lib/racketpass";
+import Trailer from "@/components/Trailer";
 
 // The Racket Pass page: the season's 50 tiers on one sliding track (Free on top, Gold underneath), the Stars bar,
 // the daily and weekly contracts, and the Gold Pass offer. The rules and rewards are in lib/racketpass.ts.
@@ -477,6 +478,8 @@ export default function RacketPass() {
           </div>
         </div>
       </div>
+
+      <Trailer variant="card" />
 
       {data.freeGold && (
         <div className="rp-ready" style={{ marginTop: 12, padding: "10px 12px", borderRadius: 12, border: "2px solid #ffe39a", background: "linear-gradient(180deg, #4a3a12, #1f180a)", textAlign: "center", boxShadow: "0 0 18px rgba(255,214,100,0.45)" }}>
