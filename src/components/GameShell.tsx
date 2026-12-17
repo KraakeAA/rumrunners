@@ -23,6 +23,7 @@ import CrimePopup from "@/components/CrimePopup";
 import FoundItemPop, { type FoundItem } from "@/components/FoundItemPop";
 import CasinoManage, { type OwnedCasino } from "@/components/CasinoManage";
 import PromotionPopup from "@/components/PromotionPopup";
+import RacketPassAd from "@/components/RacketPassAd";
 import BreakoutPopup from "@/components/BreakoutPopup";
 import { Banner, slugify } from "@/components/GameImage";
 import { wealthStatus } from "@/lib/wealth";
@@ -472,7 +473,6 @@ function auctionTimer(l: AuctionNew, clock: number): string {
   }
   return "Hammer down";
 }
-
 // The picture in the new-lot banner: the car, or the gun or protection.
 function AuctionBannerArt({ lot }: { lot: AuctionNew }) {
   const [bad, setBad] = useState(false);
@@ -528,7 +528,7 @@ function FaceIcon({ bottom = 10, gender }: { bottom?: number; gender?: string | 
   // A woman's face falls back to the man's until her picture is uploaded.
   const srcs = characterSrcs(gender, "unarmed-plain");
   const [tried, setTried] = useState(0);
-    const bad = tried >= srcs.length;
+  const bad = tried >= srcs.length;
   const FACE_SRC = srcs[Math.min(tried, srcs.length - 1)];
   if (bad) {
     return (
@@ -856,7 +856,7 @@ export default function GameShell({
   const [auctionLive, setAuctionLive] = useState(false);
   // A banner for a lot somebody has just put up. The first check only notes what is already there.
   const [auctionNew, setAuctionNew] = useState<AuctionNew | null>(null);
-  const auctionSeenRef = useRef<string | undefined>(undefined);
+    const auctionSeenRef = useRef<string | undefined>(undefined);
   const auctionShownAtRef = useRef(0);
   const [auctionClock, setAuctionClock] = useState(() => Date.now());
   useEffect(() => {
@@ -897,7 +897,7 @@ export default function GameShell({
         const d = await r.json();
         if (mine < shown) return;
         shown = mine;
-                const left: unknown = Array.isArray(d.inmatesLeft) ? d.inmatesLeft : d.jailLeft;
+        const left: unknown = Array.isArray(d.inmatesLeft) ? d.inmatesLeft : d.jailLeft;
         if (Array.isArray(left)) {
           const at = Date.now();
           jailEndsRef.current = left.map((ms: number) => at + Number(ms));
@@ -1209,8 +1209,7 @@ export default function GameShell({
         rank: data.rank,
         jailSeconds: data.jailSeconds ?? 0
       });
-
-      setNotice("");
+            setNotice("");
     } catch {
       setNotice("Unable to connect. Please try again.");
     } finally {
@@ -1347,7 +1346,7 @@ export default function GameShell({
     const casinoWagered = stats.casinoByGame.reduce((n, g) => n + g.wagered, 0);
     const casinoReturned = stats.casinoByGame.reduce((n, g) => n + g.returned, 0);
     const casinoNet = casinoReturned - casinoWagered;
-        const casinoBiggest = stats.casinoByGame.reduce(
+    const casinoBiggest = stats.casinoByGame.reduce(
       (n, g) => Math.max(n, g.biggestPayout),
       0
           );
@@ -1541,8 +1540,7 @@ export default function GameShell({
               <StatGroup title="Forums" />
               <StatRow label="Topics started" value={stats.forumTopics.toLocaleString("en-GB")} />
               <StatRow label="Posts written" value={stats.forumPosts.toLocaleString("en-GB")} />
-
-              <StatGroup title="Account" />
+                            <StatGroup title="Account" />
               <StatRow label="Username" value={player.username} />
               <StatRow
                 label="Member since"
@@ -1738,7 +1736,7 @@ export default function GameShell({
 
               <span
                 role="button"
-                                onClick={() => navigate("Gold")}
+                onClick={() => navigate("Gold")}
                 style={{ display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", fontSize: 10, lineHeight: 1.15, cursor: "pointer" }}
               >
                 <GoldIcon size={11} />
@@ -1949,8 +1947,7 @@ export default function GameShell({
               </span>
             )}
           </button>
-
-          <button
+                    <button
             type="button"
             aria-label={jailCount > 0 ? `Jail, ${jailCount} inmates` : "Jail"}
             title="Jail"
@@ -2132,7 +2129,7 @@ export default function GameShell({
               boxShadow: "0 4px 14px rgba(0,0,0,0.6)",
               color: "#f1e3b8",
               fontFamily: "Georgia, serif",
-                            fontSize: 12,
+              fontSize: 12,
               lineHeight: 1.35,
               textAlign: "left",
               cursor: "pointer"
@@ -2309,8 +2306,7 @@ export default function GameShell({
                   >
                     « {menuGroup}
                   </button>
-
-                  <div className="nav-buttons">
+                                    <div className="nav-buttons">
                     {groups
                                             .find((g) => g.title === menuGroup)
                       ?.items.map((item) => (
@@ -2505,7 +2501,7 @@ export default function GameShell({
               side.casinos.map((c) => (
                 <div key={`${c.city}-${c.game}`} style={{ padding: "2px 8px 3px", fontSize: 11 }}>
                   <div style={{ color: "#f1e8d3" }}>
-                                        <span aria-hidden="true" style={{ color: "#4aa8ff", marginRight: 5 }}>◆</span>
+                    <span aria-hidden="true" style={{ color: "#4aa8ff", marginRight: 5 }}>◆</span>
                     {c.city} {c.game.toLowerCase()}
                   </div>
                   <button
@@ -2536,6 +2532,7 @@ export default function GameShell({
       <Christmas />
       <OpeningScene />
       <CharacterSelect />
+      <RacketPassAd />
       <footer className="footer">
         RUMRUNNERS · A CITY WITH ITS OWN RULES
       </footer>
