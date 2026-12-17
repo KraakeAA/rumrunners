@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { userTag } from "@/lib/mailtext";
 import { SHIELD_BREAK_WEALTH } from "@/lib/wealth";
 import { protectionMultiplier } from "@/lib/store";
+import { inSafeHouse, stayCovering } from "@/lib/safehouse";
 
 export type DetectiveKey = "slow" | "medium" | "fast";
 
@@ -115,7 +116,17 @@ export async function settleHunts(hunterId: string) {
   for (const h of due) {
     const target = await prisma.player.findUnique({
       where: { id: h.targetId },
-      select: { currentCity: true, health: true, username: true }
+      select: {
+        currentCity: true,
+        health: true,
+        username: true,
+        safeEnteredAt: true,
+        safeUntil: true,
+        safeDay: true,
+        safeUsedMs: true,
+        safeLastIn: true,
+        safeLastOut: true
+      }
     });
 
     if (!target || target.health <= 0) {
@@ -133,7 +144,17 @@ export async function settleHunts(hunterId: string) {
       continue;
     }
 
-    const endsAt = new Date(h.foundAt.getTime() + windowMinutesFor(h.tier) * 60_000);
+    // Safe House: while the target is inside, the detective can't find him. If he would have reported during a
+    // stay, he picks up the trail the moment the target came out instead.
+    if (inSafeHouse(target, now.getTime())) continue;
+    let foundAt = h.foundAt;
+    const stay = stayCovering(target, foundAt.getTime(), now.getTime());
+    if (stay && Number.isFinite(stay.out)) {
+      foundAt = new Date(stay.out);
+      await prisma.hunt.updateMany({ where: { id: h.id, status: "searching" }, data: { foundAt } });
+    }
+
+    const endsAt = new Date(foundAt.getTime() + windowMinutesFor(h.tier) * 60_000);
     const moved = await prisma.hunt.updateMany({
       where: { id: h.id, status: "searching" },
       data: { status: "found", foundCity: target.currentCity, windowEndsAt: endsAt }
