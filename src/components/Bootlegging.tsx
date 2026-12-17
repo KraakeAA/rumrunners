@@ -25,6 +25,8 @@ type Data = {
   used: number;
   market: Row[];
   spike: SpikeInfo | null;
+  // This player's haggled deal here: level -2 to +2 (4% a step), seconds to the next try, and their chance.
+  haggle?: { level: number; max: number; waitLeft: number; chance: number };
 };
 
 const bar: CSSProperties = {
@@ -139,6 +141,7 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
   const [shown, setShown] = useState(false);
   const [fetchedAt, setFetchedAt] = useState(() => Date.now());
   const [dropArm, setDropArm] = useState("");
+  const [way, setWay] = useState<"up" | "down">("down");
 
   // A result appears in the middle of the screen, then fades away.
   useEffect(() => {
@@ -209,6 +212,28 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
     }
   }
 
+  // Try to talk the prices here up or down.
+  async function haggle() {
+    setBusy(true);
+    setMessage("");
+    try {
+      const r = await fetch("/api/game/bootlegging", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "haggle", way })
+      });
+      const j = await r.json().catch(() => ({}));
+      setGood(r.ok && !!j.won);
+      setMessage(String(r.ok ? j.message ?? "Done." : j.error ?? "That did not work."));
+      await load();
+    } catch {
+      setGood(false);
+      setMessage("Could not reach the server.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (!data) {
     return (
       <div style={{ width: "100%", maxWidth: 560, margin: "0 auto" }}>
@@ -266,9 +291,49 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
           <div style={{ fontSize: 10, color: data.carName ? "#9a917b" : "#e0a24f", marginTop: 2 }}>
             {data.carName ? `Booze goes straight into the boot of your ${data.carName}` : "No car equipped here. Equip one on the Cars page to buy booze."}
           </div>
-        </div>
 
-        <div style={subBar}>Market</div>
+          {data.haggle && !data.jailed && (() => {
+            const h = data.haggle;
+            const left = Math.max(0, h.waitLeft - Math.floor((now - fetchedAt) / 1000));
+            const atTop = way === "up" && h.level >= h.max;
+            const atBottom = way === "down" && h.level <= -h.max;
+            const blocked = busy || left > 0 || atTop || atBottom;
+            return (
+              <div style={{ marginTop: 7, paddingTop: 7, borderTop: "1px solid #3d4a41" }}>
+                <div style={{ fontSize: 11, color: "#f7efdb", marginBottom: 4 }}>Negotiate booze prices</div>
+                <div role="radiogroup" aria-label="Negotiate prices" style={{ display: "flex", justifyContent: "center", gap: 16, fontSize: 12, marginBottom: 6 }}>
+                  {(["up", "down"] as const).map((w) => (
+                    <label key={w} style={{ display: "flex", alignItems: "center", gap: 5, cursor: "pointer", color: way === w ? "#f7efdb" : "#9a917b" }}>
+                      <input
+                        type="radio"
+                        name="haggle-way"
+                        checked={way === w}
+                        onChange={() => setWay(w)}
+                        style={{ width: 16, height: 16, margin: 0, accentColor: "#c9a35a" }}
+                      />
+                      {w === "up" ? "Higher" : "Lower"}
+                    </label>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  disabled={blocked}
+                  onClick={haggle}
+                  style={{ ...tradeBtn, width: "70%", maxWidth: 220, padding: "6px 0", fontSize: 12, background: "#6b5520", borderColor: "#d2ac42", opacity: blocked ? 0.5 : 1 }}
+                >
+                  {left > 0 ? `Try again in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : atTop ? "As high as it goes" : atBottom ? "As low as it goes" : "Negotiate"}
+                </button>
+                <div style={{ fontSize: 10, marginTop: 4, color: h.level > 0 ? "#8fdf9a" : h.level < 0 ? "#8ad0f5" : "#9a917b" }}>
+                  {h.level === 0 ? "Normal prices" : `Prices here ${Math.abs(h.level) * 4}% ${h.level > 0 ? "higher" : "lower"} for you`} · {h.chance}% chance
+                </div>
+                <div style={{ fontSize: 9, color: "#8f8873", marginTop: 2 }}>
+                  Up to {h.max} times each way. One try every 5 minutes. Buying booze or leaving the city puts prices back to normal.
+                </div>
+              </div>
+            );
+          })()}
+        </div>
+                <div style={subBar}>Market</div>
         <div style={grid}>
           {data.market.map((m) => (
             <div key={m.key} style={tile}>
