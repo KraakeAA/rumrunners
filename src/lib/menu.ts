@@ -28,7 +28,7 @@ export const MENU_GROUPS = [
   {
     title: "Resources",
     items: [
-      "Bullet Factory", "Store", "Escrow", "Gold", "Racket Pass",
+      "Daily Rewards", "Bullet Factory", "Store", "Escrow", "Gold", "Racket Pass",
       "Marketplace", "Auction House", "Hospital", "Jail", "Safe House", "Local Bank",
       "Stock Market", "Travel", "Cars", "Brothel", "Speakeasy"
     ]
