@@ -353,8 +353,8 @@ const menuGroups = [
   {
     title: "Resources",
     items: [
-      "Bullet Factory", "Store", "Escrow", "Gold",
-      "Marketplace", "Auction House", "Hospital", "Jail", "Local Bank",
+      "Bullet Factory", "Store", "Escrow", "Gold", "Racket Pass",
+      "Marketplace", "Auction House", "Hospital", "Jail", "Safe House", "Local Bank",
       "Stock Market", "Travel", "Cars", "Brothel", "Speakeasy"
     ]
   },
@@ -521,14 +521,14 @@ function TopIcon({ src, lit, size, fallback }: { src: string; lit: boolean; size
 
 // The little face in the top-left box: a close crop of the character picture.
 // If you want it framed differently, change these three numbers.
-const FACE_ZOOM = 8; // bigger = closer in
+const FACE_ZOOM = 3.2; // bigger = closer in
 const FACE_X = 50; // % across the picture where the face is
-const FACE_Y = 7; // % down the picture where the face is
+const FACE_Y = 22; // % down the picture where the face is
 function FaceIcon({ bottom = 10, gender }: { bottom?: number; gender?: string | null }) {
   // A woman's face falls back to the man's until her picture is uploaded.
   const srcs = characterSrcs(gender, "unarmed-plain");
   const [tried, setTried] = useState(0);
-  const bad = tried >= srcs.length;
+    const bad = tried >= srcs.length;
   const FACE_SRC = srcs[Math.min(tried, srcs.length - 1)];
   if (bad) {
     return (
@@ -540,7 +540,7 @@ function FaceIcon({ bottom = 10, gender }: { bottom?: number; gender?: string | 
       </svg>
     );
   }
-    return (
+  return (
     <>
       <img key={FACE_SRC} src={FACE_SRC} alt="" onError={() => setTried((t) => t + 1)} style={{ display: "none" }} />
       <span
@@ -897,7 +897,7 @@ export default function GameShell({
         const d = await r.json();
         if (mine < shown) return;
         shown = mine;
-        const left: unknown = Array.isArray(d.inmatesLeft) ? d.inmatesLeft : d.jailLeft;
+                const left: unknown = Array.isArray(d.inmatesLeft) ? d.inmatesLeft : d.jailLeft;
         if (Array.isArray(left)) {
           const at = Date.now();
           jailEndsRef.current = left.map((ms: number) => at + Number(ms));
@@ -923,7 +923,7 @@ export default function GameShell({
     return () => {
       alive = false;
       window.clearInterval(t);
-            window.removeEventListener("rr-jail", fromPage);
+      window.removeEventListener("rr-jail", fromPage);
       window.removeEventListener("focus", look);
       document.removeEventListener("visibilitychange", look);
     };
@@ -1347,7 +1347,7 @@ export default function GameShell({
     const casinoWagered = stats.casinoByGame.reduce((n, g) => n + g.wagered, 0);
     const casinoReturned = stats.casinoByGame.reduce((n, g) => n + g.returned, 0);
     const casinoNet = casinoReturned - casinoWagered;
-    const casinoBiggest = stats.casinoByGame.reduce(
+        const casinoBiggest = stats.casinoByGame.reduce(
       (n, g) => Math.max(n, g.biggestPayout),
       0
           );
@@ -1402,7 +1402,7 @@ export default function GameShell({
           }}
         >
           {statsCategory === "Current" && (
-                      <>
+            <>
               <StatGroup title="Crimes" />
               <StatRow label="Crimes succeeded" value={succeeded.toLocaleString("en-GB")} />
               <StatRow label="Success percentage" value={pct(succeeded, attempts)} />
@@ -1738,7 +1738,7 @@ export default function GameShell({
 
               <span
                 role="button"
-                onClick={() => navigate("Gold")}
+                                onClick={() => navigate("Gold")}
                 style={{ display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", fontSize: 10, lineHeight: 1.15, cursor: "pointer" }}
               >
                 <GoldIcon size={11} />
@@ -1795,7 +1795,7 @@ export default function GameShell({
                   left: 0,
                   right: 0,
                   marginTop: 1,
-                                    textAlign: "center",
+                  textAlign: "center",
                   fontSize: 8,
                   lineHeight: "9px",
                   color: "#fff",
@@ -2132,7 +2132,7 @@ export default function GameShell({
               boxShadow: "0 4px 14px rgba(0,0,0,0.6)",
               color: "#f1e3b8",
               fontFamily: "Georgia, serif",
-              fontSize: 12,
+                            fontSize: 12,
               lineHeight: 1.35,
               textAlign: "left",
               cursor: "pointer"
@@ -2222,7 +2222,8 @@ export default function GameShell({
               <span>Overcast</span>
             </div>
           </div>
-                    <div
+
+          <div
             className="city-era"
             role="button"
             title={showLocal ? "Tap for game time" : "Tap for your local time"}
@@ -2504,7 +2505,7 @@ export default function GameShell({
               side.casinos.map((c) => (
                 <div key={`${c.city}-${c.game}`} style={{ padding: "2px 8px 3px", fontSize: 11 }}>
                   <div style={{ color: "#f1e8d3" }}>
-                    <span aria-hidden="true" style={{ color: "#4aa8ff", marginRight: 5 }}>◆</span>
+                                        <span aria-hidden="true" style={{ color: "#4aa8ff", marginRight: 5 }}>◆</span>
                     {c.city} {c.game.toLowerCase()}
                   </div>
                   <button
