@@ -56,13 +56,6 @@ const POSTS_PER_PAGE = 20;
 // changes everywhere on the forums.
 const SIZE = { bar: 14, row: 11, name: 12, body: 12, small: 10, input: 16 };
 
-// A one-line reminder of the BB codes a post can use (see src/lib/bbcode.tsx).
-const BB_HINT = (
-  <div style={{ margin: "4px 4px 6px", fontSize: 10, lineHeight: 1.4, color: "#9a937d", textAlign: "center" }}>
-    [b]bold[/b] · [i]italic[/i] · [u]underline[/u] · [s]strike[/s] · [color=gold]colour[/color] · [size=5]big[/size] · [center]middle[/center] · [hr]
-  </div>
-);
-
 const bar: CSSProperties = {
   position: "relative",
   padding: "3px 8px",
@@ -937,7 +930,6 @@ export default function ForumBoard({
                     </button>
                   ))}
                 </div>
-                {BB_HINT}
             </>
           </div>
         </>
@@ -965,7 +957,6 @@ export default function ForumBoard({
               onChange={(e) => setBody(e.target.value)}
               style={{ ...whiteBox, margin: "4px 0 6px" }}
             />
-            {BB_HINT}
             {category === "CLASSIFIEDS" && (
               <>
                 <label style={{ fontSize: SIZE.name, color: "#d4cab2" }}>Category:</label>
