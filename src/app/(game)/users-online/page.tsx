@@ -13,6 +13,7 @@ type OnlinePlayer = {
   isNpc?: boolean;
   incognito?: boolean;
   friend?: boolean;
+  glow?: boolean; // Racket Pass tier 40: the name glows gold
 };
 
 // Name colours: admins red, moderators green, help desk operators yellow, everyone else white.
@@ -25,6 +26,9 @@ function roleOf(p: OnlinePlayer): "admin" | "mod" | "helper" | "npc" | "user" {
 }
 // NPCs are only flagged for admins; the server never sends the flag to anyone else.
 const FRIEND_COLOUR = "#f0903a";
+// Racket Pass tier 40 (Gold): a gold name with a warm glow.
+const GLOW_COLOUR = "#ffdd7a";
+const GLOW_SHADOW = "0 0 6px rgba(255, 196, 60, 0.85), 0 0 12px rgba(255, 160, 0, 0.5)";
 const ROLE_COLOUR = { admin: "#e0584f", mod: "#6fcf6f", helper: "#e4c04d", npc: "#7fb3d5", user: "#f1e8d3" };
 const ROLE_TITLE = { admin: "Admin", mod: "Moderator", helper: "Help desk", npc: "NPC", user: "" };
 
@@ -112,8 +116,9 @@ export default function UsersOnlinePage() {
                     href={`/profile/${encodeURIComponent(player.username)}`}
                     title={roleOf(player) !== "user" ? ROLE_TITLE[roleOf(player)] : `${player.rank} (${player.rankLevel})`}
                     style={{
-                      color: player.friend && roleOf(player) === "user" ? FRIEND_COLOUR : ROLE_COLOUR[roleOf(player)],
-                      fontWeight: (roleOf(player) !== "user" && roleOf(player) !== "npc") || player.friend ? 700 : 400,
+                      color: player.friend && roleOf(player) === "user" ? FRIEND_COLOUR : player.glow && roleOf(player) === "user" ? GLOW_COLOUR : ROLE_COLOUR[roleOf(player)],
+                      fontWeight: (roleOf(player) !== "user" && roleOf(player) !== "npc") || player.friend || player.glow ? 700 : 400,
+                      textShadow: player.glow ? GLOW_SHADOW : undefined,
                       fontStyle: roleOf(player) === "npc" ? "italic" : "normal",
                       textDecoration: "none"
                     }}
