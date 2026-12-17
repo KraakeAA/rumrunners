@@ -31,7 +31,8 @@ export async function DELETE(request: NextRequest, context: Context) {
       return NextResponse.json({ error: "Post not found." }, { status: 404 });
     }
 
-    const isStaff = staffLevel(user) >= 2;
+    // Every staff member (help desk operators included) runs the forums.
+    const isStaff = staffLevel(user) >= 1;
     let crewLeader = false;
     if (post.topic.category.startsWith("CREW:")) {
       const crew = await prisma.crew.findUnique({
