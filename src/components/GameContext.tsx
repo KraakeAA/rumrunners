@@ -38,6 +38,8 @@ export type GameContextValue = {
   notice: string;
   commitCrime: (crimeId: string) => void;
   crimeLeft: (crimeId: string) => number;
+  // "man" or "woman": which character the player picked (Jack or Evie). Story films use it.
+  gender?: string | null;
 };
 
 export const GameContext = createContext<GameContextValue | null>(null);
