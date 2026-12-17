@@ -183,7 +183,7 @@ function GiftCard({ gift, busy, onClaim }: { gift: GiftView; busy: boolean; onCl
       <div style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
         <div style={{ fontSize: 13, fontWeight: 700, color: "#f2cf5a" }}>{gift.label}</div>
         <div style={{ fontSize: SIZE.small + 1, color: "#cfc6ad", marginTop: 2 }}>
-              One claim each, Thug rank or above.{gift.claimed > 0 ? ` Claimed by ${gift.claimed.toLocaleString("en-GB")} ${gift.claimed === 1 ? "player" : "players"} so far.` : ""}
+          One claim each, Thug rank or above.{gift.claimed > 0 ? ` Claimed by ${gift.claimed.toLocaleString("en-GB")} ${gift.claimed === 1 ? "player" : "players"} so far.` : ""}
         </div>
       </div>
       {gift.mine ? (
@@ -438,13 +438,13 @@ const stamp = (value: string) => {
     second: "2-digit",
     hour12: true
   }).formatToParts(new Date(value));
-    const g = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  const g = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
   return `${g("month")} ${nth(Number(g("day")))}, ${g("year")} ${g("hour")}:${g("minute")}:${g("second")} ${g("dayPeriod")}`;
 };
 // Turns "[quote=Name]...text...[/quote]" (what the (Q) button adds) into speech bubbles.
 // The older "[Name wrote]" quotes still work too.
 function renderBody(text: string) {
-  // Pictures first, then BB codes ([b], [color=red], [size=5], [center], [hr]...), then smileys and **bold** in the plain text.
+    // Pictures first, then BB codes ([b], [color=red], [size=5], [center], [hr]...), then smileys and **bold** in the plain text.
   const sm = (t: string, k: string) =>
     withImages(t, (c, kk) => bbNodes(c, (x, xk) => withSmileys(x, `${kk}-${xk}`), kk), k).flat();
   const out: ReactNode[] = [];
@@ -517,17 +517,18 @@ export default function ForumBoard({
   // The first time a forum loads, the Forum Rules open by themselves (without scrolling), so the reply box is ready at the top.
   const autoOpened = useRef(false);
   const skipScroll = useRef(false);
-  const [staff, setStaff] = useState(isAdmin ? 3 : leader ? 1 : 0);
+  // Real staff level only (0 player, 1 help desk, 2 mod, 3 admin). A crew leader's powers on their own board are checked separately.
+  const [staff, setStaff] = useState(isAdmin ? 3 : 0);
 
   // Helpers, moderators and admins can pin topics, so find out who this is.
   useEffect(() => {
     fetch("/api/balance", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (d && typeof d.staff === "number") setStaff(Math.max(d.staff, isAdmin ? 3 : leader ? 1 : 0));
+        if (d && typeof d.staff === "number") setStaff(Math.max(d.staff, isAdmin ? 3 : 0));
       })
       .catch(() => {});
-  }, [isAdmin, leader]);
+  }, [isAdmin]);
 
   const loadTopics = useCallback(async () => {
     setLoading(true);
@@ -756,14 +757,14 @@ export default function ForumBoard({
     window.location.href = `/helpdesk?${q.toString()}`;
   };
 
-  // Mods and admins can delete any reply, a crew leader can on the crew board, and anyone can delete their own.
+  // Staff (help desk operators, mods and admins) can delete any reply, a crew leader can on the crew board, and anyone can delete their own.
   const canDeletePost = (authorId: string) =>
-    staff >= 2 || isAdmin || (category === "CREW" && leader) || authorId === playerId;
+    staff >= 1 || isAdmin || (category === "CREW" && leader) || authorId === playerId;
 
   async function deletePost(id: string, author: string) {
     if (!window.confirm("Delete this reply?")) return;
     // Staff can clear out a spammer in one go.
-    const wipe = staff >= 2 || isAdmin ? window.confirm(`Also delete EVERYTHING else ${author} has posted on the forums?`) : false;
+    const wipe = staff >= 1 || isAdmin ? window.confirm(`Also delete EVERYTHING else ${author} has posted on the forums?`) : false;
     setError("");
     try {
       const r = await fetch(`/api/forum/post/${id}${wipe ? "?all=1" : ""}`, { method: "DELETE" });
@@ -864,7 +865,7 @@ export default function ForumBoard({
       <div
         style={{
           width: "100%",
-                    maxWidth: 560,
+          maxWidth: 560,
           margin: "0 auto",
           padding: "8px 6px",
           boxSizing: "border-box",
@@ -874,7 +875,7 @@ export default function ForumBoard({
           color: "#b7ad93"
         }}
       >
-        You are not currently in a crew.
+                You are not currently in a crew.
       </div>
     );
   }
@@ -1237,12 +1238,12 @@ export default function ForumBoard({
                   </option>
                 ))}
               </select>
-                          </div>
+            </div>
           )}
 
           {selected.id !== RULES_ID && (staff >= 1 || isAdmin || leader || selected.authorId === playerId) && (
             <div style={{ display: "flex", justifyContent: "flex-end", margin: "0 0 8px" }}>
-              <div style={{ width: "58%", border: "1px solid #6b5d3a", background: "#1f2a25" }}>
+                            <div style={{ width: "58%", border: "1px solid #6b5d3a", background: "#1f2a25" }}>
                 <div style={{ ...bar, fontSize: SIZE.name, padding: "3px 8px" }}>Privileges</div>
                 <div style={{ padding: 5 }}>
                   <select
@@ -1259,9 +1260,9 @@ export default function ForumBoard({
                     style={pill}
                   >
                     <option value="">---------</option>
-                    {(staff >= 1 || isAdmin) && <option value="pin">{selected.pinned ? "Unpin" : "Pin"}</option>}
+                    {(staff >= 1 || isAdmin || (category === "CREW" && leader)) && <option value="pin">{selected.pinned ? "Unpin" : "Pin"}</option>}
                     <option value="lock">{selected.locked ? "Unlock" : "Lock"}</option>
-                    {(isAdmin || leader || selected.authorId === playerId) && <option value="delete">Delete topic</option>}
+                    {(staff >= 1 || isAdmin || leader || selected.authorId === playerId) && <option value="delete">Delete topic</option>}
                   </select>
                 </div>
               </div>
