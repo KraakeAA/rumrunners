@@ -292,16 +292,11 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
             {data.carName ? `Booze goes straight into the boot of your ${data.carName}` : "No car equipped here. Equip one on the Cars page to buy booze."}
           </div>
 
-          {data.haggle && !data.jailed && (() => {
-            const h = data.haggle;
-            const left = Math.max(0, h.waitLeft - Math.floor((now - fetchedAt) / 1000));
-            const atTop = way === "up" && h.level >= h.max;
-            const atBottom = way === "down" && h.level <= -h.max;
-            const blocked = busy || left > 0 || atTop || atBottom;
-            return (
-              <div style={{ marginTop: 7, paddingTop: 7, borderTop: "1px solid #3d4a41" }}>
-                <div style={{ fontSize: 11, color: "#f7efdb", marginBottom: 4 }}>Negotiate booze prices</div>
-                <div role="radiogroup" aria-label="Negotiate prices" style={{ display: "flex", justifyContent: "center", gap: 16, fontSize: 12, marginBottom: 6 }}>
+          {data.haggle && !data.jailed && (
+            <div style={{ marginTop: 7, paddingTop: 7, borderTop: "1px solid #3d4a41" }}>
+              <div style={{ fontSize: 11, color: "#f7efdb", marginBottom: 5 }}>Negotiate booze prices</div>
+              <div style={{ position: "relative", display: "flex", justifyContent: "center", alignItems: "center", minHeight: 30, paddingBottom: 14 }}>
+                <div role="radiogroup" aria-label="Negotiate prices" style={{ display: "flex", gap: 16, fontSize: 12 }}>
                   {(["up", "down"] as const).map((w) => (
                     <label key={w} style={{ display: "flex", alignItems: "center", gap: 5, cursor: "pointer", color: way === w ? "#f7efdb" : "#9a917b" }}>
                       <input
@@ -315,23 +310,34 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
                     </label>
                   ))}
                 </div>
+                {/* A small gold bubble to the right, a little lower than the choices. The pop-up says if it worked, or how long to wait. */}
                 <button
                   type="button"
-                  disabled={blocked}
+                  disabled={busy}
                   onClick={haggle}
-                  style={{ ...tradeBtn, width: "70%", maxWidth: 220, padding: "6px 0", fontSize: 12, background: "#6b5520", borderColor: "#d2ac42", opacity: blocked ? 0.5 : 1 }}
+                  style={{
+                    position: "absolute",
+                    right: 0,
+                    top: 12,
+                    padding: "2px 14px",
+                    border: "2px solid #e4c482",
+                    borderRadius: 14,
+                    background: "linear-gradient(180deg, #d6b46a, #a8822f)",
+                    color: "#1a1208",
+                    fontSize: 12,
+                    fontWeight: 700,
+                    fontFamily: "inherit",
+                    lineHeight: 1.4,
+                    cursor: busy ? "default" : "pointer",
+                    opacity: busy ? 0.6 : 1,
+                    WebkitAppearance: "none"
+                  }}
                 >
-                  {left > 0 ? `Try again in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : atTop ? "As high as it goes" : atBottom ? "As low as it goes" : "Negotiate"}
+                  Commit
                 </button>
-                <div style={{ fontSize: 10, marginTop: 4, color: h.level > 0 ? "#8fdf9a" : h.level < 0 ? "#8ad0f5" : "#9a917b" }}>
-                  {h.level === 0 ? "Normal prices" : `Prices here ${Math.abs(h.level) * 4}% ${h.level > 0 ? "higher" : "lower"} for you`} · {h.chance}% chance
-                </div>
-                <div style={{ fontSize: 9, color: "#8f8873", marginTop: 2 }}>
-                  Up to {h.max} times each way. One try every 5 minutes. Buying booze or leaving the city puts prices back to normal.
-                </div>
               </div>
-            );
-          })()}
+            </div>
+          )}
         </div>
                 <div style={subBar}>Market</div>
         <div style={grid}>
