@@ -32,9 +32,7 @@ export async function safeBlock(
   now = Date.now()
 ): Promise<string | null> {
   if (me.jailUntil && me.jailUntil.getTime() > now) return "You can't reach your safe house from a prison cell.";
-  if ((me.travelArrivesAt && me.travelArrivesAt.getTime() > now) || (me.driveArrivesAt && me.driveArrivesAt.getTime() > now)) {
-    return "You're on the road. Get where you're going first.";
-  }
+  // Travel is instant: travelArrivesAt and driveArrivesAt are only the wait before the next trip, so they don't block.
   if (me.lastFiredAt && now - me.lastFiredAt.getTime() < SAFE_FIRED_LOCK_MS) {
     const m = Math.ceil((SAFE_FIRED_LOCK_MS - (now - me.lastFiredAt.getTime())) / 60_000);
     return `You fired on someone a moment ago. The safe house won't have you for another ${m} minute${m === 1 ? "" : "s"}.`;
