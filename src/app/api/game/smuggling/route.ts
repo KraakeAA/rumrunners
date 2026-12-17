@@ -237,7 +237,7 @@ export async function POST(req: Request) {
         const origin = (from[smoke.key] ??= {});
         origin[me.currentCity] = (origin[me.currentCity] ?? 0) + qty;
         (stock[me.currentCity] ??= {})[smoke.key] = shelfAfterBuy(stock, me.currentCity, smoke.key, capacity, qty);
-        // Buying ends any haggled deal: prices go back to normal (the 5 minute wait and the practice are kept).
+        // Buying ends any haggled deal: prices go back to normal (the 5 minute wait and the practice are kept). So does selling.
         const haggleReset =
           haggle.level !== 0
             ? { suppliesUsedAt: withHaggle(me.suppliesUsedAt, { ...haggle, city: null, level: 0 }, HAGGLE_SMOKES_KEY) as unknown as Prisma.InputJsonValue }
@@ -275,9 +275,15 @@ export async function POST(req: Request) {
       const newXp = me.experience + xp;
       const newLevel = Math.max(me.rankLevel, levelFromXp(newXp));
 
+      // Selling ends any haggled deal too: prices go back to normal.
+      const sellReset =
+        haggle.level !== 0
+          ? { suppliesUsedAt: withHaggle(me.suppliesUsedAt, { ...haggle, city: null, level: 0 }, HAGGLE_SMOKES_KEY) as unknown as Prisma.InputJsonValue }
+          : {};
       await tx.player.update({
         where: { id: me.id },
         data: {
+          ...sellReset,
           smokes: cargo,
           smokesFrom: from,
           money: { increment: earned },
