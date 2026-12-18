@@ -12,6 +12,7 @@ import {
   casinoDef,
   isHouseOnly,
   OPENING_WINDOW_MS,
+  snapSlotMaxBet,
 } from "@/lib/venues";
 import { ensureVenues } from "@/lib/venues-server";
 
@@ -80,10 +81,12 @@ export async function POST(req: Request) {
       if (action === "setMaxBet") {
         if (casino.ownerId !== player.id) throw new Error("NOT_OWNER");
         if (casino.escrowId) throw new Error("IN_ESCROW");
-        const maxBet = body?.unlimited === true ? ABSOLUTE_MAX_BET : Number(body?.maxBet);
+        let maxBet = body?.unlimited === true ? ABSOLUTE_MAX_BET : Number(body?.maxBet);
         if (!Number.isSafeInteger(maxBet) || maxBet < MIN_OWNER_MAX_BET || maxBet > ABSOLUTE_MAX_BET) {
           throw new Error("BAD_MAX_BET");
         }
+        // Slots players bet in set steps, so a Slots limit is rounded down to the nearest one.
+        if (casino.game === "Slots" && maxBet < ABSOLUTE_MAX_BET) maxBet = snapSlotMaxBet(maxBet);
         await tx.casino.update({ where: { id: casino.id }, data: { maxBet } });
         return { message: maxBet >= ABSOLUTE_MAX_BET ? "There is now no limit on bets." : `Maximum bet set to £${maxBet.toLocaleString("en-GB")}.` };
       }
