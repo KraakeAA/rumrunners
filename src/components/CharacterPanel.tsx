@@ -37,6 +37,7 @@ type Supply = {
   quantity: number; // uses left
   waitLeft: number; // seconds left when the panel last loaded
   waitTotal?: number; // the full wait after a use, in seconds
+  wait?: string; // items that share a wait share this name (the two cigarettes)
 };
 type Data = {
   name: string;
@@ -250,7 +251,7 @@ const FADE =
 
 // A large slot beside the figure: a label, the item's picture, its name and its rating.
 function SlotCard({
-  label,
+    label,
   item,
   rating,
   colour,
@@ -528,7 +529,7 @@ export default function CharacterPanel({
       const res = await fetch("/api/account/delete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: delPass })
+                body: JSON.stringify({ password: delPass })
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -686,6 +687,18 @@ export default function CharacterPanel({
 
   const supplies = data?.supplies ?? [];
   const supplyItem = supplies.find((x) => x.type === supplyPick) ?? null;
+  // The cool-down chips under the protection timer: one for each kind of item held that has a wait (both cigarettes share one).
+  const coolGroups: { wait: string; label: string; sign: string; type: string; count: number; left: number; total: number }[] = [];
+  for (const x of supplies) {
+    if (!x.waitTotal || x.waitTotal <= 0) continue;
+    const wait = x.wait ?? x.key;
+    const g = coolGroups.find((o) => o.wait === wait);
+    if (g) {
+      g.count += x.quantity;
+      continue;
+    }
+    coolGroups.push({ wait, label: WAIT_LABEL[wait] ?? x.name, sign: SUPPLY_SIGN[x.key] ?? "•", type: x.type, count: x.quantity, left: leftOf(x), total: x.waitTotal });
+  }
   const kitItem = data?.kit.find((k) => k.type === picked) ?? null;
   const foundItem = found.find((f) => f.id === foundPick) ?? null;
   const slotCol = (side: "left" | "right") =>
@@ -763,7 +776,7 @@ export default function CharacterPanel({
                 {data.rank} <span style={{ color: "#6b5d3a" }}>·</span> <span style={{ color: "#c69a48" }}>{data.wealth}</span>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr 1fr", gap: 6, marginTop: 8 }}>
-                {([
+                                {([
                   ["Cash", gbp(data.money), "#e8dcc0"],
                   ["Gold", data.gold.toLocaleString("en-GB"), "#e4c04d"],
                   ["Bullets", data.bullets.toLocaleString("en-GB"), "#c9bfa6"]
@@ -796,6 +809,55 @@ export default function CharacterPanel({
                     />
                   </div>
                   <div style={{ fontSize: 10, color: "#7f9aa8", marginTop: 3 }}>No one can shoot you. Attacking another player ends it.</div>
+                </div>
+              )}
+              {coolGroups.length > 0 && (
+                <div style={{ marginTop: 8, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(72px, 1fr))", gap: 5 }}>
+                  {coolGroups.map((g) => {
+                    const cooling = g.left > 0;
+                    const pct = cooling ? Math.max(0, Math.min(100, 100 - (g.left / g.total) * 100)) : 100;
+                    const accent = cooling ? "#c69a48" : "#5fbf6a";
+                    return (
+                      <button
+                        key={g.wait}
+                        type="button"
+                        title={`${g.label}: ${cooling ? `ready in ${coolText(g.left)}` : "ready"} (${g.count} left). Tap to open it.`}
+                        onClick={() => {
+                          setTab("kit");
+                          setSupplyPick(g.type);
+                          setPicked("");
+                          setFoundPick("");
+                          setMessage("");
+                        }}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 5,
+                          minWidth: 0,
+                          padding: "3px 7px 3px 3px",
+                          borderRadius: 999,
+                          border: `1px solid ${cooling ? "#4a3a28" : "#2f6b44"}`,
+                          background: cooling ? "linear-gradient(180deg, #1b160c, #100d07)" : "linear-gradient(180deg, #11261a, #09140d)",
+                          boxShadow: cooling ? "none" : "0 0 8px rgba(95,191,106,0.22)",
+                          cursor: "pointer",
+                          font: "inherit",
+                          color: "inherit",
+                          textAlign: "left"
+                        }}
+                      >
+                        <span
+                          aria-hidden="true"
+                          style={{ width: 24, height: 24, flexShrink: 0, borderRadius: "50%", background: `conic-gradient(${accent} ${pct}%, #2a271f 0)`, display: "grid", placeItems: "center" }}
+                        >
+                          <span style={{ width: 18, height: 18, borderRadius: "50%", background: "#0f0d09", display: "grid", placeItems: "center", fontSize: 10, lineHeight: 1 }}>{g.sign}</span>
+                        </span>
+                        <span style={{ display: "flex", flexDirection: "column", minWidth: 0, lineHeight: 1.15 }}>
+                          <span style={{ fontSize: 8, letterSpacing: 1, textTransform: "uppercase", color: cooling ? "#8f8873" : "#7fbf8c", whiteSpace: "nowrap" }}>{g.label}</span>
+                          <span style={{ fontSize: 12, fontVariantNumeric: "tabular-nums", color: cooling ? "#f1e8d3" : "#a9e8b0", whiteSpace: "nowrap" }}>{cooling ? coolText(g.left) : "Ready"}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
               {safe?.owned && (
@@ -892,7 +954,7 @@ export default function CharacterPanel({
                   onClick={() => {
                     setPicked(slotCol("right")[0]?.item?.type ?? "");
                     setTab("kit");
-                  }}
+                                      }}
                 />
               </div>
             </div>
@@ -1073,7 +1135,7 @@ export default function CharacterPanel({
                         <button
                           type="button"
                           onClick={() => {
-                            setRetireOpen(false);
+                                                        setRetireOpen(false);
                             setRetireError("");
                           }}
                           style={{ ...smallBtn, fontSize: 12, padding: "5px 12px" }}
@@ -1229,7 +1291,7 @@ export default function CharacterPanel({
                       {" "}· {supplyItem.uses > 1 ? `${supplyItem.quantity} ${supplyItem.quantity === 1 ? "smoke" : "smokes"} left` : `${supplyItem.quantity} held`}
                     </span>
                   </div>
-                  <div style={{ border: "1px solid #3d3b34", background: "#232321", padding: "8px 10px", borderRadius: 3, fontSize: 12, lineHeight: 1.4 }}>
+                                    <div style={{ border: "1px solid #3d3b34", background: "#232321", padding: "8px 10px", borderRadius: 3, fontSize: 12, lineHeight: 1.4 }}>
                     <div style={{ color: "#b7ad93" }}>{supplyItem.note}</div>
                     <div style={{ marginTop: 6, color: "#6fcf6f" }}>{supplyItem.effect}</div>
                     <div style={{ marginTop: 4, fontSize: 11, color: "#8f8873" }}>{supplyItem.key === "birthday" ? "A present from Lawyer." : "Found on crimes."}</div>
@@ -1424,9 +1486,10 @@ function coolText(secs: number): string {
 }
 
 // The picture on an item tile, from public/images/items/supplies/. If the picture is missing, a simple sign shows.
+const WAIT_LABEL: Record<string, string> = { smoke: "Smoke", coffee: "Coffee", beer: "Beer", joint: "Joint" };
 const SUPPLY_SIGN: Record<string, string> = { cigarette: "🚬", cigarettes: "🚬", coffee: "☕", beer: "🍺", joint: "🌿", ticket: "🎫", lootbox: "📦", birthday: "🎁" };
 function SupplyTile({ src, k }: { src: string; k: string }) {
-  const [failed, setFailed] = useState(false);
+    const [failed, setFailed] = useState(false);
   if (failed) {
     return <span style={{ display: "flex", width: "100%", height: "100%", alignItems: "center", justifyContent: "center", fontSize: 22 }}>{SUPPLY_SIGN[k] ?? "❔"}</span>;
   }
