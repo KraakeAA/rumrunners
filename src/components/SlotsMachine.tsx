@@ -93,7 +93,7 @@ const css = `
 .sl-title { text-align: center; margin: 22px 14px 12px; }
 .sl-title b { display: block; font-family: Georgia, 'Times New Roman', serif; font-size: 22px; line-height: 1.05; letter-spacing: 8px; text-indent: 8px; color: #f0dca0; font-weight: 700; }
 .sl-title i { display: block; font-style: normal; font-family: system-ui, sans-serif; font-size: 9px; letter-spacing: 2.3px; text-indent: 2.3px; color: #b9ad85; margin-top: 9px; }
-.sl { container-type: inline-size; position: relative; width: min(calc(100% - 16px), 440px, calc((100vh - 305px) * 0.63)); width: min(calc(100% - 16px), 440px, calc((100dvh - 305px) * 0.63)); min-width: 250px; margin: 6px auto 0; aspect-ratio: 964 / 1530; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.sl { container-type: inline-size; position: relative; width: min(calc(100% - 16px), 440px, calc((100vh - 190px) * 0.63)); width: min(calc(100% - 16px), 440px, calc((100dvh - 190px) * 0.63)); min-width: 250px; margin: 6px auto 0; aspect-ratio: 964 / 1530; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .sl-img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .sl-burst { position: absolute; left: -14%; right: -14%; top: 4%; height: 80%; pointer-events: none; background: repeating-conic-gradient(from 0deg at 50% 52%, rgba(255,226,140,.22) 0 7deg, transparent 7deg 14deg); -webkit-mask-image: radial-gradient(ellipse at 50% 52%, #000 22%, transparent 68%); mask-image: radial-gradient(ellipse at 50% 52%, #000 22%, transparent 68%); animation: slBurst .9s ease-out; }
 .sl-ab { position: absolute; box-sizing: border-box; }
