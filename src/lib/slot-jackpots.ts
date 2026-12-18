@@ -1,19 +1,19 @@
-// The two slot jackpots. Double 7 (7 7 on the first two reels) and Triple 7 (7 7 7) each have a pot that grows
+// The two slot jackpots. Mini (the 77 symbol on all three reels) and Maximum (the 777 symbol on all three) each have a pot that grows
 // from every Slots bet in every city. The pots are stored in the Settings table, so no database change is needed.
 // Server only.
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { MIN_BET } from "@/lib/venues";
 
 export type JackpotKind = "double" | "triple";
 
-// What each pot starts at, and drops back to after a win. They match what the old 10x and 500x wins paid on the smallest bet.
-export const SEED: Record<JackpotKind, number> = { double: MIN_BET * 10, triple: MIN_BET * 500 };
-// The share of every bet that goes into each pot. It is exactly what the old 7 7 (10x) and 7 7 7 (500x) wins cost the casino,
-// so the casino owner is no worse off and the player is no worse off on average.
-export const FEED: Record<JackpotKind, number> = { double: 0.0462, triple: 0.1065 };
-// A win pays the whole pot, but never more than this many times the bet. A small bet cannot take a pot a big bettor filled.
-export const CAP: Record<JackpotKind, number> = { double: 50, triple: 2000 };
+// What each pot starts at, and drops back to after a win. Mini and Maximum both start high enough to look worth chasing.
+export const SEED: Record<JackpotKind, number> = { double: 25_000, triple: 250_000 };
+// The share of a qualifying bet that goes into each pot. Together with the seeds they give players back about 19.5% of every
+// qualifying bet through the jackpots, the same as the old 7 7 and 7 7 7 wins did, so the machine still pays back 96% overall.
+export const FEED: Record<JackpotKind, number> = { double: 0.055, triple: 0.13295 };
+// A bet this size or more has the full jackpot chance. A smaller bet has the same chance scaled down by its size
+// (a £1,000 bet has a tenth of it), and feeds the pots by its size. That is what stops tiny bets taking a pot big bets filled.
+export const QUALIFY = 10_000;
 
 const key = (k: JackpotKind) => `slots-jackpot-${k}`;
 type Tx = Prisma.TransactionClient;
@@ -30,6 +30,20 @@ export async function readPots(): Promise<Record<JackpotKind, number>> {
     return Number.isFinite(n) && n >= SEED[k] ? n : SEED[k];
   };
   return { double: get("double"), triple: get("triple") };
+}
+
+const fedKey = (casinoId: string) => `slots-fed-${casinoId}`;
+
+// How much a casino has paid into the pots in total, for its owner's management screen.
+export async function readFed(casinoIds: string[]): Promise<Record<string, number>> {
+  if (casinoIds.length === 0) return {};
+  const rows = await prisma.setting.findMany({ where: { key: { in: casinoIds.map(fedKey) } } });
+  const out: Record<string, number> = {};
+  for (const id of casinoIds) {
+    const n = Math.floor(Number(rows.find((r) => r.key === fedKey(id))?.value));
+    out[id] = Number.isFinite(n) && n > 0 ? n : 0;
+  }
+  return out;
 }
 
 // Locks a pot row and returns what is in it.
@@ -51,9 +65,10 @@ export async function slotJackpotStep(
   opts: { bet: number; casinoId: string; hit: JackpotKind | null }
 ): Promise<{ extra: number; hit: JackpotKind | null; pots: Record<JackpotKind, number> }> {
   const { bet, casinoId, hit } = opts;
+  const basis = Math.min(bet, QUALIFY);
   const want = {
-    double: Math.floor(bet * FEED.double),
-    triple: Math.floor(bet * FEED.triple)
+    double: Math.floor(basis * FEED.double),
+    triple: Math.floor(basis * FEED.triple)
   };
 
   // The casino pays the feed out of its chips; if it has less, the pots get less.
@@ -62,18 +77,32 @@ export async function slotJackpotStep(
   const take = Math.max(0, Math.min(need, Math.floor(casino?.chips ?? 0)));
   const ratio = need > 0 ? take / need : 0;
   const fed = { double: Math.floor(want.double * ratio), triple: Math.floor(want.triple * ratio) };
-  if (fed.double + fed.triple > 0) {
-    await tx.casino.update({ where: { id: casinoId }, data: { chips: { decrement: fed.double + fed.triple } } });
+  const fedTotal = fed.double + fed.triple;
+  if (fedTotal > 0) {
+    // The money leaves the casino's chips, so it also comes off the profit the owner sees.
+    await tx.casino.update({ where: { id: casinoId }, data: { chips: { decrement: fedTotal }, profit: { decrement: fedTotal } } });
   }
 
   const pots = { double: await lockPot(tx, "double"), triple: await lockPot(tx, "triple") };
   pots.double += fed.double;
   pots.triple += fed.triple;
 
+  // Remember what this casino has paid in. The pot rows are locked above, so spins take turns here.
+  if (fedTotal > 0) {
+    const cur = await tx.setting.findUnique({ where: { key: fedKey(casinoId) } });
+    const next = Math.max(0, Math.floor(Number(cur?.value) || 0)) + fedTotal;
+    await tx.setting.upsert({
+      where: { key: fedKey(casinoId) },
+      update: { value: String(next) },
+      create: { key: fedKey(casinoId), value: String(next) }
+    });
+  }
+
   let extra = 0;
   if (hit) {
-    extra = Math.min(pots[hit], Math.floor(bet * CAP[hit]));
-    pots[hit] -= extra;
+    // The winner takes the whole pot. It drops back to its starting amount.
+    extra = pots[hit];
+    pots[hit] = SEED[hit];
   }
   await setPot(tx, "double", pots.double);
   await setPot(tx, "triple", pots.triple);
