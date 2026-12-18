@@ -2,6 +2,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getPlinkoSettings } from "@/lib/plinko-settings";
+import { readFed, readPots } from "@/lib/slot-jackpots";
 import { STAFF_ONLY_CASINO_CITIES } from "@/lib/staff";
 import {
   CASINO_GAMES,
@@ -119,6 +120,11 @@ export async function loadVenueData(playerId: string): Promise<VenueData | null>
   const cityOrder = (c: string) => CITIES.indexOf(c);
   const gameOrder = (g: string) => CASINO_GAMES.findIndex((x) => x.key === g);
 
+  // The jackpot pots and what this player's slot casinos have paid into them (only needed if they own one).
+  const mySlotIds = casinos.filter((c) => c.game === "Slots" && !isHouseOnly(c.game) && c.ownerId === playerId).map((c) => c.id);
+  const slotPots = mySlotIds.length > 0 ? await readPots() : null;
+  const slotFed = await readFed(mySlotIds);
+
   // Plinko's limit is set by the head administrator for every city.
   const plinkoMax = (await getPlinkoSettings()).maxBet;
   // Rows left behind by a game that has been removed (War) are ignored.
@@ -146,7 +152,15 @@ export async function loadVenueData(playerId: string): Promise<VenueData | null>
         topMultiplier: def.topMultiplier,
         isMine: mine,
         ...(mine
-          ? { chips: c.chips, profit: c.profit, plays: c.plays, wagered: c.wagered, ownerCash: c.owner?.money ?? 0, ownedSince: c.ownedSince ? c.ownedSince.toISOString() : null }
+          ? {
+              chips: c.chips,
+              profit: c.profit,
+              plays: c.plays,
+              wagered: c.wagered,
+              ownerCash: c.owner?.money ?? 0,
+              ownedSince: c.ownedSince ? c.ownedSince.toISOString() : null,
+              ...(c.game === "Slots" && slotPots ? { jackpots: { double: slotPots.double, triple: slotPots.triple, fed: slotFed[c.id] ?? 0 } } : {})
+            }
           : {})
       };
     });
