@@ -217,7 +217,6 @@ async function settle(
 
   return { money: updated.money, bet, payout, fullPayout, net: payout - bet, takeover, previousOwner, city };
 }
-
 export function wagerError(error: unknown, game: string) {
   const message = error instanceof Error ? error.message : "";
 
@@ -270,12 +269,18 @@ export function wagerError(error: unknown, game: string) {
 }
 
 // One-shot games (slots, keno, roulette, war): stake, result and payout in one go.
+export type WagerHook = (
+  tx: Tx,
+  ctx: { bet: number; casinoId: string; takeover: boolean }
+) => Promise<{ extra: number; info: Record<string, unknown> }>;
+
 export async function runWager(
   game: string,
   bet: number,
   outcome: Record<string, unknown>,
   multiplier: number,
-  fixedPayout?: number
+  fixedPayout?: number,
+  hook?: WagerHook
 ) {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
@@ -289,7 +294,20 @@ export async function runWager(
     const result = await prisma.$transaction(async (tx) => {
       await lockPlayer(tx, userId);
       const { player, casino, city } = await openTable(tx, userId, game, bet);
-      return settle(tx, player, casino, game, bet, multiplier, outcome, false, city, fixedPayout);
+      const base = await settle(tx, player, casino, game, bet, multiplier, outcome, false, city, fixedPayout);
+      if (!hook) return base;
+      // A game can add a prize paid from somewhere other than the casino's chips (the slot jackpots).
+      const more = await hook(tx, { bet, casinoId: casino.id, takeover: base.takeover });
+      if (more.extra <= 0) return { ...base, ...more.info };
+      const paid = await tx.player.update({ where: { id: player.id }, data: { money: { increment: more.extra } } });
+      return {
+        ...base,
+        money: paid.money,
+        payout: base.payout + more.extra,
+        fullPayout: base.fullPayout + more.extra,
+        net: base.net + more.extra,
+        ...more.info
+      };
     });
     return NextResponse.json({ ...result, ...outcome });
   } catch (error) {
