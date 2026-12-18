@@ -42,16 +42,45 @@ export default function KenoGame({
   const [bet, setBet] = useState("");
   const [selected, setSelected] = useState<number[]>([]);
   const [savedSets, setSavedSets] = useState<number[][]>([]);
+  // Saved sets and the last numbers played live on the account (so they follow the player to any device, and to the
+  // Home Screen app), with a copy on this device so they show at once.
   useEffect(() => {
+    let local: number[][] = [];
     try {
       const raw = window.localStorage.getItem("rr-keno-sets");
       const parsed = raw ? JSON.parse(raw) : [];
       if (Array.isArray(parsed)) {
-        setSavedSets(parsed.filter((x) => Array.isArray(x) && x.length === 10).slice(0, 12));
+        local = parsed.filter((x) => Array.isArray(x) && x.length === 10).slice(0, 12);
+        setSavedSets(local);
       }
+      const last = JSON.parse(window.localStorage.getItem("rr-keno-last") ?? "[]");
+      if (Array.isArray(last) && last.length === 10) setSelected((cur) => (cur.length ? cur : last.map(Number)));
     } catch {
-      /* no saved sets */
+      /* no saved sets on this device */
     }
+    let alive = true;
+    fetch("/api/game/keno/sets", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { sets?: number[][]; last?: number[]; saved?: boolean } | null) => {
+        if (!alive || !d) return;
+        if (!d.saved && local.length > 0) {
+          // First time on the account: move this device's sets up to it.
+          fetch("/api/game/keno/sets", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sets: local }) }).catch(() => {});
+        } else if (Array.isArray(d.sets)) {
+          setSavedSets(d.sets);
+          try {
+            window.localStorage.setItem("rr-keno-sets", JSON.stringify(d.sets));
+          } catch {}
+        }
+        if (Array.isArray(d.last) && d.last.length === 10) {
+          const last = d.last;
+          setSelected((cur) => (cur.length ? cur : last));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, []);
   const [editSets, setEditSets] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -79,8 +108,21 @@ export default function KenoGame({
     try {
       window.localStorage.setItem("rr-keno-sets", JSON.stringify(sets));
     } catch {
-      /* not saved this time */
+      /* not on this device this time */
     }
+    fetch("/api/game/keno/sets", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sets }) }).catch(() => {});
+  }
+
+  // The last 10 numbers played, so they are already picked next time.
+  const lastSent = useRef("");
+  function rememberLast(nums: number[]) {
+    const key = [...nums].sort((a, b) => a - b).join(",");
+    if (key === lastSent.current) return;
+    lastSent.current = key;
+    try {
+      window.localStorage.setItem("rr-keno-last", JSON.stringify(nums));
+    } catch {}
+    fetch("/api/game/keno/sets", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ last: nums }) }).catch(() => {});
   }
 
   function toggleNumber(number: number) {
@@ -168,6 +210,7 @@ export default function KenoGame({
         halted.current = true;
         setMessage(data.error || "The game could not be played.");
       } else {
+        rememberLast(selected);
         setResult(data);
         if ((data.fullPayout ?? data.payout ?? 0) > 0) {
           holdUntil.current = Date.now() + 1400;
@@ -393,8 +436,7 @@ export default function KenoGame({
           <span>Select 10 numbers and place your bet!</span>
         )}
       </div>
-
-      <div
+            <div
         style={{
           display: "grid",
           gridTemplateColumns: "repeat(10, minmax(0, 1fr))",
