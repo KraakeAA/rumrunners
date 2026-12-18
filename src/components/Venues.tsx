@@ -7,7 +7,7 @@ import { GameImage } from "@/components/GameImage";
 import RaceGame from "@/components/RaceGame";
 import TableGames from "@/components/TableGames";
 import SlotsMachine from "@/components/SlotsMachine";
-import { betText, FACTORY, isHouseOnly, PLINKO_MAX_BET, UNLIMITED_BET, type CasinoGameKey, type CasinoView, type FactoryView, type VenueData } from "@/lib/venues";
+import { betText, FACTORY, isHouseOnly, PLINKO_MAX_BET, SLOT_MAX_BETS, snapSlotMaxBet, UNLIMITED_BET, type CasinoGameKey, type CasinoView, type FactoryView, type VenueData } from "@/lib/venues";
 import { commas } from "@/lib/commas";
 import { RaidBannerView, raidClock, useRaid } from "@/components/RaidBanner";
 
@@ -178,7 +178,7 @@ export function CasinoSection({
     if (casino?.isMine) {
       const unlimited = casino.maxBet >= UNLIMITED_BET;
       setNoLimit(unlimited);
-      setMaxBetInput(unlimited ? "" : String(casino.maxBet));
+      setMaxBetInput(unlimited ? "" : String(casino.game === "Slots" ? snapSlotMaxBet(casino.maxBet) : casino.maxBet));
     }
   }, [casino?.isMine, casino?.maxBet]);
 
@@ -414,14 +414,30 @@ export function CasinoSection({
           <MRow label="Update maximum bet:">
             <div style={{ display: "flex", alignItems: "center", gap: 4, marginBottom: 6 }}>
               <span>£</span>
-              <input
-                style={mInput}
-                inputMode="numeric"
-                value={noLimit ? "" : commas(maxBetInput)}
-                placeholder={noLimit ? "No limit" : "Min 2,500"}
-                disabled={noLimit}
-                onChange={(e) => setMaxBetInput(e.target.value.replace(/[^0-9]/g, ""))}
-              />
+              {casino.game === "Slots" ? (
+                <select
+                  style={mInput}
+                  value={noLimit ? "" : maxBetInput || "2500"}
+                  disabled={noLimit}
+                  onChange={(e) => setMaxBetInput(e.target.value)}
+                >
+                  {noLimit && <option value="">No limit</option>}
+                  {SLOT_MAX_BETS.map((v) => (
+                    <option key={v} value={String(v)}>
+                      {v.toLocaleString("en-GB")}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  style={mInput}
+                  inputMode="numeric"
+                  value={noLimit ? "" : commas(maxBetInput)}
+                  placeholder={noLimit ? "No limit" : "Min 2,500"}
+                  disabled={noLimit}
+                  onChange={(e) => setMaxBetInput(e.target.value.replace(/[^0-9]/g, ""))}
+                />
+              )}
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
               <button
@@ -429,7 +445,7 @@ export function CasinoSection({
                 style={mBtn}
                 disabled={busy}
                 onClick={() =>
-                  act({ action: "setMaxBet", city: casino.city, game, maxBet: Number(maxBetInput), unlimited: noLimit })
+                  act({ action: "setMaxBet", city: casino.city, game, maxBet: Number(maxBetInput) || (game === "Slots" ? 2500 : 0), unlimited: noLimit })
                 }
               >
                 Update!
@@ -585,7 +601,7 @@ export function CasinoSection({
           onCash={onCash}
           ownerName={casino.ownerName}
           ownerCrewColor={casino.ownerCrewColor}
-          wealth={casino.ownerName ? casino.ownerWealth ?? "Bankrupt" : null}
+                    wealth={casino.ownerName ? casino.ownerWealth ?? "Bankrupt" : null}
           maxBet={casino.maxBet}
           onPlayed={onPlayed}
         />
@@ -608,7 +624,7 @@ export function CasinoSection({
           onCash={onCash}
           ownerName={casino.ownerName}
           ownerCrewColor={casino.ownerCrewColor}
-                    wealth={casino.ownerName ? casino.ownerWealth ?? "Bankrupt" : null}
+          wealth={casino.ownerName ? casino.ownerWealth ?? "Bankrupt" : null}
           maxBet={casino.maxBet}
           onPlayed={onPlayed}
         />
