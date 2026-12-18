@@ -123,7 +123,7 @@ const arcPath = (r1: number, r2: number, a1: number, a2: number) => {
 };
 
 const css = `
-.rl-title { position: relative; text-align: center; margin: 22px 14px 8px; }
+.rl-title { position: relative; text-align: center; margin: 14px 14px 6px; }
 .rl-title b { display: block; font-family: Georgia, 'Times New Roman', serif; font-size: 22px; line-height: 1.05; letter-spacing: 8px; text-indent: 8px; color: #f0dca0; font-weight: 700; }
 .rl-title i { display: block; font-style: normal; font-family: system-ui, sans-serif; font-size: 9px; letter-spacing: 2.3px; text-indent: 2.3px; color: #b9ad85; margin-top: 9px; }
 .rl-snd { position: absolute; right: 0; top: -6px; z-index: 5; width: 34px; height: 34px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 0; border: 1px solid rgba(212,180,106,.5); background: rgba(0,0,0,.5); color: #f0dca0; cursor: pointer; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
@@ -137,7 +137,7 @@ const css = `
 .rl-status.win span { color: #7df09a; }
 .rl-status.lose span { color: #f08a80; }
 @keyframes rlfade { from { opacity: .55; } to { opacity: 1; } }
-.rl { width: min(calc(100% - 16px), 440px, calc((100vh - 215px) * 0.634)); width: min(calc(100% - 16px), 440px, calc((100svh - 215px) * 0.634)); min-width: 250px; margin: 4px auto 0; aspect-ratio: 402 / 634; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.rl { width: min(calc(100% - 4px), 480px, calc((100vh - 110px) * 0.6344)); width: min(calc(100% - 4px), 480px, calc((100svh - 110px) * 0.6344)); min-width: 250px; margin: 2px auto 0; aspect-ratio: 1024 / 1614; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .rl svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .rl .rl-hit { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .rl .rl-off { opacity: .45; pointer-events: none; }
