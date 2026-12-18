@@ -310,8 +310,7 @@ export async function POST(req: Request) {
         });
         return { sold: price, message: `You sold the ${model.name} [${car.plate}] for £${price.toLocaleString("en-GB")}.` };
       }
-
-      if (action === "drop") {
+            if (action === "drop") {
         // Abandon the car for good. It can't be dropped while it is being used in a trade.
         await tx.car.delete({ where: { id: car.id } });
         if (player.equippedCarId === car.id) await tx.player.update({ where: { id: player.id }, data: { equippedCarId: null } });
@@ -339,6 +338,9 @@ export async function POST(req: Request) {
         if (inTransit) throw new Error("IN_TRANSIT");
         if (!SHIP_CITIES.includes(destination)) throw new Error("BAD_CITY");
         if (destination === car.city) throw new Error("ALREADY_THERE");
+        // A car with booze in its boot can't go by rail freight: sell the crates first (or drive it there yourself).
+        const aboard = player.equippedCarId === car.id ? cargoOf(player.cargo) : stashOf(car.cargo).cargo;
+        if (cargoTotal(aboard) > 0) throw new Error("LOADED_SHIP");
         const fee = shipCost(model.price);
         const paid = await tx.player.updateMany({
           where: { id: player.id, money: { gte: fee } },
@@ -348,7 +350,7 @@ export async function POST(req: Request) {
         await tx.car.update({
           where: { id: car.id },
           data: {
-                        city: destination,
+            city: destination,
             // Back to where it was stolen: red at once. First trip away on stolen plates: amber.
             // A plated car otherwise keeps the heat it has.
             ...(car.plateChanged
@@ -403,6 +405,7 @@ export async function POST(req: Request) {
       NOT_SHIPPED_SELL: ["This car needs shipping first. You can only sell a car once it has been shipped out of the city it was stolen in.", 400],
       FAVOURITE: ["That car is starred. Take the star off first.", 400],
       LOADED: ["That car has booze in its boot. Sell the crates first.", 400],
+      LOADED_SHIP: ["That car has booze in its boot, and the railway won't carry it. Sell the crates first, or drive it there yourself.", 400],
       IN_JOB: ["That car is lined up for an organised crime job. Leave the job first.", 400],
       AT_ORIGIN: ["You can't do that in the city the car was stolen in. Ship it to another city first.", 400],
       NOT_HERE: ["You need to be in the same city as the car. Travel there first.", 400],
