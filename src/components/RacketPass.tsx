@@ -289,6 +289,7 @@ function ContractRow({ k, busy, onHandIn }: { k: Contract; busy: boolean; onHand
     </div>
   );
 }
+
 // ---------- The page ----------
 export default function RacketPass() {
   const [data, setData] = useState<PassData | null>(null);
@@ -308,8 +309,7 @@ export default function RacketPass() {
   const [now, setNow] = useState(() => Date.now());
   const trackRef = useRef<HTMLDivElement>(null);
   const scrolled = useRef(false);
-
-  const load = useCallback(async () => {
+    const load = useCallback(async () => {
     try {
       const r = await fetch("/api/racketpass", { cache: "no-store" });
       const d = await r.json().catch(() => ({}));
@@ -477,6 +477,27 @@ export default function RacketPass() {
             </div>
           </div>
         </div>
+
+        {/* Today's play Stars are all used up: say so plainly, so nobody thinks the pass has stopped working. */}
+        {data.todayPlay >= data.playCap && data.tier < data.tiers && (
+          <div
+            style={{
+              position: "relative",
+              marginTop: 12,
+              padding: "9px 12px",
+              borderRadius: 10,
+              border: "1px solid #c99a32",
+              background: "linear-gradient(180deg, rgba(201,154,50,0.22), rgba(201,154,50,0.08))",
+              fontSize: 12.5,
+              lineHeight: 1.45,
+              color: "#f7efdb",
+              textAlign: "center"
+            }}
+          >
+            <div style={{ fontWeight: 800, color: "#ffe39a", letterSpacing: 0.5 }}>✅ Daily Stars maxed: {data.playCap.toLocaleString("en-GB")} / {data.playCap.toLocaleString("en-GB")}</div>
+            <div style={{ color: "#d9cfb4" }}>Play Stars come back at midnight. Contracts and your login streak still pay Stars today.</div>
+          </div>
+        )}
       </div>
 
       <Trailer variant="card" />
