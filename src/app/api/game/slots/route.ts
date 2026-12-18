@@ -1,8 +1,9 @@
 import { denyIfDead } from "@/lib/alive";
 import { NextResponse } from "next/server";
-import { spinSlots } from "@/lib/casino";
+import { randomInt } from "crypto";
+import { slotsNoWin, spinSlots } from "@/lib/casino";
 import { runWager } from "@/lib/casino-action";
-import { slotJackpotStep } from "@/lib/slot-jackpots";
+import { QUALIFY, slotJackpotStep } from "@/lib/slot-jackpots";
 import { MIN_BET } from "@/lib/venues";
 
 export async function POST(req: Request) {
@@ -19,9 +20,11 @@ export async function POST(req: Request) {
     );
   }
 
-  const outcome = spinSlots();
+  let outcome = spinSlots();
+  // Below the qualifying bet a jackpot roll is only kept in proportion to the bet (a £1,000 bet keeps a tenth of them).
+  if (outcome.jackpot && bet < QUALIFY && randomInt(QUALIFY) >= bet) outcome = slotsNoWin();
 
-  // Every spin feeds the two jackpot pots. A Double 7 or Triple 7 is paid out of its pot, not by the casino.
+  // Every spin feeds the two jackpot pots. A Mini or Maximum jackpot is paid out of its pot, not by the casino.
   return runWager("Slots", bet, outcome, outcome.multiplier, undefined, async (tx, ctx) => {
     const step = await slotJackpotStep(tx, {
       bet: ctx.bet,
