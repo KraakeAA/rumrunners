@@ -15,6 +15,7 @@ import JailSection from "@/components/Jail";
 import { useActionStatus, clock } from "@/components/EnergyBar";
 import Christmas from "@/christmas/Christmas";
 import OpeningScene from "@/components/OpeningScene";
+import MissionCatchUp from "@/components/MissionCatchUp";
 import CharacterSelect from "@/components/CharacterSelect";
 import { storeOpen } from "@/christmas/config";
 import CharacterPanel from "@/components/CharacterPanel";
@@ -420,7 +421,7 @@ function skyFor(clockText: string) {
   const m = /^(\d{1,2}):(\d{2})/.exec(clockText);
   const mins = m ? Number(m[1]) * 60 + Number(m[2]) : 1080;
   let i = 0;
-  while (i < SKY_POINTS.length - 2 && mins >= SKY_POINTS[i + 1][0]) i++;
+    while (i < SKY_POINTS.length - 2 && mins >= SKY_POINTS[i + 1][0]) i++;
   const [t0, a1, a2, a3, l0] = SKY_POINTS[i];
   const [t1, b1, b2, b3, l1] = SKY_POINTS[i + 1];
     const t = t1 > t0 ? Math.min(1, Math.max(0, (mins - t0) / (t1 - t0))) : 0;
@@ -700,7 +701,7 @@ export default function GameShell({
       else if (m.getAttribute("content") !== want) m.setAttribute("content", want);
     };
     keep();
-        const t = window.setTimeout(keep, 200);
+            const t = window.setTimeout(keep, 200);
     const mo = new MutationObserver(keep);
     mo.observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ["content"] });
     return () => {
@@ -963,7 +964,7 @@ export default function GameShell({
         if (!r.ok || !alive) return;
         const d = await r.json();
         if (typeof d.money === "number" && !isBalanceHeld()) setMoney(d.money);
-        if (typeof d.bank === "number") setBank(d.bank);
+                if (typeof d.bank === "number") setBank(d.bank);
         if (typeof d.gold === "number") setGold(d.gold);
         if (typeof d.bullets === "number") setBullets(d.bullets);
         if (typeof d.rank === "string" && typeof d.rankLevel === "number") noteRankRef.current(d.rank, d.rankLevel);
@@ -1900,7 +1901,7 @@ export default function GameShell({
               src="/images/icons/mail.webp"
               size={28}
               lit={(liveUnread ?? status.unreadMail) > 0}
-              fallback={
+                            fallback={
             <svg
               aria-hidden="true"
               width="18"
@@ -2179,7 +2180,7 @@ export default function GameShell({
         <PromotionPopup
           rank={promotion}
           onClose={() => {
-            setPromotion(null);
+                        setPromotion(null);
             setPromoFilmDone(false);
           }}
         />
@@ -2469,7 +2470,7 @@ export default function GameShell({
                              <button type="button" className="rc-ico" title="Auction House" onClick={openLiveAuction}>
                 🔨{auctionLots > 0 && <b>{auctionLots > 99 ? "99+" : auctionLots}</b>}
               </button>
-              <button type="button" className="rc-ico" title="Messages" onClick={() => navigate("Mailbox")}>
+                             <button type="button" className="rc-ico" title="Messages" onClick={() => navigate("Mailbox")}>
                 ✉{(liveUnread ?? status.unreadMail) > 0 && <b>{(liveUnread ?? status.unreadMail) > 99 ? "99+" : (liveUnread ?? status.unreadMail)}</b>}
               </button>
               <button type="button" className="rc-ico" title="Jail" onClick={() => navigate("Jail")}>
@@ -2549,6 +2550,7 @@ export default function GameShell({
 
       <Christmas />
       <OpeningScene />
+      <MissionCatchUp gender={player.gender} />
       <CharacterSelect />
       <DailyRewards mode="popup" />
       <Trailer variant="auto" />
