@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import CasinoInfoBox from "@/components/CasinoInfoBox";
 import { commas } from "@/lib/commas";
+import { slotSound } from "@/lib/slotSound";
 
 type Props = {
   cash: number;
@@ -59,9 +60,11 @@ const REEL_LEFT = [17.2, 40.2, 62.4];
 
 const css = `
 .sl-wrap { background: radial-gradient(ellipse 90% 34% at 50% 52%, rgba(30,90,58,.5) 0%, rgba(14,32,22,.3) 55%, transparent 100%); }
-.sl-head { text-align: center; margin-top: 12px; }
+.sl-head { position: relative; text-align: center; margin-top: 12px; }
 .sl-ttl { font-family: Georgia, 'Times New Roman', serif; font-weight: 700; font-size: 21px; letter-spacing: 7px; text-indent: 7px; color: #f0dca0; }
 .sl-sub { font-family: system-ui, sans-serif; font-size: 9.5px; letter-spacing: 2px; color: #b9ad85; margin-top: 3px; text-transform: uppercase; }
+.sl-snd { position: absolute; right: 14px; top: -2px; width: 32px; height: 32px; box-sizing: border-box; border-radius: 50%; border: 1px solid rgba(212,180,106,.5); background: rgba(0,0,0,.35); color: #f0dca0; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; appearance: none; -webkit-appearance: none; }
+.sl-snd.off { opacity: .55; color: #a89c78; }
 .sl-jps { display: grid; grid-template-columns: 1fr 1.12fr; gap: 9px; margin: 14px 14px 0; }
 .sl-jp { position: relative; height: 78px; box-sizing: border-box; border-radius: 15px; border: 1px solid rgba(212,180,106,.45); background: linear-gradient(180deg,#1c1a12,#0d0c08); display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: inset 0 1px 0 rgba(255,235,170,.18); }
 .sl-jp.grand { border: 1.5px solid #e6c46a; background: linear-gradient(180deg,#2a2210,#100c05); box-shadow: 0 0 16px rgba(230,196,106,.35), inset 0 1px 0 rgba(255,235,170,.35); }
@@ -177,6 +180,7 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
   const [auto, setAuto] = useState(false);
   const [spins, setSpins] = useState(0);
   const [pots, setPots] = useState<Pots | null>(null);
+  const [sound, setSound] = useState(true);
   // The first two reels matched but the third did not.
   const [near, setNear] = useState(false);
   const busyRef = useRef(false);
@@ -197,6 +201,9 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
     }
 
     busyRef.current = true;
+    slotSound.unlock();
+    slotSound.click();
+    slotSound.startSpin();
     setBusy(true);
     setMessage("");
     setResult(null);
@@ -214,6 +221,7 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
       const data: Result = await r.json().catch(() => ({}));
 
       if (!r.ok) {
+        slotSound.stopSpin();
         setMessage(data.error || "The game could not be played.");
         setAuto(false);
         setStopped(3);
@@ -234,10 +242,15 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
       for (let i = 1; i <= 3; i++) {
         if (i === 3 && tense) await wait(quick ? 250 : 700);
         setStopped(i);
+        if (i === 3) slotSound.stopSpin();
+        slotSound.reelStop(i - 1);
         await wait(quick ? 130 : 320);
       }
       setNear(close);
       setResult(data);
+      if (data.jackpotHit) slotSound.jackpot(data.jackpotHit === "triple");
+      else if (paid) slotSound.win((data.fullPayout ?? data.payout ?? 0) / Math.max(1, stake));
+      else if (close) slotSound.near();
       if (data.pots) setPots((p) => ({ ...(p ?? { double: 0, triple: 0 }), ...data.pots }));
       if (typeof data.money === "number") onCash(data.money);
       onPlayed?.({
@@ -247,6 +260,7 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
         win: data.fullPayout ?? data.payout ?? 0
       });
     } catch {
+      slotSound.stopSpin();
       setMessage("Unable to connect. Please try again.");
       setAuto(false);
       setStopped(3);
@@ -256,6 +270,34 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
       setSpins((n) => n + 1);
     }
   }, [limit, onCash, onPlayed]);
+
+  // The sound setting is remembered on this phone. Sound starts on.
+  useEffect(() => {
+    let on = true;
+    try {
+      on = window.localStorage.getItem("rr-slots-sound") !== "0";
+    } catch {
+      // Private browsing can block storage. Sound stays on.
+    }
+    setSound(on);
+    slotSound.setEnabled(on);
+    return () => slotSound.stopSpin();
+  }, []);
+
+  function toggleSound() {
+    const next = !sound;
+    setSound(next);
+    slotSound.setEnabled(next);
+    if (next) {
+      slotSound.unlock();
+      slotSound.click();
+    }
+    try {
+      window.localStorage.setItem("rr-slots-sound", next ? "1" : "0");
+    } catch {
+      // Not remembered, that is fine.
+    }
+  }
 
   // The jackpot pots: fetched when the page opens, then every so often so other players' bets show up.
   useEffect(() => {
@@ -350,6 +392,25 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
       <style>{css}</style>
 
       <div className="sl-head">
+        <button
+          type="button"
+          className={`sl-snd${sound ? "" : " off"}`}
+          onClick={toggleSound}
+          aria-pressed={sound}
+          aria-label={sound ? "Sound on. Tap to turn off." : "Sound off. Tap to turn on."}
+        >
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" fillOpacity=".25" />
+            {sound ? (
+              <>
+                <path d="M15.5 9a4 4 0 0 1 0 6" />
+                <path d="M18 6.5a7.5 7.5 0 0 1 0 11" />
+              </>
+            ) : (
+              <path d="M16 9.5l5 5M21 9.5l-5 5" />
+            )}
+          </svg>
+        </button>
         <div className="sl-ttl">SLOTS</div>
         <div className="sl-sub">The Speakeasy{city ? ` · ${city}` : ""}</div>
       </div>
