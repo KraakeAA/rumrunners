@@ -339,7 +339,7 @@ export function CasinoSection({
           style={{
             border: "2px solid #b9a36a",
             borderRadius: 6,
-            overflow: "hidden",
+                        overflow: "hidden",
             background: "radial-gradient(ellipse at 50% 30%, #1f5a3a 0%, #123a25 70%, #0c2a1a 100%)",
             boxShadow: "0 2px 12px rgba(0,0,0,.65)",
             color: "#f1e8d3",
@@ -368,6 +368,14 @@ export function CasinoSection({
           <MRow label="Games played:">{(casino.plays ?? 0).toLocaleString("en-GB")}</MRow>
           <MRow label="Total wagered:">{gbp(casino.wagered ?? 0)}</MRow>
           <MRow label="Wealth:">{casino.ownerWealth ?? "Bankrupt"}</MRow>
+          {casino.jackpots && (
+            <>
+              <div style={subBar}>Jackpots</div>
+              <MRow label="Mini pot:">{gbp(casino.jackpots.double)}</MRow>
+              <MRow label="Maximum pot:">{gbp(casino.jackpots.triple)}</MRow>
+              <MRow label="Paid into pots:">{gbp(casino.jackpots.fed)}</MRow>
+            </>
+          )}
           <MRow label="Update chip supply:">
             <div style={{ display: "flex", alignItems: "center", gap: 4, marginBottom: 6 }}>
               <span>£</span>
@@ -435,7 +443,11 @@ export function CasinoSection({
           <div style={{ padding: "8px 10px", fontSize: 11, lineHeight: 1.5, color: "#cfe3d4", background: "rgba(0,0,0,.22)" }}>
             Players bet with their own cash, against your chips. If a player wins more than the chips you hold, they only
             get what is left. Top prize here is {casino.topMultiplier.toLocaleString("en-GB")}x the bet, so keep enough
-            chips in the casino. When the casino is sold, its chips are returned to you as cash.
+            chips in the casino.
+            {casino.game === "Slots"
+              ? " Slot jackpots are paid from their own shared pots, never from your chips, so they cannot bust you. In return, about 19% of every bet (counting up to £10,000 of it) moves from your chips into those pots as it is played."
+              : ""}{" "}
+            When the casino is sold, its chips are returned to you as cash.
           </div>
                     {msg && <div style={{ padding: "6px 10px", color: "#ddc18d", fontSize: 13, textAlign: "center" }}>{msg}</div>}
           <div style={{ padding: "8px 10px", textAlign: "center", borderTop: "1px solid rgba(185,163,106,.35)" }}>
@@ -596,7 +608,7 @@ export function CasinoSection({
           onCash={onCash}
           ownerName={casino.ownerName}
           ownerCrewColor={casino.ownerCrewColor}
-          wealth={casino.ownerName ? casino.ownerWealth ?? "Bankrupt" : null}
+                    wealth={casino.ownerName ? casino.ownerWealth ?? "Bankrupt" : null}
           maxBet={casino.maxBet}
           onPlayed={onPlayed}
         />
@@ -871,7 +883,7 @@ export function CitiesSection() {
                     {casinoRow("Poker")}
                     <CityRow label="Plinko Owner">
                       <OwnerLine owner="Rumrunners" figure={betText(data.plinkoMaxBet ?? PLINKO_MAX_BET)} wealth={null} />
-                    </CityRow>
+                                          </CityRow>
                   </>
                 );
               })()}
@@ -1177,7 +1189,7 @@ export function BulletFactorySection({
             <div style={{ marginTop: 6, color: "#7d7663", lineHeight: 1.4 }}>
               Keep at least {gbp(factory.steelCost)} in cash on hand for every batch, or the factory is lost.
             </div>
-          </div>
+                      </div>
           <div style={{ ...card, textAlign: "center" }}>
             <button
               type="button"
