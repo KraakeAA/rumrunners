@@ -123,7 +123,8 @@ export const isMilestone = (tier: number) => tier % 10 === 0 || tier === 1;
 
 // ---------- Stars ----------
 // Everyday play gives Stars, at most DAILY_PLAY_CAP a day. Contracts and login streaks come on top.
-export const DAILY_PLAY_CAP = 500;
+// 1,500 a day means a busy player can clear a tier and a half a day from play alone.
+export const DAILY_PLAY_CAP = 1_500;
 export type Counters = { crimes: number; thefts: number; crates: number; busts: number; ocs: number };
 export const PLAY_STARS: Record<keyof Counters, number> = { crimes: 2, thefts: 5, crates: 0.1, busts: 5, ocs: 50 };
 export const PLAY_LABELS: Record<keyof Counters, string> = {
