@@ -26,11 +26,11 @@ const RULES: Record<InfoGame, { title: string; intro: string[]; lines?: string[]
     title: "Slot Machines",
     intro: ["Place your bet and pull the lever. Three reels spin and your winnings depend on what lines up."],
     lines: [
-      "7 7 7 will pay out your bet x 500",
+      "7 7 7 wins the Triple 7 jackpot. The pot grows with every Slots bet and pays up to your bet x 2,000",
       "BAR BAR BAR will pay out your bet x 100",
       "Three oranges will pay out your bet x 50",
       "Three cherries will pay out your bet x 20",
-      "7 7 on the first two reels will pay out your bet x 10",
+      "7 7 on the first two reels wins the Double 7 jackpot. The pot grows with every Slots bet and pays up to your bet x 50",
       "A 7 on the first reel will pay out your bet x 5",
       "Two cherries, anywhere, will pay out your bet x 2"
     ]
