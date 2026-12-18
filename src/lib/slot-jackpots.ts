@@ -8,12 +8,13 @@ export type JackpotKind = "double" | "triple";
 
 // What each pot starts at, and drops back to after a win. Mini and Maximum both start high enough to look worth chasing.
 export const SEED: Record<JackpotKind, number> = { double: 25_000, triple: 250_000 };
-// The share of a qualifying bet that goes into each pot. Together with the seeds they give players back about 19.5% of every
-// qualifying bet through the jackpots, the same as the old 7 7 and 7 7 7 wins did, so the machine still pays back 96% overall.
-export const FEED: Record<JackpotKind, number> = { double: 0.055, triple: 0.13295 };
+// The share of a qualifying bet that goes into each pot. Together with the seeds they give players back about 12.5% of every
+// qualifying bet through the jackpots (Mini 1 in 1,000 and Maximum 1 in 2,500 for a bet of £100,000 or more, and a tenth of that at £10,000, so a typical Mini is
+// about £6.5M and a typical Maximum about £15M however the bets are sized), so the machine still pays back about 95% overall.
+export const FEED: Record<JackpotKind, number> = { double: 0.065, triple: 0.06 };
 // A bet this size or more has the full jackpot chance. A smaller bet has the same chance scaled down by its size
-// (a £1,000 bet has a tenth of it), and feeds the pots by its size. That is what stops tiny bets taking a pot big bets filled.
-export const QUALIFY = 10_000;
+// (a £10,000 bet has a tenth of it), and feeds the pots by its size. That is what stops tiny bets taking a pot big bets filled.
+export const QUALIFY = 100_000;
 
 const key = (k: JackpotKind) => `slots-jackpot-${k}`;
 type Tx = Prisma.TransactionClient;
