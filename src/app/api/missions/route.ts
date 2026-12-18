@@ -53,7 +53,7 @@ const stateOf = (raw: unknown): State => (raw && typeof raw === "object" ? (raw 
 
 // The player's run, made the first time they look.
 async function runFor(db: Db, playerId: string): Promise<RunRow> {
-  return db.missionRun.upsert({ where: { playerId }, create: { playerId }, update: {} });
+  return db.missionRun.upsert({ where: { playerId }, create: { playerId, filmsSeenAt: new Date() }, update: {} });
 }
 
 // How far along each objective of the running mission is.
@@ -270,7 +270,7 @@ export async function POST(req: Request) {
 
       // ----- Hand over cash -----
       if (action === "pay") {
-        // Payments are made like any other: from Send Money at the Local Bank (see api/bank/transfer).
+                // Payments are made like any other: from Send Money at the Local Bank (see api/bank/transfer).
         if (!o || o.kind !== "pay") throw new Refuse("There's nothing to pay.");
         if (state.paid?.[k]) throw new Refuse("You've already paid.");
         throw new Refuse(`Send £${o.amount.toLocaleString("en-GB")} to ${contactHandle(o.to)} from the Local Bank.`);
