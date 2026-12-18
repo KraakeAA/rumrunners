@@ -23,6 +23,7 @@ import CrimePopup from "@/components/CrimePopup";
 import FoundItemPop, { type FoundItem } from "@/components/FoundItemPop";
 import CasinoManage, { type OwnedCasino } from "@/components/CasinoManage";
 import PromotionPopup from "@/components/PromotionPopup";
+import RankFilm from "@/components/RankFilm";
 import RacketPassAd from "@/components/RacketPassAd";
 import DailyRewards from "@/components/DailyRewards";
 import Tutorial from "@/components/Tutorial";
@@ -476,6 +477,7 @@ function auctionTimer(l: AuctionNew, clock: number): string {
   }
   return "Hammer down";
 }
+
 // The picture in the new-lot banner: the car, or the gun or protection.
 function AuctionBannerArt({ lot }: { lot: AuctionNew }) {
   const [bad, setBad] = useState(false);
@@ -488,7 +490,6 @@ function AuctionBannerArt({ lot }: { lot: AuctionNew }) {
   }
   return <span style={{ fontSize: 28, lineHeight: 1, flexShrink: 0 }}>{lot.key === "casino" ? (/roulette/i.test(lot.name) ? "🎡" : /blackjack|jacks/i.test(lot.name) ? "🃏" : /keno/i.test(lot.name) ? "🎱" : /race/i.test(lot.name) ? "🏇" : "🎰") : lot.key === "factory" ? "🏭" : "📜"}</span>;
 }
-
 // A top-bar icon picture (public/images/icons/<name>.webp). It glows while "lit" (new mail, or
 // someone in jail). If the picture is missing, the old drawn icon is shown instead.
 function TopIcon({ src, lit, size, fallback }: { src: string; lit: boolean; size: number; fallback: ReactNode }) {
@@ -524,9 +525,9 @@ function TopIcon({ src, lit, size, fallback }: { src: string; lit: boolean; size
 
 // The little face in the top-left box: a close crop of the character picture.
 // If you want it framed differently, change these three numbers.
-const FACE_ZOOM = 3.2; // bigger = closer in
+const FACE_ZOOM = 7.4; // bigger = closer in (the character pictures are full-length, so it has to zoom right in)
 const FACE_X = 50; // % across the picture where the face is
-const FACE_Y = 22; // % down the picture where the face is
+const FACE_Y = 6.5; // % down the picture where the face is
 function FaceIcon({ bottom = 10, gender }: { bottom?: number; gender?: string | null }) {
   // A woman's face falls back to the man's until her picture is uploaded.
   const srcs = characterSrcs(gender, "unarmed-plain");
@@ -859,7 +860,7 @@ export default function GameShell({
   const [auctionLive, setAuctionLive] = useState(false);
   // A banner for a lot somebody has just put up. The first check only notes what is already there.
   const [auctionNew, setAuctionNew] = useState<AuctionNew | null>(null);
-    const auctionSeenRef = useRef<string | undefined>(undefined);
+  const auctionSeenRef = useRef<string | undefined>(undefined);
   const auctionShownAtRef = useRef(0);
   const [auctionClock, setAuctionClock] = useState(() => Date.now());
   useEffect(() => {
@@ -905,7 +906,7 @@ export default function GameShell({
           const at = Date.now();
           jailEndsRef.current = left.map((ms: number) => at + Number(ms));
           setJailCount(jailEndsRef.current.filter((e) => e > Date.now()).length);
-        }
+                  }
       } catch {
         /* try again next time */
       }
@@ -934,6 +935,8 @@ export default function GameShell({
   const [rank, setRank] = useState(player.rank);
   const [rankLevel, setRankLevel] = useState(player.rankLevel);
   const [promotion, setPromotion] = useState<string | null>(null);
+  // The story film for the new rank plays first (if there is one), then the promotion star.
+  const [promoFilmDone, setPromoFilmDone] = useState(false);
   const [brokeOut, setBrokeOut] = useState(false);
   const [experience, setExperience] = useState(player.experience);
   // The highest rank level seen so far, so any rise, from any source, shows the promotion box once.
@@ -1212,7 +1215,8 @@ export default function GameShell({
         rank: data.rank,
         jailSeconds: data.jailSeconds ?? 0
       });
-            setNotice("");
+
+      setNotice("");
     } catch {
       setNotice("Unable to connect. Please try again.");
     } finally {
@@ -1310,8 +1314,7 @@ export default function GameShell({
     setSection(item);
     router.push("/" + slugOf(item));
   }
-
-  // The gavel and the new-lot banner go straight to the Live Auction tab.
+    // The gavel and the new-lot banner go straight to the Live Auction tab.
   function openLiveAuction() {
     try {
       sessionStorage.setItem("rr-auction-live", "1");
@@ -1543,7 +1546,8 @@ export default function GameShell({
               <StatGroup title="Forums" />
               <StatRow label="Topics started" value={stats.forumTopics.toLocaleString("en-GB")} />
               <StatRow label="Posts written" value={stats.forumPosts.toLocaleString("en-GB")} />
-                            <StatGroup title="Account" />
+
+              <StatGroup title="Account" />
               <StatRow label="Username" value={player.username} />
               <StatRow
                 label="Member since"
@@ -1609,7 +1613,8 @@ export default function GameShell({
         busy,
         notice,
         commitCrime,
-        crimeLeft: status.crimeLeft
+        crimeLeft: status.crimeLeft,
+        gender: player.gender
       }}
     >
     <div className="game" style={{ background: "#0b0f0d" }}>
@@ -1643,8 +1648,7 @@ export default function GameShell({
             <rect key={`${wx}-${wy}`} x={wx} y={wy} width="1.2" height="1.4" fill="#f2c96a" opacity={sky.lights * 0.85} />
           ))}
         </svg>
-
-        {/* CHARACTER, CASH, GOLD AND ENERGY — TOP LEFT */}
+                {/* CHARACTER, CASH, GOLD AND ENERGY — TOP LEFT */}
         <div className="top-char" style={{ position: "relative", display: "flex", alignItems: "flex-start", gap: 5, minWidth: 0, flex: 1 }}>
           <button
             type="button"
@@ -1950,7 +1954,8 @@ export default function GameShell({
               </span>
             )}
           </button>
-                    <button
+
+          <button
             type="button"
             aria-label={jailCount > 0 ? `Jail, ${jailCount} inmates` : "Jail"}
             title="Jail"
@@ -2019,8 +2024,7 @@ export default function GameShell({
         </nav>
       </header>
             {characterOpen && <CharacterPanel onClose={() => setCharacterOpen(false)} />}
-
-      {/* Shown over whatever page you are on, so a failed job that sends you to
+            {/* Shown over whatever page you are on, so a failed job that sends you to
           jail still tells you what happened, and never turns up late. */}
       {outcome && <CrimePopup outcome={outcome} onClose={() => setOutcome(null)} />}
       {foundItem && <FoundItemPop key={foundItem.id} item={foundItem} onDone={clearFound} />}
@@ -2168,7 +2172,18 @@ export default function GameShell({
           </button>
         </div>
       )}
-      {!outcome && promotion && <PromotionPopup rank={promotion} onClose={() => setPromotion(null)} />}
+      {!outcome && promotion && !promoFilmDone && (
+        <RankFilm key={promotion} level={rankLevel} gender={player.gender} onDone={() => setPromoFilmDone(true)} />
+      )}
+      {!outcome && promotion && promoFilmDone && (
+        <PromotionPopup
+          rank={promotion}
+          onClose={() => {
+            setPromotion(null);
+            setPromoFilmDone(false);
+          }}
+        />
+      )}
       {!outcome && !promotion && brokeOut && <BreakoutPopup onClose={() => setBrokeOut(false)} />}
 
       {/* LOCATION AND TIME — ONLY WHILE THE MENU IS OPEN */}
@@ -2309,7 +2324,8 @@ export default function GameShell({
                   >
                     « {menuGroup}
                   </button>
-                                    <div className="nav-buttons">
+
+                  <div className="nav-buttons">
                     {groups
                                             .find((g) => g.title === menuGroup)
                       ?.items.map((item) => (
@@ -2348,8 +2364,7 @@ export default function GameShell({
 
           {section !== "Home" &&
             (OWN_ROUTE.test(pathname) || GOLD_SUBPAGE.test(pathname) || slugOf(pathname) === slugOf(section) ? <Fragment key={reloadKey}>{children}</Fragment> : <p className="flavour">Loading...</p>)}
-
-          {section !== "Home" &&
+                      {section !== "Home" &&
             section !== "Crimes" &&
             section !== "Local Bank" &&
             notice && (
