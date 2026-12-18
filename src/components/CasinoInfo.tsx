@@ -24,9 +24,10 @@ const RULES: Record<InfoGame, { title: string; intro: string[]; lines?: string[]
   },
   Slots: {
     title: "Slot Machines",
-    intro: ["Place your bet and pull the lever. Three reels spin and your winnings depend on what lines up.", "Bet £10,000 or more for the full jackpot chance. A smaller bet has a smaller chance, in proportion to its size."],
+    intro: ["Place your bet and pull the lever. Three reels spin and your winnings depend on what lines up.", "Bet £100,000 or more for the full jackpot chance. A smaller bet has a smaller chance, in proportion to its size."],
     lines: [
       "Land the 777 symbol on all three reels to win the Maximum jackpot. The whole pot is yours. It grows with every Slots bet and starts at £250,000",
+      "Three single 7s will pay out your bet x 500",
       "BAR BAR BAR will pay out your bet x 100",
       "Three oranges will pay out your bet x 50",
       "Three cherries will pay out your bet x 20",
