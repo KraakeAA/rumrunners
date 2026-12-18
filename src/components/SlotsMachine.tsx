@@ -98,6 +98,9 @@ const css = `
 .sl-ab { position: absolute; box-sizing: border-box; }
 .sl-jp { display: flex; align-items: center; justify-content: center; gap: 1.2cqw; border-radius: 2.6cqw; overflow: visible; }
 .sl-ja { font-family: Georgia, 'Times New Roman', serif; font-weight: 700; font-size: 5.6cqw; color: #f6dd8e; line-height: 1; text-shadow: 0 .2cqw .4cqw #000, 0 0 1.6cqw rgba(255,190,70,.35); white-space: nowrap; }
+.sl-ja { font-variant-numeric: tabular-nums; transition: color .4s, text-shadow .4s; }
+.sl-ja.roll { color: #fff6cf; text-shadow: 0 .2cqw .4cqw #000, 0 0 2.4cqw rgba(255,214,110,.95), 0 0 4.4cqw rgba(255,170,50,.6); animation: slRoll .5s ease-in-out infinite alternate; }
+@keyframes slRoll { from { transform: scale(1); } to { transform: scale(1.06); } }
 .sl-ja.m { font-size: 4.6cqw; }
 .sl-ja.l { font-size: 3.6cqw; }
 .sl-jp.max .sl-ja { color: #ffe9a0; text-shadow: 0 .2cqw .4cqw #000, 0 0 2.2cqw rgba(255,200,80,.6); }
@@ -153,6 +156,49 @@ const css = `
 `;
 
 const potText = (n: number) => `£${n.toLocaleString("en-GB")}`;
+
+// Counts a number up to its new value instead of jumping. A drop (a pot reset after a win) snaps straight to the new value.
+// When bets keep arriving, a new target is picked up mid-roll and the number keeps gliding at the same pace (no restart, no stutter).
+// Only a big rise lights the number up; small steady ticks just count quietly.
+function useCountUp(target: number | null): { value: number | null; rolling: boolean } {
+  const [value, setValue] = useState<number | null>(target);
+  const [big, setBig] = useState(false);
+  const cur = useRef<number | null>(target);
+  const rolled = useRef(false);
+  useEffect(() => {
+    if (target === null) return;
+    const from = cur.current;
+    if (from === null || target <= from) {
+      cur.current = target;
+      rolled.current = false;
+      setValue(target);
+      setBig(false);
+      return;
+    }
+    const gap = target - from;
+    const ms = Math.min(3000, 900 + Math.sqrt(gap / Math.max(1, from)) * 6000);
+    const smooth = rolled.current;
+    let raf = 0;
+    const start = performance.now();
+    rolled.current = true;
+    if (gap / Math.max(1, from) > 0.02) setBig(true);
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / ms);
+      const eased = smooth ? t : 1 - Math.pow(1 - t, 2);
+      const v = t >= 1 ? target : Math.floor(from + gap * eased);
+      cur.current = v;
+      setValue(v);
+      if (t < 1) raf = requestAnimationFrame(step);
+      else {
+        rolled.current = false;
+        setBig(false);
+      }
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target]);
+  return { value, rolling: big };
+}
 
 // Which reels made the win, from the combination the game reports.
 function winningReels(r: Result | null): boolean[] {
@@ -305,6 +351,8 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
   const [auto, setAuto] = useState(false);
   const [spins, setSpins] = useState(0);
   const [pots, setPots] = useState<Pots | null>(null);
+  const miniRoll = useCountUp(pots ? pots.double : null);
+    const maxRoll = useCountUp(pots ? pots.triple : null);
   const [sound, setSound] = useState(true);
   const [celebrate, setCelebrate] = useState<{ kind: "double" | "triple"; amount: number } | null>(null);
   const jpTimer = useRef<number | undefined>(undefined);
@@ -369,7 +417,7 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
       setReels(final);
       const paid = (data.fullPayout ?? data.payout ?? 0) > 0;
       // Two the same and the third reel still to stop: a bigger pause before it drops.
-          const tense = final[0] === final[1];
+      const tense = final[0] === final[1];
       const close = tense && !paid && final[2] !== final[0];
       const nextAround = [0, 1, 2].map(() => [rnd(), rnd()]);
       // A near miss shows the matching symbol just above the line on the third reel.
@@ -455,7 +503,7 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
     }
   }
 
-  // The jackpot pots: fetched when the page opens, then every so often so other players' bets show up.
+  // The jackpot pots: fetched when the page opens, then every few seconds so other players' bets show up.
   useEffect(() => {
     let alive = true;
     const load = () => {
@@ -468,7 +516,7 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
         .catch(() => {});
     };
     load();
-    const t = window.setInterval(load, 15000);
+    const t = window.setInterval(load, 8000);
     return () => {
       alive = false;
       window.clearInterval(t);
@@ -526,13 +574,13 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
 
   const potLen = (t: string) => (t.length > 13 ? "l" : t.length > 10 ? "m" : "");
   const Pot = ({ kind }: { kind: "double" | "triple" }) => {
-    const amount = pots ? pots[kind] : 0;
-    const text = pots ? potText(amount) : "£ ···";
+    const roll = kind === "triple" ? maxRoll : miniRoll;
+    const text = pots && roll.value !== null ? potText(roll.value) : "£ ···";
     const isHit = hitKind === kind;
     const triple = kind === "triple";
     return (
       <div className={`sl-ab sl-jp${triple ? " max" : ""}${isHit ? " hit" : ""}`} style={triple ? JP_TRIPLE : JP_DOUBLE}>
-        <span className={`sl-ja ${potLen(text)}`}>{text}</span>
+        <span className={`sl-ja ${potLen(text)}${roll.rolling ? " roll" : ""}`}>{text}</span>
         {isHit && <div className="sl-tag">JACKPOT HIT</div>}
       </div>
     );
@@ -599,7 +647,7 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
 
         <div className="sl-ab sl-disp" style={BET_STRIP}>
           <span className="t">BET</span>
-          <span className={`n${betText.length > 11 ? " m" : ""}`}>{betText}</span>
+                    <span className={`n${betText.length > 11 ? " m" : ""}`}>{betText}</span>
         </div>
         <div className={`sl-ab sl-disp win${won ? " on" : ""}${!busy && !won && near ? " near" : ""}`} style={WIN_STRIP} aria-live="polite">
           <span className="t">WIN</span>
