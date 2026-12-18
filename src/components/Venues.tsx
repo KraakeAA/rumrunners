@@ -461,7 +461,7 @@ export function CasinoSection({
             get what is left. Top prize here is {casino.topMultiplier.toLocaleString("en-GB")}x the bet, so keep enough
             chips in the casino.
             {casino.game === "Slots"
-              ? " Slot jackpots are paid from their own shared pots, never from your chips, so they cannot bust you. In return, about 19% of every bet (counting up to £10,000 of it) moves from your chips into those pots as it is played."
+              ? " Slot jackpots are paid from their own shared pots, never from your chips, so they cannot bust you. In return, about 12.5% of every bet (counting up to £100,000 of it) moves from your chips into those pots as it is played."
               : ""}{" "}
             When the casino is sold, its chips are returned to you as cash.
           </div>
