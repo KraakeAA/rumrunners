@@ -2,6 +2,7 @@ import { denyIfDead } from "@/lib/alive";
 import { NextResponse } from "next/server";
 import { spinSlots } from "@/lib/casino";
 import { runWager } from "@/lib/casino-action";
+import { slotJackpotStep } from "@/lib/slot-jackpots";
 import { MIN_BET } from "@/lib/venues";
 
 export async function POST(req: Request) {
@@ -20,10 +21,13 @@ export async function POST(req: Request) {
 
   const outcome = spinSlots();
 
-  return runWager(
-    "Slots",
-    bet,
-    outcome,
-    outcome.multiplier
-  );
+  // Every spin feeds the two jackpot pots. A Double 7 or Triple 7 is paid out of its pot, not by the casino.
+  return runWager("Slots", bet, outcome, outcome.multiplier, undefined, async (tx, ctx) => {
+    const step = await slotJackpotStep(tx, {
+      bet: ctx.bet,
+      casinoId: ctx.casinoId,
+      hit: outcome.jackpot
+    });
+    return { extra: step.extra, info: { jackpotHit: step.hit, jackpotPaid: step.extra, pots: step.pots } };
+  });
 }
