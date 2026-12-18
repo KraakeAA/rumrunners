@@ -94,7 +94,8 @@ async function view(playerId: string) {
     uses: s.uses,
     quantity: owned.find((o) => o.itemType === supplyType(s.key))?.quantity ?? 0,
     waitLeft: supplyWaitLeft(player.suppliesUsedAt, s),
-    waitTotal: Math.round(s.waitMs / 1000) // the full wait after a use, so the panel can draw how far through it is
+    waitTotal: Math.round(s.waitMs / 1000), // the full wait after a use, so the panel can draw how far through it is
+    wait: s.wait // items that share a wait share this name, so the panel can show one chip for both cigarettes
   })).filter((s) => s.quantity > 0);
 
   return {
@@ -213,7 +214,7 @@ export async function POST(req: Request) {
           // If they're already inside an ordinary cell, the time left is halved straight away too.
           text = `For the next ${e.minutes} minutes any jail time you get is cut in half.`;
           const left = jailRemaining(p.jailUntil, now);
-          if (left > 0 && p.jailReason !== STATION_JAIL_REASON) {
+                    if (left > 0 && p.jailReason !== STATION_JAIL_REASON) {
             const keep = Math.max(1, Math.ceil(left * (1 - e.share)));
             data.jailUntil = new Date(now.getTime() + keep * 1000);
             text += ` Your time inside drops to ${keep >= 60 ? `${Math.ceil(keep / 60)} minutes` : `${keep} seconds`}.`;
