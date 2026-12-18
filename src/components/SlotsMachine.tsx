@@ -86,14 +86,13 @@ const PILLS = [box(200, 1132, 337, 1188), box(360, 1132, 503, 1188), box(524, 11
 const AUTO = dot(303, 1322, 44);
 const FAST = dot(717, 1322, 44);
 const SPIN = dot(513, 1320, 90);
-const SND = dot(185, 302, 36);
 
 const css = `
 .sl-wrap { background: radial-gradient(ellipse 90% 40% at 50% 52%, rgba(30,90,58,.45) 0%, rgba(14,32,22,.25) 55%, transparent 100%); }
-.sl-title { text-align: center; margin: 22px 14px 12px; }
+.sl-title { position: relative; text-align: center; margin: 22px 14px 12px; }
 .sl-title b { display: block; font-family: Georgia, 'Times New Roman', serif; font-size: 22px; line-height: 1.05; letter-spacing: 8px; text-indent: 8px; color: #f0dca0; font-weight: 700; }
 .sl-title i { display: block; font-style: normal; font-family: system-ui, sans-serif; font-size: 9px; letter-spacing: 2.3px; text-indent: 2.3px; color: #b9ad85; margin-top: 9px; }
-.sl { container-type: inline-size; position: relative; width: min(calc(100% - 16px), 440px, calc((100vh - 190px) * 0.63)); width: min(calc(100% - 16px), 440px, calc((100dvh - 190px) * 0.63)); min-width: 250px; margin: 6px auto 0; aspect-ratio: 964 / 1530; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.sl { container-type: inline-size; position: relative; width: min(calc(100% - 16px), 440px, calc((100vh - 110px) * 0.63)); width: min(calc(100% - 16px), 440px, calc((100svh - 110px) * 0.63)); min-width: 250px; margin: 6px auto 0; aspect-ratio: 964 / 1530; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .sl-img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .sl-burst { position: absolute; left: -14%; right: -14%; top: 4%; height: 80%; pointer-events: none; background: repeating-conic-gradient(from 0deg at 50% 52%, rgba(255,226,140,.22) 0 7deg, transparent 7deg 14deg); -webkit-mask-image: radial-gradient(ellipse at 50% 52%, #000 22%, transparent 68%); mask-image: radial-gradient(ellipse at 50% 52%, #000 22%, transparent 68%); animation: slBurst .9s ease-out; }
 .sl-ab { position: absolute; box-sizing: border-box; }
@@ -108,7 +107,7 @@ const css = `
 .sl-strip { position: absolute; left: 0; right: 0; top: 0; will-change: transform; }
 .sl-strip.rest { transform: translateY(0); animation: slSettle .22s ease-out; }
 .sl-strip.spin { animation: slSpin .3s linear infinite; filter: blur(1px); }
-.sl-cell { height: 9.44cqw; display: block; padding: .6cqw; box-sizing: border-box; overflow: hidden; transition: opacity .2s; }
+.sl-cell { height: 9.44cqw; display: block; padding: .15cqw; box-sizing: border-box; overflow: hidden; transition: opacity .2s; }
 .sl.won .sl-cell { opacity: .45; }
 .sl.won .sl-cell.hit { opacity: 1; }
 .sl-cell.hit img { filter: drop-shadow(0 0 1.2cqw #fff3b0) drop-shadow(0 0 2.8cqw #ffb02e); animation: slGlow .55s ease-in-out infinite alternate; }
@@ -141,9 +140,9 @@ const css = `
 .sl-bv { appearance: none; -webkit-appearance: none; background: none; border: 0; padding: 0; margin: .5cqw 0 0; font-family: Georgia, 'Times New Roman', serif; font-weight: 700; font-size: 4.6cqw; line-height: 1; color: #f1e8d3; cursor: pointer; max-width: 100%; }
 .sl-bv.long { font-size: 3.6cqw; }
 .sl-bin { width: 80%; box-sizing: border-box; background: transparent; border: 0; border-bottom: 1px solid rgba(212,180,106,.6); color: #f1e8d3; font-family: Georgia, 'Times New Roman', serif; font-weight: 700; font-size: 16px; text-align: center; outline: 0; padding: 0; margin-top: .5cqw; }
-.sl-snd { position: absolute; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; background: transparent; color: #f0dca0; cursor: pointer; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
+.sl-snd { position: absolute; right: 0; top: -6px; z-index: 5; width: 34px; height: 34px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 0; border: 1px solid rgba(212,180,106,.5); background: rgba(0,0,0,.5); color: #f0dca0; cursor: pointer; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
 .sl-snd.off { opacity: .55; color: #a89c78; }
-.sl-snd svg { width: 5.4cqw; height: 5.4cqw; filter: drop-shadow(0 0 .4cqw rgba(0,0,0,.9)); }
+.sl-snd svg { width: 18px; height: 18px; display: block; }
 @keyframes slSpin { from { transform: translateY(-75.5cqw); } to { transform: translateY(0); } }
 @keyframes slSettle { from { transform: translateY(-9.44cqw); } to { transform: translateY(0); } }
 @keyframes slGlow { from { transform: scale(1); } to { transform: scale(1.08); } }
@@ -309,6 +308,7 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
   const [sound, setSound] = useState(true);
   const [celebrate, setCelebrate] = useState<{ kind: "double" | "triple"; amount: number } | null>(null);
   const jpTimer = useRef<number | undefined>(undefined);
+  const winHold = useRef(0);
   // The first two reels matched but the third did not.
   const [near, setNear] = useState(false);
   const busyRef = useRef(false);
@@ -369,11 +369,18 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
       setReels(final);
       const paid = (data.fullPayout ?? data.payout ?? 0) > 0;
       // Two the same and the third reel still to stop: a bigger pause before it drops.
-      const tense = final[0] === final[1];
+          const tense = final[0] === final[1];
       const close = tense && !paid && final[2] !== final[0];
       const nextAround = [0, 1, 2].map(() => [rnd(), rnd()]);
-            // A near miss shows the matching symbol just above the line on the third reel.
+      // A near miss shows the matching symbol just above the line on the third reel.
       if (close) nextAround[2][0] = final[0];
+      // Now and then a losing spin lets a 77 or 777 sit just above or below the line on two reels, so it feels like a near thing.
+      if (!paid && !close && Math.random() < 0.14) {
+        const sym = Math.random() < 0.25 ? "777" : "77";
+        const row = Math.random() < 0.5 ? 0 : 1;
+        const pair = Math.random() < 0.5 ? [0, 1] : [1, 2];
+        for (const r of pair) nextAround[r][row] = sym;
+      }
       setAround(nextAround);
       for (let i = 1; i <= 3; i++) {
         if (i === 3 && tense) await wait(quick ? 250 : 700);
@@ -384,6 +391,8 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
       }
       setNear(close);
       setResult(data);
+      // Any win holds auto spin for a moment so the player can see it.
+      winHold.current = paid ? (quick ? 1800 : 2600) : 0;
       if (data.jackpotHit) {
         slotSound.jackpot(data.jackpotHit === "triple");
         // Auto spin stops on a jackpot. The black screen comes up once the reels have shown the win.
@@ -474,7 +483,7 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
     if (!auto || busy) return;
     const t = window.setTimeout(() => {
       if (live.current.auto) playRef.current();
-    }, live.current.fast ? 350 : 800);
+    }, (live.current.fast ? 350 : 800) + winHold.current);
     return () => window.clearTimeout(t);
   }, [auto, busy, spins]);
 
@@ -536,6 +545,25 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
       <div className="sl-title">
         <b>SLOTS</b>
         <i>THE SPEAKEASY{pots?.city ? ` · ${pots.city.toUpperCase()}` : ""}</i>
+        <button
+          type="button"
+          className={`sl-snd${sound ? "" : " off"}`}
+          onClick={toggleSound}
+          aria-pressed={sound}
+          aria-label={sound ? "Sound on. Tap to turn off." : "Sound off. Tap to turn on."}
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" fillOpacity=".3" />
+            {sound ? (
+              <>
+                <path d="M15.5 9a4 4 0 0 1 0 6" />
+                <path d="M18 6.5a7.5 7.5 0 0 1 0 11" />
+              </>
+            ) : (
+              <path d="M16 9.5l5 5M21 9.5l-5 5" />
+            )}
+          </svg>
+        </button>
       </div>
 
       <div className={`sl${won ? " won" : ""}`}>
@@ -644,26 +672,6 @@ export default function SlotsMachine({ cash, onCash, ownerName, wealth, maxBet, 
           FAST
         </button>
 
-        <button
-          type="button"
-          className={`sl-snd${sound ? "" : " off"}`}
-          style={SND}
-          onClick={toggleSound}
-          aria-pressed={sound}
-          aria-label={sound ? "Sound on. Tap to turn off." : "Sound off. Tap to turn on."}
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" fillOpacity=".3" />
-            {sound ? (
-              <>
-                <path d="M15.5 9a4 4 0 0 1 0 6" />
-                <path d="M18 6.5a7.5 7.5 0 0 1 0 11" />
-              </>
-            ) : (
-              <path d="M16 9.5l5 5M21 9.5l-5 5" />
-            )}
-          </svg>
-        </button>
       </div>
 
       {message && (
