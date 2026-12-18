@@ -193,6 +193,9 @@ model Player {
   auctionBanner      Boolean @default(true)
   // Which timers show on the menu (keys from /api/timers). Empty (null) means the default set.
   menuTimers         Json?
+  // Keno: the number sets this player has saved (up to 12) and the last 10 numbers they played, kept on the account
+  // so they follow the player to any phone or computer.
+  kenoSets           Json?
 
   user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   inventory  InventoryItem[]
@@ -285,6 +288,7 @@ model CrewApplication {
   playerId  String
   answers   Json?
   createdAt DateTime @default(now())
+
   crew   Crew   @relation(fields: [crewId], references: [id], onDelete: Cascade)
   player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
 
@@ -318,7 +322,6 @@ model CrewLog {
   note      String?
   day       String?
   createdAt DateTime @default(now())
-
   crew Crew @relation(fields: [crewId], references: [id], onDelete: Cascade)
 
   @@index([crewId, createdAt])
@@ -664,6 +667,7 @@ model ChatMessage {
   crewId    String?
   // Set for a private chat between two friends: their two player ids, in order, joined by a colon. Empty for the global and crew rooms.
   dmKey     String?
+
   author     Player        @relation(fields: [authorId], references: [id], onDelete: Cascade)
   reportRows ChatReport[]
   replyTo    ChatMessage?  @relation("ChatReply", fields: [replyToId], references: [id], onDelete: SetNull)
@@ -728,7 +732,6 @@ model LotteryTicket {
   @@index([drawAt])
   @@index([playerId, drawAt])
 }
-
 // The result of a weekly lottery draw. One row per draw, so it only runs once.
 model LotteryDraw {
   id         String   @id @default(cuid())
@@ -1080,6 +1083,7 @@ model Referral {
   paidAt       DateTime?
   reviewedBy   String?
   gold         Int       @default(0)
+
   @@index([referrerId, status])
   @@index([referrerEmail, status])
   @@index([status, createdAt])
@@ -1168,7 +1172,6 @@ model AuctionLot {
   endsAt     DateTime?
   finishedAt DateTime?
   createdAt  DateTime  @default(now())
-
   @@index([status, createdAt])
   @@index([sellerId, status])
   @@index([finishedAt])
