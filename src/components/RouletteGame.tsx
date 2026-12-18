@@ -604,7 +604,7 @@ export default function RouletteGame({
           <image href="/images/casino/roulette-cabinet.webp" x="0" y="0" width="1024" height="1614" pointerEvents="none" />
 
           {/* The last results */}
-          <text x="118" y="92" textAnchor="middle" dominantBaseline="central" fontSize="20" fontWeight="700" letterSpacing="2" fill={GOLD} fontFamily={SANS}>
+          <text x="118" y="92" textAnchor="middle" dominantBaseline="central" fontSize="24" fontWeight="700" letterSpacing="2" fill={GOLD} fontFamily={SANS}>
             LAST
           </text>
           {Array.from({ length: HISTORY }).map((_, i) => {
@@ -615,7 +615,7 @@ export default function RouletteGame({
             ) : (
               <g key={`h${i}-${n}-${history.length}`}>
                 <circle cx={x} cy={92} r={27} fill={colourOf(n)} stroke="#d6b04a" strokeWidth={i === 0 ? 5 : 2.5} />
-                <text x={x} y={93} textAnchor="middle" dominantBaseline="central" fontSize="24" fontWeight="700" fill="#fff" fontFamily={SANS}>
+                <text x={x} y={93} textAnchor="middle" dominantBaseline="central" fontSize="30" fontWeight="700" fill="#fff" fontFamily={SANS}>
                   {n}
                 </text>
               </g>
@@ -633,7 +633,7 @@ export default function RouletteGame({
               return (
                 <g key={n} className={canPlay ? "rl-hit" : undefined} onClick={() => place("number", n)} role="button" aria-label={`Number ${n}`}>
                   <path d={arcPath(112, 166, mid - SEG / 2, mid + SEG / 2)} fill={colourOf(n)} stroke="#d6b04a" strokeWidth="1.6" />
-                  <text x={tx} y={ty} transform={`rotate(${rot} ${tx} ${ty})`} textAnchor="middle" dominantBaseline="central" fontSize="20" fontWeight="700" fill="#fff" fontFamily={SERIF} pointerEvents="none">
+                  <text x={tx} y={ty} transform={`rotate(${rot} ${tx} ${ty})`} textAnchor="middle" dominantBaseline="central" fontSize="25" fontWeight="700" fill="#fff" fontFamily={SERIF} pointerEvents="none">
                     {n}
                   </text>
                   {amountOn(`number:${n}`) > 0 && <path d={arcPath(112, 166, mid - SEG / 2, mid + SEG / 2)} fill="rgba(255,224,138,.35)" stroke="#ffe08a" strokeWidth="3" pointerEvents="none" />}
@@ -647,7 +647,7 @@ export default function RouletteGame({
           <circle cx={CX} cy={CY} r="108" fill="#0d3a20" stroke="#d6b04a" strokeWidth="4" pointerEvents="none" />
           <circle cx={CX} cy={CY} r="96" fill="none" stroke="#1f6b3c" strokeWidth="2" pointerEvents="none" />
           <circle ref={hubRef} cx={CX} cy={CY} r="68" fill={idleHub === null ? "#0d3a20" : colourOf(idleHub)} stroke="#f6dc7a" strokeWidth="6" pointerEvents="none" />
-          <text ref={hubText} x={CX} y={CY + 2} textAnchor="middle" dominantBaseline="central" fontSize="58" fontWeight="700" fill="#fff" fontFamily={SERIF} pointerEvents="none">
+          <text ref={hubText} x={CX} y={CY + 2} textAnchor="middle" dominantBaseline="central" fontSize="66" fontWeight="700" fill="#fff" fontFamily={SERIF} pointerEvents="none">
             {idleHub === null ? "" : idleHub}
           </text>
           <path d={`M${CX - 15} ${CY - 172} L${CX + 15} ${CY - 172} L${CX} ${CY - 144} Z`} fill={gold} stroke="#6b4a10" strokeWidth="2.5" pointerEvents="none" />
@@ -670,23 +670,23 @@ export default function RouletteGame({
               <g key={s.key} className={canPlay ? "rl-hit" : undefined} role="button" aria-label={s.label} onClick={() => place(s.type, s.number)}>
                 <rect x={s.x} y={s.y} width={s.w} height={s.h} rx={s.number === 0 ? 12 : 0} fill={fill} stroke="#d6b04a" strokeWidth="2" />
                 {isNum && (
-                  <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontSize={s.number === 0 ? 38 : 28} fontWeight="700" fill="#fff" fontFamily={SERIF} pointerEvents="none">
+                  <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontSize={s.number === 0 ? 48 : 38} fontWeight="700" fill="#fff" fontFamily={SERIF} pointerEvents="none">
                     {s.number}
                   </text>
                 )}
                 {isCol && (
-                  <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontSize="22" fontWeight="700" fill={GOLD} fontFamily={SERIF} pointerEvents="none">
+                  <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontSize="28" fontWeight="700" fill={GOLD} fontFamily={SERIF} pointerEvents="none">
                     2:1
                   </text>
                 )}
                 {isDoz && (
-                  <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontSize="27" fontWeight="700" fill="#f7efdb" fontFamily={SERIF} pointerEvents="none">
+                  <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontSize="33" fontWeight="700" fill="#f7efdb" fontFamily={SERIF} pointerEvents="none">
                     {s.type.slice(5)}
                     {["st", "nd", "rd"][Number(s.type.slice(5)) - 1]} 12
                   </text>
                 )}
                 {label[s.type] && (
-                  <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontSize="26" fontWeight="700" fill="#f7efdb" fontFamily={SERIF} pointerEvents="none">
+                  <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontSize="31" fontWeight="700" fill="#f7efdb" fontFamily={SERIF} pointerEvents="none">
                     {label[s.type]}
                   </text>
                 )}
@@ -705,9 +705,8 @@ export default function RouletteGame({
             const body = CHIP_COLOURS[biggest[s.key]] ?? "#8a6d1a";
             return (
               <g key={`chip-${s.key}`} pointerEvents="none">
-                <circle cx={x} cy={y} r="25" fill={body} stroke="#fff" strokeWidth="4" />
-                <circle cx={x} cy={y} r="17.5" fill="none" stroke="#fff" strokeWidth="1.8" strokeDasharray="5 4" />
-                <text x={x} y={y + 1} textAnchor="middle" dominantBaseline="central" fontSize={short(amount).length > 3 ? 13 : 16} fontWeight="700" fill="#fff" fontFamily={SANS}>
+                <circle cx={x} cy={y} r="32" fill={body} stroke="#fff" strokeWidth="4" />
+                <text x={x} y={y + 1} textAnchor="middle" dominantBaseline="central" fontSize={short(amount).length > 3 ? 22 : 28} fontWeight="700" fill="#fff" stroke="rgba(0,0,0,.6)" strokeWidth="4" paintOrder="stroke" fontFamily={SANS}>
                   {short(amount)}
                 </text>
               </g>
@@ -715,16 +714,16 @@ export default function RouletteGame({
           })}
 
           {/* Bet and win */}
-          <text x="270" y="1118" textAnchor="middle" dominantBaseline="central" fontSize="18" letterSpacing="5" fill="#9a9078" fontFamily={SANS} pointerEvents="none">
+          <text x="270" y="1118" textAnchor="middle" dominantBaseline="central" fontSize="22" letterSpacing="5" fill="#9a9078" fontFamily={SANS} pointerEvents="none">
             BET
           </text>
-          <text x="270" y="1155" textAnchor="middle" dominantBaseline="central" fontSize={gbp(total).length > 16 ? 28 : gbp(total).length > 12 ? 34 : 40} fontWeight="700" fill={GOLD} fontFamily={SERIF} pointerEvents="none">
+          <text x="270" y="1155" textAnchor="middle" dominantBaseline="central" fontSize={gbp(total).length > 16 ? 30 : gbp(total).length > 12 ? 38 : 48} fontWeight="700" fill={GOLD} fontFamily={SERIF} pointerEvents="none">
             {gbp(total)}
           </text>
-          <text x="753" y="1118" textAnchor="middle" dominantBaseline="central" fontSize="18" letterSpacing="5" fill="#9a9078" fontFamily={SANS} pointerEvents="none">
+          <text x="753" y="1118" textAnchor="middle" dominantBaseline="central" fontSize="22" letterSpacing="5" fill="#9a9078" fontFamily={SANS} pointerEvents="none">
             WIN
           </text>
-          <text x="753" y="1155" textAnchor="middle" dominantBaseline="central" fontSize={gbp(counted).length > 16 ? 28 : gbp(counted).length > 12 ? 34 : 40} fontWeight="700" fill={counted > 0 ? "#7df09a" : "#f1e8d3"} fontFamily={SERIF} pointerEvents="none">
+          <text x="753" y="1155" textAnchor="middle" dominantBaseline="central" fontSize={gbp(counted).length > 16 ? 30 : gbp(counted).length > 12 ? 38 : 48} fontWeight="700" fill={counted > 0 ? "#7df09a" : "#f1e8d3"} fontFamily={SERIF} pointerEvents="none">
             {gbp(counted)}
           </text>
 
@@ -737,9 +736,8 @@ export default function RouletteGame({
               <g key={c} className={busy ? "rl-off" : "rl-hit"} role="button" aria-label={`Chip of ${gbp(c)}`} aria-pressed={on} onClick={() => setChip(c)}>
                 {on && <circle cx={x} cy={1257} r="51" fill="none" stroke="#fff" strokeWidth="5" />}
                 <circle cx={x} cy={1257} r="46" fill="transparent" />
-                <circle cx={x} cy={1257} r="38" fill={body} stroke="#e8dcc0" strokeWidth="4" />
-                <circle cx={x} cy={1257} r="28" fill="none" stroke="#fff" strokeWidth="2" strokeDasharray="7 5" opacity=".8" />
-                                <text x={x} y={1258} textAnchor="middle" dominantBaseline="central" fontSize={short(c).length > 3 ? 16 : short(c).length > 2 ? 19 : 22} fontWeight="700" fill="#fff" fontFamily={SANS} pointerEvents="none">
+                <circle cx={x} cy={1257} r="41" fill={body} stroke="#e8dcc0" strokeWidth="4" />
+                                <text x={x} y={1258} textAnchor="middle" dominantBaseline="central" fontSize={short(c).length > 3 ? 29 : short(c).length > 2 ? 35 : 41} fontWeight="700" fill="#fff" stroke="rgba(0,0,0,.6)" strokeWidth="4" paintOrder="stroke" fontFamily={SANS} pointerEvents="none">
                   {short(c)}
                 </text>
               </g>
@@ -759,7 +757,7 @@ export default function RouletteGame({
             return (
               <g key={label} className={busy || none ? "rl-off" : "rl-hit"} role="button" aria-label={label} onClick={fn}>
                 <rect x={x0} y={1345} width={208} height={60} rx="28" fill="transparent" />
-                <text x={x0 + 104} y={1376} textAnchor="middle" dominantBaseline="central" fontSize="24" fontWeight="700" letterSpacing="3" fill={GOLD} fontFamily={SANS} pointerEvents="none">
+                <text x={x0 + 104} y={1376} textAnchor="middle" dominantBaseline="central" fontSize="29" fontWeight="700" letterSpacing="2" fill={GOLD} fontFamily={SANS} pointerEvents="none">
                   {label}
                 </text>
               </g>
@@ -770,14 +768,14 @@ export default function RouletteGame({
           <g className="rl-hit" role="button" aria-label={auto ? "Auto play on. Tap to stop." : "Auto play"} aria-pressed={auto} onClick={toggleAuto}>
             <circle cx="155" cy="1512" r="52" fill="transparent" />
             {auto && <circle cx="155" cy="1512" r="37" fill={GOLD} />}
-            <text x="155" y="1513" textAnchor="middle" dominantBaseline="central" fontSize="19" fontWeight="700" letterSpacing="1" fill={auto ? "#2a1d02" : GOLD} fontFamily={SANS} pointerEvents="none">
+            <text x="155" y="1513" textAnchor="middle" dominantBaseline="central" fontSize="23" fontWeight="700" letterSpacing="1" fill={auto ? "#2a1d02" : GOLD} fontFamily={SANS} pointerEvents="none">
               AUTO
             </text>
           </g>
           <g className="rl-hit" role="button" aria-label={fast ? "Fast spin on. Tap to turn off." : "Fast spin"} aria-pressed={fast} onClick={toggleFast}>
             <circle cx="869" cy="1512" r="52" fill="transparent" />
             {fast && <circle cx="869" cy="1512" r="37" fill={GOLD} />}
-            <text x="869" y="1513" textAnchor="middle" dominantBaseline="central" fontSize="19" fontWeight="700" letterSpacing="1" fill={fast ? "#2a1d02" : GOLD} fontFamily={SANS} pointerEvents="none">
+            <text x="869" y="1513" textAnchor="middle" dominantBaseline="central" fontSize="23" fontWeight="700" letterSpacing="1" fill={fast ? "#2a1d02" : GOLD} fontFamily={SANS} pointerEvents="none">
               FAST
             </text>
           </g>
