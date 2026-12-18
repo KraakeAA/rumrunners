@@ -321,7 +321,7 @@ export async function POST(request: Request) {
         const moved = await tx.player.updateMany({
           where: { id: me.id, currentCity: me.currentCity },
           data: {
-            currentCity: destination,
+                        currentCity: destination,
             travelDestination: null,
             driveStartedAt: now,
             driveArrivesAt: admin ? null : until,
@@ -374,16 +374,16 @@ export async function POST(request: Request) {
       }
     }
 
-    // Your car can't come on the train, so it has to be unequipped first.
-    if (!admin && player.equippedCarId) {
+    // Your car can't come on the train, so it has to be unequipped first. This applies to admins too, so they can test it properly.
+    if (player.equippedCarId) {
       return NextResponse.json(
         { error: "You need to unequip your car first (Cars page) before you can take the train." },
         { status: 400 }
       );
     }
 
-    // Booze goes in the boot of a car, so it can't go on a train.
-    if (!admin && cargoTotal(cargoOf(player.cargo)) > 0) {
+    // Booze goes in the boot of a car, so it can't go on a train (admins too).
+    if (cargoTotal(cargoOf(player.cargo)) > 0) {
       const alsoSmokes = smokeTotal(smokeCargoOf(player.smokes)) > 0;
       return NextResponse.json(
         { error: alsoSmokes
