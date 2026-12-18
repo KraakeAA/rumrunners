@@ -28,7 +28,7 @@ export type CasinoGameDef = {
 // payout is harder to bust, so the dearer it is.
 // To make another game ownable later, add it here and call runWager() from its route.
 export const CASINO_GAMES: CasinoGameDef[] = [
-  { key: "Slots", label: "Slot Machines", price: 1_000_000, topMultiplier: 100 },
+  { key: "Slots", label: "Slot Machines", price: 1_000_000, topMultiplier: 500 },
   { key: "Keno", label: "Keno", price: 1_000_000, topMultiplier: 10_000 },
   { key: "Blackjack", label: "Blackjack", price: 750_000, topMultiplier: 2.5 },
   { key: "Roulette", label: "Roulette", price: 500_000, topMultiplier: 36 },
