@@ -78,8 +78,10 @@ export function drawKeno(selected: number[]) {
 //   Common (a win about every 7 spins): two cherries 2x (1 in 8.8) · a 7 on the first reel only 5x (1 in 35)
 //   Fairly easy: 7 7 on the first two reels 10x (1 in 120) · three cherries 20x (1 in 250)
 //   Occasional: three oranges 50x (1 in 500) · BAR BAR BAR 100x (1 in 600, roughly every 30-40 minutes of play)
-//   Random jackpot: 777 500x (1 in 5,000)
-const SLOT_TABLE: { upTo: number; multiplier: number; combination: string; make: () => string[] }[] = [];
+//   Jackpots (paid from the shared pots, see slot-jackpots.ts, not by the casino): 7 7 on the first two reels = Double 7
+//   (1 in 216), 777 = Triple 7 (1 in 4,700). They hit as often as the old 10x and 500x wins did.
+type SlotRow = { upTo: number; multiplier: number; combination: string; make: () => string[]; jackpot?: "double" | "triple" };
+const SLOT_TABLE: SlotRow[] = [];
 {
   const others = ["🍒", "🍊", "BAR"];
   const pickOf = (list: string[]) => list[randomInt(list.length)];
@@ -91,15 +93,15 @@ const SLOT_TABLE: { upTo: number; multiplier: number; combination: string; make:
     return list;
   };
   let total = 0;
-  const add = (chance: number, multiplier: number, combination: string, make: () => string[]) => {
+  const add = (chance: number, multiplier: number, combination: string, make: () => string[], jackpot?: "double" | "triple") => {
     total += chance;
-    SLOT_TABLE.push({ upTo: total, multiplier, combination, make });
+    SLOT_TABLE.push({ upTo: total, multiplier, combination, make, jackpot });
   };
-  add(213, 500, "777", () => ["7", "7", "7"]);
+  add(213, 0, "777", () => ["7", "7", "7"], "triple");
   add(1_778, 100, "BAR BAR BAR", () => ["BAR", "BAR", "BAR"]);
   add(2_133, 50, "Orange Orange Orange", () => ["🍊", "🍊", "🍊"]);
   add(4_267, 20, "Cherry Cherry Cherry", () => ["🍒", "🍒", "🍒"]);
-  add(8_889, 10, "77", () => ["7", "7", pickOf(others)]);
+  add(8_889, 0, "77", () => ["7", "7", pickOf(others)], "double");
   add(30_476, 5, "A 7", () => ["7", pickOf(others), pickOf(others)]);
   add(121_220, 2, "Two cherries", () => shuffle(["🍒", "🍒", pickOf(["🍊", "BAR"])]));
 }
@@ -126,9 +128,9 @@ export function spinSlots() {
   const hit = SLOT_TABLE.find((row) => roll < row.upTo);
 
   if (!hit) {
-    return { reels: losingReels(), multiplier: 0, combination: "No win" };
+    return { reels: losingReels(), multiplier: 0, combination: "No win", jackpot: null as "double" | "triple" | null };
   }
-  return { reels: hit.make(), multiplier: hit.multiplier, combination: hit.combination };
+  return { reels: hit.make(), multiplier: hit.multiplier, combination: hit.combination, jackpot: hit.jackpot ?? null };
 }
 
 /* ------------------------------- Roulette ------------------------------- */
@@ -227,7 +229,6 @@ export function spinRouletteTable(stakes: RouletteStake[]) {
 
   return { result, colour, bets, totalBet, totalPayout };
 }
-
 /* --------------------------------- Cards -------------------------------- */
 
 export type Card = { r: number; s: number }; // r: 1 (ace) to 13 (king), s: 0-3
