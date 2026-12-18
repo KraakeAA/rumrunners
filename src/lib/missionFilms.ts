@@ -12,7 +12,8 @@ const RELEASES: { upTo: number; from: Date }[] = [
   { upTo: 4, from: FIRST_FILMS }, // missions 1 to 4
   { upTo: 5, from: new Date("2026-12-19T06:00:00Z") }, // mission 5 (Wet Cargo)
   { upTo: 6, from: new Date("2026-12-19T12:00:00Z") }, // mission 6 (The Blue Parrot)
-  { upTo: 7, from: new Date("2026-12-20T06:00:00Z") } // mission 7 (Gorbals Muscle)
+  { upTo: 7, from: new Date("2026-12-20T06:00:00Z") }, // mission 7 (Gorbals Muscle)
+  { upTo: 8, from: new Date("2026-12-20T12:00:00Z") } // mission 8 (Cranes Price)
 ];
 
 function releaseOf(n: number): Date {
