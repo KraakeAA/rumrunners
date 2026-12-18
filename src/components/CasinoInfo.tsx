@@ -24,13 +24,13 @@ const RULES: Record<InfoGame, { title: string; intro: string[]; lines?: string[]
   },
   Slots: {
     title: "Slot Machines",
-    intro: ["Place your bet and pull the lever. Three reels spin and your winnings depend on what lines up."],
+    intro: ["Place your bet and pull the lever. Three reels spin and your winnings depend on what lines up.", "Bet £10,000 or more for the full jackpot chance. A smaller bet has a smaller chance, in proportion to its size."],
     lines: [
-      "7 7 7 wins the Triple 7 jackpot. The pot grows with every Slots bet and pays up to your bet x 2,000",
+      "Land the 777 symbol on all three reels to win the Maximum jackpot. The whole pot is yours. It grows with every Slots bet and starts at £250,000",
       "BAR BAR BAR will pay out your bet x 100",
       "Three oranges will pay out your bet x 50",
       "Three cherries will pay out your bet x 20",
-      "7 7 on the first two reels wins the Double 7 jackpot. The pot grows with every Slots bet and pays up to your bet x 50",
+      "Land the 77 symbol on all three reels to win the Mini jackpot. The whole pot is yours. It grows with every Slots bet and starts at £25,000",
       "A 7 on the first reel will pay out your bet x 5",
       "Two cherries, anywhere, will pay out your bet x 2"
     ]
