@@ -15,7 +15,7 @@ export async function GET() {
   if (!player) return NextResponse.json({ items: [] });
   const run = await prisma.missionRun.findUnique({ where: { playerId: player.id }, select: { mission: true, active: true, filmsSeenAt: true } });
   if (!run || !missionFilmsDue(run.filmsSeenAt)) return NextResponse.json({ items: [] }, { headers: { "Cache-Control": "no-store" } });
-  const items = filmsEarned(run.mission, run.active, MISSIONS.length);
+  const items = filmsEarned(run.mission, run.active, MISSIONS.length, run.filmsSeenAt);
   if (items.length === 0) {
     await prisma.missionRun.updateMany({ where: { playerId: player.id }, data: { filmsSeenAt: missionFilmsStamp() } });
   }
