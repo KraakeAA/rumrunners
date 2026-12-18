@@ -58,6 +58,16 @@ export const houseMaxBet = (game: string) => (game === "War" ? WAR_MAX_BET : gam
 // An owner can set any maximum bet up to this. The top value means "no limit".
 export const ABSOLUTE_MAX_BET = 1_000_000_000_000_000;
 export const UNLIMITED_BET = ABSOLUTE_MAX_BET;
+// Slots players change their bet in these steps, so a Slots owner can only set a maximum bet from this list
+// (anything else would be a limit players could not reach with the buttons).
+export const SLOT_MAX_BETS = [
+  2_500, 5_000, 10_000, 25_000, 50_000, 100_000, 250_000, 500_000, 1_000_000, 2_500_000, 5_000_000, 10_000_000, 25_000_000,
+  50_000_000, 100_000_000, 250_000_000, 500_000_000, 1_000_000_000, 2_500_000_000, 5_000_000_000, 10_000_000_000,
+  25_000_000_000, 50_000_000_000, 100_000_000_000, 250_000_000_000, 500_000_000_000, 1_000_000_000_000, 10_000_000_000_000,
+  100_000_000_000_000
+];
+// The biggest allowed Slots maximum bet that is not above n.
+export const snapSlotMaxBet = (n: number) => [...SLOT_MAX_BETS].reverse().find((v) => v <= n) ?? SLOT_MAX_BETS[0];
 export const betText = (n: number) => (n >= UNLIMITED_BET ? "No limit" : `£${n.toLocaleString("en-GB")}`);
 
 export const FACTORY = {
