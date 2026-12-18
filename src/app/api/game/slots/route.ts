@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   }
 
   let outcome = spinSlots();
-  // Below the qualifying bet a jackpot roll is only kept in proportion to the bet (a £1,000 bet keeps a tenth of them).
+  // Below the qualifying bet a jackpot roll is only kept in proportion to the bet (a £10,000 bet keeps a tenth of them).
   if (outcome.jackpot && bet < QUALIFY && randomInt(QUALIFY) >= bet) outcome = slotsNoWin();
 
   // Every spin feeds the two jackpot pots. A Mini or Maximum jackpot is paid out of its pot, not by the casino.
