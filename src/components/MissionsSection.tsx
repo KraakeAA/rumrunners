@@ -17,7 +17,9 @@ type Obj = {
   have: number;
   need: number;
   done: boolean;
-  action: "pay" | "deliver" | "jailbreak" | "boss" | null;
+  action: "pay" | "deliver" | "jailbreak" | "boss" | "debts" | null;
+  paid?: boolean; // debts: Nell's £1,500 has been paid
+  accounts?: { id: string; name: string; due: number; location: string; prompt: string; choices: string[]; collected: boolean }[];
   payTo?: string; // the bank name to send a payment to, e.g. Solly_Brandt
   amount?: number;
   inBoot?: number;
@@ -34,6 +36,7 @@ type Obj = {
 type View = {
   mission: number;
   finished: boolean;
+  ending: "custody" | "revenge" | null;
   current: { n: number; active: boolean; readyIn: number; allDone: boolean; objectives: Obj[] } | null;
   player: { money: number; bullets: number; health: number; city: string; jailed: number; firepower: number; protection: number };
 };
@@ -119,6 +122,8 @@ export default function MissionsSection() {
   const [reward, setReward] = useState<Reward | null>(null);
   const [talk, setTalk] = useState<{ who: ContactKey; line: string } | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
+  // How the last mission ends, picked before it is finished.
+  const [endPick, setEndPick] = useState<"custody" | "revenge" | null>(null);
   const [, setTick] = useState(0);
   const talkIdx = useRef<Record<string, number>>({});
   const { setMoney, setBullets, refresh } = g;
@@ -171,7 +176,7 @@ export default function MissionsSection() {
         return null;
       }
       apply(j.view);
-      setGood(!j.caught);
+      setGood(!j.caught && !j.miss);
       setMsg(String(j.message ?? ""));
       if (j.caught) refresh();
       return j;
@@ -184,18 +189,32 @@ export default function MissionsSection() {
     }
   }
 
-  const play = (m: Mission, which: "intro" | "outro", then?: () => void) =>
-    setScene({ lines: m[which], scene: m.scene, label: `Mission ${m.n}`, title: m.title, then, film: missionFilmSrcs(m.n, which, g.gender) });
+  // Jack (a man) or Evie (a woman): their own lines play for them, and the other's are skipped.
+  const lead = g.gender === "woman" ? "evie" : "jack";
+  const play = (m: Mission, which: "intro" | "outro", then?: () => void, ending?: "custody" | "revenge" | null) =>
+    setScene({
+      lines: m[which].filter((l) => (!l.lead || l.lead === lead) && (!l.end || l.end === ending)),
+      scene: m.scene,
+      label: `Mission ${m.n}`,
+      title: m.title,
+      then,
+      film: missionFilmSrcs(m.n, which, g.gender, which === "outro" && m.n === 13 ? ending ?? "revenge" : undefined)
+    });
 
   function takeJob(m: Mission) {
     play(m, "intro", () => act({ action: "start" }));
   }
 
   async function finishJob(m: Mission) {
-    const j = await act({ action: "claim" });
+    if (m.n === 13 && !endPick) {
+      setGood(false);
+      setMsg("Choose how it ends first.");
+      return;
+    }
+    const j = await act({ action: "claim", ending: m.n === 13 ? endPick : undefined });
     if (!j?.reward) return;
     refresh();
-    play(m, "outro", () => setReward(j.reward as Reward));
+    play(m, "outro", () => setReward(j.reward as Reward), m.n === 13 ? endPick : undefined);
   }
 
   function chat(who: ContactKey) {
@@ -271,7 +290,7 @@ export default function MissionsSection() {
 
       {/* A finished mission: watch its scenes again */}
       {chosen && (
-        <div style={{ ...card, padding: 10, display: "flex", alignItems: "center", gap: 10, animation: "rrPop 0.3s" }}>
+              <div style={{ ...card, padding: 10, display: "flex", alignItems: "center", gap: 10, animation: "rrPop 0.3s" }}>
           <Portrait who={chosen.contact} size={44} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 11, color: "#9c927a", letterSpacing: 1, textTransform: "uppercase" }}>Mission {chosen.n} · done</div>
@@ -280,7 +299,7 @@ export default function MissionsSection() {
           <button type="button" style={smallBtn()} onClick={() => play(chosen, "intro")}>
             Start ▶
           </button>
-          <button type="button" style={smallBtn()} onClick={() => play(chosen, "outro")}>
+          <button type="button" style={smallBtn()} onClick={() => play(chosen, "outro", undefined, view.ending)}>
             End ▶
           </button>
         </div>
@@ -382,6 +401,34 @@ export default function MissionsSection() {
                     </div>
                   )}
 
+                  {/* Debts (Mission 2) */}
+                  {o.action === "debts" && !o.done && o.accounts && (
+                    <div style={{ marginTop: 8 }}>
+                      {!o.paid && <div style={{ fontSize: 11, color: "#c9bfa6", marginBottom: 6 }}>Pay Solly the £1,500 first. Then the ledger opens.</div>}
+                      {o.paid && !o.here && <div style={{ fontSize: 11, color: "#c9bfa6", marginBottom: 6 }}>Go to {o.city} to collect.</div>}
+                      {o.accounts.map((a) => (
+                        <div key={a.id} style={{ marginTop: 6, padding: "6px 8px", borderRadius: 6, background: "#0e1411", border: "1px solid #2a342d", opacity: a.collected ? 0.6 : 1 }}>
+                          <div style={{ fontSize: 12.5, color: a.collected ? "#a9d8b4" : GOLD }}>
+                            {a.collected ? "✓ " : ""}
+                            {a.name} · £{n(a.due)} · {a.location}
+                          </div>
+                          {!a.collected && (
+                            <>
+                              <div style={{ fontSize: 12, color: "#c9bfa6", margin: "3px 0 5px", lineHeight: 1.4 }}>{a.prompt}</div>
+                              <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                                {a.choices.map((label, ci) => (
+                                  <button key={ci} type="button" disabled={busy || !o.paid || !o.here} style={smallBtn(!busy && !!o.paid && !!o.here)} onClick={() => act({ action: "debts", i: o.i, id: a.id, choice: ci })}>
+                                    {label}
+                                  </button>
+                                ))}
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
                   {/* Deliver */}
                   {o.action === "deliver" && !o.done && (
                     <div style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
@@ -432,7 +479,7 @@ export default function MissionsSection() {
 
                   {/* Shoot-out: done from the Whack page */}
                   {o.action === "boss" && (
-                    <div style={{ marginTop: 8, padding: 10, borderRadius: 8, background: "radial-gradient(circle at 50% 0%, #3a1512, #120a09)", border: "1px solid #5d2a22" }}>
+                                      <div style={{ marginTop: 8, padding: 10, borderRadius: 8, background: "radial-gradient(circle at 50% 0%, #3a1512, #120a09)", border: "1px solid #5d2a22" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
                         <strong style={{ fontFamily: "Georgia, serif", fontSize: 14 }}>{o.username ?? o.name}</strong>
                         <span style={{ color: "#f09a8c" }}>
@@ -466,7 +513,19 @@ export default function MissionsSection() {
               ))}
 
               <div style={{ marginTop: 12, textAlign: "center" }}>
-                <button type="button" disabled={busy || !cur.allDone} style={goldBtn(!busy && cur.allDone)} onClick={() => finishJob(m)}>
+                {m.n === 13 && cur.allDone && (
+                  <div style={{ marginBottom: 10 }}>
+                    <div style={{ fontSize: 12.5, color: "#c9bfa6", marginBottom: 6 }}>Blackwood is beaten. How does it end? This can't be changed.</div>
+                    <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
+                      {([["custody", "Take him in"], ["revenge", "Settle it here"]] as const).map(([k, label]) => (
+                        <button key={k} type="button" disabled={busy} onClick={() => setEndPick(k)} style={{ ...smallBtn(), outline: endPick === k ? `2px solid ${GOLD}` : "none", color: endPick === k ? GOLD : "#f7efdb" }}>
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <button type="button" disabled={busy || !cur.allDone || (m.n === 13 && !endPick)} style={goldBtn(!busy && cur.allDone && (m.n !== 13 || !!endPick))} onClick={() => finishJob(m)}>
                   {cur.allDone ? "Finish the mission ★" : "Finish the mission"}
                 </button>
                 <RewardLine m={m} />
