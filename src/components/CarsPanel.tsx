@@ -147,6 +147,8 @@ export default function CarsPanel({
   const [here, setHere] = useState("");
   const [view, setView] = useState<"here" | "all">("here");
   const [showroom, setShowroom] = useState(true);
+  // Lets the tick boxes, Select all and the Plate / Repair / Ship buttons show even with the showroom on.
+  const [bulkMode, setBulkMode] = useState(false);
   const [showId, setShowId] = useState("");
 
   useEffect(() => {
@@ -260,6 +262,8 @@ export default function CarsPanel({
     }
     let targets = cars.filter((c) => want.includes(c.id) && canDo(action, c));
     let note = "";
+    // Ticked cars that this job doesn't apply to (a plate or repair only works on a car in the city you are in) are left alone.
+    const skipped = cars.filter((c) => want.includes(c.id)).length - targets.length;
     if (action === "store" && targets.length > 0) {
       const space = garageSlots - garagedCount;
       if (space <= 0) {
@@ -340,6 +344,13 @@ export default function CarsPanel({
       );
     }
     if (note && done > 0) parts.push(note);
+    if (skipped > 0 && done > 0) {
+      parts.push(
+        action === "plate" || action === "repair"
+          ? `${skipped} ticked ${skipped === 1 ? "car was" : "cars were"} left alone: not in ${here || "this city"} or nothing to do.`
+          : `${skipped} ticked ${skipped === 1 ? "car was" : "cars were"} left alone: it can't be done to ${skipped === 1 ? "it" : "them"} right now.`
+      );
+    }
     if (failure) parts.push(failure);
     setMsg(parts.join(" "));
     if (lastMoney !== null) onCash?.(lastMoney);
@@ -347,8 +358,7 @@ export default function CarsPanel({
     await loadCars();
     setBusy(false);
   }
-
-  // Puts each ticked car up at the Auction House at the price typed for it.
+    // Puts each ticked car up at the Auction House at the price typed for it.
   async function listPicked() {
     if (busy) return;
     const targets = cars.filter((c) => picked.includes(c.id));
@@ -499,7 +509,7 @@ export default function CarsPanel({
     setShowId(shownCars[(showIndex + d + shownCars.length) % shownCars.length].id);
   };
   // With the showroom on, each car has its own buttons on the platform, so the tick-box buttons are hidden.
-  const bulk = !(page && showroom);
+  const bulk = !(page && showroom) || bulkMode;
   const showShipBox =
     page && showroom && loaded && !!showCar && !showCar.listed && !(showCar.shipArrivesAt && new Date(showCar.shipArrivesAt).getTime() > now);
     function showroomOf(c: WorkshopCar) {
@@ -627,10 +637,30 @@ export default function CarsPanel({
               Showroom {showroom ? "on" : "off"}
             </button>
           )}
+          {page && showroom && (
+            <button
+              type="button"
+              onClick={() => setBulkMode(!bulkMode)}
+              aria-pressed={bulkMode}
+              style={{
+                flex: "none",
+                width: 58,
+                height: 26,
+                borderRadius: 999,
+                border: bulkMode ? "1px solid #e4c04d" : "1px solid #3d4a41",
+                background: bulkMode ? "linear-gradient(180deg, #8a7038, #4d3d1c)" : "#1a221e",
+                color: bulkMode ? "#f7efdb" : "#a89f86",
+                fontFamily: "Georgia, serif",
+                fontSize: 12,
+                cursor: "pointer"
+              }}
+            >
+              Select
+            </button>
+          )}
         </div>
       )}
-
-      {page && showroom && loaded && showCar && (() => {
+            {page && showroom && loaded && showCar && (() => {
         const sc = showCar;
         const secs = sc.shipArrivesAt ? Math.max(0, Math.ceil((new Date(sc.shipArrivesAt).getTime() - now) / 1000)) : 0;
         const { badges, actions } = showroomOf(sc);
@@ -873,8 +903,7 @@ export default function CarsPanel({
         </>
       )}
       {msg && <div style={{ marginTop: 5, fontSize: 11, color: "#ddc18d" }}>{msg}</div>}
-
-      <div style={{ marginTop: 6, border: "1px solid #3d4a41", background: "linear-gradient(180deg, #1d2823, #151d19)", borderRadius: 10, boxShadow: "0 2px 6px rgba(0,0,0,0.35)", overflow: "hidden" }}>
+            <div style={{ marginTop: 6, border: "1px solid #3d4a41", background: "linear-gradient(180deg, #1d2823, #151d19)", borderRadius: 10, boxShadow: "0 2px 6px rgba(0,0,0,0.35)", overflow: "hidden" }}>
         {!loaded ? (
           <div style={{ padding: 10, color: "#8f8873", fontSize: 11 }}>Loading…</div>
         ) : cars.length === 0 ? (
