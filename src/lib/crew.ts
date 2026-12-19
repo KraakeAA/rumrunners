@@ -13,6 +13,14 @@ export const CREW_COST = 250000;
 // What it costs the leader to change the crew's name, or its colour. Each change is paid for separately.
 export const CREW_CHANGE_COST = 10_000_000;
 
+// Layers: walls of members that protect the council and the boss from being shot (see src/lib/crew-layers.ts).
+export const MAX_COUNCIL = 3;
+export const LAYER_FEE = 250_000; // paid from the crew bank at the start of every hour the walls stand
+export const LAYER_HOUR_MS = 60 * 60 * 1000;
+export const LAYER_WARMUP_MS = 24 * 60 * 60 * 1000; // switching layers on, until the walls go up. Free, and it can be cancelled.
+export const REVIVE_COUNT_MS = 24 * 60 * 60 * 1000; // someone who has just come back to life doesn't count towards a wall for this long
+export const LOCKDOWN_MS = 2 * 60 * 60 * 1000; // after a member is shot dead the crew is locked down for this long
+
 // The crew tax the leader can set: a percent of members' crime and organised crime winnings, paid into the crew bank.
 export const CREW_TAX_OPTIONS = [0, 5, 10, 15] as const;
 export const MAX_QUESTIONS = 5;
