@@ -214,7 +214,7 @@ export const MISSIONS: Mission[] = [
     reward: { cash: 2_000, xp: 800, items: [{ key: "cigarette", n: 2 }] },
     waitHours: 2
   },
-  {
+    {
     n: 2,
     title: "The Ledger",
     contact: "solly",
@@ -406,7 +406,7 @@ export const MISSIONS: Mission[] = [
     reward: { cash: 100_000, xp: 40_000, items: [{ key: "beer", n: 1 }, { key: "joint", n: 1 }] },
     waitHours: 6
   },
-  {
+    {
     n: 9,
     title: "Protection",
     contact: "solly",
@@ -572,7 +572,7 @@ export function objectiveText(o: Objective, crimeName: (id: string) => string, b
     case "crates":
       return `Sell ${o.n} crates of booze`;
     case "ocs":
-      return `Finish ${o.n} organised crime${o.n === 1 ? "" : "s"}`;
+      return `Take part in ${o.n} organised crime${o.n === 1 ? "" : "s"} (a failed one counts)`;
     case "gym":
       return `Earn ${o.n.toLocaleString("en-GB")} XP at the Gymnasium`;
     case "casino":
