@@ -169,8 +169,12 @@ export default async function PlayerProfile({
     ? null
     : await prisma.pastLife.findFirst({ where: { username: player.username }, orderBy: { diedAt: "desc" }, select: { diedAt: true } });
   const diedOn = alive ? null : (grave?.diedAt ?? player.updatedAt).toLocaleDateString("en-CA", { timeZone: "Europe/London" });
-  // Forum topics and replies, plus every line ever sent in the chats (deleted ones still count).
-  const messages = player.forumTopics.length + player.forumPosts.length + Math.max(player.chatSent, player._count.chatMessages);
+  // Letters this player has sent (never ones they received, and not the game's own mail), whether or not they have since deleted them.
+  const mailSent = await prisma.message.count({
+    where: { fromName: { equals: player.username, mode: "insensitive" }, ocId: null, toId: { not: player.id } }
+  });
+  // Letters sent, forum topics and replies, plus every line ever sent in the chats (deleted ones still count).
+  const messages = mailSent + player.forumTopics.length + player.forumPosts.length + Math.max(player.chatSent, player._count.chatMessages);
   const statusLive =
     player.profileStatus && (!player.statusExpiresAt || player.statusExpiresAt.getTime() > Date.now());
   const showPicture = Boolean(player.profilePictureUrl) && (isMe || viewer?.allowProfileImages !== false);
@@ -280,8 +284,7 @@ export default async function PlayerProfile({
             </span>
           </div>
         )}
-
-        <ProfileActions username={player.username} isMe={isMe} />
+                <ProfileActions username={player.username} isMe={isMe} />
 
         {player.showProfileViews && (
           <div style={{ ...row, display: "grid", justifyItems: "center", padding: "6px 8px", textAlign: "center" }}>
