@@ -78,9 +78,25 @@ export const STORY_NPCS: StoryNpc[] = [
     quote: "The docks are mine. Ask anyone. Ask them nicely."
   },
   {
+    username: "Jem_Tallis",
+    name: "Jem Tallis",
+    role: "boss",
+    city: "London",
+    picture: null,
+    quote: "Mr Blackwood pays me to stand at the gate. I'm very good at standing."
+  },
+  {
+    username: "Arthur_Blackwood",
+    name: "Arthur Blackwood",
+    role: "boss",
+    city: "London",
+    picture: "/images/missions/blackwood.webp",
+    quote: "Everybody haggles."
+  },
+  {
     username: "Don_Moretti",
     name: "Don Salvatore Moretti",
-    role: "boss",
+    role: "pay",
     city: "London",
     picture: "/images/missions/moretti.webp",
     quote: "Family first. Business second. Forgiveness never."
