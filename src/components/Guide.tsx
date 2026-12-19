@@ -463,17 +463,17 @@ const CHAPTERS: Chapter[] = [
         "The leader has a Ledger tab showing every payment in and out of the crew bank.",
         "The crew colour is the banner on every member's profile.",
         "Crews have their own forum.",
-        "The council holds at most 3 members.",
+        "Below the leader come the council (at most 3) and the enforcers (at most 6). The leader promotes a member to enforcer, and an enforcer to the council.",
         "The leader can send the same amount to every living member at once from the crew bank. It is all or nothing: if the bank cannot cover every member, nobody is paid. It shows in the ledger."
       ] },
-      { p: "Layers. A crew can put up walls: members on the outside, then the council, then the boss. The leader switches them on in the Crew tab. They take 24 hours to go up, and the warm-up is free and can be cancelled." },
+      { p: "Layers. A crew can put up walls: members on the outside, then the enforcers, then the council, then the boss. The leader switches them on in the Crew tab. They take 24 hours to go up, and the warm-up is free and can be cancelled." },
       { list: [
-        "While the layers are up, you can only shoot the outer wall: the members. The council can't be shot until every member standing is dead, and the boss can't be shot until the council is dead too.",
+        "While the layers are up, you can only shoot the outer wall: the members. The enforcers can't be shot until every member standing is dead, the council can't be shot until the enforcers are dead too, and the boss can't be shot until the council is dead as well.",
         "A layer only breaks when every man counting in it is dead. An empty layer is passed straight through.",
         "Shoot a man behind a standing layer and the shot backfires: you die instead. This goes for a crew boss too.",
         "Layers cost £250,000 an hour from the crew bank. Miss a payment and the walls fall at once. Switching them on again takes another 24 hours.",
         "With the layers off, or still warming up, everyone in the crew is an open target.",
-        "Dead members, members who died and came back less than 24 hours ago, and anyone under new-player protection or in a safe house do not count towards a wall."
+        "Dead members, new recruits in their first 24 hours, members who died and came back less than 24 hours ago, and anyone under new-player protection or in a safe house do not count towards a wall."
       ] },
       { p: "Deaths and lockdown. Only being shot dead by a player kills you." },
       { list: [
@@ -580,9 +580,9 @@ const CHAPTERS: Chapter[] = [
         ["Dutch Courage", "Crimes pay 25% more · lasts 45 minutes · one every 2 hours"],
         ["Smuggler's Tipple", "Border heat from crossing is halved · lasts 45 minutes · one every 2 hours"],
         ["Single Malt", "Crimes give 15% more XP · lasts 1 hour · one every 3 hours"],
-        ["Fighter's Brandy", "Gym training gives 20% more XP · lasts 1 hour · one every 3 hours"],
+                ["Fighter's Brandy", "Gym training gives 20% more XP · lasts 1 hour · one every 3 hours"],
         ["Merchant's Port", "Bootlegging and smuggling sales pay 10% more · lasts 45 minutes · 5 to 20 gold"],
-                ["The Big Night", "Double the chance of finding items on crimes · lasts 2 hours · 10 to 25 gold"]
+        ["The Big Night", "Double the chance of finding items on crimes · lasts 2 hours · 10 to 25 gold"]
       ] },
       { p: "Eddie also hears everything. Pay him for the word on the street and he might tell you where the next booze or tobacco spike is, who has been seen in which city, or how busy town is tonight. One tip every 15 minutes." },
       { tip: "Each drink has its own wait, so you can have a few different ones together. Pick the drinks that suit what you are about to do." }
