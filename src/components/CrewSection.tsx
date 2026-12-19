@@ -1065,3 +1065,205 @@ export default function CrewSection({
                     <div style={sub}>{a.rank}</div>
                   </div>
                 </div>
+                                {crew.questions.length === 0 ? (
+                  <div style={{ ...sub, marginTop: 6 }}>No questions were set.</div>
+                ) : (
+                  crew.questions.map((q, i) => (
+                    <div key={i} style={{ marginTop: 6 }}>
+                      <div style={{ ...sub, color: "#e4c04d" }}>{q}</div>
+                      <div style={{ overflowWrap: "anywhere" }}>{a.answers[i] || "—"}</div>
+                    </div>
+                  ))
+                )}
+                <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => act({ action: "review", applicationId: a.id, accept: true })}
+                    style={{ ...goldBtn, flex: 1, ...dim(busy) }}
+                  >
+                    Accept
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => act({ action: "review", applicationId: a.id, accept: false })}
+                    style={{ ...ghostBtn, flex: 1, ...dim(busy) }}
+                  >
+                    Decline
+                  </button>
+                </div>
+              </Card>
+            ))
+          )}
+        </>
+      )}
+
+      {tab === "settings" && crew.canManage && (
+        <>
+          <Card title="Crew settings">
+            <div style={{ display: "grid", gap: 10 }}>
+              <label style={{ display: "grid", gap: 3 }}>
+                <strong style={{ fontSize: 12, color: "#e4c04d" }}>Crew description</strong>
+                <textarea
+                  rows={4}
+                  maxLength={MAX_MOTTO_LENGTH}
+                  value={motto}
+                  onChange={(e) => setMotto(e.target.value)}
+                  style={{ ...field, resize: "vertical" }}
+                />
+              </label>
+              <div style={{ display: "grid", gap: 4 }}>
+                <strong style={{ fontSize: 12, color: "#e4c04d" }}>Application questions</strong>
+                <div style={sub}>Up to {MAX_QUESTIONS}. Leave them all empty to take applicants without questions.</div>
+                {Array.from({ length: MAX_QUESTIONS }, (_, i) => (
+                  <input
+                    key={i}
+                    value={questions[i] ?? ""}
+                    maxLength={MAX_QUESTION_LENGTH}
+                    placeholder={`Question ${i + 1}`}
+                    onChange={(e) => {
+                      const next = Array.from({ length: MAX_QUESTIONS }, (_, j) => questions[j] ?? "");
+                      next[i] = e.target.value;
+                      setQuestions(next);
+                    }}
+                    style={field}
+                  />
+                ))}
+              </div>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => act({ action: "edit", motto, questions })}
+                style={{ ...goldBtn, ...dim(busy) }}
+              >
+                Save
+              </button>
+            </div>
+          </Card>
+
+          {crew.isLeader && (
+            <Card title="Crew tax">
+              <div style={{ display: "grid", gap: 8 }}>
+                <p style={{ ...sub, margin: 0 }}>
+                  Take a share of every member's crime and organised crime winnings, paid straight into the crew bank. Now: {crew.tax ? `${crew.tax}%` : "off"}.
+                </p>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6 }}>
+                  {[0, 5, 10, 15].map((n) => {
+                    const on = (crew.tax ?? 0) === n;
+                    return (
+                      <button
+                        key={n}
+                        type="button"
+                        disabled={busy || on}
+                        onClick={() => act({ action: "tax", tax: n })}
+                        style={{ ...goldBtn, ...(on ? {} : { opacity: 0.75 }), ...dim(busy) }}
+                      >
+                        {n === 0 ? "Off" : `${n}%`}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </Card>
+          )}
+
+          {crew.isLeader && (
+            <Card title="Name and colour">
+              <div style={{ display: "grid", gap: 10 }}>
+                <p style={{ ...sub, margin: 0 }}>Each change costs {gbp(data.changeCost ?? 10000000)}, paid from your own cash.</p>
+                <div style={{ display: "grid", gap: 4 }}>
+                  <strong style={{ fontSize: 12, color: "#e4c04d" }}>Crew name</strong>
+                  <input value={newName} maxLength={24} placeholder={crew.name} onChange={(e) => setNewName(e.target.value)} style={field} />
+                  <button
+                    type="button"
+                    disabled={busy || !newName.trim() || newName.trim() === crew.name}
+                    onClick={() => act({ action: "rename", name: newName }, () => setNewName(""))}
+                    style={{ ...goldBtn, ...dim(busy || !newName.trim() || newName.trim() === crew.name) }}
+                  >
+                    Change name ({gbp(data.changeCost ?? 10000000)})
+                  </button>
+                </div>
+                <div style={{ display: "grid", gap: 4 }}>
+                  <strong style={{ fontSize: 12, color: "#e4c04d" }}>Crew colour</strong>
+                  <Swatches value={setColour} onPick={setSetColour} taken={data.crews.filter((c) => c.id !== crew.id).map((c) => c.color)} />
+                  <button
+                    type="button"
+                    disabled={busy || setColour === crew.color}
+                    onClick={() => act({ action: "recolour", color: setColour })}
+                    style={{ ...goldBtn, ...dim(busy || setColour === crew.color) }}
+                  >
+                    Change colour ({gbp(data.changeCost ?? 10000000)})
+                  </button>
+                </div>
+              </div>
+            </Card>
+          )}
+
+          {crew.isLeader && (
+            <Card title="Hand over the crew">
+              <div style={{ display: "grid", gap: 8 }}>
+                <p style={{ ...sub, margin: 0 }}>Make a council member the new leader. You stay on as council.</p>
+                {crew.members.some((m) => m.role === "council") ? (
+                  <>
+                    <select
+                      value={giveTo}
+                      onChange={(e) => {
+                        setGiveTo(e.target.value);
+                        setConfirm("");
+                      }}
+                      style={field}
+                    >
+                      <option value="">Choose a council member</option>
+                      {crew.members
+                        .filter((m) => m.role === "council")
+                        .map((m) => (
+                          <option key={m.username} value={m.username}>
+                            {m.username}
+                          </option>
+                        ))}
+                    </select>
+                    <button
+                      type="button"
+                      disabled={busy || !giveTo}
+                      onClick={() =>
+                        confirm === "give"
+                          ? act({ action: "transfer", username: giveTo }, () => {
+                              setConfirm("");
+                              setGiveTo("");
+                              setTab("overview");
+                            })
+                          : setConfirm("give")
+                      }
+                      style={{ ...ghostBtn, ...dim(busy || !giveTo), ...(confirm === "give" ? { borderColor: "#b3584c", color: "#f09a8c" } : {}) }}
+                    >
+                      {confirm === "give" ? "Press again to hand over" : "Hand over the crew"}
+                    </button>
+                  </>
+                ) : (
+                  <p style={{ ...sub, margin: 0, color: "#e4c04d" }}>Promote a member to the council first.</p>
+                )}
+              </div>
+            </Card>
+          )}
+
+          {crew.isLeader && (
+          <Card title="Disband">
+            <div style={{ textAlign: "center" }}>
+                            <p style={{ ...sub, margin: "0 0 8px" }}>Disbanding ends the crew for everyone. What is left in the crew bank comes to you.</p>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => (confirm === "disband" ? act({ action: "disband" }, () => setConfirm("")) : setConfirm("disband"))}
+                style={{ ...ghostBtn, borderColor: "#b3584c", color: "#f09a8c" }}
+              >
+                {confirm === "disband" ? "Press again to disband" : "Disband crew"}
+              </button>
+            </div>
+          </Card>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
