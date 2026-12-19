@@ -72,7 +72,7 @@ export default async function CrewProfile({
       motto: true,
       createdAt: true,
       leader: { select: { username: true } },
-      members: { select: { username: true, rank: true, crewRole: true, updatedAt: true }, orderBy: { username: "asc" } }
+      members: { select: { username: true, rank: true, crewRole: true, updatedAt: true, health: true }, orderBy: { username: "asc" } }
     }
   });
   if (!crew) notFound();
@@ -157,7 +157,7 @@ export default async function CrewProfile({
             Members
           </Link>
         </div>
-                {!showMembers ? (
+        {!showMembers ? (
           <div style={{ ...panel, borderTop: "1px solid #6b5d3a", padding: "10px 10px", textAlign: "center" }}>
             <div style={{ fontWeight: 700, color: "#f7efdb", fontSize: 13, marginBottom: 6, overflowWrap: "anywhere" }}>{crew.name}</div>
             <div style={{ overflowWrap: "anywhere", lineHeight: 1.45, color: "#e4dac3" }}>
@@ -186,6 +186,7 @@ export default async function CrewProfile({
           >
             {members.map((m) => {
               const online = Date.now() - m.updatedAt.getTime() < ONLINE_MS;
+              const dead = m.health <= 0;
               const role = m.username === crew.leader.username ? "Leader" : m.crewRole === "council" ? "Council" : null;
               return (
                 <div key={m.username} style={{ display: "grid", justifyItems: "center", gap: 2, minWidth: 0, maxWidth: "100%" }}>
@@ -198,11 +199,11 @@ export default async function CrewProfile({
                       gap: 6,
                       maxWidth: "100%",
                       padding: "3px 6px 3px 8px",
-                      border: "1px solid #6b5d3a",
+                      border: dead ? "1px solid #b3403a" : "1px solid #6b5d3a",
                       borderRadius: 3,
-                      background: "#2a3630",
+                      background: dead ? "#4a1f1a" : "#2a3630",
                       boxShadow: "0 1px 3px #000",
-                      color: "#f7efdb",
+                      color: dead ? "#ff9a8c" : "#f7efdb",
                       fontSize: 13,
                       overflowWrap: "anywhere"
                     }}
@@ -216,7 +217,7 @@ export default async function CrewProfile({
                   </Link>
                   <div style={{ fontSize: 11 }}>
                     {role && <span style={gold}>{role} &middot; </span>}
-                    <span style={{ color: online ? "#4cd964" : "#e5483b" }}>{online ? "Online" : "Offline"}</span>
+                    <span style={{ color: dead || !online ? "#e5483b" : "#4cd964" }}>{dead ? "Dead" : online ? "Online" : "Offline"}</span>
                   </div>
                 </div>
               );
