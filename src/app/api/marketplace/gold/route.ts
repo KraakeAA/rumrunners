@@ -197,6 +197,17 @@ export async function POST(req: Request) {
           data: { listingId: id, sellerId: listing.sellerId, buyerId: me.id, quantity, price: listing.price }
         });
 
+        // One letter to the seller for each purchase, however many coins were bought in it.
+        const left = listing.remaining - quantity;
+        await tx.message.create({
+          data: {
+            toId: listing.sellerId,
+            fromName: "The Marketplace",
+            subject: "Your gold sold",
+            body: `${me.username} bought ${quantity.toLocaleString("en-GB")} gold from you at £${listing.price.toLocaleString("en-GB")} each. £${received.toLocaleString("en-GB")} has been paid to you (£${cost.toLocaleString("en-GB")} less the £${fee.toLocaleString("en-GB")} transfer fee). ${left > 0 ? `You still have ${left.toLocaleString("en-GB")} gold listed.` : "That was the last of your listing. It has sold out."}`
+          }
+        });
+
         return `Bought ${quantity.toLocaleString("en-GB")} gold for £${cost.toLocaleString("en-GB")}.`;
       }
 
