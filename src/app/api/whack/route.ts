@@ -4,6 +4,7 @@ import { lockPlayerId } from "@/lib/lock";
 import { cancelLedOc } from "@/lib/oc";
 import { isAdminUser, strengthFor } from "@/lib/admin-bypass";
 import { dropCasinosOf, sendWitnessStatements } from "@/lib/death";
+import { crewOnDeath, layerBlock } from "@/lib/crew-layers";
 import { levelFromXp } from "@/lib/game";
 import { notifyPromotion } from "@/lib/promotion";
 import { rankFor } from "@/lib/titles";
@@ -57,10 +58,13 @@ async function view(playerId: string) {
   for (const h of hunts) {
     let bulletsNeeded: number | null = null;
     let targetCity: string | null = null;
+    let layered = false;
     if (h.status === "found") {
       const t = await prisma.player.findUnique({ where: { id: h.targetId } });
       if (t && t.health > 0) {
         targetCity = t.currentCity;
+        // His crew's walls are still standing: a shot now would kill the shooter.
+        layered = !!(await layerBlock(prisma, t, now));
         const key = cleanEquipped(t.equipped).protection;
         const row = key
           ? await prisma.inventoryItem.findUnique({ where: { playerId_itemType: { playerId: t.id, itemType: key } } })
@@ -71,7 +75,7 @@ async function view(playerId: string) {
         bulletsNeeded = bulletsToKill(me.rankLevel, t.rankLevel, stats.firepower, armourNow, healedNow.health);
       }
     }
-    huntRows.push({ ...h, bulletsNeeded, targetCity });
+    huntRows.push({ ...h, bulletsNeeded, targetCity, layered });
   }
 
   // A mission boss to take down, shot straight from this page (see src/lib/storynpc.ts).
@@ -121,7 +125,8 @@ async function view(playerId: string) {
       windowEndsAt: h.windowEndsAt ? h.windowEndsAt.toISOString() : null,
       shots: h.shots,
       targetCity: h.targetCity,
-      bulletsNeeded: h.bulletsNeeded
+      bulletsNeeded: h.bulletsNeeded,
+      layered: h.layered
     }))
   };
 }
@@ -256,7 +261,7 @@ export async function POST(req: Request) {
         if (toHire.length === 1) {
           const detective = toHire[0];
           const range = detective.minMinutes >= 60
-            ? `${Math.round((detective.minMinutes / 60) * 10) / 10}-${Math.round((detective.maxMinutes / 60) * 10) / 10} hours`
+                      ? `${Math.round((detective.minMinutes / 60) * 10) / 10}-${Math.round((detective.maxMinutes / 60) * 10) / 10} hours`
             : `${detective.minMinutes}-${detective.maxMinutes} minutes`;
           message = `${detective.name} is on the case. He reports in ${range}, and you will get a letter when ${target.username} is found. You then have ${mins(detective.windowMinutes)} to take your one shot.`;
         } else {
@@ -302,6 +307,34 @@ export async function POST(req: Request) {
         if (!admin && isShielded(target, now)) throw new Refuse("That player is under protection.");
         // Holed up in a safe house: nobody can get to him in there.
         if (!admin && inSafeHouse(target, now.getTime())) throw new Refuse(`${target.username} is lying low in a safe house. Nobody can get to him in there.`);
+
+        // Layers: if his crew's walls are still standing he can't be shot, and trying kills the shooter instead. This is
+        // returned, not thrown, so the death isn't rolled back. (Admins can always shoot.)
+        if (!admin) {
+          const wall = await layerBlock(tx, target, now);
+          if (wall) {
+            await tx.player.update({
+              where: { id: me.id },
+              data: { health: 0, healthAt: null, diedAt: now, killedBy: `${wall.crewName}'s layers` }
+            });
+            await tx.hunt.update({ where: { id: hunt.id }, data: { status: "failed", shots: { increment: 1 } } });
+            await tx.hunt.updateMany({ where: { hunterId: me.id, status: { in: ["searching", "found"] } }, data: { status: "cancelled" } });
+            await tx.hunt.updateMany({ where: { targetId: me.id, status: { in: ["searching", "found"] } }, data: { status: "lost" } });
+            await cancelLedOc(tx, me.id, me.username);
+            await dropCasinosOf(tx, me.id);
+            await crewOnDeath(tx, { id: me.id, username: me.username, crewId: me.crewId }, now);
+            await tx.message.create({
+              data: {
+                toId: target.id,
+                fromName: "The Evening Standard",
+                subject: "A man tried to shoot you and died",
+                body: `${userTag(me.username)} found you in ${target.currentCity} and fired at you, but your crew's ${wall.layer === "members" ? "members were" : "council was"} still standing. The walls of ${wall.crewName} took him instead.`
+              }
+            });
+            message = `${target.username} is behind the walls of ${wall.crewName}, and ${wall.layer === "members" ? "his members" : "his council"} are still standing. The shot backfired. You are dead.`;
+            return;
+          }
+        }
 
         // Let them heal first. The volley is judged against what it takes to kill him as he is now.
         const healed = regenHealth(target.health, target.healthAt, now.getTime());
@@ -374,6 +407,8 @@ export async function POST(req: Request) {
         if (killed) {
           await cancelLedOc(tx, target.id, target.username);
           await dropCasinosOf(tx, target.id);
+          // His crew: locked down for 2 hours, or gone altogether if he was the boss.
+          const crewFate = await crewOnDeath(tx, { id: target.id, username: target.username, crewId: target.crewId }, now);
           await sendWitnessStatements(tx, {
             city: target.currentCity,
             victimId: target.id,
@@ -396,7 +431,7 @@ export async function POST(req: Request) {
             }
           });
           await notifyPromotion(tx, me.id, me.rankLevel, newLevel);
-          message = `${target.username} is dead. You shot him down in ${target.currentCity}.`;
+          message = `${target.username} is dead. You shot him down in ${target.currentCity}.${crewFate === "vanished" ? " He was the boss: his crew is finished." : ""}`;
 
           // Whoever kills him collects every bounty on his head.
           const prizes = await tx.bounty.findMany({
@@ -420,7 +455,7 @@ export async function POST(req: Request) {
                 subject: "Bounty collected",
                 body: `You killed ${target.username} and collected the £${reward.toLocaleString("en-GB")} bounty on his head. It has been added to your cash.`
               }
-            });
+                          });
           }
         } else {
           const hit = healed.health - left;
