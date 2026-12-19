@@ -427,7 +427,7 @@ export default function RaceGame({ cash, onCash, ownerName, ownerCrewColor, weal
               }}
             >
               <span style={{ fontSize: 11, fontWeight: 600 }}>{c.label}</span>
-              <span style={{ fontSize: 12, fontWeight: 700, marginTop: 1, padding: "0 6px", borderRadius: 8, background: "rgba(0,0,0,.2)" }}>{c.mult}:1</span>
+              <span style={{ fontSize: 12, fontWeight: 700, marginTop: 1 }}>{c.mult}:1</span>
             </button>
           );
         })}
