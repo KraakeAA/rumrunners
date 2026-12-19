@@ -168,28 +168,33 @@ const css = `
 .rl-ob i { position: absolute; top: -7px; right: -4px; min-width: 20px; height: 20px; padding: 0 3px; box-sizing: border-box; border-radius: 10px; border: 2px dashed #fff; display: flex; align-items: center; justify-content: center; font: 700 10px/1 system-ui, sans-serif; font-style: normal; color: #fff; text-shadow: 0 1px 1px #000; box-shadow: 0 2px 3px rgba(0,0,0,.6); }
 .rl-rail { width: 88%; aspect-ratio: 1000 / 150; margin: 5px auto 0; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .rl-rail .off { opacity: .55; pointer-events: none; }
-.rl-drawer { position: fixed; left: 0; bottom: 158px; z-index: 30; display: flex; align-items: flex-end; transform: translateX(calc(-100% + 32px)); transition: transform .28s ease; }
+.rl-drawer { position: fixed; left: 0; bottom: 132px; z-index: 30; display: flex; align-items: flex-end; transform: translateX(calc(-100% + 38px)); transition: transform .28s ease; }
 .rl-drawer.open { transform: none; }
 .rl-drawer-body { opacity: 0; transition: opacity .2s; }
 .rl-drawer.open .rl-drawer-body { opacity: 1; }
-.rl-drawer-body { width: min(94vw, 440px); box-sizing: border-box; padding: 8px 8px 8px 8px; background: rgba(0,0,0,.55); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); border: 2px solid rgba(138,20,20,.9); border-left: 0; border-radius: 0 14px 0 0; box-shadow: 6px 0 18px rgba(0,0,0,.7); }
+.rl-drawer-body { width: min(calc(100vw - 44px), 430px); box-sizing: border-box; padding: 8px 8px 8px 8px; background: rgba(0,0,0,.55); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); border: 2px solid rgba(138,20,20,.9); border-left: 0; border-radius: 0 14px 0 0; box-shadow: 6px 0 18px rgba(0,0,0,.7); }
 .rl-drawer .rl-out { box-shadow: none; background: rgba(8,50,28,.5); }
-.rl-tab { flex: none; width: 32px; height: 128px; margin-left: -2px; padding: 0; border: 2px solid #5a0909; border-left: 0; border-radius: 0 12px 12px 0; background: linear-gradient(90deg, #7a1010, #c42a2a 55%, #8a1414); color: #fff6c8; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; box-shadow: 3px 0 10px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.25); -webkit-tap-highlight-color: transparent; }
-.rl-tab b { writing-mode: vertical-rl; transform: rotate(180deg); font: 700 12px/1 Georgia, 'Times New Roman', serif; letter-spacing: 3px; }
-.rl-tab i { font: 700 9px/1 system-ui, sans-serif; font-style: normal; background: #fff6c8; color: #5a0909; border-radius: 8px; padding: 3px 4px; }
-.rl-tab svg { width: 12px; height: 12px; transition: transform .28s; }
+.rl-tab { flex: none; align-self: center; width: 38px; height: 150px; margin-left: -1px; padding: 0; border: 1px solid rgba(255,130,130,.55); border-left: 0; border-radius: 0 16px 16px 0; background: linear-gradient(90deg, rgba(150,18,18,.55), rgba(214,52,52,.62) 55%, rgba(150,18,18,.5)); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #fff0d0; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; box-shadow: 3px 0 14px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.28), inset 0 0 14px rgba(255,120,120,.18); -webkit-tap-highlight-color: transparent; }
+.rl-tab b { writing-mode: vertical-rl; transform: rotate(180deg); font: 700 13px/1 Georgia, 'Times New Roman', serif; letter-spacing: 4px; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
+.rl-tab i { font: 700 10px/1 system-ui, sans-serif; font-style: normal; background: rgba(255,246,200,.92); color: #5a0909; border-radius: 9px; padding: 3px 5px; }
+.rl-tab svg { width: 14px; height: 14px; transition: transform .28s; }
 .rl-drawer.open .rl-tab svg { transform: rotate(180deg); }
 .rl-dock { position: sticky; bottom: 0; z-index: 20; margin: 8px -2px 0; padding: 4px 6px 8px; background: linear-gradient(180deg, rgba(8,10,9,.82), rgba(8,10,9,.97) 22%); border-top: 1px solid rgba(201,164,58,.45); box-shadow: 0 -8px 14px rgba(0,0,0,.55); }
 .rl-dock .rl-rail { margin: 2px auto 0; }
-.rl-dock .rl-go { margin-top: 4px; grid-template-columns: 1fr 1fr auto 1fr 1fr; gap: 6px; }
-.rl-dock .rl-go .rl-pill { height: 32px; font-size: 10px; letter-spacing: .6px; }
-.rl-board { display: grid; grid-template-columns: 26px repeat(12, 1fr) 34px; grid-auto-rows: 31px; gap: 2px; }
-.rl-bc { position: relative; padding: 0; border: 1px solid rgba(214,176,74,.85); border-radius: 3px; background: rgba(0,0,0,.25); color: #f7efdb; font: 700 11px/1 Georgia, 'Times New Roman', serif; cursor: pointer; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.rl-dock .rl-go { margin-top: 2px; gap: 14px; grid-template-columns: 1fr auto 1fr; }
+.rl-dock .rl-go .rl-pill { height: 38px; font-size: 12px; letter-spacing: 1.2px; }
+.rl-dock .rl-own { margin-top: 8px; }
+.rl-bwrow { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.rl-bwrow .rl-cell { grid-column: auto; height: 38px; }
+.rl-drawer .rl-pills .rl-pill { height: 36px; }
+.rl-drawer .rl-rail { width: 100%; margin: 0; }
+.rl-board { display: grid; grid-template-columns: 28px repeat(12, 1fr) 38px; grid-auto-rows: 42px; gap: 3px; }
+.rl-bc { position: relative; padding: 0; border: 1px solid rgba(214,176,74,.85); border-radius: 4px; background: rgba(0,0,0,.25); color: #f7efdb; font: 700 13px/1 Georgia, 'Times New Roman', serif; cursor: pointer; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .rl-bc.red { background: #a62020; }
 .rl-bc.black { background: #151515; }
 .rl-bc.zero { background: #1b7a3d; }
-.rl-bc.col { font-size: 9px; color: #e4c04d; }
-.rl-bc.wide { font-size: 10px; letter-spacing: .3px; }
+.rl-bc.col { font-size: 11px; color: #e4c04d; }
+.rl-bc.wide { font-size: 12px; letter-spacing: .3px; }
 .rl-bc.has { border-color: #fff6c8; box-shadow: 0 0 7px rgba(255,236,160,.85); }
 .rl-bc:disabled { opacity: .65; cursor: default; }
 .rl-bc i { position: absolute; top: -6px; right: -3px; min-width: 17px; height: 17px; padding: 0 2px; box-sizing: border-box; border-radius: 9px; border: 1.5px dashed #fff; display: flex; align-items: center; justify-content: center; font: 700 8px/1 system-ui, sans-serif; font-style: normal; color: #fff; text-shadow: 0 1px 1px #000; box-shadow: 0 1px 3px rgba(0,0,0,.7); z-index: 2; }
@@ -333,7 +338,7 @@ export default function RouletteGame({
     const start = performance.now();
     let frame = 0;
     const step = (t: number) => {
-      const k = Math.min(1, (t - start) / 900);
+            const k = Math.min(1, (t - start) / 900);
       setCounted(Math.round(target * (1 - Math.pow(1 - k, 3))));
       if (k < 1) frame = requestAnimationFrame(step);
     };
@@ -346,7 +351,7 @@ export default function RouletteGame({
   const biggest: Record<string, number> = {};
   for (const c of stack) {
     const k = keyOf(c.type, c.number);
-        const found = bets.find((b) => keyOf(b.type, b.number) === k);
+    const found = bets.find((b) => keyOf(b.type, b.number) === k);
     if (found) found.amount += c.value;
     else bets.push({ type: c.type, number: c.number, amount: c.value });
     biggest[k] = Math.max(biggest[k] ?? 0, c.value);
@@ -636,8 +641,7 @@ export default function RouletteGame({
     fastRef.current = !fast;
     setFast(!fast);
   }
-
-  const landed = shown ? shown.result : null;
+    const landed = shown ? shown.result : null;
   const net = shown ? shown.payout - shown.bet : 0;
   const hubNumber = busy ? null : shown ? shown.result : history[0] ?? null;
   const redWord = (n: number) => (n === 0 ? "Zero" : `${n} ${REDS.has(n) ? "Red" : "Black"}`);
@@ -672,7 +676,7 @@ export default function RouletteGame({
           aria-label={sound ? "Sound on. Tap to turn off." : "Sound off. Tap to turn on."}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" fillOpacity=".3" />
+            <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" fillOpacity=".3" />
             {sound ? (
               <>
                 <path d="M15.5 9a4 4 0 0 1 0 6" />
@@ -837,24 +841,6 @@ export default function RouletteGame({
           })}
         </div>
 
-        {/* Who owns the table, the top bet and how rich it is */}
-        <div className="rl-own">
-          <div className="rl-own-c">
-            <small>Owner</small>
-            <span>{ownerName ? <a href={`/profile/${encodeURIComponent(ownerName)}`}>{ownerName}</a> : "Rumrunners"}</span>
-          </div>
-          <div className="rl-own-c">
-            <small>Max bet</small>
-            <span>{limit >= 1_000_000_000_000_000 ? "No limit" : gbp(limit)}</span>
-          </div>
-          {wealth ? (
-            <div className="rl-own-c">
-              <small>Wealth</small>
-              <span>{wealth}</span>
-            </div>
-          ) : null}
-          <InfoButton game="Roulette" bare className="rl-i" />
-        </div>
         {/* The table slides out from the left */}
         <div className={`rl-drawer${open ? " open" : ""}`}>
           <div className="rl-drawer-body">
@@ -882,7 +868,7 @@ export default function RouletteGame({
                   ];
                 })()}
               </div>
-              <div className="rl-out-row">
+              <div className="rl-bwrow">
                 <div className="rl-cell">
                   <small>BET</small>
                   <b className={sizeClass(gbp(total))}>{gbp(total)}</b>
@@ -891,11 +877,36 @@ export default function RouletteGame({
                   <small>WIN</small>
                   <b className={`${sizeClass(gbp(counted))}${counted > 0 ? " on" : ""}`}>{gbp(counted)}</b>
                 </div>
+              </div>
+              {/* The chips */}
+              <div className="rl-rail">
+                <svg viewBox="0 0 1000 150" role="group" aria-label="Chips">
+                  {CHIPS.map((c, i) => {
+                    const x = 71 + i * 143;
+                    const on = chip === c;
+                    return (
+                      <g key={c} className={busy ? "off" : "hit"} role="button" aria-label={`Chip of ${gbp(c)}`} aria-pressed={on} onClick={() => setChip(c)}>
+                        <rect x={x - 70} y="4" width="140" height="142" fill="transparent" />
+                        {on && <circle cx={x} cy={72} r="70" fill="none" stroke="#fff6c8" strokeWidth="5" opacity=".95" />}
+                        <ChipArt x={x} y={80} r={58} colour={CHIP_COLOURS[c]} label={short(c)} size={short(c).length > 3 ? 27 : short(c).length > 2 ? 33 : 38} lift={on} />
+                      </g>
+                    );
+                  })}
+                </svg>
+              </div>
+
+              <div className="rl-pills">
+                <button type="button" className="rl-pill" onClick={undo} disabled={busy || stack.length === 0}>
+                  UNDO
+                </button>
+                <button type="button" className="rl-pill" onClick={clearAll} disabled={busy || stack.length === 0}>
+                  CLEAR
+                </button>
                 <button type="button" className="rl-pill" onClick={repeatBet} disabled={busy || lastStack.length === 0}>
                   REPEAT
                 </button>
-                <button type="button" className="rl-pill" onClick={doubleUp} disabled={busy || stack.length === 0}>
-                  DOUBLE
+                <button type="button" className={`rl-pill${fast ? " on" : ""}`} onClick={toggleFast} aria-pressed={fast}>
+                  FAST
                 </button>
               </div>
             </div>
@@ -911,42 +922,35 @@ export default function RouletteGame({
         </div>
 
         <div className="rl-dock">
-        {/* The chips */}
-        <div className="rl-rail">
-          <svg viewBox="0 0 1000 150" role="group" aria-label="Chips">
-            {CHIPS.map((c, i) => {
-              const x = 71 + i * 143;
-              const on = chip === c;
-              return (
-                <g key={c} className={busy ? "off" : "hit"} role="button" aria-label={`Chip of ${gbp(c)}`} aria-pressed={on} onClick={() => setChip(c)}>
-                  <rect x={x - 70} y="4" width="140" height="142" fill="transparent" />
-                  {on && <circle cx={x} cy={72} r="70" fill="none" stroke="#fff6c8" strokeWidth="5" opacity=".95" />}
-                  <ChipArt x={x} y={80} r={58} colour={CHIP_COLOURS[c]} label={short(c)} size={short(c).length > 3 ? 27 : short(c).length > 2 ? 33 : 38} lift={on} />
-                </g>
-              );
-            })}
-          </svg>
-        </div>
-
-        {/* Auto, spin and fast */}
-        <div className="rl-go">
-          <button type="button" className="rl-pill" onClick={undo} disabled={busy || stack.length === 0}>
-            UNDO
-          </button>
-          <button type="button" className="rl-pill" onClick={clearAll} disabled={busy || stack.length === 0}>
-            CLEAR
-          </button>
-          <button type="button" className="rl-spin" onClick={() => void spin()} disabled={busy} aria-label="Spin">
-            {busy ? "…" : "SPIN"}
-          </button>
-          <button type="button" className={`rl-pill${auto ? " on" : ""}`} onClick={toggleAuto} aria-pressed={auto}>
-            AUTO
-          </button>
-          <button type="button" className={`rl-pill${fast ? " on" : ""}`} onClick={toggleFast} aria-pressed={fast}>
-            FAST
-          </button>
-        </div>
-
+          <div className="rl-go">
+            <button type="button" className={`rl-pill${auto ? " on" : ""}`} onClick={toggleAuto} aria-pressed={auto}>
+              AUTO
+            </button>
+            <button type="button" className="rl-spin" onClick={() => void spin()} disabled={busy} aria-label="Spin">
+              {busy ? "…" : "SPIN"}
+            </button>
+            <button type="button" className="rl-pill" onClick={doubleUp} disabled={busy || stack.length === 0}>
+              DOUBLE
+            </button>
+          </div>
+          {/* Who owns the table, the top bet and how rich it is */}
+          <div className="rl-own">
+            <div className="rl-own-c">
+              <small>Owner</small>
+              <span>{ownerName ? <a href={`/profile/${encodeURIComponent(ownerName)}`}>{ownerName}</a> : "Rumrunners"}</span>
+            </div>
+            <div className="rl-own-c">
+              <small>Max bet</small>
+              <span>{limit >= 1_000_000_000_000_000 ? "No limit" : gbp(limit)}</span>
+            </div>
+            {wealth ? (
+              <div className="rl-own-c">
+                <small>Wealth</small>
+                <span>{wealth}</span>
+              </div>
+            ) : null}
+            <InfoButton game="Roulette" bare className="rl-i" />
+          </div>
         </div>
       </div>
     </div>
