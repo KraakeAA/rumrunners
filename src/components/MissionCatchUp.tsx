@@ -59,7 +59,12 @@ export default function MissionCatchUp({ gender }: { gender?: string | null }) {
   const next = () => setAt((n) => n + 1);
   return (
     <>
-      <RankFilm key={`${it.n}-${it.which}`} srcs={missionFilmSrcs(it.n, it.which, gender)} onDone={next} onMissing={next} />
+      <RankFilm
+        key={`${it.n}-${it.which}`}
+        srcs={it.character ? [`/videos/character/character-${gender === "woman" ? "evie" : "jack"}.mp4`] : missionFilmSrcs(it.n, it.which, gender, it.ending)}
+        onDone={next}
+        onMissing={next}
+      />
       <button
         type="button"
         onClick={() => setItems(null)}
