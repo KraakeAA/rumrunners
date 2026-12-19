@@ -266,7 +266,7 @@ export default function MissionsSection() {
               key={x.n}
               type="button"
               onClick={() => (done ? setPicked(picked === x.n ? null : x.n) : undefined)}
-              title={done || now ? x.title : "Locked"}
+                            title={done || now ? x.title : "Locked"}
               style={{
                 flexShrink: 0,
                 width: 46,
@@ -290,7 +290,7 @@ export default function MissionsSection() {
 
       {/* A finished mission: watch its scenes again */}
       {chosen && (
-              <div style={{ ...card, padding: 10, display: "flex", alignItems: "center", gap: 10, animation: "rrPop 0.3s" }}>
+        <div style={{ ...card, padding: 10, display: "flex", alignItems: "center", gap: 10, animation: "rrPop 0.3s" }}>
           <Portrait who={chosen.contact} size={44} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 11, color: "#9c927a", letterSpacing: 1, textTransform: "uppercase" }}>Mission {chosen.n} · done</div>
@@ -404,8 +404,10 @@ export default function MissionsSection() {
                   {/* Debts (Mission 2) */}
                   {o.action === "debts" && !o.done && o.accounts && (
                     <div style={{ marginTop: 8 }}>
-                      {!o.paid && <div style={{ fontSize: 11, color: "#c9bfa6", marginBottom: 6 }}>Pay Solly the £1,500 first. Then the ledger opens.</div>}
-                      {o.paid && !o.here && <div style={{ fontSize: 11, color: "#c9bfa6", marginBottom: 6 }}>Go to {o.city} to collect.</div>}
+                      <div style={{ fontSize: 11, color: "#c9bfa6", marginBottom: 6, lineHeight: 1.45 }}>
+                        How it works: {o.paid ? "✓" : "1."} send Solly the £1,500 at the Local Bank (it clears Nell's account), {o.here ? "✓" : "2."} be in {o.city}, then 3. pick what you would say to each debtor.
+                        Only one choice works on each. A wrong pick costs nothing, so try again.
+                      </div>
                       {o.accounts.map((a) => (
                         <div key={a.id} style={{ marginTop: 6, padding: "6px 8px", borderRadius: 6, background: "#0e1411", border: "1px solid #2a342d", opacity: a.collected ? 0.6 : 1 }}>
                           <div style={{ fontSize: 12.5, color: a.collected ? "#a9d8b4" : GOLD }}>
@@ -447,7 +449,7 @@ export default function MissionsSection() {
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
                         {o.prisoners.map((pr) => (
                           <div key={pr.name} style={{ padding: 8, borderRadius: 8, background: pr.freed ? "rgba(47,93,58,0.3)" : "repeating-linear-gradient(90deg, #0e1411 0 10px, #1a221e 10px 12px)", border: `1px solid ${pr.freed ? "#2f5d3a" : "#3d4a41"}`, textAlign: "center" }}>
-                            <div style={{ fontFamily: "Georgia, serif", fontSize: 13, overflowWrap: "anywhere" }}>{pr.username}</div>
+                                                        <div style={{ fontFamily: "Georgia, serif", fontSize: 13, overflowWrap: "anywhere" }}>{pr.username}</div>
                             <div style={{ fontSize: 11, color: "#9c927a", margin: "2px 0 4px" }}>
                               Security {"■".repeat(pr.security)}
                               {"□".repeat(5 - pr.security)}
@@ -479,7 +481,7 @@ export default function MissionsSection() {
 
                   {/* Shoot-out: done from the Whack page */}
                   {o.action === "boss" && (
-                                      <div style={{ marginTop: 8, padding: 10, borderRadius: 8, background: "radial-gradient(circle at 50% 0%, #3a1512, #120a09)", border: "1px solid #5d2a22" }}>
+                    <div style={{ marginTop: 8, padding: 10, borderRadius: 8, background: "radial-gradient(circle at 50% 0%, #3a1512, #120a09)", border: "1px solid #5d2a22" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
                         <strong style={{ fontFamily: "Georgia, serif", fontSize: 14 }}>{o.username ?? o.name}</strong>
                         <span style={{ color: "#f09a8c" }}>
