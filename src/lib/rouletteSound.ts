@@ -9,6 +9,7 @@ let master: GainNode | null = null;
 let noiseBuf: AudioBuffer | null = null;
 let enabled = true;
 let lastTick = 0;
+let rollNode: AudioBufferSourceNode | null = null;
 
 function context(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -141,6 +142,47 @@ export const rouletteSound = {
     const t = c.currentTime;
     noise(c, t, 0.7, "bandpass", 300, 0.8, 0.2, 2200);
     tone(c, t, 180, 0.5, "sawtooth", 0.04, 520);
+  },
+
+  // The ball rolling round the rim while the wheel spins: a soft rumble that fades as the ball slows.
+  roll(seconds: number) {
+    if (!enabled) return;
+    try {
+      const c = context();
+      if (!c || !noiseBuf || !master) return;
+      this.stopRoll();
+      const t = c.currentTime;
+      const s = c.createBufferSource();
+      s.buffer = noiseBuf;
+      s.loop = true;
+      const f = c.createBiquadFilter();
+      f.type = "bandpass";
+      f.Q.value = 1.4;
+      f.frequency.setValueAtTime(1100, t);
+      f.frequency.exponentialRampToValueAtTime(380, t + seconds);
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.22, t + 0.15);
+      g.gain.setValueAtTime(0.22, t + seconds * 0.6);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+      s.connect(f);
+      f.connect(g);
+      g.connect(master);
+      s.start(t, Math.random() * 0.5);
+      s.stop(t + seconds + 0.05);
+      rollNode = s;
+    } catch {
+      // No rolling sound, that is fine.
+    }
+  },
+
+  stopRoll() {
+    try {
+      rollNode?.stop();
+    } catch {
+      // Already stopped.
+    }
+    rollNode = null;
   },
 
   // The ball clicking over a pocket. Called often, so it limits itself.
