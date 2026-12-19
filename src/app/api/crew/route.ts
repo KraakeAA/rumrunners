@@ -22,6 +22,7 @@ import {
   LAYER_WARMUP_MS,
   MAX_ANSWER_LENGTH,
   MAX_COUNCIL,
+  MAX_ENFORCERS,
   MAX_CREWS,
   MAX_MEMBERS,
   MAX_MOTTO_LENGTH,
@@ -33,7 +34,7 @@ import {
 
 class Refuse extends Error {}
 
-const ROLE_ORDER: Record<string, number> = { leader: 0, council: 1, member: 2 };
+const ROLE_ORDER: Record<string, number> = { leader: 0, council: 1, enforcer: 2, member: 3 };
 
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
 
@@ -138,7 +139,8 @@ async function view(playerId: string) {
           startsAt: crew.layersStartAt ? crew.layersStartAt.toISOString() : null,
           paidUntil: crew.layersPaidUntil ? crew.layersPaidUntil.toISOString() : null,
           fee: LAYER_FEE,
-          maxCouncil: MAX_COUNCIL
+          maxCouncil: MAX_COUNCIL,
+          maxEnforcers: MAX_ENFORCERS
         },
         lockUntil: lockedNow(crew.lockUntil) ? crew.lockUntil!.toISOString() : null,
         members: crew.members
@@ -146,7 +148,7 @@ async function view(playerId: string) {
             username: m.username,
             rank: m.rank,
             isLeader: m.id === crew.leaderId,
-            role: m.id === crew.leaderId ? "leader" : m.crewRole === "council" ? "council" : "member",
+            role: m.id === crew.leaderId ? "leader" : m.crewRole === "council" ? "council" : m.crewRole === "enforcer" ? "enforcer" : "member",
             donated: givenBy.get(m.id) ?? 0,
             dead: m.health <= 0,
             // Seconds before a freshly revived member counts towards a wall again.
@@ -295,7 +297,7 @@ export async function POST(req: Request) {
       const name = cleanCrewName(body.name);
       if (!name) {
         return NextResponse.json(
-          { error: "Pick a name of 3 to 24 characters: letters, numbers, spaces and . ' & -" },
+                    { error: "Pick a name of 3 to 24 characters: letters, numbers, spaces and . ' & -" },
           { status: 400 }
         );
       }
@@ -309,7 +311,7 @@ export async function POST(req: Request) {
         if (!player) throw new Refuse("Player not found.");
         if (player.crewId) throw new Refuse("You are already in a crew.");
         // The head administrator's crew has its own Staff slot, so it never uses up one of the 10 places.
-                if (!isHeadAdmin(me.user) && (await tx.crew.count({ where: COUNTED_CREWS })) >= MAX_CREWS) {
+        if (!isHeadAdmin(me.user) && (await tx.crew.count({ where: COUNTED_CREWS })) >= MAX_CREWS) {
           throw new Refuse(`There are already ${MAX_CREWS} crews. No more can be started.`);
         }
         const taken = await tx.crew.findFirst({
@@ -403,7 +405,8 @@ export async function POST(req: Request) {
           if ((await tx.player.count({ where: { crewId: crew.id } })) >= MAX_MEMBERS) {
             throw new Refuse("Your crew is full.");
           }
-          await tx.player.update({ where: { id: app.playerId }, data: { crewId: crew.id, crewRole: "member" } });
+          // A new recruit does not count towards the layers for 24 hours.
+          await tx.player.update({ where: { id: app.playerId }, data: { crewId: crew.id, crewRole: "member", crewRevivedAt: new Date() } });
           // Their other applications fall away.
           await tx.crewApplication.deleteMany({ where: { playerId: app.playerId } });
         });
@@ -515,7 +518,7 @@ export async function POST(req: Request) {
           where: { name: { equals: name, mode: "insensitive" }, id: { not: crew.id } },
           select: { id: true }
         });
-        if (taken) throw new Refuse("A crew with that name already exists.");
+                if (taken) throw new Refuse("A crew with that name already exists.");
         const paid = await tx.player.updateMany({
           where: { id: me.id, money: { gte: CREW_CHANGE_COST } },
           data: { money: { decrement: CREW_CHANGE_COST } }
@@ -538,7 +541,7 @@ export async function POST(req: Request) {
       }
       if (!isCrewColour(body.color)) return NextResponse.json({ error: "Choose one of the colours." }, { status: 400 });
       const color = body.color;
-            await prisma.$transaction(async (tx) => {
+      await prisma.$transaction(async (tx) => {
         const current = await tx.crew.findUnique({ where: { id: crew.id }, select: { color: true } });
         if (current?.color === color) throw new Refuse("That is already the crew's colour.");
         const colourTaken = await tx.crew.findFirst({ where: { color, id: { not: crew.id } }, select: { id: true } });
@@ -711,7 +714,7 @@ export async function POST(req: Request) {
         });
         // Put it on if their slot is empty or this is better than what they have.
         const slot = slotOf(type);
-        const equipped = cleanEquipped(t.equipped);
+                const equipped = cleanEquipped(t.equipped);
         const strong = strengthFor(admin, t.strengthPts);
         if (t.equipped !== null && slot && canWield(item, strong)) {
           const wornNow = equipped[slot] ? findByType(equipped[slot] as string) : undefined;
@@ -745,7 +748,7 @@ export async function POST(req: Request) {
       }
       // Council can remove members only. The leader can remove anyone.
       if (!crew.leader && target.crewRole === "council") {
-                return NextResponse.json({ error: "Only the leader can remove a council member." }, { status: 403 });
+        return NextResponse.json({ error: "Only the leader can remove a council member." }, { status: 403 });
       }
       await prisma.player.update({ where: { id: target.id }, data: { crewId: null, crewRole: "member" } });
       await mail(target.id, crew.name, `Removed from ${crew.name}`, `You have been removed from ${crew.name}.`);
@@ -765,19 +768,27 @@ export async function POST(req: Request) {
       if (!target) return NextResponse.json({ error: "That player isn't in your crew." }, { status: 404 });
       if (target.id === me.id) return NextResponse.json({ error: "You are already the leader." }, { status: 400 });
       const up = action === "promote";
-      if (up && target.crewRole === "council") return NextResponse.json({ error: "They are already on the council." }, { status: 400 });
-      if (up && (await prisma.player.count({ where: { crewId: crew.id, crewRole: "council" } })) >= MAX_COUNCIL) {
+      // The ladder: member, enforcer, council. Promote climbs one rung, demote drops one.
+      const rung = target.crewRole === "council" ? 2 : target.crewRole === "enforcer" ? 1 : 0;
+      const next = up ? rung + 1 : rung - 1;
+      if (next > 2) return NextResponse.json({ error: "They are already on the council." }, { status: 400 });
+      if (next < 0) return NextResponse.json({ error: "They are already a member." }, { status: 400 });
+      const newRole = next === 2 ? "council" : next === 1 ? "enforcer" : "member";
+      if (newRole === "council" && (await prisma.player.count({ where: { crewId: crew.id, crewRole: "council" } })) >= MAX_COUNCIL) {
         return NextResponse.json({ error: `The council is full: ${MAX_COUNCIL} members at most.` }, { status: 400 });
       }
-      if (!up && target.crewRole !== "council") return NextResponse.json({ error: "They are already a member." }, { status: 400 });
-      await prisma.player.update({ where: { id: target.id }, data: { crewRole: up ? "council" : "member" } });
+      if (newRole === "enforcer" && (await prisma.player.count({ where: { crewId: crew.id, crewRole: "enforcer" } })) >= MAX_ENFORCERS) {
+        return NextResponse.json({ error: `The enforcers are full: ${MAX_ENFORCERS} at most.` }, { status: 400 });
+      }
+      await prisma.player.update({ where: { id: target.id }, data: { crewRole: newRole } });
+      const place = newRole === "council" ? "on the council" : newRole === "enforcer" ? "an enforcer" : "a member";
       await mail(
         target.id,
         crew.name,
         up ? `Promoted in ${crew.name}` : `Demoted in ${crew.name}`,
-        up ? `You are now on the council of ${crew.name}.` : `You are now a member of ${crew.name} again.`
+        `You are now ${place} of ${crew.name}.`
       );
-      message = up ? `${target.username} is now on the council.` : `${target.username} is a member again.`;
+      message = `${target.username} is now ${place}.`;
     }
 
     // ---------------------------------------------------------------- leave
