@@ -493,7 +493,7 @@ function AuctionBannerArt({ lot }: { lot: AuctionNew }) {
 }
 // A top-bar icon picture (public/images/icons/<name>.webp). It glows while "lit" (new mail, or
 // someone in jail). If the picture is missing, the old drawn icon is shown instead.
-function TopIcon({ src, lit, size, fallback, tint = false }: { src: string; lit: boolean; size: number; fallback: ReactNode; tint?: boolean }) {
+function TopIcon({ src, lit, size, fallback, tint = false, own = false }: { src: string; lit: boolean; size: number; fallback: ReactNode; tint?: boolean; own?: boolean }) {
   const [bad, setBad] = useState(false);
   if (bad) return <>{fallback}</>;
   return (
@@ -516,15 +516,20 @@ function TopIcon({ src, lit, size, fallback, tint = false }: { src: string; lit:
           height: size,
           objectFit: "contain",
           opacity: lit ? 1 : 0.7,
-                    // tint: the icon simply turns yellow when lit, with no glow.
-          filter: tint
+                            // tint: the icon simply turns yellow when lit, with no glow.
+          // own: dull grey until lit, then it lights up in its own colours.
+          filter: own
+            ? lit
+              ? "brightness(1.12) saturate(1.25)"
+              : "grayscale(1) brightness(0.6)"
+            : tint
             ? lit
               ? "sepia(1) saturate(6) hue-rotate(6deg) brightness(1.4)"
               : "drop-shadow(0 1px 2px #000)"
             : lit
               ? undefined
               : "drop-shadow(0 1px 2px #000)",
-          animation: lit && !tint ? "rrIconGlow 1.8s ease-in-out infinite" : undefined
+          animation: lit && !tint && !own ? "rrIconGlow 1.8s ease-in-out infinite" : undefined
         }}
       />
     </>
@@ -1858,7 +1863,7 @@ export default function GameShell({
               cursor: "pointer"
             }}
           >
-            <TopIcon src="/images/icons/auction.webp" size={32} lit={auctionLive} tint fallback={<>🔨</>} />
+            <TopIcon src="/images/icons/auction.webp" size={32} lit={auctionLive} own fallback={<>🔨</>} />
             {auctionLots > 0 && (
               <span
                 style={{
@@ -1908,6 +1913,7 @@ export default function GameShell({
               src="/images/icons/mail.webp"
               size={28}
               lit={(liveUnread ?? status.unreadMail) > 0}
+              own
               tint
               fallback={
             <svg
@@ -2476,10 +2482,10 @@ export default function GameShell({
             </div>
               <div className="rc-icons">
               <button type="button" className="rc-ico" title="Auction House" onClick={openLiveAuction}>
-                <span style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 24 }}><TopIcon src="/images/icons/auction.webp" size={20} lit={auctionLive} tint fallback={<>🔨</>} /></span>{auctionLots > 0 && <b>{auctionLots > 99 ? "99+" : auctionLots}</b>}
+                <span style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 24 }}><TopIcon src="/images/icons/auction.webp" size={20} lit={auctionLive} own fallback={<>🔨</>} /></span>{auctionLots > 0 && <b>{auctionLots > 99 ? "99+" : auctionLots}</b>}
               </button>
               <button type="button" className="rc-ico" title="Messages" onClick={() => navigate("Mailbox")}>
-                <span style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 24 }}><TopIcon src="/images/icons/mail.webp" size={20} lit={(liveUnread ?? status.unreadMail) > 0} tint fallback={<>✉</>} /></span>{(liveUnread ?? status.unreadMail) > 0 && <b>{(liveUnread ?? status.unreadMail) > 99 ? "99+" : (liveUnread ?? status.unreadMail)}</b>}
+                <span style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 24 }}><TopIcon src="/images/icons/mail.webp" size={20} lit={(liveUnread ?? status.unreadMail) > 0} own fallback={<>✉</>} /></span>{(liveUnread ?? status.unreadMail) > 0 && <b>{(liveUnread ?? status.unreadMail) > 99 ? "99+" : (liveUnread ?? status.unreadMail)}</b>}
               </button>
               <button type="button" className="rc-ico" title="Jail" onClick={() => navigate("Jail")}>
                 <span style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 24 }}><TopIcon src="/images/icons/jail.webp" size={20} lit={jailCount > 0} tint fallback={<>⛓</>} /></span>{jailCount > 0 && <b>{jailCount > 99 ? "99+" : jailCount}</b>}
