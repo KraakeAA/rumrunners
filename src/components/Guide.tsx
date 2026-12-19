@@ -475,6 +475,15 @@ const CHAPTERS: Chapter[] = [
         "With the layers off, or still warming up, everyone in the crew is an open target.",
         "Dead members, new recruits in their first 24 hours, members who died and came back less than 24 hours ago, and anyone under new-player protection or in a safe house do not count towards a wall."
       ] },
+      { p: "Betrayal. Trust is everything. Inside a crew you can shoot the rung directly above or below yours: member, enforcer, council, boss." },
+      { list: [
+        "It costs 100 bullets and always kills. The walls don't apply, and there is no detective or travel.",
+        "The crew turns on you in the same moment, so you die too. Both of you lose everything but your gold.",
+        "You can't skip a rung, and you can't betray someone under new-player protection or in a safe house.",
+        "You must have been in the crew for 24 hours first. A new recruit, or a member who has just come back from the dead, has to wait.",
+        "The crew locks down for 2 hours after the first death. Nobody can betray during a lockdown.",
+        "If the boss is one of the two, the crew is finished. A boss who shoots his own council kills himself, and the crew with him."
+      ] },
       { p: "Deaths and lockdown. Only being shot dead by a player kills you." },
       { list: [
         "When a member is shot dead, the crew locks down for 2 hours from the first death. More deaths do not add time. Nobody can join, leave or be moved, and the bank is frozen.",
@@ -572,7 +581,7 @@ const CHAPTERS: Chapter[] = [
     id: "speakeasy",
     title: "The Speakeasy",
     blocks: [
-      { p: "Every city has a hidden bar run by Eddie the barman. Open the Speakeasy, tap Eddie at the bar, then swipe through his drinks. Eddie only serves from 6pm till 2am, your own local time (the time on your phone or computer). You cannot drink while you are in jail." },
+            { p: "Every city has a hidden bar run by Eddie the barman. Open the Speakeasy, tap Eddie at the bar, then swipe through his drinks. Eddie only serves from 6pm till 2am, your own local time (the time on your phone or computer). You cannot drink while you are in jail." },
       { p: "Every drink gives a boost to one part of the game for a while. The dearer the drink, the longer it lasts. Cash prices go up with your rank; the two best drinks cost gold, a little more at higher ranks. A boost keeps working after the bar shuts." },
       { rows: [
         ["Prison Brew", "Breaking players out of jail +10% · lasts 30 minutes · one an hour"],
@@ -580,7 +589,7 @@ const CHAPTERS: Chapter[] = [
         ["Dutch Courage", "Crimes pay 25% more · lasts 45 minutes · one every 2 hours"],
         ["Smuggler's Tipple", "Border heat from crossing is halved · lasts 45 minutes · one every 2 hours"],
         ["Single Malt", "Crimes give 15% more XP · lasts 1 hour · one every 3 hours"],
-                ["Fighter's Brandy", "Gym training gives 20% more XP · lasts 1 hour · one every 3 hours"],
+        ["Fighter's Brandy", "Gym training gives 20% more XP · lasts 1 hour · one every 3 hours"],
         ["Merchant's Port", "Bootlegging and smuggling sales pay 10% more · lasts 45 minutes · 5 to 20 gold"],
         ["The Big Night", "Double the chance of finding items on crimes · lasts 2 hours · 10 to 25 gold"]
       ] },
