@@ -64,11 +64,14 @@ export async function POST(req: Request) {
     const item = GOLD_SHOP.find((i) => i.key === String(body.item ?? ""));
     if (!item) return NextResponse.json({ error: "Choose something to buy." }, { status: 400 });
 
+    // Bullets come in lots of 50 and can be bought several lots at a time. Everything else is one at a time.
+    const qty = item.key === "bullets" ? Math.max(1, Math.min(100, Math.floor(Number(body.qty) || 1))) : 1;
+
     const message = await prisma.$transaction(async (tx) => {
       await lockPlayer(tx, userId);
       const me = await tx.player.findUnique({ where: { userId } });
       if (!me) throw new Refuse("Player not found.");
-      const cost = goldCost(item, FREE_OC_RESET, FREE_TRAVEL_RESET);
+      const cost = goldCost(item, FREE_OC_RESET, FREE_TRAVEL_RESET) * qty;
       if (me.gold < cost) throw new Refuse("You can't afford this.");
 
       const data: Prisma.PlayerUpdateInput = { gold: { decrement: cost } };
@@ -79,8 +82,8 @@ export async function POST(req: Request) {
         data.healthAt = null;
         text = "You feel as good as new.";
       } else if (item.key === "bullets") {
-        data.bullets = { increment: 50 };
-        text = "50 bullets added to your stock.";
+        data.bullets = { increment: 50 * qty };
+        text = `${(50 * qty).toLocaleString("en-GB")} bullets added to your stock.`;
       } else if (item.key === "oc") {
         const last = await tx.ocRecord.findFirst({ where: { playerId: me.id }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
         const wait = ocWaitLeft(last?.createdAt, me.ocResetAt, new Date(), await ocShaveMs(tx, me.id, last?.createdAt));
@@ -114,7 +117,7 @@ export async function POST(req: Request) {
         text = "A word in the right ear and the cell door opens.";
       }
       await tx.player.update({ where: { id: me.id }, data });
-      if (cost > 0) await tx.goldSpend.create({ data: { playerId: me.id, item: item.name, amount: cost } });
+      if (cost > 0) await tx.goldSpend.create({ data: { playerId: me.id, item: qty > 1 ? `${qty} × ${item.name}` : item.name, amount: cost } });
       return text;
     });
 
