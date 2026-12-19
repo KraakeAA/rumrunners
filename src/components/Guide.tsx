@@ -150,14 +150,14 @@ const CHAPTERS: Chapter[] = [
       { rows: [
         ["Full Health", "15 gold"],
         ["50 Bullets", "1 gold"],
-        ["Get Out of Jail", "1 gold"],
+                ["Get Out of Jail", "1 gold"],
         ["Reset Organised Crime wait", "60 gold, only when 6 hours or less are left"],
         ["Reset Travel wait", "10 gold"],
         ["Reset Travel and Border Heat", "20 gold"]
       ] }
     ]
   },
-    {
+  {
     id: "crimes",
     title: "Crimes",
     blocks: [
@@ -287,7 +287,7 @@ const CHAPTERS: Chapter[] = [
       { p: "A cheap price is roughly half the base, a normal price is about the base, and a dear price is nearly double. Some cities do not deal in certain booze at all, and you can neither buy nor sell it there." },
       { list: [
         "You cannot sell crates in the city where you bought them.",
-        "Each shelf (one booze in one city) is your own and refills on its own, like energy: the bigger your shelf, the longer it takes to fill. An empty shelf takes from 30 minutes at Scum up to 6 hours at the top rank. The limit grows with rank: 3 crates at Scum, rising to 450 at the top.",
+                "Each shelf (one booze in one city) is your own and refills on its own, like energy: the bigger your shelf, the longer it takes to fill. An empty shelf takes from 30 minutes at Scum up to 6 hours at the top rank. The limit grows with rank: 3 crates at Scum, rising to 450 at the top.",
         "Price spikes: each hour, for the first 30 minutes, one city's own dear booze spikes to double its base price in that city. London, Birmingham, Manchester, Liverpool and Glasgow take turns. A banner shows when it is on in the city you are standing in.",
         "Bring crates in from another city while a spike is on to make a big profit.",
         "A car with booze in the boot cannot be sold. Sell the crates first.",
@@ -295,7 +295,7 @@ const CHAPTERS: Chapter[] = [
       ] }
     ]
   },
-    {
+  {
     id: "smuggling",
     title: "Smuggling",
     blocks: [
@@ -364,7 +364,7 @@ const CHAPTERS: Chapter[] = [
       { p: "If your health reaches 0 you are dead. You must start again with a rebirth: a new life as a Scum with £500, rank 1, full energy and a fresh seven-day shield." },
       { list: [
         "Gold is the only thing you keep.",
-        "Everything else is wiped: cash, bank, cars, guns, crew membership, casinos and bullet factories.",
+        "Everything else is wiped: cash, bank, cars, guns, casinos and bullet factories. A crew member keeps their place in the crew, but a crew boss's crew ends with him.",
         "Your old name is kept. You can revive it later, or choose a new one.",
         "You may leave one last line on the dead screen. It is shown on your grave in the Graveyard, where other players can leave comments."
       ] },
@@ -440,7 +440,7 @@ const CHAPTERS: Chapter[] = [
       { list: [
         "The leader pays to start a team. The cost grows with rank, from £2,500 at Crook up to £25,000 at the top.",
         "Each member picks a kit, and pays for their own. The cheap kit gives a 70% chance their part goes right. The high kit gives 99% but costs more.",
-        "The driver brings their equipped car. A faster car gives better odds, from 70% to 99%. A bigger boot makes the vault larger, up to half again. Damage and a red-hot car take some off.",
+                "The driver brings their equipped car. A faster car gives better odds, from 70% to 99%. A bigger boot makes the vault larger, up to half again. Damage and a red-hot car take some off.",
         "The job only works if every member's part goes right. Four people at 99% give a high chance, but one weak link lowers the lot.",
         "The vault is random, between £240,000 and £400,000 for every team whatever its rank. Better gear pushes it towards the top. Lucky breaks can make it much bigger: 15% of the time it is half as big again, and 5% of the time it is three times as big.",
         "The take is split four ways equally unless the leader agrees otherwise.",
@@ -450,7 +450,7 @@ const CHAPTERS: Chapter[] = [
       { tip: "The police car, if you ever find one, makes its driver never fail, halves everyone else's chance of slipping, and pays 1.6 times the vault." }
     ]
   },
-    {
+  {
     id: "crews",
     title: "Crews",
     blocks: [
@@ -462,7 +462,25 @@ const CHAPTERS: Chapter[] = [
         "Any member can pay into the crew bank. Only the leader can take money out.",
         "The leader has a Ledger tab showing every payment in and out of the crew bank.",
         "The crew colour is the banner on every member's profile.",
-        "Crews have their own forum. If a leader dies, the crew ends."
+        "Crews have their own forum.",
+        "The council holds at most 3 members.",
+        "The leader can send the same amount to every living member at once from the crew bank. It is all or nothing: if the bank cannot cover every member, nobody is paid. It shows in the ledger."
+      ] },
+      { p: "Layers. A crew can put up walls: members on the outside, then the council, then the boss. The leader switches them on in the Crew tab. They take 24 hours to go up, and the warm-up is free and can be cancelled." },
+      { list: [
+        "While the layers are up, you can only shoot the outer wall: the members. The council can't be shot until every member standing is dead, and the boss can't be shot until the council is dead too.",
+        "A layer only breaks when every man counting in it is dead. An empty layer is passed straight through.",
+        "Shoot a man behind a standing layer and the shot backfires: you die instead. This goes for a crew boss too.",
+        "Layers cost £250,000 an hour from the crew bank. Miss a payment and the walls fall at once. Switching them on again takes another 24 hours.",
+        "With the layers off, or still warming up, everyone in the crew is an open target.",
+        "Dead members, members who died and came back less than 24 hours ago, and anyone under new-player protection or in a safe house do not count towards a wall."
+      ] },
+      { p: "Deaths and lockdown. Only being shot dead by a player kills you." },
+      { list: [
+        "When a member is shot dead, the crew locks down for 2 hours from the first death. More deaths do not add time. Nobody can join, leave or be moved, and the bank is frozen.",
+        "Dead members show in red on the crew profile until they come back.",
+        "A member who dies and is reborn keeps their place in the crew.",
+        "If the boss is shot dead, the crew vanishes: the bank, gear, ledger, forum and chat all go, and a crew place opens up."
       ] }
     ]
   },
@@ -564,7 +582,7 @@ const CHAPTERS: Chapter[] = [
         ["Single Malt", "Crimes give 15% more XP · lasts 1 hour · one every 3 hours"],
         ["Fighter's Brandy", "Gym training gives 20% more XP · lasts 1 hour · one every 3 hours"],
         ["Merchant's Port", "Bootlegging and smuggling sales pay 10% more · lasts 45 minutes · 5 to 20 gold"],
-        ["The Big Night", "Double the chance of finding items on crimes · lasts 2 hours · 10 to 25 gold"]
+                ["The Big Night", "Double the chance of finding items on crimes · lasts 2 hours · 10 to 25 gold"]
       ] },
       { p: "Eddie also hears everything. Pay him for the word on the street and he might tell you where the next booze or tobacco spike is, who has been seen in which city, or how busy town is tonight. One tip every 15 minutes." },
       { tip: "Each drink has its own wait, so you can have a few different ones together. Pick the drinks that suit what you are about to do." }
@@ -617,6 +635,7 @@ const CHAPTERS: Chapter[] = [
     ]
   }
 ];
+
 const GOLD = "#e4c04d";
 const LINE = "#6b5d3a";
 const bar: CSSProperties = {
