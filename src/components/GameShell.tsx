@@ -2474,15 +2474,15 @@ export default function GameShell({
               <small>{currentCity === "London" ? "Greater London" : "Britain"}</small>
               <small style={{ marginTop: 4 }}>Overcast</small>
             </div>
-             <div className="rc-icons">
-                             <button type="button" className="rc-ico" title="Auction House" onClick={openLiveAuction}>
-                🔨{auctionLots > 0 && <b>{auctionLots > 99 ? "99+" : auctionLots}</b>}
+              <div className="rc-icons">
+              <button type="button" className="rc-ico" title="Auction House" onClick={openLiveAuction}>
+                <span style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 24 }}><TopIcon src="/images/icons/auction.webp" size={20} lit={auctionLive} tint fallback={<>🔨</>} /></span>{auctionLots > 0 && <b>{auctionLots > 99 ? "99+" : auctionLots}</b>}
               </button>
-                             <button type="button" className="rc-ico" title="Messages" onClick={() => navigate("Mailbox")}>
-                ✉{(liveUnread ?? status.unreadMail) > 0 && <b>{(liveUnread ?? status.unreadMail) > 99 ? "99+" : (liveUnread ?? status.unreadMail)}</b>}
+              <button type="button" className="rc-ico" title="Messages" onClick={() => navigate("Mailbox")}>
+                <span style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 24 }}><TopIcon src="/images/icons/mail.webp" size={20} lit={(liveUnread ?? status.unreadMail) > 0} tint fallback={<>✉</>} /></span>{(liveUnread ?? status.unreadMail) > 0 && <b>{(liveUnread ?? status.unreadMail) > 99 ? "99+" : (liveUnread ?? status.unreadMail)}</b>}
               </button>
               <button type="button" className="rc-ico" title="Jail" onClick={() => navigate("Jail")}>
-                ⛓{jailCount > 0 && <b>{jailCount > 99 ? "99+" : jailCount}</b>}
+                <span style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 24 }}><TopIcon src="/images/icons/jail.webp" size={20} lit={jailCount > 0} tint fallback={<>⛓</>} /></span>{jailCount > 0 && <b>{jailCount > 99 ? "99+" : jailCount}</b>}
               </button>
             </div>
           </div>
