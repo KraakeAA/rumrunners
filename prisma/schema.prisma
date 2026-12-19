@@ -242,11 +242,12 @@ model Player {
   // When this player was last shot, and when they last shot someone (for the safe house lockouts).
   lastShotAt       DateTime?
   lastFiredAt      DateTime?
-
-  // Crews (gangs): at most one crew joined or led, and any number of applications.
+    // Crews (gangs): at most one crew joined or led, and any number of applications.
   crewId           String?
-    // "member" or "council". The leader is whoever Crew.leaderId points at.
+  // "member" or "council". The leader is whoever Crew.leaderId points at.
   crewRole         String            @default("member")
+  // When this player last came back to life while in a crew. They keep their place, but don't count towards a crew layer for 24 hours.
+  crewRevivedAt    DateTime?
   crew             Crew?             @relation("CrewMembers", fields: [crewId], references: [id], onDelete: SetNull)
   ledCrew          Crew?             @relation("CrewLeader")
   crewApplications CrewApplication[]
@@ -273,6 +274,12 @@ model Crew {
   tax       Int        @default(0)
   leaderId  String   @unique
   createdAt DateTime @default(now())
+  // Layers (see src/lib/crew-layers.ts). layersOn: switched on. layersStartAt: when the walls go up (24 hours after switching on).
+  // layersPaidUntil: the hourly fee has been paid up to here. lockUntil: after a member dies the crew is locked down until this time.
+  layersOn        Boolean   @default(false)
+  layersStartAt   DateTime?
+  layersPaidUntil DateTime?
+  lockUntil       DateTime?
 
   leader       Player            @relation("CrewLeader", fields: [leaderId], references: [id], onDelete: Cascade)
   members      Player[]          @relation("CrewMembers")
@@ -540,7 +547,6 @@ model OcSlot {
   @@unique([ocId, role])
   @@index([playerId])
 }
-
 // One line in a player's history of finished organised crimes (one row per person on the job).
 model OcRecord {
   id         String   @id @default(cuid())
@@ -570,7 +576,8 @@ model Message {
   // The sender has deleted this from their side of the conversation (the receiver still has it).
   senderHidden Boolean @default(false)
   createdAt DateTime  @default(now())
-    to Player @relation("MailTo", fields: [toId], references: [id], onDelete: Cascade)
+
+  to Player @relation("MailTo", fields: [toId], references: [id], onDelete: Cascade)
 
   @@index([toId, createdAt])
 }
@@ -875,7 +882,6 @@ model GoldSale {
 
   @@index([createdAt])
 }
-
 // A trade between two players, held by the Escrow agent. status: invited, active, completed, cancelled.
 // a is the player who sent the invitation, b the one invited. Items are held until both sides agree.
 model Escrow {
@@ -914,7 +920,8 @@ model EscrowItem {
   // What to call the item on screen: the car and its plate, or the casino and its city.
   carName   String   @default("")
   createdAt DateTime @default(now())
-    escrow Escrow @relation(fields: [escrowId], references: [id], onDelete: Cascade)
+
+  escrow Escrow @relation(fields: [escrowId], references: [id], onDelete: Cascade)
 
   @@index([escrowId])
 }
@@ -1193,7 +1200,6 @@ model AdminLog {
   @@index([adminName, createdAt])
   @@index([targetName, createdAt])
 }
-
 // Guv'nor of a city (kind "city") or Boss of Britain (kind "nation"). One row per seat, made on first use.
 // A seat is either held, offered to someone for 24 hours, or empty.
 model Title {
