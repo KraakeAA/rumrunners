@@ -250,7 +250,7 @@ export async function POST(req: Request) {
             data: {
               hunterId: me.id,
               targetId: target.id,
-              targetName: target.username,
+                            targetName: target.username,
               tier: detective.key,
               cost: detective.price,
               foundAt: admin ? now : new Date(now.getTime() + Math.round(rollFindMinutes(detective) * 60_000))
@@ -261,7 +261,7 @@ export async function POST(req: Request) {
         if (toHire.length === 1) {
           const detective = toHire[0];
           const range = detective.minMinutes >= 60
-                      ? `${Math.round((detective.minMinutes / 60) * 10) / 10}-${Math.round((detective.maxMinutes / 60) * 10) / 10} hours`
+            ? `${Math.round((detective.minMinutes / 60) * 10) / 10}-${Math.round((detective.maxMinutes / 60) * 10) / 10} hours`
             : `${detective.minMinutes}-${detective.maxMinutes} minutes`;
           message = `${detective.name} is on the case. He reports in ${range}, and you will get a letter when ${target.username} is found. You then have ${mins(detective.windowMinutes)} to take your one shot.`;
         } else {
@@ -328,10 +328,10 @@ export async function POST(req: Request) {
                 toId: target.id,
                 fromName: "The Evening Standard",
                 subject: "A man tried to shoot you and died",
-                body: `${userTag(me.username)} found you in ${target.currentCity} and fired at you, but your crew's ${wall.layer === "members" ? "members were" : "council was"} still standing. The walls of ${wall.crewName} took him instead.`
+                body: `${userTag(me.username)} found you in ${target.currentCity} and fired at you, but your crew's ${wall.layer === "members" ? "members were" : wall.layer === "enforcers" ? "enforcers were" : "council was"} still standing. The walls of ${wall.crewName} took him instead.`
               }
             });
-            message = `${target.username} is behind the walls of ${wall.crewName}, and ${wall.layer === "members" ? "his members" : "his council"} are still standing. The shot backfired. You are dead.`;
+            message = `${target.username} is behind the walls of ${wall.crewName}, and ${wall.layer === "members" ? "his members" : wall.layer === "enforcers" ? "his enforcers" : "his council"} are still standing. The shot backfired. You are dead.`;
             return;
           }
         }
@@ -431,7 +431,7 @@ export async function POST(req: Request) {
             }
           });
           await notifyPromotion(tx, me.id, me.rankLevel, newLevel);
-          message = `${target.username} is dead. You shot him down in ${target.currentCity}.${crewFate === "vanished" ? " He was the boss: his crew is finished." : ""}`;
+                    message = `${target.username} is dead. You shot him down in ${target.currentCity}.${crewFate === "vanished" ? " He was the boss: his crew is finished." : ""}`;
 
           // Whoever kills him collects every bounty on his head.
           const prizes = await tx.bounty.findMany({
@@ -455,7 +455,7 @@ export async function POST(req: Request) {
                 subject: "Bounty collected",
                 body: `You killed ${target.username} and collected the £${reward.toLocaleString("en-GB")} bounty on his head. It has been added to your cash.`
               }
-                          });
+            });
           }
         } else {
           const hit = healed.health - left;
