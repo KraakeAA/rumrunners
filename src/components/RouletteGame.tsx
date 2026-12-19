@@ -168,9 +168,9 @@ const css = `
 .rl-drawer.open { transform: none; }
 .rl-drawer-body { opacity: 0; transition: opacity .2s; }
 .rl-drawer.open .rl-drawer-body { opacity: 1; }
-.rl-drawer-body { width: min(calc(100vw - 44px), 430px); box-sizing: border-box; padding: 8px 8px 8px 8px; background: rgba(0,0,0,.55); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); border: 2px solid rgba(138,20,20,.9); border-left: 0; border-radius: 0 14px 0 0; box-shadow: 6px 0 18px rgba(0,0,0,.7); }
+.rl-drawer-body { width: calc(100vw - 38px); max-width: 640px; box-sizing: border-box; padding: 8px 8px 8px 8px; background: rgba(0,0,0,.55); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); border: 2px solid rgba(138,20,20,.9); border-left: 0; border-radius: 0 14px 0 0; box-shadow: 6px 0 18px rgba(0,0,0,.7); }
 .rl-drawer .rl-out { box-shadow: none; background: rgba(8,50,28,.5); }
-.rl-tab { flex: none; align-self: center; width: 38px; height: 150px; margin-left: -1px; padding: 0; border: 1px solid rgba(255,130,130,.55); border-left: 0; border-radius: 0 16px 16px 0; background: linear-gradient(90deg, rgba(150,18,18,.55), rgba(214,52,52,.62) 55%, rgba(150,18,18,.5)); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #fff0d0; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; box-shadow: 3px 0 14px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.28), inset 0 0 14px rgba(255,120,120,.18); -webkit-tap-highlight-color: transparent; }
+.rl-tab { flex: none; align-self: center; width: 38px; height: 150px; margin-left: -1px; padding: 0; border: 1px solid rgba(255,130,130,.4); border-left: 0; border-radius: 0 16px 16px 0; background: rgba(150,18,18,.2); color: #fff0d0; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; box-shadow: 3px 0 14px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.28), inset 0 0 14px rgba(255,120,120,.18); -webkit-tap-highlight-color: transparent; }
 .rl-tab b { writing-mode: vertical-rl; transform: rotate(180deg); font: 700 13px/1 Georgia, 'Times New Roman', serif; letter-spacing: 4px; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
 .rl-tab i { font: 700 10px/1 system-ui, sans-serif; font-style: normal; background: rgba(255,246,200,.92); color: #5a0909; border-radius: 9px; padding: 3px 5px; }
 .rl-tab svg { width: 14px; height: 14px; transition: transform .28s; }
@@ -185,17 +185,21 @@ const css = `
 .rl-drawer .rl-pills { grid-template-columns: 1fr 1fr; }
 .rl-drawer .rl-pills .rl-pill { height: 36px; }
 .rl-drawer .rl-rail { width: 100%; margin: 0; }
-.rl-scroll { max-height: calc(100svh - 340px); min-height: 200px; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; border-radius: 6px; }
+.rl-scroll { overflow: visible; border-radius: 6px; }
 .rl-scroll::-webkit-scrollbar { width: 0; height: 0; }
 .rl-scroll { scrollbar-width: none; }
-.rl-board { position: relative; display: grid; grid-template-columns: 34px 34px repeat(3, 1fr); grid-auto-rows: 28px; gap: 3px; }
+.rl-board { position: relative; display: grid; grid-template-columns: 24px repeat(12, 1fr) 24px; grid-auto-rows: 34px; gap: 3px; }
+.rl-board .rl-bc { font-size: 12px; }
+.rl-board .rl-bc.col { font-size: 10px; }
+.rl-board .rl-bc.side { font-size: 10px; letter-spacing: .3px; }
+.rl-board .rl-bc i { min-width: 19px; height: 19px; font-size: 8px; padding: 0 2px; }
 .rl-bc { position: relative; padding: 0; border: 1px solid rgba(214,176,74,.85); border-radius: 4px; background: rgba(0,0,0,.25); color: #f7efdb; font: 700 15px/1 'Times New Roman', Times, serif; cursor: pointer; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .rl-bc.red { background: #a62020; }
 .rl-bc.black { background: #151515; }
 .rl-bc.zero { background: #1b7a3d; }
 .rl-bc.col { font-size: 12px; color: #e4c04d; }
 .rl-bc.side { font-size: 11px; letter-spacing: .5px; }
-.rl-bc.side span { writing-mode: vertical-rl; transform: rotate(180deg); }
+
 .rl-bc.has { border-color: #fff6c8; box-shadow: 0 0 7px rgba(255,236,160,.85); }
 .rl-bc:disabled { opacity: .65; cursor: default; }
 .rl-bc i, .rl-sp i { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); min-width: 24px; height: 24px; padding: 0 3px; box-sizing: border-box; border-radius: 12px; border: 2px dashed #fff; display: flex; align-items: center; justify-content: center; font: 700 9px/1 system-ui, sans-serif; font-style: normal; color: #fff; text-shadow: 0 1px 1px #000; box-shadow: 0 1px 4px rgba(0,0,0,.8); z-index: 4; pointer-events: none; }
@@ -336,10 +340,10 @@ export default function RouletteGame({
   // With no spin going on the wheel keeps turning slowly, and the ball (once there is one) rides round in its pocket.
   useEffect(() => {
     if (busy) return;
-        let frame = 0;
+    let frame = 0;
     let last = performance.now();
     const loop = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
+            const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const m = motion.current;
       m.w += IDLE_SPEED * dt;
@@ -676,12 +680,12 @@ export default function RouletteGame({
       return;
     }
     autoRef.current = true;
-        setAuto(true);
+    setAuto(true);
     if (!busy) void spin(true);
   }
 
   function toggleFast() {
-    fastRef.current = !fast;
+        fastRef.current = !fast;
     setFast(!fast);
   }
 
@@ -896,9 +900,9 @@ export default function RouletteGame({
           <div className="rl-drawer-body">
 {/* The outside bets */}
             <div className="rl-out">
-                            <div className="rl-scroll">
+              <div className="rl-scroll">
                 <div className="rl-board">
-                  {(() => {
+                                    {(() => {
                     const cell = (type: string, num: number | undefined, text: string, cls: string, style: CSSProperties) => {
                       const amount = amountOn(keyOf(type, num));
                       return (
@@ -908,11 +912,13 @@ export default function RouletteGame({
                         </button>
                       );
                     };
-                    // Where the lines of the board are, so bets on two, three, four or six numbers can sit on them.
-                    const colC = (k: number) => `calc(74px + (100% - 80px) * ${(k + 0.5) / 3} + ${k * 3}px)`;
-                    const colE = (k: number) => `calc(72.5px + (100% - 80px) * ${k / 3} + ${k * 3}px)`;
-                    const rowC = (r: number) => `${r * 31 + 14}px`;
-                    const rowE = (r: number) => `${r * 31 - 1.5}px`;
+                    // The board lies on its side: the zero on the left, twelve columns of three, the 2:1 bets on the right,
+                    // then the dozens and the even-money bets underneath. These work out where the lines between cells are.
+                    const CW = "((100% - 87px) / 12)";
+                    const colC = (c: number) => `calc(27px + ${c} * (${CW} + 3px) + ${CW} / 2)`;
+                    const colE = (c: number) => `calc(27px + ${c} * (${CW} + 3px) - 1.5px)`;
+                    const rowC = (r: number) => `${r * 37 + 17}px`;
+                    const rowE = (r: number) => `${r * 37 - 1.5}px`;
                     const spot = (type: string, nums: number[], left: string, top: string, w: number, h: number) => {
                       const key = keyOf(type, undefined, nums);
                       const amount = amountOn(key);
@@ -922,26 +928,31 @@ export default function RouletteGame({
                         </button>
                       );
                     };
-                    const out: ReactElement[] = [cell("number", 0, "0", "zero", { gridColumn: "3 / span 3", gridRow: 1 })];
+                    const out: ReactElement[] = [cell("number", 0, "0", "zero", { gridColumn: 1, gridRow: "1 / span 3" })];
+                    // Number n sits in column c, and the 3s are on the top row, the 1s on the bottom.
                     for (let n = 1; n <= 36; n++) {
-                      out.push(cell("number", n, String(n), REDS.has(n) ? "red" : "black", { gridColumn: 3 + ((n - 1) % 3), gridRow: Math.ceil(n / 3) + 1 }));
+                      out.push(cell("number", n, String(n), REDS.has(n) ? "red" : "black", { gridColumn: 2 + Math.floor((n - 1) / 3), gridRow: 3 - ((n - 1) % 3) }));
                     }
-                    for (let k = 0; k < 3; k++) out.push(cell(`col${k + 1}`, undefined, "2:1", "col", { gridColumn: 3 + k, gridRow: 14 }));
-                    DOZENS.forEach((d, di) => out.push(cell(d.type, undefined, d.text, "side", { gridColumn: 2, gridRow: `${2 + di * 4} / span 4` })));
-                    EVENS.forEach((e, ei) => out.push(cell(e.type, undefined, e.text, `side ${e.tone ?? ""}`, { gridColumn: 1, gridRow: `${2 + ei * 2} / span 2` })));
+                    for (let k = 0; k < 3; k++) out.push(cell(`col${k + 1}`, undefined, "2:1", "col", { gridColumn: 14, gridRow: 3 - k }));
+                    DOZENS.forEach((d, di) => out.push(cell(d.type, undefined, d.text, "side", { gridColumn: `${2 + di * 4} / span 4`, gridRow: 4 })));
+                    EVENS.forEach((e, ei) => out.push(cell(e.type, undefined, e.text, `side ${e.tone ?? ""}`, { gridColumn: `${2 + ei * 2} / span 2`, gridRow: 5 })));
                     // Next to the zero
-                    for (let k = 0; k < 3; k++) out.push(spot("split", [0, k + 1], colC(k), rowE(1), 40, 12));
-                    for (let k = 1; k <= 2; k++) out.push(spot("street", [0, k, k + 1], colE(k), rowE(1), 16, 14));
-                    for (let r = 1; r <= 12; r++) {
-                      out.push(spot("street", [3 * r - 2, 3 * r - 1, 3 * r], colE(0), rowC(r), 14, 16));
-                      for (let k = 1; k <= 2; k++) out.push(spot("split", [3 * r - 3 + k, 3 * r - 2 + k], colE(k), rowC(r), 12, 16));
-                      if (r >= 2) {
-                        for (let k = 0; k < 3; k++) out.push(spot("split", [3 * (r - 1) - 2 + k, 3 * r - 2 + k], colC(k), rowE(r), 40, 12));
+                    for (let k = 0; k < 3; k++) out.push(spot("split", [0, k + 1], colE(0), rowC(2 - k), 8, 26));
+                    out.push(spot("street", [0, 1, 2], colE(0), rowE(2), 10, 10));
+                    out.push(spot("street", [0, 2, 3], colE(0), rowE(1), 10, 10));
+                    for (let c = 0; c < 12; c++) {
+                      // Three numbers in a column: the street along the bottom edge.
+                      out.push(spot("street", [3 * c + 1, 3 * c + 2, 3 * c + 3], colC(c), rowE(3), 16, 10));
+                      // Two numbers one above the other.
+                      for (let k = 1; k <= 2; k++) out.push(spot("split", [3 * c + k, 3 * c + k + 1], colC(c), rowE(3 - k), 16, 10));
+                      if (c >= 1) {
+                        // Side by side with the column before, and the corners and double streets.
+                        for (let k = 0; k < 3; k++) out.push(spot("split", [3 * (c - 1) + 1 + k, 3 * c + 1 + k], colE(c), rowC(2 - k), 8, 26));
                         for (let k = 1; k <= 2; k++) {
-                          const a = 3 * (r - 1) - 2 + (k - 1);
-                          out.push(spot("corner", [a, a + 1, a + 3, a + 4], colE(k), rowE(r), 16, 14));
+                          const a = 3 * (c - 1) + k;
+                          out.push(spot("corner", [a, a + 1, a + 3, a + 4], colE(c), rowE(3 - k), 10, 10));
                         }
-                        out.push(spot("line", [3 * r - 5, 3 * r - 4, 3 * r - 3, 3 * r - 2, 3 * r - 1, 3 * r], colE(0), rowE(r), 14, 14));
+                        out.push(spot("line", [3 * c - 2, 3 * c - 1, 3 * c, 3 * c + 1, 3 * c + 2, 3 * c + 3], colE(c), rowE(3), 10, 10));
                       }
                     }
                     return out;
