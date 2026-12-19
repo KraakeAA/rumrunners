@@ -35,6 +35,7 @@ const SPIN_MS = 5200;
 const FAST_MS = 1700;
 const WHEEL_SPEED = 80; // degrees a second while the server answers
 const BALL_SPEED = 520; // degrees a second, the other way
+const IDLE_SPEED = 9; // degrees a second while nobody is spinning
 const HISTORY = 10;
 
 // The chips. Every chip can go on any spot; the table just refuses a bet above the maximum.
@@ -329,6 +330,26 @@ export default function RouletteGame({
     };
   }, []);
 
+  // With no spin going on the wheel keeps turning slowly, and the ball (once there is one) rides round in its pocket.
+  useEffect(() => {
+    if (busy) return;
+    let frame = 0;
+    let last = performance.now();
+    const loop = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+            last = now;
+      const m = motion.current;
+      m.w += IDLE_SPEED * dt;
+      m.b += IDLE_SPEED * dt;
+      m.r = R_REST;
+      draw();
+      frame = requestAnimationFrame(loop);
+    };
+    frame = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busy, ballOn]);
+
   // Winnings count up quickly when the result appears.
   useEffect(() => {
     if (!shown) {
@@ -341,7 +362,7 @@ export default function RouletteGame({
       return;
     }
     const start = performance.now();
-        let frame = 0;
+    let frame = 0;
     const step = (t: number) => {
       const k = Math.min(1, (t - start) / 900);
       setCounted(Math.round(target * (1 - Math.pow(1 - k, 3))));
@@ -479,6 +500,7 @@ export default function RouletteGame({
     }
     rouletteSound.unlock();
     rouletteSound.start();
+    rouletteSound.roll((fastRef.current ? FAST_MS : SPIN_MS) / 1000);
     setBusy(true);
     setOpen(false);
     setMessage("");
@@ -565,6 +587,7 @@ export default function RouletteGame({
     if (!d) {
       phase = "stop";
       cancelAnimationFrame(raf.current);
+      rouletteSound.stopRoll();
       // The ball simply drops into the nearest pocket.
       m.r = R_REST;
       m.b = Math.round((m.b - m.w) / SEG) * SEG + m.w;
@@ -608,7 +631,7 @@ export default function RouletteGame({
       if (typeof result.money === "number") onCash(result.money);
       releaseBalance();
       // The croupier calls the number, then the win or lose sound.
-      if (!fastRef.current) rouletteSound.say(result.result, REDS.has(result.result));
+      rouletteSound.say(result.result, REDS.has(result.result));
       if (result.payout - result.bet > 0) rouletteSound.win(result.payout / Math.max(1, result.bet));
       else if (result.payout < result.bet) rouletteSound.lose();
       onPlayed?.({
@@ -659,7 +682,7 @@ export default function RouletteGame({
     status = "No more bets, please";
     statusKind = "go";
   } else if (shown) {
-    status = `${redWord(shown.result)}. ${net > 0 ? `You won ${gbp(net)}` : net < 0 ? `You lost ${gbp(-net)}` : "Bet returned"}`;
+        status = `${redWord(shown.result)}. ${net > 0 ? `You won ${gbp(net)}` : net < 0 ? `You lost ${gbp(-net)}` : "Bet returned"}`;
     statusKind = net > 0 ? "win" : net < 0 ? "lose" : "";
   } else if (total > 0) {
     status = `${gbp(total)} on the table. Spin when ready`;
@@ -681,7 +704,7 @@ export default function RouletteGame({
           aria-pressed={sound}
           aria-label={sound ? "Sound on. Tap to turn off." : "Sound off. Tap to turn on."}
         >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" fillOpacity=".3" />
             {sound ? (
               <>
@@ -803,11 +826,9 @@ export default function RouletteGame({
 
             {/* The result, in the middle */}
             <circle cx={C} cy={C} r="76" fill="#04070a" />
-            {busy && (
-              <circle cx={C} cy={C} r="58" fill="none" stroke={GOLD} strokeWidth="6" strokeLinecap="round" strokeDasharray="60 305" opacity=".9">
-                <animateTransform attributeName="transform" type="rotate" from={`0 ${C} ${C}`} to={`360 ${C} ${C}`} dur="0.9s" repeatCount="indefinite" />
-              </circle>
-            )}
+            <circle key={busy ? "b" : "i"} cx={C} cy={C} r="58" fill="none" stroke={GOLD} strokeWidth="6" strokeLinecap="round" strokeDasharray="60 305" opacity={busy ? 0.9 : 0.55}>
+              <animateTransform attributeName="transform" type="rotate" from={`0 ${C} ${C}`} to={`360 ${C} ${C}`} dur={busy ? "0.9s" : "5s"} repeatCount="indefinite" />
+            </circle>
             {hubNumber !== null && (
               <g>
                 <circle cx={C} cy={C} r="62" fill={colourOf(hubNumber)} stroke="#f6dc7a" strokeWidth="5" />
@@ -866,7 +887,7 @@ export default function RouletteGame({
                     };
                     // Where the lines of the board are, so bets on two, three, four or six numbers can sit on them.
                     const colC = (k: number) => `calc(74px + (100% - 80px) * ${(k + 0.5) / 3} + ${k * 3}px)`;
-                    const colE = (k: number) => `calc(72.5px + (100% - 80px) * ${k / 3} + ${k * 3}px)`;
+                      const colE = (k: number) => `calc(72.5px + (100% - 80px) * ${k / 3} + ${k * 3}px)`;
                     const rowC = (r: number) => `${r * 31 + 14}px`;
                     const rowE = (r: number) => `${r * 31 - 1.5}px`;
                     const spot = (type: string, nums: number[], left: string, top: string, w: number, h: number) => {
@@ -874,7 +895,7 @@ export default function RouletteGame({
                       const amount = amountOn(key);
                       return (
                         <button key={key} type="button" className={`rl-sp${amount > 0 ? " has" : ""}`} style={{ left, top, width: w, height: h }} onClick={() => place(type, undefined, nums)} disabled={busy} aria-label={`${type} ${nums.join(", ")}`}>
-                                                    {amount > 0 && <i style={{ background: CHIP_COLOURS[biggest[key]] ?? "#a07a1a" }}>{short(amount)}</i>}
+                          {amount > 0 && <i style={{ background: CHIP_COLOURS[biggest[key]] ?? "#a07a1a" }}>{short(amount)}</i>}
                         </button>
                       );
                     };
