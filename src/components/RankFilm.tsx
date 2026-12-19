@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 // The story film for each rank. When a player is promoted, the film for their new rank plays full screen,
 // then the usual promotion star shows. If there is no film for that rank yet, the star shows straight away.
@@ -145,8 +146,9 @@ export default function RankFilm({
     v.play().catch(() => {});
   }
 
-  if (!src) return null;
-  return (
+  if (!src || typeof document === "undefined") return null;
+  // Drawn straight on the page body, so no wrapper on the page (the banner, a scrolling box) can squeeze it. It always covers the whole screen.
+  return createPortal(
     <div className={`rf${closing ? " closing" : ""}`} role="dialog" aria-modal="true" aria-label="Story film">
       <style>{css}</style>
       <video
@@ -172,6 +174,7 @@ export default function RankFilm({
         )
       )}
       <button type="button" className="rf-x" aria-label="Close" onClick={close} />
-    </div>
+    </div>,
+    document.body
   );
 }
