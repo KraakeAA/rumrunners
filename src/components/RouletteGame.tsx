@@ -269,6 +269,9 @@ export default function RouletteGame({
   const raf = useRef(0);
   const wheelRef = useRef<SVGGElement>(null);
   const ballRef = useRef<SVGGElement>(null);
+  const flashCircleRef = useRef<SVGCircleElement>(null);
+  const flashTextRef = useRef<SVGTextElement>(null);
+  const flashOn = useRef(false);
   const motion = useRef({ w: 0, b: 0, r: R_REST });
   const autoRef = useRef(false);
   const fastRef = useRef(false);
@@ -333,11 +336,11 @@ export default function RouletteGame({
   // With no spin going on the wheel keeps turning slowly, and the ball (once there is one) rides round in its pocket.
   useEffect(() => {
     if (busy) return;
-    let frame = 0;
+        let frame = 0;
     let last = performance.now();
     const loop = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
-            last = now;
+      last = now;
       const m = motion.current;
       m.w += IDLE_SPEED * dt;
       m.b += IDLE_SPEED * dt;
@@ -473,6 +476,15 @@ export default function RouletteGame({
     wheelRef.current?.setAttribute("transform", `rotate(${m.w.toFixed(2)} ${C} ${C})`);
     const [bx, by] = pt(m.r, m.b);
     ballRef.current?.setAttribute("transform", `translate(${bx.toFixed(1)} ${by.toFixed(1)})`);
+    // While the ball is running, the middle flashes the number of the pocket it is passing over.
+    if (flashOn.current) {
+      const k = ((Math.round((m.b - m.w) / SEG) % N) + N) % N;
+      const n = WHEEL[k];
+      if (flashTextRef.current && flashTextRef.current.textContent !== String(n)) {
+        flashTextRef.current.textContent = String(n);
+        flashCircleRef.current?.setAttribute("fill", colourOf(n));
+      }
+    }
   }
 
   function stopAuto() {
@@ -501,6 +513,7 @@ export default function RouletteGame({
     rouletteSound.unlock();
     rouletteSound.start();
     rouletteSound.roll((fastRef.current ? FAST_MS : SPIN_MS) / 1000);
+    flashOn.current = true;
     setBusy(true);
     setOpen(false);
     setMessage("");
@@ -588,6 +601,7 @@ export default function RouletteGame({
       phase = "stop";
       cancelAnimationFrame(raf.current);
       rouletteSound.stopRoll();
+      flashOn.current = false;
       // The ball simply drops into the nearest pocket.
       m.r = R_REST;
       m.b = Math.round((m.b - m.w) / SEG) * SEG + m.w;
@@ -620,6 +634,7 @@ export default function RouletteGame({
     start = performance.now();
     onDone = () => {
       // Keep the numbers small: settle the wheel and ball at the same whole turn.
+      flashOn.current = false;
       const shift = Math.floor(m.w / 360) * 360;
       m.w -= shift;
       m.b = target * SEG + m.w;
@@ -661,7 +676,7 @@ export default function RouletteGame({
       return;
     }
     autoRef.current = true;
-    setAuto(true);
+        setAuto(true);
     if (!busy) void spin(true);
   }
 
@@ -682,7 +697,7 @@ export default function RouletteGame({
     status = "No more bets, please";
     statusKind = "go";
   } else if (shown) {
-        status = `${redWord(shown.result)}. ${net > 0 ? `You won ${gbp(net)}` : net < 0 ? `You lost ${gbp(-net)}` : "Bet returned"}`;
+    status = `${redWord(shown.result)}. ${net > 0 ? `You won ${gbp(net)}` : net < 0 ? `You lost ${gbp(-net)}` : "Bet returned"}`;
     statusKind = net > 0 ? "win" : net < 0 ? "lose" : "";
   } else if (total > 0) {
     status = `${gbp(total)} on the table. Spin when ready`;
@@ -826,9 +841,13 @@ export default function RouletteGame({
 
             {/* The result, in the middle */}
             <circle cx={C} cy={C} r="76" fill="#04070a" />
-            <circle key={busy ? "b" : "i"} cx={C} cy={C} r="58" fill="none" stroke={GOLD} strokeWidth="6" strokeLinecap="round" strokeDasharray="60 305" opacity={busy ? 0.9 : 0.55}>
-              <animateTransform attributeName="transform" type="rotate" from={`0 ${C} ${C}`} to={`360 ${C} ${C}`} dur={busy ? "0.9s" : "5s"} repeatCount="indefinite" />
-            </circle>
+            {busy && (
+              <g>
+                <circle ref={flashCircleRef} cx={C} cy={C} r="62" fill="#141414" stroke="#f6dc7a" strokeWidth="5" />
+                <circle cx={C} cy={C} r="62" fill="url(#rlGloss)" />
+                <text ref={flashTextRef} x={C} y={C + 2} textAnchor="middle" dominantBaseline="central" fontSize="68" fontWeight="700" fill="#fff" stroke="rgba(0,0,0,.4)" strokeWidth="4" paintOrder="stroke" fontFamily={SERIF} />
+              </g>
+            )}
             {hubNumber !== null && (
               <g>
                 <circle cx={C} cy={C} r="62" fill={colourOf(hubNumber)} stroke="#f6dc7a" strokeWidth="5" />
@@ -838,6 +857,10 @@ export default function RouletteGame({
                 </text>
               </g>
             )}
+
+            <circle key={busy ? "b" : "i"} cx={C} cy={C} r="69" fill="none" stroke={GOLD} strokeWidth="6" strokeLinecap="round" strokeDasharray="70 363" opacity={busy ? 0.9 : 0.55}>
+              <animateTransform attributeName="transform" type="rotate" from={`0 ${C} ${C}`} to={`360 ${C} ${C}`} dur={busy ? "0.9s" : "5s"} repeatCount="indefinite" />
+            </circle>
 
             {/* The ball */}
             {ballOn && (
@@ -873,7 +896,7 @@ export default function RouletteGame({
           <div className="rl-drawer-body">
 {/* The outside bets */}
             <div className="rl-out">
-              <div className="rl-scroll">
+                            <div className="rl-scroll">
                 <div className="rl-board">
                   {(() => {
                     const cell = (type: string, num: number | undefined, text: string, cls: string, style: CSSProperties) => {
@@ -887,7 +910,7 @@ export default function RouletteGame({
                     };
                     // Where the lines of the board are, so bets on two, three, four or six numbers can sit on them.
                     const colC = (k: number) => `calc(74px + (100% - 80px) * ${(k + 0.5) / 3} + ${k * 3}px)`;
-                      const colE = (k: number) => `calc(72.5px + (100% - 80px) * ${k / 3} + ${k * 3}px)`;
+                    const colE = (k: number) => `calc(72.5px + (100% - 80px) * ${k / 3} + ${k * 3}px)`;
                     const rowC = (r: number) => `${r * 31 + 14}px`;
                     const rowE = (r: number) => `${r * 31 - 1.5}px`;
                     const spot = (type: string, nums: number[], left: string, top: string, w: number, h: number) => {
