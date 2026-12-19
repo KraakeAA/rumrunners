@@ -59,13 +59,13 @@ export default function KenoGame({
       /* no saved sets on this device */
     }
     let alive = true;
-    fetch("/api/game/keno/sets", { cache: "no-store" })
+    fetch("/api/game/keno/set", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { sets?: number[][]; last?: number[]; saved?: boolean } | null) => {
         if (!alive || !d) return;
         if (!d.saved && local.length > 0) {
           // First time on the account: move this device's sets up to it.
-          fetch("/api/game/keno/sets", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sets: local }) }).catch(() => {});
+          fetch("/api/game/keno/set", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sets: local }) }).catch(() => {});
         } else if (Array.isArray(d.sets)) {
           setSavedSets(d.sets);
           try {
@@ -97,6 +97,28 @@ export default function KenoGame({
   const playRef = useRef<() => Promise<boolean>>(async () => false);
   const sectionRef = useRef<HTMLElement | null>(null);
   const [hasKeyboard, setHasKeyboard] = useState(false);
+  // The gold frame. Tries each name it might have been uploaded under; until one loads (or if none does) the plain gold border shows.
+  const [frame, setFrame] = useState<{ src: string; slice: number } | null>(null);
+  useEffect(() => {
+    const tries = [
+      { src: "/images/casino/keno-frame.webp", slice: 57 },
+      { src: "/images/casino/Keno-Frame.png", slice: 95 },
+      { src: "/images/casino/keno-frame.png", slice: 95 },
+    ];
+    let alive = true;
+    (function next(i: number) {
+      if (!alive || i >= tries.length) return;
+      const img = new Image();
+      img.onload = () => {
+        if (alive) setFrame(tries[i]);
+      };
+      img.onerror = () => next(i + 1);
+      img.src = tries[i].src;
+    })(0);
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const numbers = useMemo(
     () => Array.from({ length: 80 }, (_, i) => i + 1),
@@ -110,7 +132,7 @@ export default function KenoGame({
     } catch {
       /* not on this device this time */
     }
-    fetch("/api/game/keno/sets", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sets }) }).catch(() => {});
+    fetch("/api/game/keno/set", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sets }) }).catch(() => {});
   }
 
   // The last 10 numbers played, so they are already picked next time.
@@ -122,7 +144,7 @@ export default function KenoGame({
     try {
       window.localStorage.setItem("rr-keno-last", JSON.stringify(nums));
     } catch {}
-    fetch("/api/game/keno/sets", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ last: nums }) }).catch(() => {});
+    fetch("/api/game/keno/set", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ last: nums }) }).catch(() => {});
   }
 
   function toggleNumber(number: number) {
@@ -347,9 +369,13 @@ export default function KenoGame({
         margin: "0 -3px",
         boxSizing: "border-box",
         overflow: "hidden",
-        // The gold Art Deco frame (public/images/casino/keno-frame.webp), sliced so the corners stay sharp on any screen.
-        border: "22px solid transparent",
-        borderImage: "url(/images/casino/keno-frame.webp) 57 fill / 22px stretch",
+        ...(frame
+          ? {
+              // The gold Art Deco frame, sliced so the corners stay sharp on any screen.
+              border: "22px solid transparent",
+              borderImage: `url(${frame.src}) ${frame.slice} fill / 22px stretch`,
+            }
+          : { border: "2px solid #b9a36a", borderRadius: 6 }),
         background: panelBg,
         color: "#e8e0d4",
         boxShadow: "0 2px 12px rgba(0,0,0,.65)",
