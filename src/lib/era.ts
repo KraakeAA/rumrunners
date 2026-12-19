@@ -47,7 +47,7 @@ const CAR_DATA: (Omit<CarModel, "scrap"> & { scrapPct?: number; finalPrice?: num
   { key: "penny_duesy", name: "Penny Duesy", maker: "Duesenberg", year: "1932-37", speed: 125, boot: 150, price: 30_000, finalPrice: 100_000, tier: 5, scrapPct: 6.5, event: true, note: "An American tourer in dark red with a cream roof. A prize car: you can't steal one." },
   { key: "beuford", name: "Beuford", maker: "American coachbuilt", year: "1930-37", speed: 115, boot: 350, price: 28_000, finalPrice: 95_000, tier: 5, scrapPct: 6.5, event: true, note: "A huge American tourer in dark cream. A prize car: you can't steal one." },
   // The reward for finishing all 13 missions.
-  { key: "dons_lincoln", name: "The Don's Lincoln", maker: "Lincoln", year: "1932-34", speed: 125, boot: 250, price: 35_000, finalPrice: 120_000, tier: 5, scrapPct: 6.5, event: true, note: "Don Moretti's black Lincoln V12, with armoured doors and bulletproof glass. Only given to those who finish every mission." },
+  { key: "dons_lincoln", name: "The Don's Lincoln", maker: "Lincoln", year: "1932-34", speed: 125, boot: 250, price: 35_000, finalPrice: 120_000, tier: 5, scrapPct: 6.5, event: true, note: "Arthur Blackwood's black Lincoln V12, with armoured doors and bulletproof glass. Only given to those who finish every mission." },
   // Racket Pass cars (Gold track, tiers 20 and 50). Never stolen. They come back after every reset.
   { key: "racket_packard", name: "Packard Twelve 'The Racket'", maker: "Packard", year: "1933-39", speed: 100, boot: 400, price: 40_000, finalPrice: 90_000, tier: 5, scrapPct: 6.5, event: true, note: "A Racket Pass car. Black, long and quiet, with a boot built for business. It comes back to you after every reset." },
   { key: "racket_golden_sj", name: "Golden Duesenberg SJ", maker: "Duesenberg", year: "1935", speed: 135, boot: 200, price: 60_000, finalPrice: 100_000, tier: 5, scrapPct: 6.5, event: true, note: "The Racket Pass's top prize: a supercharged Duesenberg finished in gold leaf. The fastest car in the game. It comes back to you after every reset." },
@@ -110,7 +110,7 @@ function heatToMinutes(heat: number): number {
   if (heat < RED_AT) {
     return AMBER_AFTER_MINUTES + ((heat - AMBER_AT) / (RED_AT - AMBER_AT)) * (RED_AFTER_MINUTES - AMBER_AFTER_MINUTES);
   }
-  return RED_AFTER_MINUTES + ((heat - RED_AT) / (MAX_HEAT - RED_AT)) * (RED_AFTER_MINUTES - AMBER_AFTER_MINUTES);
+    return RED_AFTER_MINUTES + ((heat - RED_AT) / (MAX_HEAT - RED_AT)) * (RED_AFTER_MINUTES - AMBER_AFTER_MINUTES);
 }
 function minutesToHeat(m: number): number {
   if (m <= 0) return 0;
