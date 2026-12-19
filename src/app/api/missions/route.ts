@@ -90,7 +90,9 @@ async function progressOf(db: Db, p: PlayerRow, run: RunRow, m: Mission) {
         break;
       case "ocs":
         need = o.n;
-        have = p.ocsDone - base.ocsDone;
+        // Every organised crime you took part in since the mission began counts, a failed one too. (Each job leaves a record
+        // for every person on the team whether it went well or not.)
+        have = await db.ocRecord.count({ where: { playerId: p.id, createdAt: { gte: since } } });
         break;
       case "gym": {
         need = o.n;
@@ -263,14 +265,13 @@ export async function POST(req: Request) {
         await tx.missionRun.update({ where: { playerId: p.id }, data: { active: true, startedAt: now, base, state: {} } });
         return { message: `Mission ${m.n}: ${m.title}. Good luck.`, log, reward };
       }
-
-      if (!run.active) throw new Refuse("Take the mission first.");
+            if (!run.active) throw new Refuse("Take the mission first.");
       const o: Objective | undefined = m.objectives[i];
       const k = String(i);
 
       // ----- Hand over cash -----
       if (action === "pay") {
-                // Payments are made like any other: from Send Money at the Local Bank (see api/bank/transfer).
+        // Payments are made like any other: from Send Money at the Local Bank (see api/bank/transfer).
         if (!o || o.kind !== "pay") throw new Refuse("There's nothing to pay.");
         if (state.paid?.[k]) throw new Refuse("You've already paid.");
         throw new Refuse(`Send £${o.amount.toLocaleString("en-GB")} to ${contactHandle(o.to)} from the Local Bank.`);
