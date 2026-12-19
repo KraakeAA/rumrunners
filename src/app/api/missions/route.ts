@@ -18,6 +18,8 @@ import { equippedCar } from "@/lib/cars-server";
 import { makePlate, carModel } from "@/lib/era";
 import { supplyOf, supplyType } from "@/lib/supplies";
 import { TIP_KEY } from "@/lib/speakeasy";
+import { DEBTS } from "@/lib/debts";
+import { missionFilmsStamp } from "@/lib/missionFilms";
 import {
   contactHandle,
   MISSIONS,
@@ -37,6 +39,7 @@ type State = {
   paid?: Record<string, boolean>;
   delivered?: Record<string, boolean>;
   freed?: Record<string, string[]>;
+  debts?: Record<string, boolean>;
   bossHp?: Record<string, number>;
 };
 type PlayerRow = Player;
@@ -53,7 +56,7 @@ const stateOf = (raw: unknown): State => (raw && typeof raw === "object" ? (raw 
 
 // The player's run, made the first time they look.
 async function runFor(db: Db, playerId: string): Promise<RunRow> {
-  return db.missionRun.upsert({ where: { playerId }, create: { playerId, filmsSeenAt: new Date() }, update: {} });
+  return db.missionRun.upsert({ where: { playerId }, create: { playerId, filmsSeenAt: missionFilmsStamp() }, update: {} });
 }
 
 // How far along each objective of the running mission is.
@@ -130,6 +133,10 @@ async function progressOf(db: Db, p: PlayerRow, run: RunRow, m: Mission) {
       case "pay":
         have = state.paid?.[k] ? 1 : 0;
         break;
+      case "debts":
+        need = DEBTS.length;
+        have = DEBTS.filter((d) => state.debts?.[d.id]).length;
+        break;
       case "deliver":
         need = o.n;
         have = state.delivered?.[k] ? o.n : 0;
@@ -179,6 +186,26 @@ async function view(playerId: string) {
         const k = String(i);
         const base = { i, text: objectiveText(o, crimeName, boozeName), ...prog[i] };
         if (o.kind === "pay") return { ...base, action: "pay", amount: o.amount, payTo: contactHandle(o.to) };
+        if (o.kind === "debts") {
+          // Only the labels go to the browser. Which choice works stays on the server.
+          const payIdx = m.objectives.findIndex((x) => x.kind === "pay");
+          return {
+            ...base,
+            action: "debts",
+            here: p.currentCity === "Birmingham",
+            city: "Birmingham",
+            paid: payIdx < 0 || !!state.paid?.[String(payIdx)],
+            accounts: DEBTS.map((d) => ({
+              id: d.id,
+              name: d.name,
+              due: d.due,
+              location: d.location,
+              prompt: d.prompt,
+              choices: d.choices.map((c) => c.label),
+              collected: !!state.debts?.[d.id]
+            }))
+          };
+        }
         if (o.kind === "deliver") return { ...base, action: "deliver", inBoot: cargo[o.booze] ?? 0, here: p.currentCity === o.city, hasCar: !!ride, city: o.city };
         if (o.kind === "jailbreak") {
           const freed = state.freed?.[k] ?? [];
@@ -209,6 +236,7 @@ async function view(playerId: string) {
   return {
     mission: run.mission,
     finished: run.mission > MISSIONS.length,
+    ending: run.ending === "custody" || run.ending === "revenge" ? run.ending : null,
     current,
     player: {
       money: p.money,
@@ -252,20 +280,22 @@ export async function POST(req: Request) {
       const now = new Date();
       const state = stateOf(run.state);
       let message = "";
+      let miss = false;
       const log: string[] = [];
       let reward: { cash: number; xp: number; items: string[]; car: string | null } | null = null;
 
       // ----- Take the job -----
       if (action === "start") {
         if (run.active) throw new Refuse("You're already on this mission.");
-        // Admins skip the wait between missions.
+                // Admins skip the wait between missions.
         const admin = await isAdminUser(userId, tx);
         if (!admin && run.readyAt && run.readyAt.getTime() > now.getTime()) throw new Refuse("Your contact isn't ready for you yet.");
         const base: Base = { theftWins: p.theftWins, bustWins: p.bustWins, boozeSold: p.boozeSold, ocsDone: p.ocsDone, gym: gymOf(p) };
         await tx.missionRun.update({ where: { playerId: p.id }, data: { active: true, startedAt: now, base, state: {} } });
         return { message: `Mission ${m.n}: ${m.title}. Good luck.`, log, reward };
       }
-            if (!run.active) throw new Refuse("Take the mission first.");
+
+      if (!run.active) throw new Refuse("Take the mission first.");
       const o: Objective | undefined = m.objectives[i];
       const k = String(i);
 
@@ -275,6 +305,23 @@ export async function POST(req: Request) {
         if (!o || o.kind !== "pay") throw new Refuse("There's nothing to pay.");
         if (state.paid?.[k]) throw new Refuse("You've already paid.");
         throw new Refuse(`Send £${o.amount.toLocaleString("en-GB")} to ${contactHandle(o.to)} from the Local Bank.`);
+      }
+
+      // ----- Collect a debt (Mission 2) -----
+      else if (action === "debts") {
+        if (!o || o.kind !== "debts") throw new Refuse("There's nothing to collect.");
+        if (p.currentCity !== "Birmingham") throw new Refuse("Travel to Birmingham.");
+        const payIdx = m.objectives.findIndex((x) => x.kind === "pay");
+        if (payIdx >= 0 && !state.paid?.[String(payIdx)]) throw new Refuse("Pay Solly £1,500 to clear Nell's debt first.");
+        const debt = DEBTS.find((d) => d.id === String(body.id ?? ""));
+        const pick = Number(body.choice);
+        if (!debt || !Number.isInteger(pick) || !debt.choices[pick]) throw new Refuse("Check the ledger.");
+        if (state.debts?.[debt.id]) throw new Refuse("Already paid.");
+        const c = debt.choices[pick];
+        // A wrong choice costs nothing and leaves the other debts alone: just try again.
+        if (c.ok) state.debts = { ...(state.debts ?? {}), [debt.id]: true };
+        else miss = true;
+        message = c.message;
       }
 
       // ----- Hand over crates from the boot -----
@@ -321,6 +368,9 @@ export async function POST(req: Request) {
       else if (action === "claim") {
         const prog = await progressOf(tx, p, run, m);
         if (!prog.every((x) => x.done)) throw new Refuse("You haven't done everything yet.");
+        // The last mission ends one of two ways, chosen once: take him in, or settle it there and then.
+        const ending = String(body.ending ?? "");
+        if (m.n === 13 && ending !== "custody" && ending !== "revenge") throw new Refuse("Choose how it ends: take him in, or settle it here.");
         const r = m.reward;
         const items: string[] = [];
         for (const it of r.items ?? []) {
@@ -373,7 +423,8 @@ export async function POST(req: Request) {
             active: false,
             startedAt: null,
             state: {},
-                        readyAt: m.waitHours > 0 ? new Date(now.getTime() + m.waitHours * 3_600_000) : null
+            ...(m.n === 13 ? { ending } : {}),
+            readyAt: m.waitHours > 0 ? new Date(now.getTime() + m.waitHours * 3_600_000) : null
           }
         });
         const parts = [`£${r.cash.toLocaleString("en-GB")}`, `${r.xp.toLocaleString("en-GB")} XP`, ...items, ...(car ? [car] : [])];
@@ -392,7 +443,7 @@ export async function POST(req: Request) {
       }
 
       await tx.missionRun.update({ where: { playerId: p.id }, data: { state } });
-      return { message, log, reward };
+      return { message, log, reward, miss };
     });
 
     const me = await prisma.player.findUnique({ where: { userId }, select: { id: true } });
