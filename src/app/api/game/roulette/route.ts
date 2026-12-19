@@ -36,9 +36,10 @@ export async function POST(req: Request) {
   try {
     // The table: several chips on different spots, one spin settles them all.
     if (Array.isArray(body?.bets)) {
-      const stakes: RouletteStake[] = body.bets.map((b: { type?: unknown; number?: unknown; amount?: unknown }) => ({
+      const stakes: RouletteStake[] = body.bets.map((b: { type?: unknown; number?: unknown; numbers?: unknown; amount?: unknown }) => ({
         type: String(b?.type ?? ""),
         number: b?.number === undefined || b?.number === null ? undefined : Number(b.number),
+        numbers: Array.isArray(b?.numbers) ? b.numbers.map((n: unknown) => Number(n)) : undefined,
         amount: Number(b?.amount)
       }));
       const spin = spinRouletteTable(stakes);
