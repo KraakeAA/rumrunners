@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { holdBalance, releaseBalance } from "@/lib/balance-hold";
 import { InfoButton } from "@/components/CasinoInfo";
 import { rouletteSound } from "@/lib/rouletteSound";
@@ -90,25 +90,25 @@ const FRETS = Array.from({ length: N }, (_, k) => {
   return `M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`;
 }).join("");
 
-// ---- The outside bets ---------------------------------------------------------------------
-// Every number is a pocket on the wheel. These are the bets that cover many numbers at once.
-const OUTSIDE: { type: string; text: string; pays: string; tone?: "red" | "black" }[][] = [
-  [
-    { type: "low", text: "1-18", pays: "1 to 1" },
-    { type: "even", text: "EVEN", pays: "1 to 1" },
-    { type: "red", text: "RED", pays: "1 to 1", tone: "red" },
-    { type: "black", text: "BLACK", pays: "1 to 1", tone: "black" },
-    { type: "odd", text: "ODD", pays: "1 to 1" },
-    { type: "high", text: "19-36", pays: "1 to 1" }
-  ],
-  [
-    { type: "dozen1", text: "1st 12", pays: "2 to 1" },
-    { type: "dozen2", text: "2nd 12", pays: "2 to 1" },
-    { type: "dozen3", text: "3rd 12", pays: "2 to 1" },
-    { type: "col1", text: "COL 1", pays: "2 to 1" },
-    { type: "col2", text: "COL 2", pays: "2 to 1" },
-    { type: "col3", text: "COL 3", pays: "2 to 1" }
-  ]
+// ---- The betting board ---------------------------------------------------------------------
+// The board in the sliding panel: three rows of numbers, the columns, the dozens and the even-money bets.
+const BOARD_ROWS = [
+  Array.from({ length: 12 }, (_, k) => 3 + k * 3),
+  Array.from({ length: 12 }, (_, k) => 2 + k * 3),
+  Array.from({ length: 12 }, (_, k) => 1 + k * 3)
+];
+const DOZENS = [
+  { type: "dozen1", text: "1st 12" },
+  { type: "dozen2", text: "2nd 12" },
+  { type: "dozen3", text: "3rd 12" }
+];
+const EVENS: { type: string; text: string; tone?: string }[] = [
+  { type: "low", text: "1-18" },
+  { type: "even", text: "EVEN" },
+  { type: "red", text: "RED", tone: "red" },
+  { type: "black", text: "BLACK", tone: "black" },
+  { type: "odd", text: "ODD" },
+  { type: "high", text: "19-36" }
 ];
 
 // A casino chip with striped edges, drawn at any size.
@@ -132,13 +132,13 @@ function ChipArt({ x, y, r, colour, label, size, lift }: { x: number; y: number;
 }
 
 const css = `
-.rl-title { position: relative; text-align: center; margin: 14px 14px 4px; }
-.rl-title b { display: block; font-family: Georgia, 'Times New Roman', serif; font-size: 22px; line-height: 1.05; letter-spacing: 8px; text-indent: 8px; color: #f0dca0; font-weight: 700; }
-.rl-title i { display: block; font-style: normal; font-family: system-ui, sans-serif; font-size: 9px; letter-spacing: 2.3px; text-indent: 2.3px; color: #b9ad85; margin-top: 9px; }
-.rl-snd { position: absolute; right: 0; top: -6px; z-index: 5; width: 34px; height: 34px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 0; border: 1px solid rgba(212,180,106,.5); background: rgba(0,0,0,.5); color: #f0dca0; cursor: pointer; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
+.rl-title { position: relative; text-align: center; margin: 6px 14px 0; }
+.rl-title b { display: block; font-family: Georgia, 'Times New Roman', serif; font-size: 17px; line-height: 1.1; letter-spacing: 6px; text-indent: 6px; color: #f0dca0; font-weight: 700; }
+.rl-title i { display: none; font-style: normal; font-family: system-ui, sans-serif; font-size: 9px; letter-spacing: 2.3px; text-indent: 2.3px; color: #b9ad85; margin-top: 9px; }
+.rl-snd { position: absolute; right: 0; top: -4px; z-index: 5; width: 28px; height: 28px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 0; border: 1px solid rgba(212,180,106,.5); background: rgba(0,0,0,.5); color: #f0dca0; cursor: pointer; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
 .rl-snd.off { opacity: .55; color: #a89c78; }
-.rl-snd svg { width: 18px; height: 18px; display: block; }
-.rl-status { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; box-sizing: border-box; margin: 4px 0 4px; padding: 0 14px; min-height: 22px; font: italic 600 15px/1.2 Times New Roman, Times, serif; letter-spacing: .6px; color: #ecd9a2; text-shadow: 0 1px 2px rgba(0,0,0,.7); }
+.rl-snd svg { width: 15px; height: 15px; display: block; }
+.rl-status { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; box-sizing: border-box; margin: 2px 0 2px; padding: 0 14px; min-height: 18px; font: italic 600 14px/1.2 Times New Roman, Times, serif; letter-spacing: .6px; color: #ecd9a2; text-shadow: 0 1px 2px rgba(0,0,0,.7); }
 .rl-status::before, .rl-status::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(201,164,58,0), #c9a43a); }
 .rl-status::after { background: linear-gradient(270deg, rgba(201,164,58,0), #c9a43a); }
 .rl-status span { flex: none; max-width: 78%; text-align: center; }
@@ -149,42 +149,75 @@ const css = `
 .rl-wrap { width: min(calc(100% - 4px), 460px); margin: 0 auto; }
 .rl-wheel { width: 100%; aspect-ratio: 1 / 1; filter: drop-shadow(0 10px 14px rgba(0,0,0,.7)); }
 .rl-wheel svg, .rl-rail svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.rl-last { display: flex; align-items: center; justify-content: center; gap: 5px; margin: 6px 0 8px; }
+.rl-last { display: flex; align-items: center; justify-content: center; gap: 5px; margin: 2px 0 5px; }
 .rl-last small { font: 700 9px/1 system-ui, sans-serif; letter-spacing: 1.6px; color: #b8944a; margin-right: 3px; }
-.rl-last span { width: 26px; height: 26px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid #d6b04a; display: flex; align-items: center; justify-content: center; font: 700 12px/1 system-ui, sans-serif; color: #fff; }
+.rl-last span { width: 23px; height: 23px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid #d6b04a; display: flex; align-items: center; justify-content: center; font: 700 11px/1 system-ui, sans-serif; color: #fff; }
 .rl-last span.e { background: #0a140e; border-color: #3a3411; }
 .rl-last span.f { box-shadow: 0 0 0 2px #fff6c8, 0 0 8px rgba(255,224,138,.8); }
 .rl-wheel .hit, .rl-rail .hit { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .rl-wheel { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-.rl-out { display: grid; gap: 6px; padding: 8px; border-radius: 12px; background: radial-gradient(ellipse at 50% 30%, #1b7040, #0a3b21); border: 2px solid #c9a43a; box-shadow: 0 3px 10px rgba(0,0,0,.6), inset 0 0 14px rgba(0,0,0,.45); }
-.rl-out-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
-.rl-ob { position: relative; height: 50px; border-radius: 8px; border: 1.5px solid #d6b04a; background: rgba(0,0,0,.22); color: #f7efdb; cursor: pointer; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-.rl-ob b { font: 700 13px/1 Georgia, 'Times New Roman', serif; letter-spacing: .3px; }
-.rl-ob small { font: 600 8px/1 system-ui, sans-serif; letter-spacing: .8px; color: #e4c04d; text-transform: uppercase; }
+.rl-out { display: grid; gap: 4px; padding: 5px; border-radius: 12px; background: radial-gradient(ellipse at 50% 30%, #1b7040, #0a3b21); border: 2px solid #c9a43a; box-shadow: 0 3px 10px rgba(0,0,0,.6), inset 0 0 14px rgba(0,0,0,.45); }
+.rl-out-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.rl-ob { position: relative; height: 36px; border-radius: 7px; border: 1.5px solid #d6b04a; background: rgba(0,0,0,.22); color: #f7efdb; cursor: pointer; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.rl-ob b { font: 700 12px/1 Georgia, 'Times New Roman', serif; letter-spacing: .3px; }
+.rl-ob small { font: 600 7px/1 system-ui, sans-serif; letter-spacing: .8px; color: #e4c04d; text-transform: uppercase; }
 .rl-ob.red { background: linear-gradient(180deg, #c42a2a, #8a1414); }
 .rl-ob.black { background: linear-gradient(180deg, #2c2c2c, #0a0a0a); }
 .rl-ob.has { border-color: #fff6c8; box-shadow: 0 0 8px rgba(255,236,160,.8); }
 .rl-ob:disabled { opacity: .6; cursor: default; }
-.rl-ob i { position: absolute; top: -8px; right: -5px; min-width: 22px; height: 22px; padding: 0 3px; box-sizing: border-box; border-radius: 11px; border: 2px dashed #fff; display: flex; align-items: center; justify-content: center; font: 700 10px/1 system-ui, sans-serif; font-style: normal; color: #fff; text-shadow: 0 1px 1px #000; box-shadow: 0 2px 3px rgba(0,0,0,.6); }
-.rl-rail { width: 100%; aspect-ratio: 1000 / 150; margin-top: 6px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.rl-ob i { position: absolute; top: -7px; right: -4px; min-width: 20px; height: 20px; padding: 0 3px; box-sizing: border-box; border-radius: 10px; border: 2px dashed #fff; display: flex; align-items: center; justify-content: center; font: 700 10px/1 system-ui, sans-serif; font-style: normal; color: #fff; text-shadow: 0 1px 1px #000; box-shadow: 0 2px 3px rgba(0,0,0,.6); }
+.rl-rail { width: 88%; aspect-ratio: 1000 / 150; margin: 5px auto 0; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .rl-rail .off { opacity: .55; pointer-events: none; }
-.rl-bw { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 0; }
-.rl-bw > div { border-radius: 10px; padding: 6px 8px 7px; text-align: center; background: linear-gradient(180deg, #050606, #101311); border: 1.5px solid #8a6d1a; box-shadow: inset 0 1px 0 rgba(255,224,138,.25), inset 0 0 12px rgba(0,0,0,.8), 0 2px 6px rgba(0,0,0,.6); }
-.rl-bw small { display: block; font: 600 9px/1 system-ui, sans-serif; letter-spacing: 3px; text-indent: 3px; color: #9a9078; }
-.rl-bw b { display: block; margin-top: 5px; font: 700 22px/1.1 Georgia, 'Times New Roman', serif; color: ${GOLD}; white-space: nowrap; }
-.rl-bw b.l { font-size: 17px; }
-.rl-bw b.xl { font-size: 14px; }
+.rl-drawer { position: fixed; left: 0; bottom: 158px; z-index: 30; display: flex; align-items: flex-end; transform: translateX(calc(-100% + 32px)); transition: transform .28s ease; }
+.rl-drawer.open { transform: none; }
+.rl-drawer-body { opacity: 0; transition: opacity .2s; }
+.rl-drawer.open .rl-drawer-body { opacity: 1; }
+.rl-drawer-body { width: min(94vw, 440px); box-sizing: border-box; padding: 8px 8px 8px 8px; background: rgba(0,0,0,.55); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); border: 2px solid rgba(138,20,20,.9); border-left: 0; border-radius: 0 14px 0 0; box-shadow: 6px 0 18px rgba(0,0,0,.7); }
+.rl-drawer .rl-out { box-shadow: none; background: rgba(8,50,28,.5); }
+.rl-tab { flex: none; width: 32px; height: 128px; margin-left: -2px; padding: 0; border: 2px solid #5a0909; border-left: 0; border-radius: 0 12px 12px 0; background: linear-gradient(90deg, #7a1010, #c42a2a 55%, #8a1414); color: #fff6c8; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; box-shadow: 3px 0 10px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.25); -webkit-tap-highlight-color: transparent; }
+.rl-tab b { writing-mode: vertical-rl; transform: rotate(180deg); font: 700 12px/1 Georgia, 'Times New Roman', serif; letter-spacing: 3px; }
+.rl-tab i { font: 700 9px/1 system-ui, sans-serif; font-style: normal; background: #fff6c8; color: #5a0909; border-radius: 8px; padding: 3px 4px; }
+.rl-tab svg { width: 12px; height: 12px; transition: transform .28s; }
+.rl-drawer.open .rl-tab svg { transform: rotate(180deg); }
+.rl-dock { position: sticky; bottom: 0; z-index: 20; margin: 8px -2px 0; padding: 4px 6px 8px; background: linear-gradient(180deg, rgba(8,10,9,.82), rgba(8,10,9,.97) 22%); border-top: 1px solid rgba(201,164,58,.45); box-shadow: 0 -8px 14px rgba(0,0,0,.55); }
+.rl-dock .rl-rail { margin: 2px auto 0; }
+.rl-dock .rl-go { margin-top: 4px; grid-template-columns: 1fr 1fr auto 1fr 1fr; gap: 6px; }
+.rl-dock .rl-go .rl-pill { height: 32px; font-size: 10px; letter-spacing: .6px; }
+.rl-board { display: grid; grid-template-columns: 26px repeat(12, 1fr) 34px; grid-auto-rows: 31px; gap: 2px; }
+.rl-bc { position: relative; padding: 0; border: 1px solid rgba(214,176,74,.85); border-radius: 3px; background: rgba(0,0,0,.25); color: #f7efdb; font: 700 11px/1 Georgia, 'Times New Roman', serif; cursor: pointer; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.rl-bc.red { background: #a62020; }
+.rl-bc.black { background: #151515; }
+.rl-bc.zero { background: #1b7a3d; }
+.rl-bc.col { font-size: 9px; color: #e4c04d; }
+.rl-bc.wide { font-size: 10px; letter-spacing: .3px; }
+.rl-bc.has { border-color: #fff6c8; box-shadow: 0 0 7px rgba(255,236,160,.85); }
+.rl-bc:disabled { opacity: .65; cursor: default; }
+.rl-bc i { position: absolute; top: -6px; right: -3px; min-width: 17px; height: 17px; padding: 0 2px; box-sizing: border-box; border-radius: 9px; border: 1.5px dashed #fff; display: flex; align-items: center; justify-content: center; font: 700 8px/1 system-ui, sans-serif; font-style: normal; color: #fff; text-shadow: 0 1px 1px #000; box-shadow: 0 1px 3px rgba(0,0,0,.7); z-index: 2; }
+.rl-out-row .rl-pill { height: 36px; border-radius: 8px; font-size: 10px; letter-spacing: .8px; }
+.rl-cell { grid-column: span 2; display: flex; align-items: center; justify-content: space-between; padding: 0 9px; height: 36px; border-radius: 8px; box-sizing: border-box; background: linear-gradient(180deg, #050606, #101311); border: 1.5px solid #8a6d1a; }
+.rl-cell small { font: 600 8px/1 system-ui, sans-serif; letter-spacing: 1.5px; color: #9a9078; }
+.rl-cell b { font: 700 15px/1 Georgia, 'Times New Roman', serif; color: ${GOLD}; white-space: nowrap; }
+.rl-cell b.l { font-size: 12px; }
+.rl-cell b.xl { font-size: 10px; }
+.rl-cell.w b { color: #f1e8d3; }
+.rl-cell.w b.on { color: #7df09a; }
+.rl-bw { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0 0; }
+.rl-bw > div { border-radius: 10px; padding: 3px 10px; display: flex; align-items: center; justify-content: space-between; background: linear-gradient(180deg, #050606, #101311); border: 1.5px solid #8a6d1a; box-shadow: inset 0 1px 0 rgba(255,224,138,.25), inset 0 0 12px rgba(0,0,0,.8), 0 2px 6px rgba(0,0,0,.6); }
+.rl-bw small { display: block; font: 600 9px/1 system-ui, sans-serif; letter-spacing: 2px; color: #9a9078; }
+.rl-bw b { display: block; margin: 0; font: 700 18px/1.1 Georgia, 'Times New Roman', serif; color: ${GOLD}; white-space: nowrap; }
+.rl-bw b.l { font-size: 15px; }
+.rl-bw b.xl { font-size: 12px; }
 .rl-bw .w b { color: #f1e8d3; }
 .rl-bw .w b.on { color: #7df09a; text-shadow: 0 0 10px rgba(125,240,154,.5); }
-.rl-pills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 8px; }
-.rl-pill { height: 38px; border-radius: 19px; border: 1.5px solid #8a6d1a; background: linear-gradient(180deg, #2a261c, #14120d); color: ${GOLD}; font: 700 12px/1 system-ui, sans-serif; letter-spacing: 1.4px; cursor: pointer; padding: 0; box-shadow: inset 0 1px 0 rgba(255,224,138,.25), 0 2px 4px rgba(0,0,0,.5); -webkit-tap-highlight-color: transparent; }
+.rl-pills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+.rl-pill { height: 30px; border-radius: 15px; border: 1.5px solid #8a6d1a; background: linear-gradient(180deg, #2a261c, #14120d); color: ${GOLD}; font: 700 11px/1 system-ui, sans-serif; letter-spacing: 1.2px; cursor: pointer; padding: 0; box-shadow: inset 0 1px 0 rgba(255,224,138,.25), 0 2px 4px rgba(0,0,0,.5); -webkit-tap-highlight-color: transparent; }
 .rl-pill:disabled { opacity: .4; cursor: default; }
-.rl-go { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin-top: 12px; }
-.rl-go .rl-pill { height: 40px; }
+.rl-go { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin-top: 8px; }
+.rl-go .rl-pill { height: 34px; }
 .rl-pill.on { background: linear-gradient(180deg, #f6dc7a, #b08418); color: #2a1d02; }
-.rl-spin { width: 92px; height: 92px; border-radius: 50%; border: 3px solid #6b4a10; background: radial-gradient(circle at 50% 30%, #fbe48a, #c9a02c 55%, #8a6a14); color: #2a1d02; font: 700 22px/1 Georgia, 'Times New Roman', serif; letter-spacing: 2px; cursor: pointer; padding: 0; box-shadow: 0 0 0 3px #e4c04d, 0 0 0 5px #3a2a08, 0 6px 14px rgba(0,0,0,.7), inset 0 2px 3px rgba(255,255,255,.5); -webkit-tap-highlight-color: transparent; }
+.rl-spin { width: 66px; height: 66px; border-radius: 50%; border: 3px solid #6b4a10; background: radial-gradient(circle at 50% 30%, #fbe48a, #c9a02c 55%, #8a6a14); color: #2a1d02; font: 700 16px/1 Georgia, 'Times New Roman', serif; letter-spacing: 1px; cursor: pointer; padding: 0; box-shadow: 0 0 0 2px #e4c04d, 0 0 0 4px #3a2a08, 0 4px 10px rgba(0,0,0,.7), inset 0 2px 3px rgba(255,255,255,.5); -webkit-tap-highlight-color: transparent; }
 .rl-spin:disabled { background: radial-gradient(circle at 50% 30%, #6a6a6a, #3a3a3a); color: #9a9a9a; box-shadow: 0 0 0 3px #5a5a5a, 0 0 0 5px #2a2a2a; cursor: default; }
-.rl-own { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; padding: 5px 8px 5px 10px; border-radius: 8px; background: linear-gradient(180deg, #26231e, #191714); border: 1px solid #4a4030; box-shadow: inset 0 1px 0 rgba(244,198,60,.14); }
+.rl-own { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; padding: 3px 8px 3px 10px; border-radius: 8px; background: linear-gradient(180deg, #26231e, #191714); border: 1px solid #4a4030; box-shadow: inset 0 1px 0 rgba(244,198,60,.14); }
 .rl-own-c { display: flex; flex-direction: column; align-items: center; flex: 1; min-width: 0; }
 .rl-own-c + .rl-own-c { border-left: 1px solid #3d3a35; }
 .rl-own-c small { font: 600 9px/1.3 system-ui, sans-serif; letter-spacing: 1.3px; text-transform: uppercase; color: #b8944a; }
@@ -220,6 +253,7 @@ export default function RouletteGame({
   const [auto, setAuto] = useState(false);
   const [fast, setFast] = useState(false);
   const [ballOn, setBallOn] = useState(false);
+  const [open, setOpen] = useState(false);
 
   const raf = useRef(0);
   const wheelRef = useRef<SVGGElement>(null);
@@ -312,7 +346,7 @@ export default function RouletteGame({
   const biggest: Record<string, number> = {};
   for (const c of stack) {
     const k = keyOf(c.type, c.number);
-    const found = bets.find((b) => keyOf(b.type, b.number) === k);
+        const found = bets.find((b) => keyOf(b.type, b.number) === k);
     if (found) found.amount += c.value;
     else bets.push({ type: c.type, number: c.number, amount: c.value });
     biggest[k] = Math.max(biggest[k] ?? 0, c.value);
@@ -419,7 +453,7 @@ export default function RouletteGame({
   async function spin(again = false) {
     if (busy) return;
     if (bets.length === 0) {
-      setMessage("Pick a chip, then tap the wheel or the buttons to place a bet.");
+      setMessage("Pick a chip, open the TABLE tab and tap the board to place a bet.");
       stopAuto();
       return;
     }
@@ -436,6 +470,7 @@ export default function RouletteGame({
     rouletteSound.unlock();
     rouletteSound.start();
     setBusy(true);
+    setOpen(false);
     setMessage("");
     setLastStack(stack);
     setBallOn(true);
@@ -443,7 +478,8 @@ export default function RouletteGame({
     // Keep the live balance check from showing the winnings before the ball stops.
     holdBalance(spinMs + 4000);
     setShown(null);
-        // The wheel and ball spin freely while the server answers, then the ball slows, drops and settles in the winning pocket.
+
+    // The wheel and ball spin freely while the server answers, then the ball slows, drops and settles in the winning pocket.
     const m = motion.current;
     const t0 = Date.now();
     let last = performance.now();
@@ -619,7 +655,6 @@ export default function RouletteGame({
     status = `${gbp(total)} on the table. Spin when ready`;
   }
 
-  const canPlay = !busy;
   const sizeClass = (s: string) => (s.length > 16 ? "xl" : s.length > 12 ? "l" : "");
 
   return (
@@ -637,7 +672,7 @@ export default function RouletteGame({
           aria-label={sound ? "Sound on. Tap to turn off." : "Sound off. Tap to turn on."}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" fillOpacity=".3" />
+                        <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" fillOpacity=".3" />
             {sound ? (
               <>
                 <path d="M15.5 9a4 4 0 0 1 0 6" />
@@ -662,7 +697,7 @@ export default function RouletteGame({
       <div className="rl-wrap">
         {/* The wheel */}
         <div className="rl-wheel">
-          <svg viewBox="0 0 1024 1024" role="group" aria-label="Roulette wheel. Tap a pocket to bet on that number.">
+          <svg viewBox="0 0 1024 1024" role="group" aria-label="Roulette wheel">
             <defs>
               <radialGradient id="rlRed" gradientUnits="userSpaceOnUse" cx={C} cy={C} r={R_RIM}>
                 <stop offset=".72" stopColor="#e0443f" />
@@ -716,7 +751,7 @@ export default function RouletteGame({
             <image href="/images/casino/roulette-wheel.webp" x="0" y="0" width="1024" height="1024" pointerEvents="none" />
 
             {/* The sloped middle of the wheel under the pockets */}
-                        <circle cx={C} cy={C} r={(R_POCKET + R_CONE) / 2} fill="none" stroke="url(#rlCone)" strokeWidth={R_POCKET - R_CONE} />
+            <circle cx={C} cy={C} r={(R_POCKET + R_CONE) / 2} fill="none" stroke="url(#rlCone)" strokeWidth={R_POCKET - R_CONE} />
 
             {/* The pockets, the dividers and the numbers turn together */}
             <g ref={wheelRef} transform="rotate(0 512 512)">
@@ -725,7 +760,7 @@ export default function RouletteGame({
                 const fill = n === 0 ? "url(#rlGreen)" : REDS.has(n) ? "url(#rlRed)" : "url(#rlBlack)";
                 const [tx, ty] = pt(R_NUM, mid);
                 return (
-                  <g key={n} className={canPlay ? "hit" : undefined} role="button" aria-label={`Number ${n}`} onClick={() => place("number", n)}>
+                  <g key={n}>
                     <path d={arcPath(R_POCKET, R_RIM, mid - SEG / 2, mid + SEG / 2)} fill={fill} />
                     <text x={tx} y={ty} transform={`rotate(${mid} ${tx} ${ty})`} textAnchor="middle" dominantBaseline="central" fontSize="31" fontWeight="700" fill="#fff" stroke="rgba(0,0,0,.45)" strokeWidth="3" paintOrder="stroke" fontFamily={SERIF}>
                       {n}
@@ -802,82 +837,6 @@ export default function RouletteGame({
           })}
         </div>
 
-        {/* The outside bets */}
-        <div className="rl-out">
-          {OUTSIDE.map((row, ri) => (
-            <div className="rl-out-row" key={ri}>
-              {row.map((o) => {
-                const amount = amountOn(o.type);
-                return (
-                  <button key={o.type} type="button" className={`rl-ob${o.tone ? ` ${o.tone}` : ""}${amount > 0 ? " has" : ""}`} onClick={() => place(o.type)} disabled={busy} aria-label={`${o.text}, pays ${o.pays}`}>
-                    <b>{o.text}</b>
-                    <small>{o.pays}</small>
-                    {amount > 0 && <i style={{ background: CHIP_COLOURS[biggest[o.type]] ?? "#a07a1a" }}>{short(amount)}</i>}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
-        </div>
-
-        {/* Bet and win */}
-        <div className="rl-bw">
-          <div>
-            <small>BET</small>
-            <b className={sizeClass(gbp(total))}>{gbp(total)}</b>
-          </div>
-          <div className="w">
-            <small>WIN</small>
-            <b className={`${sizeClass(gbp(counted))}${counted > 0 ? " on" : ""}`}>{gbp(counted)}</b>
-          </div>
-        </div>
-
-        {/* The chips */}
-        <div className="rl-rail">
-          <svg viewBox="0 0 1000 150" role="group" aria-label="Chips">
-            {CHIPS.map((c, i) => {
-              const x = 71 + i * 143;
-              const on = chip === c;
-              return (
-                <g key={c} className={busy ? "off" : "hit"} role="button" aria-label={`Chip of ${gbp(c)}`} aria-pressed={on} onClick={() => setChip(c)}>
-                  <rect x={x - 70} y="4" width="140" height="142" fill="transparent" />
-                  {on && <circle cx={x} cy={72} r="70" fill="none" stroke="#fff6c8" strokeWidth="5" opacity=".95" />}
-                  <ChipArt x={x} y={80} r={58} colour={CHIP_COLOURS[c]} label={short(c)} size={short(c).length > 3 ? 27 : short(c).length > 2 ? 33 : 38} lift={on} />
-                </g>
-              );
-            })}
-          </svg>
-        </div>
-
-        {/* Undo, clear, repeat, double */}
-        <div className="rl-pills">
-          <button type="button" className="rl-pill" onClick={undo} disabled={busy || stack.length === 0}>
-            UNDO
-          </button>
-          <button type="button" className="rl-pill" onClick={clearAll} disabled={busy || stack.length === 0}>
-            CLEAR
-          </button>
-          <button type="button" className="rl-pill" onClick={repeatBet} disabled={busy || lastStack.length === 0}>
-            REPEAT
-          </button>
-          <button type="button" className="rl-pill" onClick={doubleUp} disabled={busy || stack.length === 0}>
-            DOUBLE
-          </button>
-        </div>
-
-        {/* Auto, spin and fast */}
-        <div className="rl-go">
-          <button type="button" className={`rl-pill${auto ? " on" : ""}`} onClick={toggleAuto} aria-pressed={auto}>
-            AUTO
-          </button>
-          <button type="button" className="rl-spin" onClick={() => void spin()} disabled={busy} aria-label="Spin">
-            {busy ? "…" : "SPIN"}
-          </button>
-          <button type="button" className={`rl-pill${fast ? " on" : ""}`} onClick={toggleFast} aria-pressed={fast}>
-            FAST
-          </button>
-        </div>
-
         {/* Who owns the table, the top bet and how rich it is */}
         <div className="rl-own">
           <div className="rl-own-c">
@@ -895,6 +854,99 @@ export default function RouletteGame({
             </div>
           ) : null}
           <InfoButton game="Roulette" bare className="rl-i" />
+        </div>
+        {/* The table slides out from the left */}
+        <div className={`rl-drawer${open ? " open" : ""}`}>
+          <div className="rl-drawer-body">
+{/* The outside bets */}
+            <div className="rl-out">
+              <div className="rl-board">
+                {(() => {
+                  const cell = (type: string, num: number | undefined, text: string, cls: string, style?: CSSProperties) => {
+                    const amount = amountOn(keyOf(type, num));
+                    return (
+                      <button key={keyOf(type, num)} type="button" className={`rl-bc ${cls}${amount > 0 ? " has" : ""}`} style={style} onClick={() => place(type, num)} disabled={busy} aria-label={text}>
+                        {text}
+                        {amount > 0 && <i style={{ background: CHIP_COLOURS[biggest[keyOf(type, num)]] ?? "#a07a1a" }}>{short(amount)}</i>}
+                      </button>
+                    );
+                  };
+                  return [
+                                        cell("number", 0, "0", "zero", { gridColumn: 1, gridRow: "1 / 4" }),
+                    ...BOARD_ROWS.flatMap((row, ri) => [
+                      ...row.map((n, ci) => cell("number", n, String(n), REDS.has(n) ? "red" : "black", { gridColumn: ci + 2, gridRow: ri + 1 })),
+                      cell(`col${3 - ri}`, undefined, "2:1", "col", { gridColumn: 14, gridRow: ri + 1 })
+                    ]),
+                    ...DOZENS.map((d, di) => cell(d.type, undefined, d.text, "wide", { gridColumn: `${2 + di * 4} / span 4`, gridRow: 4 })),
+                    ...EVENS.map((e, ei) => cell(e.type, undefined, e.text, `wide ${e.tone ?? ""}`, { gridColumn: `${2 + ei * 2} / span 2`, gridRow: 5 }))
+                  ];
+                })()}
+              </div>
+              <div className="rl-out-row">
+                <div className="rl-cell">
+                  <small>BET</small>
+                  <b className={sizeClass(gbp(total))}>{gbp(total)}</b>
+                </div>
+                <div className="rl-cell w">
+                  <small>WIN</small>
+                  <b className={`${sizeClass(gbp(counted))}${counted > 0 ? " on" : ""}`}>{gbp(counted)}</b>
+                </div>
+                <button type="button" className="rl-pill" onClick={repeatBet} disabled={busy || lastStack.length === 0}>
+                  REPEAT
+                </button>
+                <button type="button" className="rl-pill" onClick={doubleUp} disabled={busy || stack.length === 0}>
+                  DOUBLE
+                </button>
+              </div>
+            </div>
+
+          </div>
+          <button type="button" className="rl-tab" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={open ? "Close the betting table" : "Open the betting table"}>
+            <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 1.5L8.5 6 4 10.5" />
+            </svg>
+            <b>TABLE</b>
+            {total > 0 && <i>{short(total)}</i>}
+          </button>
+        </div>
+
+        <div className="rl-dock">
+        {/* The chips */}
+        <div className="rl-rail">
+          <svg viewBox="0 0 1000 150" role="group" aria-label="Chips">
+            {CHIPS.map((c, i) => {
+              const x = 71 + i * 143;
+              const on = chip === c;
+              return (
+                <g key={c} className={busy ? "off" : "hit"} role="button" aria-label={`Chip of ${gbp(c)}`} aria-pressed={on} onClick={() => setChip(c)}>
+                  <rect x={x - 70} y="4" width="140" height="142" fill="transparent" />
+                  {on && <circle cx={x} cy={72} r="70" fill="none" stroke="#fff6c8" strokeWidth="5" opacity=".95" />}
+                  <ChipArt x={x} y={80} r={58} colour={CHIP_COLOURS[c]} label={short(c)} size={short(c).length > 3 ? 27 : short(c).length > 2 ? 33 : 38} lift={on} />
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+
+        {/* Auto, spin and fast */}
+        <div className="rl-go">
+          <button type="button" className="rl-pill" onClick={undo} disabled={busy || stack.length === 0}>
+            UNDO
+          </button>
+          <button type="button" className="rl-pill" onClick={clearAll} disabled={busy || stack.length === 0}>
+            CLEAR
+          </button>
+          <button type="button" className="rl-spin" onClick={() => void spin()} disabled={busy} aria-label="Spin">
+            {busy ? "…" : "SPIN"}
+          </button>
+          <button type="button" className={`rl-pill${auto ? " on" : ""}`} onClick={toggleAuto} aria-pressed={auto}>
+            AUTO
+          </button>
+          <button type="button" className={`rl-pill${fast ? " on" : ""}`} onClick={toggleFast} aria-pressed={fast}>
+            FAST
+          </button>
+        </div>
+
         </div>
       </div>
     </div>
