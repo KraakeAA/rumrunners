@@ -126,8 +126,15 @@ export default function KenoGame({
   }
 
   function toggleNumber(number: number) {
-    if (busy || auto || holding()) return;
+    if (busy || auto) return;
 
+    // Picking new numbers wipes the last draw, so its blue and purple squares don't stay stuck on the board.
+    if (result) setResult(null);
+
+    if (!selected.includes(number) && selected.length >= 10) {
+      setMessage("That's 10. Tap a red number to take it off first.");
+      return;
+    }
     setMessage("");
 
     setSelected((current) =>
@@ -140,7 +147,7 @@ export default function KenoGame({
   }
 
   function clearNumbers() {
-    if (busy || auto || holding()) return;
+    if (busy || auto) return;
     setSelected([]);
     setResult(null);
     setMessage("");
@@ -167,7 +174,7 @@ export default function KenoGame({
   }
 
   function loadSet(set: number[]) {
-    if (busy || auto || holding()) return;
+    if (busy || auto) return;
     setSelected([...set]);
     setResult(null);
     setMessage("");
@@ -340,8 +347,9 @@ export default function KenoGame({
         margin: "0 -3px",
         boxSizing: "border-box",
         overflow: "hidden",
-        border: "2px solid #b9a36a",
-        borderRadius: 6,
+        // The gold Art Deco frame (public/images/casino/keno-frame.webp), sliced so the corners stay sharp on any screen.
+        border: "22px solid transparent",
+        borderImage: "url(/images/casino/keno-frame.webp) 57 fill / 22px stretch",
         background: panelBg,
         color: "#e8e0d4",
         boxShadow: "0 2px 12px rgba(0,0,0,.65)",
@@ -374,8 +382,7 @@ export default function KenoGame({
         </strong>
         <InfoButton game="Keno" />
       </div>
-
-      <div
+            <div
         style={{
           minHeight: 21,
           padding: "3px 8px",
