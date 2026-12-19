@@ -1,4 +1,4 @@
-// Missions: a story of 13 jobs, played one after another. Pure data, shared by the server and the browser.
+// Missions: the Wapping story, 13 jobs played one after another (written from the Master Script: Jack or Evie, Billy's photograph, Arthur Blackwood). Pure data, shared by the server and the browser.
 //
 // Each mission has a contact who gives the job, an opening and a closing cutscene, a list of objectives and a
 // reward. After a mission is finished there is a wait (waitHours) before the next one can be taken.
@@ -12,7 +12,7 @@
 
 import { STORY_NAMES, storyUsername } from "@/lib/storynames";
 
-export type ContactKey = "nell" | "solly" | "kelly" | "ruby" | "jock" | "crane" | "moretti" | "eddie";
+export type ContactKey = "nell" | "solly" | "kelly" | "ruby" | "jock" | "crane" | "moretti" | "eddie" | "mick" | "blackwood";
 
 export type Contact = {
   key: ContactKey;
@@ -119,16 +119,42 @@ export const CONTACTS: Record<ContactKey, Contact> = {
   },
   moretti: {
     key: "moretti",
-    name: "Don Salvatore Moretti",
+    name: "Sal Moretti",
     title: "Boss of Clerkenwell",
     city: "London",
     colour: "#1f1f1f",
     image: "/images/missions/moretti.webp",
     chatter: [
-      "Little Italy is a family. And I am the father.",
-      "I came here with nothing but a knife and a name. Now the racecourses pay me rent.",
-      "You are ambitious. I respect ambition. I bury it, but I respect it.",
-      "Nell Hartigan is an old woman with old friends. Old friends die."
+      "I paid for ten minutes. I never paid for what happened in them.",
+      "Billy told me Crane was crooked. I told him to mind his wages.",
+      "I came here with nothing but a knife and a name. I'm trying to remember which of them I'm still using.",
+      "Nell has every reason to keep me outside. She hasn't yet."
+    ]
+  },
+  mick: {
+    key: "mick",
+    name: "Big Mick Hartigan",
+    title: "Nell's nephew",
+    city: "London",
+    colour: "#6b3a2a",
+    image: "/images/missions/mick.webp",
+    chatter: [
+      "Seven weeks in the Scrubs and all I want is my mum's stew.",
+      "I saw the money change hands. I'll swear to it.",
+      "Black saloon, plate ending six-one-four. I'll never forget it."
+    ]
+  },
+  blackwood: {
+    key: "blackwood",
+    name: "Arthur Blackwood",
+    title: "Owner of Crown Wharf, the Undertaker",
+    city: "London",
+    colour: "#2a2a35",
+    image: "/images/missions/blackwood.webp",
+    chatter: [
+      "Everybody haggles.",
+      "A man's wages are a private matter. Seven of them, rather more so.",
+      "I never raise my voice. It saves so much time."
     ]
   },
   eddie: {
@@ -160,12 +186,14 @@ export type Objective =
   | { kind: "rackets"; n: number } // rackets running at once
   | { kind: "drink" } // a drink at the Speakeasy
   | { kind: "city"; city: string } // be standing in this city when you finish
+  | { kind: "debts" } // collect the three debts in Birmingham (Mission 2, see src/lib/debts.ts)
   | { kind: "pay"; amount: number; to: string } // hand over cash
   | { kind: "deliver"; booze: string; n: number; city: string; to: string } // hand over crates from your car's boot
   | { kind: "jailbreak"; prison: string; prisoners: { name: string; security: number }[] } // break these men out
   | { kind: "boss"; name: string; city: string; hp: number; bullets: number; hit: number }; // shoot it out
 
-export type Line = { who: ContactKey | "narrator" | "you"; text: string };
+// lead: only for Jack or only for Evie. end: only when mission 13 ended that way (custody or revenge).
+export type Line = { who: ContactKey | "narrator" | "you"; text: string; lead?: "jack" | "evie"; end?: "custody" | "revenge" };
 
 export type Reward = { cash: number; xp: number; items?: { key: string; n: number }[]; car?: string };
 
@@ -186,6 +214,12 @@ export type Mission = {
 // The car handed over at the very end.
 export const MISSION_CAR = "dons_lincoln";
 
+// Two leads: Jack (a man) and Evie (a woman) are picked on the character screen. Lines tagged with a lead are only played for that
+// lead; untagged lines play for both. player() is the chosen lead speaking a line that is the same for both.
+const jack = (text: string): Line => ({ who: "you", lead: "jack", text });
+const evie = (text: string): Line => ({ who: "you", lead: "evie", text });
+const player = (text: string): Line => ({ who: "you", text });
+
 export const MISSIONS: Mission[] = [
   {
     n: 1,
@@ -193,19 +227,19 @@ export const MISSIONS: Mission[] = [
     contact: "nell",
     city: "London",
     scene: "/images/banners/railway.webp",
-    brief: "Nell Hartigan wants to see if you've got the nerve. Work the streets of London and show her.",
+    brief: "Billy's photograph is all you have. Nell wants a runner she can trust. Work the streets of London and prove it.",
     intro: [
-      { who: "narrator", text: "London, 1932. Rain on the cobbles, smoke from a thousand chimneys, and you with £500 and a borrowed coat." },
-      { who: "narrator", text: "A note in your pocket says one thing: the Crooked Anchor, Wapping. Ask for Nell." },
-      { who: "nell", text: "So you're the one my sister wrote about. You look like a drowned cat." },
-      { who: "you", text: "I can earn my keep." },
-      { who: "nell", text: "Everybody says that. Few mean it. Go out there and work the streets. Twenty clean jobs, no excuses." },
-      { who: "nell", text: "Then come back here, to London, and we'll talk about real money." }
+      { who: "narrator", text: "A constable lingers outside the Crooked Anchor. On the bar lies the single photograph Billy carried." },
+      jack("Billy had this photograph on him. Who is he, Nell?"),
+      evie("They killed my brother, Nell. I want to know who gave the order."),
+      { who: "nell", text: "Keep your voice down. The police are still looking for you. You want answers? I need a runner I can trust." },
+      player("I can earn my keep."),
+      { who: "nell", text: "Everybody says that. Few mean it. Go out there and work the streets. Twenty clean jobs. No excuses. Then come straight back here. I'll tell you where the money came from." }
     ],
     outro: [
-      { who: "nell", text: "Twenty jobs and you're still in one piece. Not bad for a drowned cat." },
-      { who: "nell", text: "Here. That's your cut, and a bit extra for not getting nicked." },
-      { who: "nell", text: "Rest your legs. I've got a friend in Birmingham who needs a favour, and he doesn't like waiting." }
+      { who: "narrator", text: "Nell sets down a roll of notes. You wait. Nell realises the money is beside the point." },
+      { who: "nell", text: "Twenty jobs and you're still in one piece. You've earned this. Here. That's your cut, and a bit extra for not getting nicked." },
+      { who: "nell", text: "The money for that hit came through Birmingham. My friend Solly keeps the books." }
     ],
     objectives: [
       { kind: "crimes", n: 20 },
@@ -214,28 +248,31 @@ export const MISSIONS: Mission[] = [
     reward: { cash: 2_000, xp: 800, items: [{ key: "cigarette", n: 2 }] },
     waitHours: 2
   },
-    {
+  {
     n: 2,
     title: "The Ledger",
     contact: "solly",
     city: "Birmingham",
     scene: "/images/banners/local-bank.webp",
-    brief: "Nell owes Solly Brandt. Take the money to Birmingham and earn your welcome.",
+        brief: "Solly recorded the payment for Wapping. Clear Nell's debt and he'll open the ledger.",
     intro: [
-      { who: "nell", text: "Years ago a bookie in Birmingham lent me money when nobody else would. Solly Brandt." },
-      { who: "nell", text: "I still owe him. Take him £1,500 of your own. Call it an investment in your future." },
-      { who: "narrator", text: "Digbeth. The smell of the canal, the clatter of the gun works, and a narrow office above a tobacconist." },
-      { who: "solly", text: "Nell's new runner. Sit, sit. You know what this is?" },
-      { who: "solly", text: "This is a ledger. Every debt in the Midlands lives in here. Including hers." },
-      { who: "solly", text: "Pay what she owes, then show me you can make money in my city. Thirty-five good jobs. I'll be watching the books." }
+      { who: "narrator", text: "At the Anchor, Nell studies the photograph. Cut to the canal, the gun works and a light above a tobacconist's." },
+      { who: "nell", text: "Solly recorded the payment for Wapping. I owe him fifteen hundred pounds. Clear my debt and he'll open that ledger." },
+      { who: "narrator", text: "Digbeth. The smell of the canal, the clatter of the gun works, a narrow office above a tobacconist." },
+      { who: "solly", text: "Nell's new runner. Sit, sit. You know what this is? This is a ledger. Every debt in the Midlands lives in here." },
+      { who: "solly", text: "Settle Nell's account first. Then collect these three debts. Bring me the money and we'll talk about Wapping. Understood?" }
     ],
     outro: [
-      { who: "solly", text: "Paid in full, and you earned on top. I'm crossing Nell's name out. First time in nine years." },
-      { who: "solly", text: "Take this for your trouble. And remember my face. One day you'll need a man who can count." }
+      { who: "narrator", text: "Three red PAID stamps. Solly finally turns back to the page he's been hiding." },
+      { who: "solly", text: "All three debts paid in full. I'm crossing Nell's name out. First time in nine years. Take this for your trouble." },
+      jack("What about the man in the photograph?"),
+      evie("Who paid to have my brother killed?"),
+      { who: "solly", text: "Wapping. Here it is. Payment authorised the night before the shooting. See that little cross? Same mark on the tip that put Nell's four lads in the Scrubs." },
+      { who: "solly", text: "Get back to London. One of them knows the name you're after." }
     ],
     objectives: [
       { kind: "pay", amount: 1_500, to: "Solly Brandt" },
-      { kind: "crimes", n: 35 },
+      { kind: "debts" },
       { kind: "city", city: "Birmingham" }
     ],
     reward: { cash: 5_000, xp: 1_500, items: [{ key: "coffee", n: 1 }] },
@@ -247,20 +284,23 @@ export const MISSIONS: Mission[] = [
     contact: "nell",
     city: "London",
     scene: "/images/banners/jail.webp",
-    brief: "Nell's nephews are rotting in Wormwood Scrubs. Get all four of them out.",
+    brief: "One of Nell's nephews can put a name to the face in the photograph. Get all four of them out of Wormwood Scrubs.",
     intro: [
-      { who: "narrator", text: "The Crooked Anchor is quiet tonight. Nell hasn't poured a single pint." },
-      { who: "nell", text: "My sister's boys. All four of them pinched on one job, set up by somebody who knew they were coming." },
-      { who: "nell", text: "Wormwood Scrubs. Tommy, Fingers, Lenny and Big Mick. The bigger the lad, the tighter they lock him up." },
-      { who: "you", text: "And if I get caught?" },
-      { who: "nell", text: "Then you'll be sharing a cell with them, won't you? Don't get caught." },
-      { who: "nell", text: "Get them out. All four. Somebody sold them out, and I want to know who." }
+      { who: "narrator", text: "Four portraits land on the bar. Nell presses a crease out of Mick's with her thumb." },
+      { who: "nell", text: "My sister's boys. Tommy, Fingers, Lenny and Big Mick. Four of them in the Scrubs and their mum's still putting six plates out for tea." },
+      jack("Solly reckons one of them can put a name to this face."),
+      evie("One of your boys knows who had Billy killed. Which one?"),
+      { who: "nell", text: "Mick. But don't you dare bring him home on his own." },
+      player("And if I get caught?"),
+      { who: "nell", text: "Then I'll be putting a seventh plate out. Go on." }
     ],
     outro: [
-      { who: "narrator", text: "Four men climb into the back of a laundry van at dawn. Nobody says a word until Shepherd's Bush." },
-      { who: "nell", text: "You did it. You actually did it. Come here." },
-      { who: "nell", text: "Big Mick says the screw who took the bribe works for a copper. Inspector Crane. Flying Squad." },
-      { who: "nell", text: "Remember that name. We'll be hearing it again." }
+      { who: "narrator", text: "Dawn. Four men climb out of a laundry van. Mick sees the photograph and takes his hand off the door." },
+      { who: "mick", text: "The Undertaker. That's what his drivers call him. Never knew his Sunday name." },
+      jack("What about the man who put you inside?"),
+      evie("Who sold you out, Mick?"),
+      { who: "mick", text: "Inspector Crane. I saw him take the money. Black saloon, plate ending six-one-four." },
+      { who: "nell", text: "Solly keeps a book on motors, too. Take him that number." }
     ],
     objectives: [
       {
@@ -283,16 +323,22 @@ export const MISSIONS: Mission[] = [
     contact: "solly",
     city: "Birmingham",
     scene: "/images/banners/cars.webp",
-    brief: "Solly needs motors for the racecourse season. Steal him six cars.",
+    brief: "Solly will run the plate through his book if you steal six motors for the racecourse season.",
     intro: [
-      { who: "solly", text: "Race season. Every bookie in the Midlands needs to get to Doncaster, Epsom, Aintree. Fast." },
-      { who: "solly", text: "Fast needs motors. Motors cost money. Unless, of course, somebody finds them lying about." },
-      { who: "you", text: "How many?" },
-      { who: "solly", text: "Six will do. I'm not fussy about the colour. I am fussy about the plates." }
+      { who: "narrator", text: "Solly's chalkboard lists Doncaster, Epsom and Aintree. Opposite each name he's drawn two little cars." },
+      { who: "solly", text: "Race season. Every bookie in the Midlands wants a motor. And you want me to find one particular black saloon." },
+      jack("Six-one-four. A copper was paid out of the back of it."),
+      evie("Six-one-four. Find me the man who owns it."),
+      { who: "solly", text: "Six motors for my lads and I'll run the number through my book." },
+      player("Fussy about the colour?"),
+      { who: "solly", text: "No. Very fussy about the plates." }
     ],
     outro: [
-      { who: "solly", text: "Six motors, six new plates. My lads will be at Epsom before the Yard has its boots on." },
-      { who: "solly", text: "A railway pass, for a traveller. You'll be going north soon. Ma Kelly has asked about you." }
+      { who: "narrator", text: "Solly rubs chalk from his fingers and hands over a key and a railway pass." },
+      { who: "solly", text: "Your saloon belongs to Crown Wharf & Co. Liverpool office. Here, keep the last motor till Friday." },
+      jack("What's the pass for, then?"),
+      evie("You expecting me to walk back?"),
+      { who: "solly", text: "One day you'll need to leave a car behind. Ma Kelly's waiting on the Mersey." }
     ],
     objectives: [{ kind: "thefts", n: 6 }],
     reward: { cash: 15_000, xp: 6_000, items: [{ key: "ticket", n: 1 }] },
@@ -304,17 +350,22 @@ export const MISSIONS: Mission[] = [
     contact: "kelly",
     city: "Liverpool",
     scene: "/images/banners/bootlegging.webp",
-    brief: "Ma Kelly has a liner leaving for New York and an empty hold. Fill it with rum.",
+    brief: "Billy left a parcel with Ma Kelly. It's under twenty crates of rum bound for New York.",
     intro: [
-      { who: "narrator", text: "Liverpool. The great liners sit in the Mersey like sleeping whales, waiting for the tide." },
-      { who: "kelly", text: "So you're Nell's. She says you've got quick hands. Let's see if you've got a strong back." },
-      { who: "kelly", text: "The Laconia sails Friday. In her hold there's a space shaped exactly like twenty crates of rum." },
-      { who: "kelly", text: "America's dry as a bone, lad. They'll pay anything for a drop of the good stuff." },
-      { who: "kelly", text: "Bring the crates here, to Liverpool, in the boot of your own motor. I'll be waiting on the quay." }
+      { who: "narrator", text: "A liner sounds her horn. Ma Kelly is weighing a crate on a luggage scale, holding the needle down with her thumb." },
+      { who: "kelly", text: "Laconia sails Friday. America's dry and I've promised New York twenty crates of rum." },
+      jack("I'm asking about Billy. He was looking into Crown Wharf."),
+      evie("Did you know my brother? Billy. He worked Wapping."),
+      { who: "kelly", text: "Billy? Aye. Lad asked me to keep a parcel till somebody came with that photograph." },
+      player("Where is it?"),
+      { who: "kelly", text: "Under twenty crates of rum. Give us a hand, eh?" }
     ],
     outro: [
-      { who: "kelly", text: "Twenty crates, stowed under the third-class linen. New York won't know what hit it." },
-      { who: "kelly", text: "You did all right. Have a pint on me. And go and see Ruby Lark in Manchester. She's got ears everywhere." }
+      { who: "narrator", text: "The last crate lifts. Ma unwraps a tobacco tin marked in Billy's handwriting. Inside is a cloakroom ticket with a blue parrot on it." },
+      { who: "kelly", text: "He said, \"If I go missing, make sure this gets home.\"" },
+      jack("He knew what was coming?"),
+      evie("That's his writing. He always put two lines under \"home\"."),
+      { who: "kelly", text: "Ruby Lark. Manchester. Ask her what's hanging on hook seventeen." }
     ],
     objectives: [
       { kind: "deliver", booze: "rum", n: 20, city: "Liverpool", to: "Ma Kelly" },
@@ -329,23 +380,29 @@ export const MISSIONS: Mission[] = [
     contact: "ruby",
     city: "Manchester",
     scene: "/images/banners/speakeasy.webp",
-    brief: "Ruby Lark trades in secrets. Prove you're a serious earner and buy yourself a drink with Eddie.",
+    brief: "Billy's ticket opens hook seventeen. Ruby wants you to look like a night out: sell a crate, play roulette, have a drink at Eddie's.",
     intro: [
-      { who: "narrator", text: "Manchester. Smoke, rain, and a jazz band in a cellar off Deansgate." },
-      { who: "ruby", text: "Nell's little bird. Sit down, darling, you're blocking my light." },
-      { who: "ruby", text: "I only talk to people who matter. People who move money. Lots of it." },
-      { who: "ruby", text: "Sell two hundred and fifty crates of anything, anywhere. Then go and have a proper drink at Eddie's place, like a gentleman." },
-            { who: "eddie", text: "Ruby sent you? Then the first one's not on the house. Nothing's on the house." },
-      { who: "ruby", text: "Do that, and I'll tell you something about Inspector Crane that'll curl your hair." }
+      { who: "narrator", text: "Applause dies behind a velvet curtain. Ruby puts a finger to her lips. A man in a dinner jacket listens from the other side." },
+      { who: "ruby", text: "Darling, you're blocking my light." },
+      jack("Billy sent me. Hook seventeen."),
+      evie("Billy sent me. What was on hook seventeen?"),
+      { who: "ruby", text: "You've got an audience, too. Sell a crate to the house, take a seat at roulette, then order a bitter from Eddie. He'll think you're here for a night out." },
+      player("And the coat?"),
+      { who: "ruby", text: "You'll have it by closing time." }
     ],
     outro: [
-      { who: "ruby", text: "Two hundred and fifty crates. You're making a name for yourself. That's dangerous, you know." },
-      { who: "ruby", text: "Here's my secret. Crane doesn't just take bribes. He's on Don Moretti's payroll. It was Moretti who wanted Nell's boys locked up." },
-      { who: "ruby", text: "Moretti wants Wapping. And Nell's in the way." }
+      { who: "narrator", text: "Eddie checks Billy's ticket against a stub pinned behind the bar. He slips a signed membership card from tonight's coat on the same hook. Hold it beside Billy's photograph. The faces match. Cut to the same man watching from a box." },
+      { who: "ruby", text: "Billy paid me to photograph him. Same box every Friday. Arthur Blackwood. Owns Crown Wharf. The Undertaker." },
+      { who: "blackwood", text: "Eddie. My coat, please." },
+      jack("Who paid Crane to put the boys away?"),
+      evie("Whose name's on Crane's payment?"),
+      { who: "ruby", text: "Salvatore Moretti. Ask Jock in Glasgow if you don't believe me." }
     ],
     objectives: [
-      { kind: "crates", n: 250 },
-      { kind: "drink" }
+      { kind: "crates", n: 1 },
+      { kind: "casino", n: 1 },
+      { kind: "drink" },
+      { kind: "city", city: "Manchester" }
     ],
     reward: { cash: 40_000, xp: 15_000, items: [{ key: "coffee", n: 2 }] },
     waitHours: 4
@@ -356,22 +413,23 @@ export const MISSIONS: Mission[] = [
     contact: "jock",
     city: "Glasgow",
     scene: "/images/banners/hitlist.webp",
-    brief: "If there's a war coming, Nell needs friends. Earn the respect of Jock McRae's razor gang.",
+    brief: "Jock knew Billy. Train hard in his gloves and he'll tell you what Sal bought from Crane.",
     intro: [
-      { who: "nell", text: "If Moretti wants a war, he'll have one. But we need soldiers. Go to Glasgow. Find Jock McRae." },
-      { who: "narrator", text: "Glasgow. The shipyards roar on the Clyde. In the Gorbals, every doorway has a pair of eyes." },
-      { who: "jock", text: "An English runner in ma close. Ye've either got guts or nae sense." },
-      { who: "jock", text: "Ma boys respect strength, and they respect loyalty. Show me both." },
-      { who: "jock", text: "Get yersel' to the gym and toughen up. Then go and spring some poor souls from the jail. Eight of them." },
-      { who: "jock", text: "Then come back here. Tae Glasgow. Face me like a man." }
+      { who: "narrator", text: "Jock catches a swinging bag without looking up. An empty hook on the wall bears a brass plate engraved BILLY. He hands over a pair of worn gloves." },
+      { who: "jock", text: "Billy could take a punch. Trouble was, he'd stop to ask you why you'd thrown it." },
+      jack("Ruby says Sal put Nell's boys inside. I work for him."),
+      evie("If Sal sold Billy out, I want to hear it from you."),
+      { who: "jock", text: "Then get those gloves on. Twelve hundred points' worth of training. I'll tell you what Sal bought from Crane while you catch your breath." }
     ],
     outro: [
-      { who: "jock", text: "Ye trained hard and ye didnae leave anybody in a cell. That's the Gorbals way." },
-      { who: "jock", text: "When Nell needs us, the Razors will come. Tell her that. And tell her she still owes me a dance." }
+      { who: "narrator", text: "Jock tears a carbon receipt from a pad behind the speed bag. The signature matches Ruby's copy. The description doesn't." },
+      { who: "jock", text: "Sal paid Crane to keep the police off the quay for ten minutes. Somebody put a second order on the same account." },
+      jack("Ten minutes. Plenty of time to kill a crew."),
+      evie("Billy was lying there till morning."),
+      { who: "jock", text: "Crane's got the original. Tell Nell the Razors are hers when she needs us. And she owes me a dance." }
     ],
     objectives: [
       { kind: "gym", n: 1_200 },
-      { kind: "busts", n: 8 },
       { kind: "city", city: "Glasgow" }
     ],
     reward: { cash: 60_000, xp: 25_000, items: [{ key: "lootbox", n: 1 }] },
@@ -383,152 +441,182 @@ export const MISSIONS: Mission[] = [
     contact: "crane",
     city: "London",
     scene: "/images/banners/whack.webp",
-    brief: "Inspector Crane wants a cut to look the other way. Pay him, and keep earning while he watches.",
+    brief: "Crane has the original order, and his price is £75,000. Solly has written down every note. Pay him.",
     intro: [
-      { who: "narrator", text: "A black Wolseley pulls up beside you on the Embankment. The back door opens." },
-      { who: "crane", text: "Get in. Don't make me ask twice. I hate asking twice." },
-      { who: "crane", text: "You've been busy. Wormwood Scrubs. Liverpool. Glasgow. I have a very thick file with your name on it." },
-      { who: "crane", text: "Files get lost, of course. Seventy-five thousand pounds makes a file very easy to lose." },
-      { who: "you", text: "And if I don't pay?" },
-      { who: "crane", text: "Then you'll hang. Pay up, keep working, eighty clean jobs, and I won't see a thing. Not yet." }
+      { who: "narrator", text: "A black saloon pulls alongside. The rear plate ends in 614. Crane opens the door. A police file lies on the seat, tied with cotton tape." },
+      { who: "crane", text: "Wormwood Scrubs. Liverpool. Glasgow. You've been busy. Seventy-five thousand pounds makes a file like that very easy to lose." },
+      jack("I'd like a receipt."),
+      evie("And I'd like the page with my brother's name on it."),
+      { who: "crane", text: "You'll take what you're given." },
+      { who: "narrator", text: "Cut to Nell in the back room of the Anchor." },
+      { who: "nell", text: "Let him have it. Solly's written down the number of every note." }
     ],
     outro: [
-      { who: "crane", text: "Pleasure doing business. Your file has been mislaid. Tragic." },
-      { who: "nell", text: "You paid that snake? Good. Let him think we're frightened." },
-      { who: "nell", text: "Every note you gave him, Solly wrote down the serial numbers. When the time comes, they'll hang him, not you." },
-      { who: "nell", text: "Here. I've made back what he took, and more besides." }
+      { who: "narrator", text: "Crane pockets a single note. The rest goes into a Crown Wharf envelope. Later, Nell gets a telephone call and writes a number on her wrist." },
+      { who: "nell", text: "Your inspector just paid for his supper with one of ours. The rest went into Blackwood's counting house." },
+      jack("And my file?"),
+            evie("Did he hand over Billy's page?"),
+      { who: "nell", text: "He kept it. We'll take the whole bloody drawer." },
+      { who: "narrator", text: "Cut to the counting house. Blackwood watches a man outside jot down the van's number." },
+      { who: "blackwood", text: "Crane, you've been followed." }
     ],
     objectives: [
       { kind: "pay", amount: 75_000, to: "Inspector Crane" },
-      { kind: "crimes", n: 80 },
       { kind: "city", city: "London" }
     ],
     reward: { cash: 100_000, xp: 40_000, items: [{ key: "beer", n: 1 }, { key: "joint", n: 1 }] },
     waitHours: 6
   },
-    {
+  {
     n: 9,
-    title: "Protection",
-    contact: "solly",
-    city: "Birmingham",
-    scene: "/images/banners/rackets.webp",
-    brief: "A war needs a war chest. Set up rackets and work the casino tables for Solly's books.",
+    title: "The Fourth Man",
+    contact: "nell",
+    city: "London",
+    scene: "/images/banners/organised-crime.webp",
+    brief: "Blackwood's counting house holds the original order. Put four people together and take the drawer.",
     intro: [
-      { who: "solly", text: "Wars are expensive. Guns, cars, bail money, funerals. Mostly funerals." },
-      { who: "solly", text: "We need money that comes in while you sleep. Get three rackets running." },
-      { who: "solly", text: "And the casinos. Play the tables. Sixty bets. I want to know which tables are honest and which are Moretti's." },
-      { who: "you", text: "And if I lose?" },
-      { who: "solly", text: "Then you've paid for information. Information is never a loss." }
+      { who: "narrator", text: "Nell sets four glasses on the table. The telephone rings. Jock speaks over the racket of a railway station." },
+      { who: "jock", text: "You wanted the Razors. First train down. How many?" },
+      { who: "nell", text: "Four on the job. Someone to drive, someone on the door, someone for the safe and someone to carry the books." },
+      jack("I'll carry them. Last time I was on that quay I hid behind a crate."),
+      evie("I want the book with Billy's name in it. You can split the rest."),
+      { who: "nell", text: "Agree the shares before you go. Money makes dreadful friends of people." }
     ],
     outro: [
-      { who: "solly", text: "The rackets are paying and the tables have told me everything. Three of the five in London skim for Moretti." },
-      { who: "solly", text: "We follow his money, we find his weak spots. Every king has a counting house." }
+      { who: "narrator", text: "The drawer lands on Nell's table. A cross on the signed order. The next sheet lists addresses." },
+      { who: "nell", text: "\"Hold Hartigan's four. Clear Wapping at midnight.\" Signed Arthur Blackwood." },
+      jack("That's my address there."),
+      evie("That's our house. He's got Mum's address."),
+      { who: "nell", text: "And mine. Get everyone somewhere safe. Now." }
     ],
     objectives: [
-      { kind: "rackets", n: 3 },
-      { kind: "casino", n: 60 }
+      { kind: "ocs", n: 1 },
+      { kind: "city", city: "London" }
     ],
     reward: { cash: 120_000, xp: 60_000, items: [{ key: "lootbox", n: 1 }] },
     waitHours: 8
   },
   {
     n: 10,
-    title: "The Counting House",
+    title: "No Safe Haven",
     contact: "nell",
     city: "London",
-    scene: "/images/banners/organised-crime.webp",
-    brief: "Moretti's money sits in a counting house in Clerkenwell. Put a crew together and hit it three times.",
+    scene: "/images/banners/rackets.webp",
+    brief: "Blackwood has every address. Get the witnesses somewhere safe, and keep a watch on the door.",
     intro: [
-      { who: "nell", text: "Solly found it. Every penny Moretti skims ends up in a counting house on Saffron Hill." },
-      { who: "nell", text: "You can't do this one alone. You need a crew. A gun, a blaster and a driver." },
-      { who: "nell", text: "Pull three organised jobs. Any jobs. Show Moretti that his money isn't safe anywhere." },
-      { who: "narrator", text: "Across town, in a back room that smells of olive oil and cigar smoke, a man in a black suit reads a note about you." },
-      { who: "moretti", text: "Nell's runner. Find out where this one sleeps." }
+      { who: "narrator", text: "A kettle rattles on a gas ring. Nell is moving people through the back of the pub. Someone taps the glass with a wedding ring. Three taps. A pause. Two more." },
+      { who: "nell", text: "That's Sal's knock. Haven't heard it since the night before Wapping." },
+      jack("He told me I work for him. He can wait outside for once."),
+      evie("I've still got his pistol. He can knock again."),
+      { who: "nell", text: "See to the others first. Get the house open, put a watch on it, then let him in. I want to hear what he's got to say." }
     ],
     outro: [
-      { who: "narrator", text: "Three jobs done. Somewhere in Clerkenwell, a ledger has a very large hole in it." },
-      { who: "nell", text: "He'll be raging. Good. Angry men make mistakes." },
-      { who: "nell", text: "But keep your eyes open. He knows your name now." }
+      { who: "narrator", text: "Sal takes off his hat. He places a small key on the table. Nell stays between him and the door." },
+      { who: "moretti", text: "I paid for ten minutes without police. Billy told me Crane was crooked. I told him to mind his wages." },
+      jack("You told them I saw nothing. You never asked me."),
+      evie("You handed me a gun because you couldn't face me empty-handed."),
+      { who: "moretti", text: "Aye. Billy kept a second set of books. That's the key to his till." }
     ],
-    objectives: [{ kind: "ocs", n: 3 }],
+    objectives: [
+      { kind: "crimes", n: 40 },
+      { kind: "city", city: "London" }
+    ],
     reward: { cash: 150_000, xp: 90_000, items: [{ key: "lootbox", n: 2 }] },
     waitHours: 8
   },
   {
     n: 11,
-    title: "Double Cross",
-    contact: "kelly",
-    city: "Liverpool",
-    scene: "/images/banners/smuggling.webp",
-    brief: "Crane's enforcer has taken Ma Kelly's warehouse. Go to Liverpool and take it back.",
+    title: "The Price of a Wharf",
+    contact: "nell",
+    city: "London",
+    scene: "/images/banners/local-bank.webp",
+    brief: "Billy's till is at the pay office. Collect a day's takings and see how many men Blackwood billed for.",
     intro: [
-      { who: "ruby", text: "Darling, it's bad. Crane sold you out. Moretti paid him double." },
-      { who: "ruby", text: "He sent his enforcer to Liverpool. Knuckles Malone. He's taken Ma Kelly's warehouse and two of her boys." },
-      { who: "kelly", text: "Twenty years I've held these docks. Twenty years. And a London thug walks in with a shooter." },
-      { who: "kelly", text: "Malone's dug in at Stanley Dock with a gun and a temper. I want him gone." },
-      { who: "kelly", text: "Bring bullets, lad. Lots of them. And make sure you've got something better than your fists." }
+      { who: "narrator", text: "Behind a cracked pane marked WAGES is a till with two keyholes. Sal's key fits the smaller one. A payslip falls out. Billy has written a question on the back." },
+      jack("\"How many men worked Friday?\" I signed for twelve. There were twelve."),
+      evie("\"How many men worked Friday?\" He used to make me check his sums."),
+      { who: "nell", text: "Collect a day's takings and put the wage book beside the company return. See how many men Blackwood charged for." },
+      player("And if they don't match?"),
+      { who: "nell", text: "Then we'll know why Billy kept a copy." }
     ],
     outro: [
-      { who: "narrator", text: "The warehouse doors swing open. Knuckles Malone is face down on a bale of cotton, out cold and trussed." },
-      { who: "kelly", text: "That's my warehouse back, and my boys home for their tea. I'll not forget this." },
-      { who: "kelly", text: "Malone talks when he's frightened. He says Moretti's holding a meeting. All his captains. Next month." }
+      { who: "narrator", text: "Nell puts seven blank pay packets in a row. Each bears the little cross. A dock lease sits beneath them." },
+      { who: "nell", text: "Seven men who never drew a wage. Their money went to Crane. Billy sent a copy to the owners." },
+      jack("Blackwood would've lost the lease."),
+      evie("He killed my brother over seven pay packets?"),
+      { who: "nell", text: "Over every wharf he'd bought with them. They vote on the lease tomorrow." }
     ],
     objectives: [
-      { kind: "boss", name: "Knuckles Malone", city: "Liverpool", hp: 400, bullets: 120, hit: 16 }
+      { kind: "rackets", n: 2 },
+      { kind: "city", city: "London" }
     ],
     reward: { cash: 200_000, xp: 130_000, items: [{ key: "lootbox", n: 2 }, { key: "beer", n: 1 }] },
     waitHours: 12
   },
   {
     n: 12,
-    title: "Raising the Clans",
-    contact: "jock",
-    city: "Glasgow",
-    scene: "/images/banners/bootlegging.webp",
-    brief: "The war is coming. Pay the Razors in good Scotch, and bring cars for the drive south.",
+    title: "The Last Watch",
+    contact: "nell",
+    city: "London",
+    scene: "/images/banners/bullet-factory.webp",
+    brief: "Blackwood has sent men to burn the pay office, with Crane inside. Arm yourself and hold the dock gate.",
     intro: [
-      { who: "nell", text: "This is it. Moretti's meeting. Every captain he has, in one room. We'll only get one chance." },
-      { who: "nell", text: "We need Jock's boys. And Jock doesn't march for promises." },
-      { who: "jock", text: "Ma lads'll fight. But a Glasgow man fights on a full stomach and a warm throat." },
-      { who: "jock", text: "Sixty crates o' good whisky, brought here tae Glasgow. And motors. Twelve of them. We're no' walkin' tae London." },
-      { who: "jock", text: "Bring me that, and the Razors ride south." }
+      { who: "narrator", text: "A man at the dock gate lifts a receiver. Cut to Blackwood in his box at the Parrot." },
+      { who: "blackwood", text: "Burn it. With the inspector inside." },
+      { who: "narrator", text: "The watchman's lamp goes out. Across the yard, Crane steps out of the saloon alone. He waves a white handkerchief." },
+      { who: "crane", text: "Blackwood's sent men to burn the pay office. With me in it, if he can manage it." },
+      jack("Funny. You're quite keen on witnesses now."),
+      evie("You knew they were going to kill him."),
+      { who: "crane", text: "I kept the police away. I'll tell the owners the rest if you can get me through that gate." },
+      { who: "nell", text: "Get the watch ready. Keep the witnesses alive." }
     ],
     outro: [
-      { who: "narrator", text: "A convoy of stolen motors rolls out of the Gorbals before dawn, full of hard men and harder whisky." },
-      { who: "jock", text: "Tell Nell we're comin'. And tell Moretti nothin'. Let it be a surprise." }
+      { who: "narrator", text: "The last shot dies away. Crane signs his statement on the bonnet. Nell cuffs him. Sal makes him read the last sentence aloud." },
+      { who: "crane", text: "\"Arthur Blackwood ordered me to hold the police back until Billy and Moretti's crew were dead.\"" },
+      jack("Put the time on it. I was there when the clock struck twelve."),
+      evie("Write my brother's name in full. You knew it well enough that night."),
+      { who: "crane", text: "He'll be at the pay office at midnight. He thinks I've burnt the books." }
     ],
     objectives: [
-      { kind: "deliver", booze: "scotch", n: 60, city: "Glasgow", to: "Jock McRae" },
-      { kind: "thefts", n: 12 }
+      { kind: "boss", name: "Jem Tallis", city: "London", hp: 400, bullets: 120, hit: 18 }
     ],
     reward: { cash: 300_000, xp: 180_000, items: [{ key: "lootbox", n: 3 }, { key: "coffee", n: 2 }] },
     waitHours: 12
   },
   {
     n: 13,
-    title: "The Last Supper",
-    contact: "moretti",
+    title: "Midnight at Wapping",
+    contact: "nell",
     city: "London",
     scene: "/images/banners/whack.webp",
-    brief: "Don Moretti sits down to dinner with his captains in Clerkenwell. End it.",
+    brief: "Back to the quay where it began. Blackwood is waiting under the lamp. Settle it.",
     intro: [
-      { who: "narrator", text: "Clerkenwell. Rain hammers on the window of Ristorante Moretti. Inside, the Don's captains raise their glasses." },
-      { who: "nell", text: "Jock's boys are on the back door. Kelly's lads have the street. Ruby's got the Yard looking the wrong way." },
-      { who: "nell", text: "The front door is yours. Whatever happens in there, I'm proud of you. Now go." },
-      { who: "moretti", text: "Ah. Nell's little runner. You came to dinner without an invitation." },
-      { who: "moretti", text: "In my village, we have a saying. The wolf who walks into the house of the lion does not walk out." },
-      { who: "you", text: "This isn't your village." }
+      { who: "narrator", text: "Return to the opening composition. Same clock. Same crate. This time you walk past it. Blackwood waits beneath the lamp, holding out a gloved hand." },
+      { who: "blackwood", text: "You've brought my books, I hope." },
+      jack("I've come to tell you what I saw."),
+      { who: "blackwood", text: "Moretti says you saw nothing." },
+      jack("I saw twelve men sign for their wages. That was enough."),
+      evie("Tell me why you had Billy killed."),
+      { who: "blackwood", text: "I offered him a year's wages. He wanted the seven names taken off the book." },
+      evie("You thought he was haggling."),
+      { who: "blackwood", text: "Everybody haggles." }
     ],
     outro: [
-      { who: "narrator", text: "The restaurant falls silent. Don Salvatore Moretti will never sit at the head of a table again." },
-      { who: "narrator", text: "By morning, the Daily Herald prints a list of serial numbers, and a photograph of Inspector Crane spending them." },
-      { who: "crane", text: "You can't prove anything! I'm a police officer! I'm..." },
-      { who: "narrator", text: "Inspector Albert Crane is taken away in his own Flying Squad car." },
-      { who: "nell", text: "London doesn't belong to anybody. But tonight, love, it's lending itself to you." },
-      { who: "nell", text: "The Don won't be needing his motor. It's yours. Drive it like you own the place. You do." }
+      { who: "narrator", text: "The clock strikes. Nell lowers the receiver. Sal blocks the way back to the car." },
+      { who: "nell", text: "The owners have the books. They've heard Crane. It's over, Arthur." },
+      { who: "you", lead: "jack", end: "custody", text: "You can say the rest in court." },
+      { who: "you", lead: "evie", end: "custody", text: "You'll hear his name every day of that trial." },
+      { who: "narrator", end: "custody", text: "Two officers take Blackwood away. Crane goes in a second car, still in cuffs." },
+      { who: "you", lead: "jack", end: "revenge", text: "I'm done taking orders." },
+      { who: "you", lead: "evie", end: "revenge", text: "This one's for Billy." },
+      { who: "narrator", end: "revenge", text: "Blackwood reaches for the car door. Cut to the clock. One shot. His glove falls into the water. Crane leaves in cuffs." },
+      { who: "moretti", text: "What now, then?" },
+      jack("We open the gates. There's men waiting for work."),
+      evie("Pay the families first. Every penny. Then we open the gates."),
+      { who: "narrator", text: "Morning shift. Cut to black. A gold title bursts in as Sal says \"Rum Runners.\"" }
     ],
     objectives: [
-      { kind: "boss", name: "Don Salvatore Moretti", city: "London", hp: 900, bullets: 300, hit: 26 }
+      { kind: "boss", name: "Arthur Blackwood", city: "London", hp: 900, bullets: 300, hit: 26 }
     ],
     reward: { cash: 500_000, xp: 250_000, items: [{ key: "lootbox", n: 5 }], car: MISSION_CAR },
     waitHours: 0
@@ -569,7 +657,7 @@ export function objectiveText(o: Objective, crimeName: (id: string) => string, b
       return `Steal ${o.n} car${o.n === 1 ? "" : "s"} (Auto Theft)`;
     case "busts":
       return `Break ${o.n} player${o.n === 1 ? "" : "s"} out of jail`;
-    case "crates":
+          case "crates":
       return `Sell ${o.n} crates of booze`;
     case "ocs":
       return `Take part in ${o.n} organised crime${o.n === 1 ? "" : "s"} (a failed one counts)`;
@@ -583,6 +671,8 @@ export function objectiveText(o: Objective, crimeName: (id: string) => string, b
       return "Have a drink with Eddie at the Speakeasy";
     case "city":
       return `Be in ${o.city} to finish`;
+    case "debts":
+      return "Collect three debts in Digbeth and the Bull Ring, in any order";
     case "pay":
       return `Send £${o.amount.toLocaleString("en-GB")} to ${contactHandle(o.to)} from the Local Bank`;
     case "deliver":
