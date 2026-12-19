@@ -65,7 +65,7 @@ export const STORY_NPCS: StoryNpc[] = [
     name: "Big Mick Hartigan",
     role: "prisoner",
     city: "London",
-    picture: null,
+    picture: "/images/missions/mick.webp",
     quote: "They needed six screws to put me in here.",
     security: 4
   },
