@@ -202,7 +202,7 @@ export type Mission = {
   title: string;
   contact: ContactKey;
   city: string;
-  scene: string; // banner used behind the cutscenes
+    scene: string; // banner used behind the cutscenes
   brief: string; // one line on the mission card
   intro: Line[];
   outro: Line[];
@@ -254,7 +254,7 @@ export const MISSIONS: Mission[] = [
     contact: "solly",
     city: "Birmingham",
     scene: "/images/banners/local-bank.webp",
-        brief: "Solly recorded the payment for Wapping. Clear Nell's debt and he'll open the ledger.",
+    brief: "Solly recorded the payment for Wapping. Clear Nell's debt and he'll open the ledger.",
     intro: [
       { who: "narrator", text: "At the Anchor, Nell studies the photograph. Cut to the canal, the gun works and a light above a tobacconist's." },
       { who: "nell", text: "Solly recorded the payment for Wapping. I owe him fifteen hundred pounds. Clear my debt and he'll open that ledger." },
@@ -365,7 +365,7 @@ export const MISSIONS: Mission[] = [
       { who: "kelly", text: "He said, \"If I go missing, make sure this gets home.\"" },
       jack("He knew what was coming?"),
       evie("That's his writing. He always put two lines under \"home\"."),
-      { who: "kelly", text: "Ruby Lark. Manchester. Ask her what's hanging on hook seventeen." }
+            { who: "kelly", text: "Ruby Lark. Manchester. Ask her what's hanging on hook seventeen." }
     ],
     objectives: [
       { kind: "deliver", booze: "rum", n: 20, city: "Liverpool", to: "Ma Kelly" },
@@ -455,7 +455,7 @@ export const MISSIONS: Mission[] = [
       { who: "narrator", text: "Crane pockets a single note. The rest goes into a Crown Wharf envelope. Later, Nell gets a telephone call and writes a number on her wrist." },
       { who: "nell", text: "Your inspector just paid for his supper with one of ours. The rest went into Blackwood's counting house." },
       jack("And my file?"),
-            evie("Did he hand over Billy's page?"),
+      evie("Did he hand over Billy's page?"),
       { who: "nell", text: "He kept it. We'll take the whole bloody drawer." },
       { who: "narrator", text: "Cut to the counting house. Blackwood watches a man outside jot down the van's number." },
       { who: "blackwood", text: "Crane, you've been followed." }
@@ -530,7 +530,7 @@ export const MISSIONS: Mission[] = [
     contact: "nell",
     city: "London",
     scene: "/images/banners/local-bank.webp",
-    brief: "Billy's till is at the pay office. Collect a day's takings and see how many men Blackwood billed for.",
+        brief: "Billy's till is at the pay office. Collect a day's takings and see how many men Blackwood billed for.",
     intro: [
       { who: "narrator", text: "Behind a cracked pane marked WAGES is a till with two keyholes. Sal's key fits the smaller one. A payslip falls out. Billy has written a question on the back." },
       jack("\"How many men worked Friday?\" I signed for twelve. There were twelve."),
@@ -657,7 +657,7 @@ export function objectiveText(o: Objective, crimeName: (id: string) => string, b
       return `Steal ${o.n} car${o.n === 1 ? "" : "s"} (Auto Theft)`;
     case "busts":
       return `Break ${o.n} player${o.n === 1 ? "" : "s"} out of jail`;
-          case "crates":
+    case "crates":
       return `Sell ${o.n} crates of booze`;
     case "ocs":
       return `Take part in ${o.n} organised crime${o.n === 1 ? "" : "s"} (a failed one counts)`;
@@ -672,7 +672,7 @@ export function objectiveText(o: Objective, crimeName: (id: string) => string, b
     case "city":
       return `Be in ${o.city} to finish`;
     case "debts":
-      return "Collect three debts in Digbeth and the Bull Ring, in any order";
+      return "Collect the three debts in Solly's ledger (Ed Pike, May Bell and Alf Ward) in Birmingham. Send Solly his money first";
     case "pay":
       return `Send £${o.amount.toLocaleString("en-GB")} to ${contactHandle(o.to)} from the Local Bank`;
     case "deliver":
