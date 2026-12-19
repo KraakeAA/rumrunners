@@ -38,7 +38,7 @@ const COATS = ["#6b4423", "#4a2e18", "#8a5a2b", "#3b2414", "#7a4a22"];
 // A horse seen from above, facing up, with a jockey in the given silks.
 function Horse({ silk, coat, edge }: { silk: string; coat: string; edge: string }) {
   return (
-    <svg viewBox="0 0 22 38" width={HORSE_W} height={HORSE_H} aria-hidden="true" style={{ display: "block", overflow: "visible" }}>
+    <svg viewBox="0 0 22 38" width={HORSE_W} height={HORSE_H} aria-hidden="true" style={{ display: "block", overflow: "visible", filter: "drop-shadow(2px 3px 2px rgba(0,0,0,.5))" }}>
       <path d="M11 33 q-2 3 -1 5 q1 -2 1 -3 q0 1 1 3 q1 -2 -1 -5z" fill="#1c130c" />
       <ellipse cx="11" cy="22" rx="5.6" ry="10" fill={coat} stroke="#1c130c" strokeWidth="0.6" />
       <ellipse cx="11" cy="8.5" rx="2.7" ry="6" fill={coat} stroke="#1c130c" strokeWidth="0.6" />
@@ -181,8 +181,7 @@ export default function RaceGame({ cash, onCash, ownerName, ownerCrewColor, weal
   const winnerName = raceColour(result?.winner ?? "")?.label;
   const panelBg = "radial-gradient(ellipse at 50% 30%, #1f5a3a 0%, #123a25 70%, #0c2a1a 100%)";
   const run = TRACK_H - HORSE_H - 6;
-
-  return (
+    return (
     <section
       style={{
         width: "calc(100% + 6px)",
@@ -298,7 +297,7 @@ export default function RaceGame({ cash, onCash, ownerName, ownerCrewColor, weal
           boxSizing: "border-box",
           boxShadow: "0 2px 10px rgba(0,0,0,.6)",
           overflow: "hidden",
-          background: "repeating-linear-gradient(180deg, #2f7a3a 0 22px, #2a7034 22px 44px)",
+          background: "repeating-linear-gradient(180deg, #3a8844 0 22px, #2e7839 22px 44px)",
           display: "grid",
           gridTemplateColumns: "repeat(10, minmax(0, 1fr))",
         }}
@@ -315,8 +314,8 @@ export default function RaceGame({ cash, onCash, ownerName, ownerCrewColor, weal
               aria-pressed={picked}
               style={{
                 position: "relative",
-                borderLeft: i === 0 ? 0 : "1px solid rgba(255,255,255,.22)",
-                background: picked ? "rgba(255,255,255,.16)" : undefined,
+                borderLeft: i === 0 ? 0 : "1px dashed rgba(255,255,255,.28)",
+                background: isWinner && result ? "rgba(255,235,140,.28)" : picked ? "linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,.07))" : undefined,
                 outline: picked ? "2px solid #e8341f" : "none",
                 outlineOffset: -2,
                 cursor: busy ? "default" : "pointer",
@@ -324,6 +323,26 @@ export default function RaceGame({ cash, onCash, ownerName, ownerCrewColor, weal
                 touchAction: "manipulation",
               }}
             >
+              {progress[i] > 0.04 && (
+                <div
+                  aria-hidden="true"
+                  style={{
+                    position: "absolute",
+                    left: "50%",
+                    marginLeft: -7,
+                    width: 14,
+                    height: 26,
+                    bottom: 6 + progress[i] * run - 24,
+                    background: "radial-gradient(ellipse at 50% 0, rgba(235,220,170,.5), rgba(235,220,170,0) 70%)",
+                  }}
+                />
+              )}
+              <div
+                aria-hidden="true"
+                style={{ position: "absolute", left: 0, right: 0, bottom: 8, textAlign: "center", fontSize: 9, fontWeight: 700, color: "rgba(255,255,255,.55)" }}
+              >
+                {i + 1}
+              </div>
               <div
                 aria-hidden="true"
                 style={{
@@ -343,6 +362,16 @@ export default function RaceGame({ cash, onCash, ownerName, ownerCrewColor, weal
           );
         })}
 
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: "radial-gradient(ellipse at 50% 40%, rgba(255,255,255,.08), rgba(0,0,0,.3) 100%)",
+            boxShadow: "inset 3px 0 0 #ecece6, inset -3px 0 0 #ecece6",
+            pointerEvents: "none",
+          }}
+        />
         <div
           aria-hidden="true"
           style={{
@@ -382,10 +411,10 @@ export default function RaceGame({ cash, onCash, ownerName, ownerCrewColor, weal
                 height: 46,
                 padding: 0,
                 border: picked ? "3px solid #fff" : "1px solid rgba(0,0,0,.55)",
-                borderRadius: 4,
-                background: c.hex,
+                borderRadius: 7,
+                background: `linear-gradient(180deg, ${c.hex}, ${c.hex}dd)`,
                 color: c.text,
-                boxShadow: picked ? "0 0 0 2px #e8341f, 0 2px 8px rgba(0,0,0,.6)" : "0 1px 4px rgba(0,0,0,.5)",
+                boxShadow: picked ? "0 0 0 2px #e8341f, 0 2px 8px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.4)" : "0 2px 5px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.35), inset 0 -8px 12px rgba(0,0,0,.18)",
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
@@ -398,7 +427,7 @@ export default function RaceGame({ cash, onCash, ownerName, ownerCrewColor, weal
               }}
             >
               <span style={{ fontSize: 11, fontWeight: 600 }}>{c.label}</span>
-              <span style={{ fontSize: 13, fontWeight: 700 }}>{c.mult}:1</span>
+              <span style={{ fontSize: 12, fontWeight: 700, marginTop: 1, padding: "0 6px", borderRadius: 8, background: "rgba(0,0,0,.2)" }}>{c.mult}:1</span>
             </button>
           );
         })}
