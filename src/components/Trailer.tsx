@@ -106,8 +106,9 @@ function Player({ auto, onClose }: { auto: boolean; onClose: () => void }) {
   );
 }
 
-// variant "auto" goes in GameShell once: it shows the trailer by itself, one time per player (per device), as soon as
-// nothing else is on screen, and the Racket Pass advert waits for it. It also plays it again whenever anything sends
+// variant "auto" goes in GameShell once: it shows the trailer by itself, one time per player (per device). New players get
+// it as soon as they finish or skip the starter guide ("rr:tutorial-done"); players with no guide to do get it as soon as
+// nothing else is on screen. The Racket Pass advert waits for it. It also plays it again whenever anything sends
 // window.dispatchEvent(new Event("rr:trailer")), which is how the Guide's "Watch the Racket Pass trailer" button works.
 export default function Trailer({ variant }: { variant: "card" | "link" | "auto" }) {
   const [open, setOpen] = useState(false);
@@ -128,24 +129,45 @@ export default function Trailer({ variant }: { variant: "card" | "link" | "auto"
       seen = true; // no storage: don't risk showing it on every visit
     }
     let timer = 0;
+    let waiting = false;
+    let live = true;
+    const tryShow = () => {
+      if (!live) return;
+      if (screenBusy()) {
+        timer = window.setTimeout(tryShow, 800);
+        return;
+      }
+      try {
+        localStorage.setItem(SEEN_KEY, "1");
+      } catch {}
+      document.body.dataset.rrTrailer = "open";
+      setAuto(true);
+      setOpen(true);
+    };
+    // The starter guide sends this when it's finished or put away: that's when a new player gets the trailer.
+    const afterGuide = () => {
+      if (!waiting) return;
+      waiting = false;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(tryShow, 1200);
+    };
+    window.addEventListener("rr:tutorial-done", afterGuide);
     if (!seen) {
       document.body.dataset.rrTrailer = "pending";
-      const tryShow = () => {
-        if (screenBusy()) {
-          timer = window.setTimeout(tryShow, 800);
-          return;
-        }
-        try {
-          localStorage.setItem(SEEN_KEY, "1");
-        } catch {}
-        document.body.dataset.rrTrailer = "open";
-        setAuto(true);
-        setOpen(true);
-      };
-      timer = window.setTimeout(tryShow, 1500);
+      // Players who still have the starter guide to do wait until it is finished or skipped. Everyone else sees it straight away.
+      fetch("/api/tutorial", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null)
+        .then((d) => {
+          if (!live) return;
+          if (d?.show) waiting = true;
+          else timer = window.setTimeout(tryShow, 1500);
+        });
     }
     return () => {
+      live = false;
       window.removeEventListener("rr:trailer", replay);
+      window.removeEventListener("rr:tutorial-done", afterGuide);
       window.clearTimeout(timer);
     };
   }, [variant]);
