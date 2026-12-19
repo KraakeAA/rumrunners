@@ -12,7 +12,11 @@ import { TESTER_GEAR } from "@/lib/testing";
 import { canWield, cleanEquipped, equipmentStats, findByType, findItem, itemKey, slotOf } from "@/lib/store";
 import { isHeadAdmin } from "@/lib/staff";
 import { CREW_LOG_IN, crewLog } from "@/lib/crew-log";
-import { WALL_SELECT, counts, layerState, lockedNow, settleLayers, wallInSeconds } from "@/lib/crew-layers";
+import { WALL_SELECT, counts, crewOnDeath, layerState, lockedNow, settleLayers, wallInSeconds } from "@/lib/crew-layers";
+import { cancelLedOc } from "@/lib/oc";
+import { dropCasinosOf } from "@/lib/death";
+import { inSafeHouse } from "@/lib/safehouse";
+import { isShielded } from "@/lib/whack";
 import {
   COUNTED_CREWS,
   CREW_CHANGE_COST,
@@ -20,6 +24,7 @@ import {
   CREW_COST,
   LAYER_FEE,
   LAYER_WARMUP_MS,
+  BETRAY_BULLETS,
   MAX_ANSWER_LENGTH,
   MAX_COUNCIL,
   MAX_ENFORCERS,
@@ -132,6 +137,8 @@ async function view(playerId: string) {
         isLeader,
         isCouncil,
         canManage,
+        myRole: isLeader ? "leader" : me.crewRole === "council" ? "council" : me.crewRole === "enforcer" ? "enforcer" : "member",
+        betrayCost: BETRAY_BULLETS,
         leaderName: crew.leader.username,
         createdAt: crew.createdAt.toISOString(),
         layers: {
@@ -280,12 +287,12 @@ export async function POST(req: Request) {
     // people or money can happen.
     if (me.crewId) {
       await settleLayers(prisma, me.crewId);
-      const locked = ["withdraw", "pay", "payall", "gear", "kick", "promote", "demote", "leave", "transfer", "disband"].includes(action) || (action === "review" && body.accept === true);
+      const locked = ["withdraw", "pay", "payall", "gear", "kick", "promote", "demote", "leave", "transfer", "disband", "betray"].includes(action) || (action === "review" && body.accept === true);
       if (locked) {
         const row = await prisma.crew.findUnique({ where: { id: me.crewId }, select: { lockUntil: true } });
         if (row && lockedNow(row.lockUntil)) {
           const until = row.lockUntil!.toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" });
-          throw new Refuse(`The crew is locked down after a death. Nobody can join, leave or be moved, and the bank is frozen, until ${until}.`);
+                    throw new Refuse(`The crew is locked down after a death. Nobody can join, leave or be moved, and the bank is frozen, until ${until}.`);
         }
       }
     }
@@ -297,7 +304,7 @@ export async function POST(req: Request) {
       const name = cleanCrewName(body.name);
       if (!name) {
         return NextResponse.json(
-                    { error: "Pick a name of 3 to 24 characters: letters, numbers, spaces and . ' & -" },
+          { error: "Pick a name of 3 to 24 characters: letters, numbers, spaces and . ' & -" },
           { status: 400 }
         );
       }
@@ -512,13 +519,13 @@ export async function POST(req: Request) {
           { status: 400 }
         );
       }
-      if (name === crew.name) return NextResponse.json({ error: "That is already the crew's name." }, { status: 400 });
+            if (name === crew.name) return NextResponse.json({ error: "That is already the crew's name." }, { status: 400 });
       await prisma.$transaction(async (tx) => {
         const taken = await tx.crew.findFirst({
           where: { name: { equals: name, mode: "insensitive" }, id: { not: crew.id } },
           select: { id: true }
         });
-                if (taken) throw new Refuse("A crew with that name already exists.");
+        if (taken) throw new Refuse("A crew with that name already exists.");
         const paid = await tx.player.updateMany({
           where: { id: me.id, money: { gte: CREW_CHANGE_COST } },
           data: { money: { decrement: CREW_CHANGE_COST } }
@@ -708,13 +715,13 @@ export async function POST(req: Request) {
         if (taken.count !== 1) throw new Refuse("The crew bank doesn't hold that much.");
         await crewLog(tx, { crewId: crew.id, kind: "gear", actor: me.username, target: t.username, amount: item.price, note: item.name });
         await tx.inventoryItem.upsert({
-          where: { playerId_itemType: { playerId: t.id, itemType: type } },
+                    where: { playerId_itemType: { playerId: t.id, itemType: type } },
           create: { playerId: t.id, itemType: type, quantity: 1, condition: 100 },
           update: { quantity: 1, condition: 100 }
         });
         // Put it on if their slot is empty or this is better than what they have.
         const slot = slotOf(type);
-                const equipped = cleanEquipped(t.equipped);
+        const equipped = cleanEquipped(t.equipped);
         const strong = strengthFor(admin, t.strengthPts);
         if (t.equipped !== null && slot && canWield(item, strong)) {
           const wornNow = equipped[slot] ? findByType(equipped[slot] as string) : undefined;
@@ -729,6 +736,102 @@ export async function POST(req: Request) {
       });
       await mail(target.id, crew.name, `${crew.name} bought you the ${item.name}`, `${crew.name} paid for the ${item.name} out of the crew bank. Check your Character panel.`);
       message = `You bought ${target.username} the ${item.name} for ${gbp(item.price)} from the crew bank.`;
+    }
+
+    // -------------------------------------------------------------- betray
+    // An inside kill: shoot the rung next to yours for a flat BETRAY_BULLETS. It always kills, and the crew turns on
+    // you in the same moment, so you die too. Walls don't apply, and there is no detective or travel.
+    else if (action === "betray") {
+      if (!me.crewId) return NextResponse.json({ error: "You are not in a crew." }, { status: 400 });
+      const crewId = me.crewId;
+      const name = String(body.username ?? "");
+      let crewName = "";
+      let fate: "vanished" | "locked" | null = null;
+      await prisma.$transaction(async (tx) => {
+        const first = await tx.player.findFirst({
+          where: { username: { equals: name, mode: "insensitive" }, crewId },
+          select: { id: true }
+        });
+        if (!first) throw new Refuse("That player isn't in your crew.");
+        if (first.id === me.id) throw new Refuse("You can't betray yourself.");
+        // Lock both men, always in the same order, so two betrayals can't cross.
+        for (const id of [me.id, first.id].sort()) await lockPlayerId(tx, id);
+        const now = new Date();
+        const crew = await tx.crew.findUnique({ where: { id: crewId }, select: { id: true, name: true, leaderId: true } });
+        const shooter = await tx.player.findUnique({ where: { id: me.id } });
+        const victim = await tx.player.findUnique({ where: { id: first.id } });
+        if (!crew || !shooter || !victim || shooter.crewId !== crewId || victim.crewId !== crewId) {
+          throw new Refuse("That player isn't in your crew.");
+        }
+        crewName = crew.name;
+        if (shooter.health <= 0) throw new Refuse("You are dead.");
+        if (victim.health <= 0) throw new Refuse("He is already dead.");
+        // A new recruit, or someone just back from the dead, has to wait 24 hours before they can turn on the crew.
+        const wait = wallInSeconds(shooter, now);
+        if (wait > 0) {
+          const h = Math.floor(wait / 3600);
+          const m = Math.ceil((wait % 3600) / 60);
+          throw new Refuse(`You are too new to the crew to betray anyone. You can in ${h > 0 ? `${h}h ` : ""}${m}m.`);
+        }
+        const rung = (p: { id: string; crewRole: string }) =>
+          p.id === crew.leaderId ? 3 : p.crewRole === "council" ? 2 : p.crewRole === "enforcer" ? 1 : 0;
+        if (Math.abs(rung(shooter) - rung(victim)) !== 1) {
+          throw new Refuse("You can only betray the rung directly above or below yours: member, enforcer, council, boss.");
+        }
+        if (isShielded(victim, now)) throw new Refuse("That player is under new-player protection.");
+        if (inSafeHouse(victim, now.getTime())) throw new Refuse(`${victim.username} is lying low in a safe house.`);
+
+        const spent = await tx.player.updateMany({
+          where: { id: shooter.id, bullets: { gte: BETRAY_BULLETS } },
+          data: { bullets: { decrement: BETRAY_BULLETS } }
+        });
+        if (spent.count !== 1) throw new Refuse(`An inside kill costs ${BETRAY_BULLETS} bullets and you don't have them.`);
+
+        // Both die. The victim by the shot, the shooter by his own crew.
+        await tx.player.update({
+          where: { id: victim.id },
+          data: { health: 0, healthAt: null, diedAt: now, killedBy: `${shooter.username}, his own crew`, lastShotAt: now }
+        });
+        await tx.player.update({
+          where: { id: shooter.id },
+          data: { health: 0, healthAt: null, diedAt: now, killedBy: `${crew.name}, his own crew` }
+        });
+        for (const p of [victim, shooter]) {
+          await tx.hunt.updateMany({ where: { hunterId: p.id, status: { in: ["searching", "found"] } }, data: { status: "cancelled" } });
+          await tx.hunt.updateMany({ where: { targetId: p.id, status: { in: ["searching", "found"] } }, data: { status: "lost" } });
+          await cancelLedOc(tx, p.id, p.username);
+          await dropCasinosOf(tx, p.id);
+        }
+        // The crew: locked down for 2 hours from the first death, or gone altogether if the boss is one of the two.
+        fate = await crewOnDeath(tx, { id: victim.id, username: victim.username, crewId }, now);
+        const second = await crewOnDeath(tx, { id: shooter.id, username: shooter.username, crewId }, now);
+        if (second === "vanished") fate = "vanished";
+        await tx.message.create({
+          data: {
+            toId: victim.id,
+            fromName: crew.name,
+            subject: "You were betrayed",
+            body: `${userTag(shooter.username)} turned on you and shot you dead from inside ${crew.name}. The crew turned on him in return, and he is dead too.`
+          }
+        });
+        if (fate !== "vanished") {
+          const watchers = await tx.player.findMany({
+            where: { crewId, health: { gt: 0 }, OR: [{ id: crew.leaderId }, { crewRole: "council" }] },
+            select: { id: true }
+          });
+          for (const w of watchers) {
+            await tx.message.create({
+              data: {
+                toId: w.id,
+                fromName: crew.name,
+                subject: "Blood inside the crew",
+                body: `${userTag(shooter.username)} shot ${userTag(victim.username)} dead from inside ${crew.name}, and the crew shot him down for it. Both are dead.`
+              }
+            });
+          }
+        }
+        message = `You shot ${victim.username} dead from inside ${crew.name}. The crew turned on you and you are dead too.${fate === "vanished" ? " With the boss gone, the crew is finished." : ""}`;
+      });
     }
 
     // ----------------------------------------------------------------- kick
@@ -797,7 +900,7 @@ export async function POST(req: Request) {
       const crew = await prisma.crew.findUnique({ where: { id: me.crewId }, select: { leaderId: true, name: true } });
       if (crew && crew.leaderId === me.id) {
         return NextResponse.json({ error: "A leader can't leave. Disband the crew instead." }, { status: 400 });
-              }
+                      }
       await prisma.player.update({ where: { id: me.id }, data: { crewId: null, crewRole: "member" } });
       message = `You left ${crew?.name ?? "the crew"}.`;
     }
