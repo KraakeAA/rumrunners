@@ -19,11 +19,14 @@ export function rankFilmSrcs(level: number, gender: string | null | undefined): 
 
 // Mission films, in public/videos/missions/: mission-01-in-jack.mp4, mission-01-out-evie.mp4 and so on
 // (or mission-01-in.mp4 for one film for both). "in" is the job being given, "out" is the job done.
-export function missionFilmSrcs(n: number, which: "intro" | "outro", gender: string | null | undefined): string[] {
+// Mission 13 has two endings, mission-13-out-jack-custody.mp4 and mission-13-out-jack-revenge.mp4 (and the same for evie).
+export function missionFilmSrcs(n: number, which: "intro" | "outro", gender: string | null | undefined, ending?: string | null): string[] {
   const nn = String(n).padStart(2, "0");
   const part = which === "intro" ? "in" : "out";
   const who = gender === "woman" ? "evie" : "jack";
-  return [`/videos/missions/mission-${nn}-${part}-${who}.mp4`, `/videos/missions/mission-${nn}-${part}.mp4`];
+  const list = [`/videos/missions/mission-${nn}-${part}-${who}.mp4`, `/videos/missions/mission-${nn}-${part}.mp4`];
+  if (which === "outro" && ending) return [`/videos/missions/mission-${nn}-${part}-${who}-${ending}.mp4`, `/videos/missions/mission-${nn}-${part}-${ending}.mp4`, ...list];
+  return list;
 }
 
 // Finds the first film that is really there (a quick check, so there's no black flash when there isn't one).
