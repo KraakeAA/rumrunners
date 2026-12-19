@@ -147,8 +147,45 @@ const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 
 
 export const ROULETTE_BETS = [
   "number", "red", "black", "odd", "even", "low", "high",
-  "dozen1", "dozen2", "dozen3", "col1", "col2", "col3"
+  "dozen1", "dozen2", "dozen3", "col1", "col2", "col3",
+  "split", "street", "corner", "line"
 ] as const;
+
+// The bets that cover several numbers on the board: split (2), street (3), corner (4) and six line (6).
+// The numbers are checked against the layout of the board, so nobody can ask for four numbers that are not touching.
+const INSIDE_PAYS: Record<string, number> = { split: 18, street: 12, corner: 9, line: 6 };
+
+export function validInsideBet(type: string, numbers: unknown): numbers is number[] {
+  if (!(type in INSIDE_PAYS) || !Array.isArray(numbers)) return false;
+  if (!numbers.every((n) => Number.isInteger(n) && n >= 0 && n <= 36)) return false;
+  const nums = [...(numbers as number[])].sort((a, b) => a - b);
+  if (new Set(nums).size !== nums.length) return false;
+  const row = (n: number) => Math.floor((n - 1) / 3); // the row of three that a number sits in
+  const col = (n: number) => (n - 1) % 3;
+  switch (type) {
+    case "split": {
+      if (nums.length !== 2) return false;
+      const [a, b] = nums;
+      if (a === 0) return b >= 1 && b <= 3;
+      return (b - a === 3) || (b - a === 1 && row(a) === row(b));
+    }
+    case "street": {
+      if (nums.length === 3 && nums[0] === 0) return (nums[1] === 1 && nums[2] === 2) || (nums[1] === 2 && nums[2] === 3);
+      return nums.length === 3 && nums[0] >= 1 && col(nums[0]) === 0 && nums[1] === nums[0] + 1 && nums[2] === nums[0] + 2;
+    }
+    case "corner": {
+      if (nums.length !== 4 || nums[0] < 1) return false;
+      const a = nums[0];
+      return col(a) <= 1 && nums[1] === a + 1 && nums[2] === a + 3 && nums[3] === a + 4;
+    }
+    case "line": {
+      if (nums.length !== 6 || nums[0] < 1) return false;
+      const a = nums[0];
+      return col(a) === 0 && nums[1] === a + 1 && nums[2] === a + 2 && nums[3] === a + 3 && nums[4] === a + 4 && nums[5] === a + 5;
+    }
+  }
+  return false;
+}
 
 export type RouletteBet = (typeof ROULETTE_BETS)[number];
 
@@ -157,7 +194,7 @@ export function rouletteColour(n: number): "green" | "red" | "black" {
 }
 
 export function spinRoulette(type: string, number?: number) {
-  if (!ROULETTE_BETS.includes(type as RouletteBet)) {
+  if (!ROULETTE_BETS.includes(type as RouletteBet) || type in INSIDE_PAYS) {
     throw new Error("Choose a bet on the table.");
   }
   if (type === "number" && (!Number.isInteger(number) || (number as number) < 0 || (number as number) > 36)) {
@@ -190,9 +227,13 @@ export function spinRoulette(type: string, number?: number) {
 
 
 // What a single roulette bet pays (stake included) for a given result, or 0 if it loses.
-export function rouletteMultiplier(type: string, number: number | undefined, result: number): number {
+export function rouletteMultiplier(type: string, number: number | undefined, result: number, numbers?: number[]): number {
   const colour = rouletteColour(result);
   switch (type) {
+    case "split":
+    case "street":
+    case "corner":
+    case "line": return numbers && numbers.includes(result) ? INSIDE_PAYS[type] : 0;
     case "number": return result === number ? 36 : 0;
     case "red": return colour === "red" ? 2 : 0;
     case "black": return colour === "black" ? 2 : 0;
@@ -210,7 +251,7 @@ export function rouletteMultiplier(type: string, number: number | undefined, res
   }
 }
 
-export type RouletteStake = { type: string; number?: number; amount: number };
+export type RouletteStake = { type: string; number?: number; numbers?: number[]; amount: number };
 
 // One spin of the wheel, settling every bet placed on the table.
 export function spinRouletteTable(stakes: RouletteStake[]) {
@@ -222,21 +263,21 @@ export function spinRouletteTable(stakes: RouletteStake[]) {
     if (b.type === "number" && (!Number.isInteger(b.number) || (b.number as number) < 0 || (b.number as number) > 36)) {
       throw new Error("Pick a number from 0 to 36.");
     }
+    if (b.type in INSIDE_PAYS && !validInsideBet(b.type, b.numbers)) throw new Error("Those numbers do not touch on the board.");
     if (!Number.isSafeInteger(b.amount) || b.amount < 1) throw new Error("Every chip needs a whole-pound amount.");
   }
 
   const result = randomInt(37);
   const colour = rouletteColour(result);
   const bets = stakes.map((b) => {
-    const payout = b.amount * rouletteMultiplier(b.type, b.number, result);
-    return { type: b.type, number: b.type === "number" ? b.number ?? null : null, amount: b.amount, win: payout > 0, payout };
+    const payout = b.amount * rouletteMultiplier(b.type, b.number, result, b.numbers);
+    return { type: b.type, number: b.type === "number" ? b.number ?? null : null, numbers: b.type in INSIDE_PAYS ? b.numbers ?? null : null, amount: b.amount, win: payout > 0, payout };
   });
   const totalBet = bets.reduce((sum, b) => sum + b.amount, 0);
   const totalPayout = bets.reduce((sum, b) => sum + b.payout, 0);
 
   return { result, colour, bets, totalBet, totalPayout };
 }
-
 /* --------------------------------- Cards -------------------------------- */
 
 export type Card = { r: number; s: number }; // r: 1 (ace) to 13 (king), s: 0-3
