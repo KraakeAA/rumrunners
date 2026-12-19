@@ -672,7 +672,7 @@ export function objectiveText(o: Objective, crimeName: (id: string) => string, b
     case "city":
       return `Be in ${o.city} to finish`;
     case "debts":
-      return "Collect the three debts in Solly's ledger (Ed Pike, May Bell and Alf Ward) in Birmingham. Send Solly his money first";
+      return "Collect the three debts in Solly's ledger in Birmingham, one at a time: Ed Pike, then May Bell, then Alf Ward. Send Solly his money first";
     case "pay":
       return `Send £${o.amount.toLocaleString("en-GB")} to ${contactHandle(o.to)} from the Local Bank`;
     case "deliver":
