@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { CHARACTER_INFO, type Gender } from "@/lib/character";
 import CharacterScene from "@/components/CharacterScene";
+import RankFilm from "@/components/RankFilm";
 
 // The character screen, laid out like a phone app: one character shown big in the middle, swipe or tap the
 // two faces at the bottom to switch, and a button to play as them. Seen once: by new players straight after
@@ -40,6 +41,8 @@ export default function CharacterSelect() {
   const [missing, setMissing] = useState<string[]>([]);
   // Once picked, the character's own cut scene plays, then the game reloads with their pictures.
   const [scene, setScene] = useState<Gender | null>(null);
+  // The film is public/videos/character/character-jack.mp4 and character-evie.mp4. If it is missing, the old painted scene plays instead.
+  const [noFilm, setNoFilm] = useState(false);
   const touchX = useRef<number | null>(null);
 
   useEffect(() => {
@@ -100,6 +103,10 @@ export default function CharacterSelect() {
     }
   }
 
+  if (scene && !noFilm) {
+    const who = scene === "woman" ? "evie" : "jack";
+    return <RankFilm srcs={[`/videos/character/character-${who}.mp4`]} onDone={() => window.location.reload()} onMissing={() => setNoFilm(true)} />;
+  }
   if (scene) return <CharacterScene gender={scene} onDone={() => window.location.reload()} />;
   if (!open) return null;
 
@@ -236,7 +243,7 @@ export default function CharacterSelect() {
                     flexShrink: 0,
                     borderRadius: "50%",
                     border: `1px solid ${on ? GOLD : "#4a4436"}`,
-                    backgroundColor: "#1a1610",
+                                        backgroundColor: "#1a1610",
                     backgroundImage: face ? `url(${face})` : undefined,
                     backgroundRepeat: "no-repeat",
                     // A close crop on the face: the big picture has the head near the top, the small one a little lower.
