@@ -40,6 +40,7 @@ type State = {
   delivered?: Record<string, boolean>;
   freed?: Record<string, string[]>;
   debts?: Record<string, boolean>;
+  debtLockUntil?: number; // Mission 2: a wrong pick locks the ledger until this time (ms)
   bossHp?: Record<string, number>;
 };
 type PlayerRow = Player;
@@ -195,6 +196,7 @@ async function view(playerId: string) {
             here: p.currentCity === "Birmingham",
             city: "Birmingham",
             paid: payIdx < 0 || !!state.paid?.[String(payIdx)],
+            retryIn: admin ? 0 : Math.max(0, Math.ceil(((state.debtLockUntil ?? 0) - now) / 1000)),
             accounts: DEBTS.map((d) => ({
               id: d.id,
               name: d.name,
@@ -255,7 +257,7 @@ export async function GET() {
   if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const me = await prisma.player.findUnique({ where: { userId }, select: { id: true } });
   if (!me) return NextResponse.json({ error: "Player not found." }, { status: 404 });
-  await ensureStoryNpcs();
+    await ensureStoryNpcs();
   return NextResponse.json(await view(me.id), { headers: { "Cache-Control": "no-store" } });
 }
 
@@ -287,7 +289,7 @@ export async function POST(req: Request) {
       // ----- Take the job -----
       if (action === "start") {
         if (run.active) throw new Refuse("You're already on this mission.");
-                // Admins skip the wait between missions.
+        // Admins skip the wait between missions.
         const admin = await isAdminUser(userId, tx);
         if (!admin && run.readyAt && run.readyAt.getTime() > now.getTime()) throw new Refuse("Your contact isn't ready for you yet.");
         const base: Base = { theftWins: p.theftWins, bustWins: p.bustWins, boozeSold: p.boozeSold, ocsDone: p.ocsDone, gym: gymOf(p) };
@@ -317,11 +319,22 @@ export async function POST(req: Request) {
         const pick = Number(body.choice);
         if (!debt || !Number.isInteger(pick) || !debt.choices[pick]) throw new Refuse("Check the ledger.");
         if (state.debts?.[debt.id]) throw new Refuse("Already paid.");
+        // The debtors are taken one at a time, in the order of the ledger.
+        const nextDebt = DEBTS.find((d) => !state.debts?.[d.id]);
+        if (nextDebt && nextDebt.id !== debt.id) throw new Refuse(`Take them in order. Finish with ${nextDebt.name} first.`);
+        // A wrong pick locks the ledger for a few minutes, so nobody can just click through the choices.
+        const lockLeft = Math.ceil(((state.debtLockUntil ?? 0) - now.getTime()) / 1000);
+        if (lockLeft > 0 && !(await isAdminUser(userId, tx))) {
+          throw new Refuse(`You chose wrong. Wait a bit before trying again (${Math.floor(lockLeft / 60)}:${String(lockLeft % 60).padStart(2, "0")}).`);
+        }
         const c = debt.choices[pick];
-        // A wrong choice costs nothing and leaves the other debts alone: just try again.
+        // A wrong choice costs nothing and leaves the other debts alone, but you wait before the next try.
         if (c.ok) state.debts = { ...(state.debts ?? {}), [debt.id]: true };
-        else miss = true;
-        message = c.message;
+        else {
+          miss = true;
+          state.debtLockUntil = now.getTime() + 3 * 60_000;
+        }
+        message = c.ok ? c.message : `You chose wrong. ${c.message} Wait a bit before trying again.`;
       }
 
       // ----- Hand over crates from the boot -----
