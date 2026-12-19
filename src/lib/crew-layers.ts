@@ -4,10 +4,11 @@ import { LAYER_FEE, LAYER_HOUR_MS, LOCKDOWN_MS, REVIVE_COUNT_MS } from "@/lib/cr
 import { inSafeHouse } from "@/lib/safehouse";
 import { isShielded } from "@/lib/whack";
 
-// Crew layers. Three layers, outside in:
-//   Members  the outer wall. Always open to a shot.
-//   Council  can only be shot once every counting member is dead.
-//   Boss     can only be shot once every counting member AND every counting council member is dead.
+// Crew layers. Four layers, outside in:
+//   Members    the outer wall. Always open to a shot.
+//   Enforcers  can only be shot once every counting member is dead.
+//   Council    can only be shot once every counting member and enforcer is dead.
+//   Boss       can only be shot once every counting member, enforcer and council member is dead.
 // With layers off (or still warming up, or the fee missed) nobody is protected.
 // Shooting someone whose layers are still standing backfires: the shooter dies (see api/whack).
 //
@@ -127,7 +128,7 @@ export async function layerBlock(
   db: Db,
   target: { id: string; crewId: string | null },
   now = new Date()
-): Promise<{ layer: "members" | "council"; crewName: string } | null> {
+): Promise<{ layer: "members" | "enforcers" | "council"; crewName: string } | null> {
   if (!target.crewId) return null;
   await settleLayers(db, target.crewId, now);
   const crew = await db.crew.findUnique({
@@ -144,12 +145,17 @@ export async function layerBlock(
   if (!crew || layerState(crew, now) !== "up") return null;
   const me = crew.members.find((m) => m.id === target.id);
   if (!me) return null;
-  const roleOf = (m: WallMember) => (m.id === crew.leaderId ? "leader" : m.crewRole === "council" ? "council" : "member");
+  const roleOf = (m: WallMember) =>
+    m.id === crew.leaderId ? "leader" : m.crewRole === "council" ? "council" : m.crewRole === "enforcer" ? "enforcer" : "member";
   const role = roleOf(me);
   if (role === "member") return null; // the outer wall is always open
   const standing = (r: string) => crew.members.some((m) => roleOf(m) === r && counts(m, now));
-  if (standing("member")) return { layer: "members", crewName: crew.name };
-  if (role === "leader" && standing("council")) return { layer: "council", crewName: crew.name };
+  // Walls outside this man, nearest the street first. The first one still standing is the one that blocks him.
+  const walls: [string, "members" | "enforcers" | "council"][] =
+    role === "enforcer" ? [["member", "members"]]
+    : role === "council" ? [["member", "members"], ["enforcer", "enforcers"]]
+    : [["member", "members"], ["enforcer", "enforcers"], ["council", "council"]];
+  for (const [r, layer] of walls) if (standing(r)) return { layer, crewName: crew.name };
   return null;
 }
 
