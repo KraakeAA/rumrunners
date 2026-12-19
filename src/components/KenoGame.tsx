@@ -91,28 +91,6 @@ export default function KenoGame({
   const playRef = useRef<() => Promise<boolean>>(async () => false);
   const sectionRef = useRef<HTMLElement | null>(null);
   const [hasKeyboard, setHasKeyboard] = useState(false);
-  // The gold frame. Tries each name it might have been uploaded under; until one loads (or if none does) the plain gold border shows.
-  const [frame, setFrame] = useState<{ src: string; slice: number } | null>(null);
-  useEffect(() => {
-    const tries = [
-      { src: "/images/casino/keno-frame.webp", slice: 57 },
-      { src: "/images/casino/Keno-Frame.png", slice: 95 },
-      { src: "/images/casino/keno-frame.png", slice: 95 },
-    ];
-    let alive = true;
-    (function next(i: number) {
-      if (!alive || i >= tries.length) return;
-      const img = new Image();
-      img.onload = () => {
-        if (alive) setFrame(tries[i]);
-      };
-      img.onerror = () => next(i + 1);
-      img.src = tries[i].src;
-    })(0);
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   const numbers = useMemo(
     () => Array.from({ length: 80 }, (_, i) => i + 1),
@@ -346,18 +324,12 @@ export default function KenoGame({
     <section
       ref={sectionRef}
       style={{
+        width: "calc(100% + 6px)",
+        margin: "0 -3px",
         boxSizing: "border-box",
         overflow: "hidden",
-        ...(frame
-          ? {
-              // The gold Art Deco frame is drawn in the margin around the panel, so the panel inside looks the same as before.
-              // Frame 16px wide: 5px of it is the border, the other 11px sits outside, in the margin.
-              width: "auto",
-              margin: "13px 12px",
-              border: "5px solid transparent",
-              borderImage: `url(${frame.src}) ${frame.slice} fill / 16px / 11px stretch`,
-            }
-          : { width: "calc(100% + 6px)", margin: "0 -3px", border: "2px solid #b9a36a", borderRadius: 6 }),
+        border: "2px solid #b9a36a",
+        borderRadius: 6,
         background: panelBg,
         color: "#e8e0d4",
         boxShadow: "0 2px 12px rgba(0,0,0,.65)",
