@@ -41,8 +41,10 @@ export default function CharacterSelect() {
   const [missing, setMissing] = useState<string[]>([]);
   // Once picked, the character's own cut scene plays, then the game reloads with their pictures.
   const [scene, setScene] = useState<Gender | null>(null);
-  // The film is public/videos/character/character-jack.mp4 and character-evie.mp4. If it is missing, the old painted scene plays instead.
+  // The film is public/videos/character/character-jack.mp4 and character-evie.mp4. The painted story scene plays after it (or on its own if the film is missing).
   const [noFilm, setNoFilm] = useState(false);
+  // The film plays first, then the painted story scene, then the game reloads.
+  const [filmDone, setFilmDone] = useState(false);
   const touchX = useRef<number | null>(null);
 
   useEffect(() => {
@@ -103,9 +105,9 @@ export default function CharacterSelect() {
     }
   }
 
-  if (scene && !noFilm) {
+  if (scene && !noFilm && !filmDone) {
     const who = scene === "woman" ? "evie" : "jack";
-    return <RankFilm srcs={[`/videos/character/character-${who}.mp4`]} onDone={() => window.location.reload()} onMissing={() => setNoFilm(true)} />;
+    return <RankFilm srcs={[`/videos/character/character-${who}.mp4`]} onDone={() => setFilmDone(true)} onMissing={() => setNoFilm(true)} />;
   }
   if (scene) return <CharacterScene gender={scene} onDone={() => window.location.reload()} />;
   if (!open) return null;
