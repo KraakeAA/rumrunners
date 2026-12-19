@@ -6,9 +6,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 // It plays once for every player who has not seen it (new players, everyone after a reset, and everyone who only saw
 // the old typed opening; see src/lib/intro.ts). It never loops and closes itself at the end.
 // The only way out early is a small, faint ✕ in the top-right corner.
-// Files: public/videos/opening.mp4 (720x1280, about 4MB) and public/images/opening/poster.webp.
+// Files: public/videos/opening-film.mp4 (1080x1920, about 47MB, 2m42s) and public/images/opening/poster.webp.
 
-const VIDEO = "/videos/opening.mp4";
+const VIDEO = "/videos/opening-film.mp4";
 const POSTER = "/images/opening/poster.webp";
 
 const css = `
