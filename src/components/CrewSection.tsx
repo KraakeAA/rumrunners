@@ -6,9 +6,20 @@ import ForumBoard from "@/components/ForumBoard";
 import { GUNS, PROTECTION } from "@/lib/store";
 import { CREW_COLOURS, MAX_ANSWER_LENGTH, MAX_MOTTO_LENGTH, MAX_QUESTIONS, MAX_QUESTION_LENGTH } from "@/lib/crew";
 import { commas } from "@/lib/commas";
+import { timerClock } from "@/lib/timers";
 
 type CrewRow = { id: string; name: string; color: string; members: number };
-type Member = { username: string; rank: string; isLeader: boolean; role: "leader" | "council" | "member"; donated: number };
+type Member = {
+  username: string;
+  rank: string;
+  isLeader: boolean;
+  role: "leader" | "council" | "member";
+  donated: number;
+  dead?: boolean;
+  wallIn?: number; // seconds before a freshly revived member counts towards a wall again
+  counts?: boolean;
+};
+type Layers = { state: "off" | "warming" | "up"; startsAt: string | null; paidUntil: string | null; fee: number; maxCouncil: number };
 type Application = { id: string; username: string; rank: string; answers: string[]; createdAt: string };
 type Mine = {
   id: string;
@@ -25,6 +36,8 @@ type Mine = {
   createdAt: string;
   members: Member[];
   applications: Application[];
+  layers?: Layers;
+  lockUntil?: string | null;
 };
 type Data = {
   money: number;
@@ -203,7 +216,8 @@ const LEDGER_WORDS: Record<string, string> = {
   tax: "Crew tax",
   withdraw: "Withdrawal",
   pay: "Paid to member",
-  gear: "Armoury"
+  gear: "Armoury",
+  layers: "Layers"
 };
 
 function ledgerLine(r: LedgerRow): string {
@@ -212,6 +226,7 @@ function ledgerLine(r: LedgerRow): string {
   if (r.kind === "withdraw") return `${r.actor} took money out${r.note ? `, ${r.note}` : ""}`;
   if (r.kind === "pay") return `${r.actor} sent ${r.target ?? "a member"} money${r.note ? `, ${r.note}` : ""}`;
   if (r.kind === "gear") return `${r.actor} bought ${r.target ?? "a member"} the ${r.note ?? "kit"}`;
+  if (r.kind === "layers") return r.note ?? "Layers";
   return r.actor;
 }
 
@@ -328,7 +343,7 @@ export default function CrewSection({
 
   // Not in a crew
   const [starting, setStarting] = useState(false);
-  const [name, setName] = useState("");
+    const [name, setName] = useState("");
   const [color, setColor] = useState(CREW_COLOURS[0]);
   const [applyInfo, setApplyInfo] = useState<ApplyInfo | null>(null);
   const [answers, setAnswers] = useState<string[]>([]);
@@ -464,8 +479,8 @@ export default function CrewSection({
                 </div>
               </div>
             </div>
-                        {applyInfo.alreadyApplied ? (
-                        <p style={{ margin: 0 }}>You have already applied to this crew. The leader will get back to you by letter.</p>
+            {applyInfo.alreadyApplied ? (
+              <p style={{ margin: 0 }}>You have already applied to this crew. The leader will get back to you by letter.</p>
             ) : applyInfo.members >= applyInfo.maxMembers ? (
               <p style={{ margin: 0 }}>This crew is full.</p>
             ) : applyInfo.questions.length === 0 ? (
@@ -516,7 +531,7 @@ export default function CrewSection({
         </div>
       );
     }
-        return (
+    return (
       <div style={wrap}>
         {/* Title */}
         <div style={{ textAlign: "center", margin: "2px 0 10px" }}>
@@ -619,7 +634,7 @@ export default function CrewSection({
                 <input value={name} maxLength={24} placeholder="Name of crew" onChange={(e) => setName(e.target.value)} style={field} />
               </label>
               <div style={{ display: "grid", gap: 4 }}>
-                <strong style={{ fontSize: 12, color: "#e4c04d" }}>Colour</strong>
+                                <strong style={{ fontSize: 12, color: "#e4c04d" }}>Colour</strong>
                 <Swatches value={color} onPick={setColor} taken={data ? data.crews.map((c) => c.color) : []} />
                 <div style={sub}>Your colour is the banner shown on every member&apos;s profile.</div>
               </div>
@@ -706,7 +721,7 @@ export default function CrewSection({
           <Crest name={crew.name} color={crew.color} size={40} />
           <div style={{ minWidth: 0 }}>
             <div style={{ fontFamily: "Georgia, serif", fontSize: 19, lineHeight: 1.15, color: "#f7efdb", textShadow: "0 1px 3px #000", overflowWrap: "anywhere" }}>
-                            {crew.name}
+              {crew.name}
             </div>
             <div style={sub}>
               Led by <strong style={{ color: "#e4c04d", fontWeight: 600 }}>{crew.leaderName}</strong>
@@ -740,6 +755,12 @@ export default function CrewSection({
       </div>
       {notices}
 
+      {crew.lockUntil && (
+        <div style={{ margin: "0 0 8px", padding: "6px 8px", borderRadius: 6, background: "#4a1f1a", border: "1px solid #b3403a", fontSize: 12.5, color: "#ffd9d2", textAlign: "center" }}>
+          Lockdown. A member was shot dead. Nobody can join, leave or be moved, and the bank is frozen, for another {timerClock(Math.max(0, Math.ceil((new Date(crew.lockUntil).getTime() - Date.now()) / 1000)))}.
+        </div>
+      )}
+
       {tab === "forum" && (
         <ForumBoard
           key="CREW"
@@ -750,7 +771,7 @@ export default function CrewSection({
           leader={crew.isLeader}
         />
       )}
-            {tab === "overview" && (
+      {tab === "overview" && (
         <>
           <Card title="About the crew">
             {crew.motto ? (
@@ -765,6 +786,34 @@ export default function CrewSection({
             </div>
           </Card>
 
+          {crew.layers && (
+            <Card title="Layers">
+              <p style={{ ...sub, margin: "0 0 6px" }}>
+                Three walls: members, then the council (up to {crew.layers.maxCouncil}), then the boss. With layers up, nobody can shoot the council until every member standing is dead, or the boss until the council is dead too. A shot at a protected man kills the shooter. If the boss is shot dead, the crew is gone.
+              </p>
+              <div style={{ fontSize: 13, color: crew.layers.state === "up" ? "#7fe08f" : crew.layers.state === "warming" ? "#e4c04d" : "#f09a8c" }}>
+                {crew.layers.state === "up" && crew.layers.paidUntil
+                  ? `Layers are UP. Paid until ${new Date(crew.layers.paidUntil).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}.`
+                  : crew.layers.state === "warming" && crew.layers.startsAt
+                    ? `Switched on. The walls go up in ${timerClock(Math.max(0, Math.ceil((new Date(crew.layers.startsAt).getTime() - Date.now()) / 1000)))}. Until then everyone is open to a shot.`
+                    : "Layers are OFF. Everyone in the crew is open to a shot."}
+              </div>
+              <p style={{ ...sub, margin: "6px 0 0" }}>
+                {gbp(crew.layers.fee)} comes out of the crew bank every hour the walls stand. If the bank can't pay, they fall at once and switching them on again takes 24 hours. Dead members, members who have just come back (24 hours) and anyone under protection or in a safe house don't count towards a wall.
+              </p>
+              {crew.isLeader && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => act({ action: "layers", on: crew.layers?.state === "off" })}
+                  style={{ ...(crew.layers.state === "off" ? goldBtn : ghostBtn), width: "100%", marginTop: 8, ...dim(busy) }}
+                >
+                  {crew.layers.state === "off" ? "Switch layers on" : crew.layers.state === "warming" ? "Cancel (free)" : "Switch layers off"}
+                </button>
+              )}
+            </Card>
+          )}
+
           <Card title={`Members (${crew.members.length})`}>
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 5 }}>
               {crew.members.map((m) => (
@@ -775,16 +824,17 @@ export default function CrewSection({
                     alignItems: "center",
                     gap: 8,
                     padding: "5px 6px",
-                    background: "rgba(0,0,0,.25)",
-                    border: "1px solid #3a3a2c",
+                    background: m.dead ? "rgba(120,20,16,.28)" : "rgba(0,0,0,.25)",
+                    border: m.dead ? "1px solid #7a2a24" : "1px solid #3a3a2c",
                     borderRadius: 3
                   }}
                 >
                   <Crest name={m.username} color={crew.color} size={26} />
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <Link href={`/profile/${encodeURIComponent(m.username)}`} style={{ color: "#f7efdb", textDecoration: "none", fontWeight: 600, fontSize: 13 }}>
+                    <Link href={`/profile/${encodeURIComponent(m.username)}`} style={{ color: m.dead ? "#e0584c" : "#f7efdb", textDecoration: "none", fontWeight: 600, fontSize: 13 }}>
                       {m.username}
                     </Link>
+                    {m.dead && <span style={{ marginLeft: 6, fontSize: 10, color: "#e0584c" }}>dead</span>}
                     {m.role !== "member" && (
                       <span style={{ marginLeft: 6, padding: "0 5px", fontSize: 9, letterSpacing: 1, textTransform: "uppercase", color: m.role === "leader" ? "#2a1d05" : "#e4c04d", background: m.role === "leader" ? "#e4c04d" : "transparent", border: m.role === "leader" ? "0" : "1px solid #a08340", borderRadius: 2 }}>
                         {m.role === "leader" ? "Leader" : "Council"}
@@ -792,6 +842,7 @@ export default function CrewSection({
                     )}
                     <div style={sub}>
                       {m.rank} · gave {gbp(m.donated)}
+                      {!m.dead && (m.wallIn ?? 0) > 0 ? ` · back on the wall in ${timerClock(m.wallIn ?? 0)}` : ""}
                     </div>
                   </div>
                   {crew.isLeader && !m.isLeader && (
@@ -816,10 +867,9 @@ export default function CrewSection({
                   )}
                 </div>
               ))}
-                          </div>
+            </div>
           </Card>
-
-          {!crew.isLeader && (
+                    {!crew.isLeader && (
             <div style={{ textAlign: "center", marginTop: 4 }}>
               <button
                 type="button"
@@ -901,7 +951,15 @@ export default function CrewSection({
                 >
                   Send from the crew bank
                 </button>
-                <p style={{ ...sub, margin: 0 }}>The game takes its usual 10% fee on money sent to a player.</p>
+                <button
+                  type="button"
+                  disabled={busy || !payAmount}
+                  onClick={() => act({ action: "payall", amount: Number(payAmount) }, () => setPayAmount(""))}
+                  style={{ ...ghostBtn, ...dim(busy || !payAmount) }}
+                >
+                  Send the same to every member
+                </button>
+                <p style={{ ...sub, margin: 0 }}>The game takes its usual 10% fee on money sent to a player. Sending to everyone is all or nothing: the bank must hold the amount for every living member, or nobody is paid. It shows in the ledger.</p>
               </div>
             </Card>
           )}
@@ -944,7 +1002,7 @@ export default function CrewSection({
                         <button
                           type="button"
                           disabled={off}
-                                                    onClick={() =>
+                          onClick={() =>
                             confirm === id
                               ? act({ action: "gear", kind: i.kind, key: i.key, username: gearTo }, () => setConfirm(""))
                               : setConfirm(id)
@@ -1072,7 +1130,7 @@ export default function CrewSection({
                       <button
                         key={n}
                         type="button"
-                        disabled={busy || on}
+                                                disabled={busy || on}
                         onClick={() => act({ action: "tax", tax: n })}
                         style={{ ...goldBtn, ...(on ? {} : { opacity: 0.75 }), ...dim(busy) }}
                       >
@@ -1167,7 +1225,7 @@ export default function CrewSection({
           {crew.isLeader && (
           <Card title="Disband">
             <div style={{ textAlign: "center" }}>
-                            <p style={{ ...sub, margin: "0 0 8px" }}>Disbanding ends the crew for everyone. What is left in the crew bank comes to you.</p>
+              <p style={{ ...sub, margin: "0 0 8px" }}>Disbanding ends the crew for everyone. What is left in the crew bank comes to you.</p>
               <button
                 type="button"
                 disabled={busy}
