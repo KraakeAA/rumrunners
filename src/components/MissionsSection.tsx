@@ -19,6 +19,7 @@ type Obj = {
   done: boolean;
   action: "pay" | "deliver" | "jailbreak" | "boss" | "debts" | null;
   paid?: boolean; // debts: Nell's £1,500 has been paid
+  retryIn?: number; // debts: seconds left before another try after a wrong pick
   accounts?: { id: string; name: string; due: number; location: string; prompt: string; choices: string[]; collected: boolean }[];
   payTo?: string; // the bank name to send a payment to, e.g. Solly_Brandt
   amount?: number;
@@ -218,7 +219,7 @@ export default function MissionsSection() {
   }
 
   function chat(who: ContactKey) {
-    const lines = CONTACTS[who].chatter;
+        const lines = CONTACTS[who].chatter;
     const next = ((talkIdx.current[who] ?? Math.floor(Math.random() * lines.length)) + 1) % lines.length;
     talkIdx.current[who] = next;
     setTalk({ who, line: lines[next] });
@@ -266,7 +267,7 @@ export default function MissionsSection() {
               key={x.n}
               type="button"
               onClick={() => (done ? setPicked(picked === x.n ? null : x.n) : undefined)}
-                            title={done || now ? x.title : "Locked"}
+              title={done || now ? x.title : "Locked"}
               style={{
                 flexShrink: 0,
                 width: 46,
@@ -376,7 +377,7 @@ export default function MissionsSection() {
               {cur.objectives.map((o) => (
                 <div key={o.i} style={{ padding: "8px 10px", marginTop: 6, borderRadius: 8, background: o.done ? "rgba(47,93,58,0.25)" : "#121815", border: `1px solid ${o.done ? "#2f5d3a" : "#2a342d"}` }}>
                   <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-                    <span style={{ width: 18, height: 18, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", fontSize: 11, background: o.done ? "#2f8a4a" : "#0e1411", border: `1px solid ${o.done ? "#4fbf6f" : "#3d4a41"}`, color: "#fff", marginTop: 1 }}>
+                                        <span style={{ width: 18, height: 18, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", fontSize: 11, background: o.done ? "#2f8a4a" : "#0e1411", border: `1px solid ${o.done ? "#4fbf6f" : "#3d4a41"}`, color: "#fff", marginTop: 1 }}>
                       {o.done ? "✓" : ""}
                     </span>
                     <div style={{ flex: 1, minWidth: 0, fontSize: 13.5, lineHeight: 1.4, color: o.done ? "#a9d8b4" : "#f1e8d3" }}>{o.text}</div>
@@ -405,21 +406,29 @@ export default function MissionsSection() {
                   {o.action === "debts" && !o.done && o.accounts && (
                     <div style={{ marginTop: 8 }}>
                       <div style={{ fontSize: 11, color: "#c9bfa6", marginBottom: 6, lineHeight: 1.45 }}>
-                        How it works: {o.paid ? "✓" : "1."} send Solly the £1,500 at the Local Bank (it clears Nell's account), {o.here ? "✓" : "2."} be in {o.city}, then 3. pick what you would say to each debtor.
-                        Only one choice works on each. A wrong pick costs nothing, so try again.
+                        How it works: {o.paid ? "✓" : "1."} send Solly the £1,500 at the Local Bank (it clears Nell's account), {o.here ? "✓" : "2."} be in {o.city}, then 3. take the debtors one at a time, top to bottom, and pick what you would say.
+                        Only one choice works on each. A wrong pick costs nothing, but you wait before the next try.
                       </div>
-                      {o.accounts.map((a) => (
-                        <div key={a.id} style={{ marginTop: 6, padding: "6px 8px", borderRadius: 6, background: "#0e1411", border: "1px solid #2a342d", opacity: a.collected ? 0.6 : 1 }}>
+                      {(o.retryIn ?? 0) - spent > 0 && (
+                        <div style={{ margin: "0 0 6px", padding: "6px 8px", borderRadius: 6, background: "#4a1f1a", border: "1px solid #b3403a", fontSize: 12.5, color: "#ffd9d2", textAlign: "center" }}>
+                          You chose wrong. Wait a bit before trying again: {timerClock(Math.max(0, (o.retryIn ?? 0) - spent))}
+                        </div>
+                      )}
+                      {o.accounts.map((a) => {
+                        const turn = o.accounts?.find((x) => !x.collected)?.id === a.id;
+                        return (
+                        <div key={a.id} style={{ marginTop: 6, padding: "6px 8px", borderRadius: 6, background: "#0e1411", border: "1px solid #2a342d", opacity: a.collected ? 0.6 : turn ? 1 : 0.45 }}>
                           <div style={{ fontSize: 12.5, color: a.collected ? "#a9d8b4" : GOLD }}>
                             {a.collected ? "✓ " : ""}
                             {a.name} · £{n(a.due)} · {a.location}
                           </div>
-                          {!a.collected && (
+                          {!a.collected && !turn && <div style={{ fontSize: 11, color: "#9c927a", marginTop: 2 }}>Locked. Collect the one above first.</div>}
+                          {!a.collected && turn && (
                             <>
                               <div style={{ fontSize: 12, color: "#c9bfa6", margin: "3px 0 5px", lineHeight: 1.4 }}>{a.prompt}</div>
                               <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
                                 {a.choices.map((label, ci) => (
-                                  <button key={ci} type="button" disabled={busy || !o.paid || !o.here} style={smallBtn(!busy && !!o.paid && !!o.here)} onClick={() => act({ action: "debts", i: o.i, id: a.id, choice: ci })}>
+                                  <button key={ci} type="button" disabled={busy || !o.paid || !o.here || (o.retryIn ?? 0) - spent > 0} style={smallBtn(!busy && !!o.paid && !!o.here && (o.retryIn ?? 0) - spent <= 0)} onClick={() => act({ action: "debts", i: o.i, id: a.id, choice: ci })}>
                                     {label}
                                   </button>
                                 ))}
@@ -427,7 +436,8 @@ export default function MissionsSection() {
                             </>
                           )}
                         </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
 
@@ -449,7 +459,7 @@ export default function MissionsSection() {
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
                         {o.prisoners.map((pr) => (
                           <div key={pr.name} style={{ padding: 8, borderRadius: 8, background: pr.freed ? "rgba(47,93,58,0.3)" : "repeating-linear-gradient(90deg, #0e1411 0 10px, #1a221e 10px 12px)", border: `1px solid ${pr.freed ? "#2f5d3a" : "#3d4a41"}`, textAlign: "center" }}>
-                                                        <div style={{ fontFamily: "Georgia, serif", fontSize: 13, overflowWrap: "anywhere" }}>{pr.username}</div>
+                            <div style={{ fontFamily: "Georgia, serif", fontSize: 13, overflowWrap: "anywhere" }}>{pr.username}</div>
                             <div style={{ fontSize: 11, color: "#9c927a", margin: "2px 0 4px" }}>
                               Security {"■".repeat(pr.security)}
                               {"□".repeat(5 - pr.security)}
@@ -483,7 +493,7 @@ export default function MissionsSection() {
                   {o.action === "boss" && (
                     <div style={{ marginTop: 8, padding: 10, borderRadius: 8, background: "radial-gradient(circle at 50% 0%, #3a1512, #120a09)", border: "1px solid #5d2a22" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
-                        <strong style={{ fontFamily: "Georgia, serif", fontSize: 14 }}>{o.username ?? o.name}</strong>
+                                                <strong style={{ fontFamily: "Georgia, serif", fontSize: 14 }}>{o.username ?? o.name}</strong>
                         <span style={{ color: "#f09a8c" }}>
                           {n(o.hp ?? 0)} / {n(o.maxHp ?? 0)}
                         </span>
