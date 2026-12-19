@@ -15,6 +15,7 @@ export const CREW_CHANGE_COST = 10_000_000;
 
 // Layers: walls of members that protect the council and the boss from being shot (see src/lib/crew-layers.ts).
 export const MAX_COUNCIL = 3;
+export const MAX_ENFORCERS = 6; // the layer between the members and the council
 export const LAYER_FEE = 250_000; // paid from the crew bank at the start of every hour the walls stand
 export const LAYER_HOUR_MS = 60 * 60 * 1000;
 export const LAYER_WARMUP_MS = 24 * 60 * 60 * 1000; // switching layers on, until the walls go up. Free, and it can be cancelled.
