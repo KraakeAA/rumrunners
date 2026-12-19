@@ -73,14 +73,14 @@ export function drawKeno(selected: number[]) {
 }
 
 // Slots work like a real machine: the result is picked first from the table below, then three
-// reels are laid out to show it. Chances are out of 1,000,000 and the machine pays back 96% overall.
+// reels are laid out to show it. Chances are out of 1,000,000 and the machine pays back about 95% overall.
 // The wins come in layers so a player is never left without something for long:
-//   Common (a win about every 7 spins): two cherries 2x (1 in 8.8) · a 7 on the first reel only 5x (1 in 35)
+//   Common (a win about every 5 spins): two cherries 2x (1 in 6.4) · a 7 on the first reel only 5x (1 in 24)
 //   Fairly easy: three cherries 20x (1 in 250)
 //   Rare: three single 7s 500x (1 in 23,000, paid from the casino's chips)
 //   Occasional: three oranges 50x (1 in 500) · BAR BAR BAR 100x (1 in 600, roughly every 30-40 minutes of play)
 //   Jackpots (paid from the shared pots, see slot-jackpots.ts, not by the casino): the 77 symbol on all three reels = Mini
-//   (1 in 1,000), the 777 symbol on all three reels = Maximum (1 in 2,500). The chances below are for a bet of £100,000 or more;
+//   (1 in 100,000), the 777 symbol on all three reels = Maximum (1 in 500,000). The chances below are for a bet of £100,000 or more;
 //   a smaller bet gets the same chance scaled down by its size (see the slots route).
 type SlotRow = { upTo: number; multiplier: number; combination: string; make: () => string[]; jackpot?: "double" | "triple" };
 const SLOT_TABLE: SlotRow[] = [];
@@ -99,14 +99,14 @@ const SLOT_TABLE: SlotRow[] = [];
     total += chance;
     SLOT_TABLE.push({ upTo: total, multiplier, combination, make, jackpot });
   };
-  add(400, 0, "777", () => ["7", "7", "7"], "triple");
+  add(2, 0, "777", () => ["7", "7", "7"], "triple");
   add(43, 500, "7 7 7", () => ["7", "7", "7"]);
   add(1_925, 100, "BAR BAR BAR", () => ["BAR", "BAR", "BAR"]);
   add(2_309, 50, "Orange Orange Orange", () => ["🍊", "🍊", "🍊"]);
   add(4_618, 20, "Cherry Cherry Cherry", () => ["🍒", "🍒", "🍒"]);
-  add(1_000, 0, "77", () => ["7", "7", pickOf(others)], "double");
-  add(30_821, 5, "A 7", () => ["7", pickOf(others), pickOf(others)]);
-  add(125_800, 2, "Two cherries", () => shuffle(["🍒", "🍒", pickOf(["🍊", "BAR"])]));
+  add(10, 0, "77", () => ["7", "7", pickOf(others)], "double");
+  add(41_821, 5, "A 7", () => ["7", pickOf(others), pickOf(others)]);
+  add(155_800, 2, "Two cherries", () => shuffle(["🍒", "🍒", pickOf(["🍊", "BAR"])]));
 }
 
 // A losing spin: no 7, no three of a kind and at most one cherry.
