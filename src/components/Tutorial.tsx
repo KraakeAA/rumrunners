@@ -125,6 +125,8 @@ export default function Tutorial() {
     } catch {}
     setOpen(false);
     setSteps(null);
+    // Skipped: the Racket Pass trailer comes next (see Trailer.tsx).
+    window.dispatchEvent(new Event("rr:tutorial-done"));
   }
 
   function go(href: string) {
@@ -134,7 +136,11 @@ export default function Tutorial() {
 
   function close() {
     setOpen(false);
-    if (won?.finished) setSteps(null);
+    if (won?.finished) {
+      setSteps(null);
+      // Finished: the Racket Pass trailer comes next (see Trailer.tsx).
+      window.dispatchEvent(new Event("rr:tutorial-done"));
+    }
   }
 
   return (
@@ -260,7 +266,7 @@ export default function Tutorial() {
               </button>
             ) : confirmHide ? (
               <div className="tg-hide-ask">
-                Put the guide away for good? You&apos;ll lose the rewards you haven&apos;t claimed.
+                                Put the guide away for good? You&apos;ll lose the rewards you haven&apos;t claimed.
                 <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
                   <button type="button" className="tg-btn" style={{ flex: 1 }} onClick={() => setConfirmHide(false)}>
                     Keep it
