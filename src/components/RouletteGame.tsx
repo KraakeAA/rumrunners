@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
 import { holdBalance, releaseBalance } from "@/lib/balance-hold";
 import { InfoButton } from "@/components/CasinoInfo";
 import { rouletteSound } from "@/lib/rouletteSound";
 
 type Played = { takeover: boolean; previousOwner: string | null; payout: number };
 
-type Bet = { type: string; number?: number; amount: number };
-type PlacedChip = { type: string; number?: number; value: number };
+type Bet = { type: string; number?: number; numbers?: number[]; amount: number };
+type PlacedChip = { type: string; number?: number; numbers?: number[]; value: number };
 
 // The most chips that can sit on one spot of the table, whatever they are worth.
 const MAX_CHIPS_PER_SPOT = 25;
@@ -54,9 +54,9 @@ const short = (n: number) =>
   n >= 1_000_000_000 ? `${+(n / 1_000_000_000).toFixed(1)}b` : n >= 1_000_000 ? `${+(n / 1_000_000).toFixed(1)}m` : n >= 1_000 ? `${+(n / 1_000).toFixed(1)}k` : String(n);
 
 const colourOf = (n: number) => (n === 0 ? "#1b7a3d" : REDS.has(n) ? "#a62020" : "#141414");
-const keyOf = (type: string, number?: number) => (type === "number" ? `number:${number}` : type);
+const keyOf = (type: string, number?: number, numbers?: number[]) => (type === "number" ? `number:${number}` : numbers ? `${type}:${numbers.join("-")}` : type);
 
-const SERIF = "Georgia, 'Times New Roman', serif";
+const SERIF = "'Times New Roman', Times, serif";
 const SANS = "system-ui, sans-serif";
 const GOLD = "#e4c04d";
 
@@ -92,11 +92,6 @@ const FRETS = Array.from({ length: N }, (_, k) => {
 
 // ---- The betting board ---------------------------------------------------------------------
 // The board in the sliding panel: three rows of numbers, the columns, the dozens and the even-money bets.
-const BOARD_ROWS = [
-  Array.from({ length: 12 }, (_, k) => 3 + k * 3),
-  Array.from({ length: 12 }, (_, k) => 2 + k * 3),
-  Array.from({ length: 12 }, (_, k) => 1 + k * 3)
-];
 const DOZENS = [
   { type: "dozen1", text: "1st 12" },
   { type: "dozen2", text: "2nd 12" },
@@ -181,23 +176,33 @@ const css = `
 .rl-drawer.open .rl-tab svg { transform: rotate(180deg); }
 .rl-dock { position: sticky; bottom: 0; z-index: 20; margin: 8px -2px 0; padding: 4px 6px 8px; background: linear-gradient(180deg, rgba(8,10,9,.82), rgba(8,10,9,.97) 22%); border-top: 1px solid rgba(201,164,58,.45); box-shadow: 0 -8px 14px rgba(0,0,0,.55); }
 .rl-dock .rl-rail { margin: 2px auto 0; }
-.rl-dock .rl-go { margin-top: 2px; gap: 14px; grid-template-columns: 1fr auto 1fr; }
-.rl-dock .rl-go .rl-pill { height: 38px; font-size: 12px; letter-spacing: 1.2px; }
+.rl-dock .rl-go { margin-top: 2px; gap: 6px; grid-template-columns: 1fr 1fr auto 1fr 1fr; }
+.rl-dock .rl-go .rl-pill { height: 36px; font-size: 10px; letter-spacing: .5px; }
 .rl-dock .rl-own { margin-top: 8px; }
-.rl-bwrow { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.rl-bwrow { margin-top: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .rl-bwrow .rl-cell { grid-column: auto; height: 38px; }
+.rl-drawer .rl-pills { grid-template-columns: 1fr 1fr; }
 .rl-drawer .rl-pills .rl-pill { height: 36px; }
 .rl-drawer .rl-rail { width: 100%; margin: 0; }
-.rl-board { display: grid; grid-template-columns: 28px repeat(12, 1fr) 38px; grid-auto-rows: 42px; gap: 3px; }
-.rl-bc { position: relative; padding: 0; border: 1px solid rgba(214,176,74,.85); border-radius: 4px; background: rgba(0,0,0,.25); color: #f7efdb; font: 700 13px/1 Georgia, 'Times New Roman', serif; cursor: pointer; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.rl-scroll { max-height: calc(100svh - 340px); min-height: 200px; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; border-radius: 6px; }
+.rl-scroll::-webkit-scrollbar { width: 0; height: 0; }
+.rl-scroll { scrollbar-width: none; }
+.rl-board { position: relative; display: grid; grid-template-columns: 34px 34px repeat(3, 1fr); grid-auto-rows: 28px; gap: 3px; }
+.rl-bc { position: relative; padding: 0; border: 1px solid rgba(214,176,74,.85); border-radius: 4px; background: rgba(0,0,0,.25); color: #f7efdb; font: 700 15px/1 'Times New Roman', Times, serif; cursor: pointer; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .rl-bc.red { background: #a62020; }
 .rl-bc.black { background: #151515; }
 .rl-bc.zero { background: #1b7a3d; }
-.rl-bc.col { font-size: 11px; color: #e4c04d; }
-.rl-bc.wide { font-size: 12px; letter-spacing: .3px; }
+.rl-bc.col { font-size: 12px; color: #e4c04d; }
+.rl-bc.side { font-size: 11px; letter-spacing: .5px; }
+.rl-bc.side span { writing-mode: vertical-rl; transform: rotate(180deg); }
 .rl-bc.has { border-color: #fff6c8; box-shadow: 0 0 7px rgba(255,236,160,.85); }
 .rl-bc:disabled { opacity: .65; cursor: default; }
-.rl-bc i { position: absolute; top: -6px; right: -3px; min-width: 17px; height: 17px; padding: 0 2px; box-sizing: border-box; border-radius: 9px; border: 1.5px dashed #fff; display: flex; align-items: center; justify-content: center; font: 700 8px/1 system-ui, sans-serif; font-style: normal; color: #fff; text-shadow: 0 1px 1px #000; box-shadow: 0 1px 3px rgba(0,0,0,.7); z-index: 2; }
+.rl-bc i, .rl-sp i { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); min-width: 24px; height: 24px; padding: 0 3px; box-sizing: border-box; border-radius: 12px; border: 2px dashed #fff; display: flex; align-items: center; justify-content: center; font: 700 9px/1 system-ui, sans-serif; font-style: normal; color: #fff; text-shadow: 0 1px 1px #000; box-shadow: 0 1px 4px rgba(0,0,0,.8); z-index: 4; pointer-events: none; }
+.rl-sp { position: absolute; transform: translate(-50%, -50%); z-index: 3; padding: 0; border: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.rl-sp::after { content: ""; position: absolute; top: 50%; left: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: rgba(255,236,160,.55); }
+.rl-sp.has::after { display: none; }
+.rl-sp:active::after { background: #fff6c8; box-shadow: 0 0 8px #fff6c8; }
+.rl-sp:disabled { cursor: default; }
 .rl-out-row .rl-pill { height: 36px; border-radius: 8px; font-size: 10px; letter-spacing: .8px; }
 .rl-cell { grid-column: span 2; display: flex; align-items: center; justify-content: space-between; padding: 0 9px; height: 36px; border-radius: 8px; box-sizing: border-box; background: linear-gradient(180deg, #050606, #101311); border: 1.5px solid #8a6d1a; }
 .rl-cell small { font: 600 8px/1 system-ui, sans-serif; letter-spacing: 1.5px; color: #9a9078; }
@@ -336,9 +341,9 @@ export default function RouletteGame({
       return;
     }
     const start = performance.now();
-    let frame = 0;
+        let frame = 0;
     const step = (t: number) => {
-            const k = Math.min(1, (t - start) / 900);
+      const k = Math.min(1, (t - start) / 900);
       setCounted(Math.round(target * (1 - Math.pow(1 - k, 3))));
       if (k < 1) frame = requestAnimationFrame(step);
     };
@@ -350,23 +355,23 @@ export default function RouletteGame({
   const bets: Bet[] = [];
   const biggest: Record<string, number> = {};
   for (const c of stack) {
-    const k = keyOf(c.type, c.number);
-    const found = bets.find((b) => keyOf(b.type, b.number) === k);
+    const k = keyOf(c.type, c.number, c.numbers);
+    const found = bets.find((b) => keyOf(b.type, b.number, b.numbers) === k);
     if (found) found.amount += c.value;
-    else bets.push({ type: c.type, number: c.number, amount: c.value });
+    else bets.push({ type: c.type, number: c.number, numbers: c.numbers, amount: c.value });
     biggest[k] = Math.max(biggest[k] ?? 0, c.value);
   }
   const total = bets.reduce((sum, b) => sum + b.amount, 0);
   const amountOn = (key: string) => {
-    const b = bets.find((x) => keyOf(x.type, x.number) === key);
+    const b = bets.find((x) => keyOf(x.type, x.number, x.numbers) === key);
     return b ? b.amount : 0;
   };
   const maxText = limit >= 1_000_000_000_000_000 ? "unlimited" : gbp(limit);
 
-  function place(type: string, number?: number) {
+  function place(type: string, number?: number, numbers?: number[]) {
     if (busy) return;
     setMessage("");
-    const onSpot = stack.filter((c) => keyOf(c.type, c.number) === keyOf(type, number)).length;
+    const onSpot = stack.filter((c) => keyOf(c.type, c.number, c.numbers) === keyOf(type, number, numbers)).length;
     if (onSpot >= MAX_CHIPS_PER_SPOT) {
       setMessage(`You can only put ${MAX_CHIPS_PER_SPOT} chips on one spot.`);
       return;
@@ -378,7 +383,7 @@ export default function RouletteGame({
     rouletteSound.unlock();
     rouletteSound.chip();
     setShown(null);
-    setStack((prev) => [...prev, { type, number, value: chip }]);
+    setStack((prev) => [...prev, { type, number, numbers, value: chip }]);
   }
 
   function undo() {
@@ -427,7 +432,7 @@ export default function RouletteGame({
     }
     const counts: Record<string, number> = {};
     for (const c of stack) {
-      const k = keyOf(c.type, c.number);
+      const k = keyOf(c.type, c.number, c.numbers);
       counts[k] = (counts[k] ?? 0) + 1;
     }
     if (Object.values(counts).some((n) => n * 2 > MAX_CHIPS_PER_SPOT)) {
@@ -545,7 +550,7 @@ export default function RouletteGame({
       const r = await fetch("/api/game/roulette", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bets: bets.map((b) => ({ type: b.type, number: b.number, amount: b.amount })) })
+        body: JSON.stringify({ bets: bets.map((b) => ({ type: b.type, number: b.number, numbers: b.numbers, amount: b.amount })) })
       });
       const body = await r.json().catch(() => ({}));
       if (!r.ok) {
@@ -641,7 +646,8 @@ export default function RouletteGame({
     fastRef.current = !fast;
     setFast(!fast);
   }
-    const landed = shown ? shown.result : null;
+
+  const landed = shown ? shown.result : null;
   const net = shown ? shown.payout - shown.bet : 0;
   const hubNumber = busy ? null : shown ? shown.result : history[0] ?? null;
   const redWord = (n: number) => (n === 0 ? "Zero" : `${n} ${REDS.has(n) ? "Red" : "Black"}`);
@@ -675,7 +681,7 @@ export default function RouletteGame({
           aria-pressed={sound}
           aria-label={sound ? "Sound on. Tap to turn off." : "Sound off. Tap to turn on."}
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" fillOpacity=".3" />
             {sound ? (
               <>
@@ -806,7 +812,7 @@ export default function RouletteGame({
               <g>
                 <circle cx={C} cy={C} r="62" fill={colourOf(hubNumber)} stroke="#f6dc7a" strokeWidth="5" />
                 <circle cx={C} cy={C} r="62" fill="url(#rlGloss)" />
-                <text x={C} y={C + 3} textAnchor="middle" dominantBaseline="central" fontSize="68" fontWeight="700" fill="#fff" stroke="rgba(0,0,0,.4)" strokeWidth="4" paintOrder="stroke" fontFamily={SERIF}>
+                <text x={C} y={C + 2} textAnchor="middle" dominantBaseline="central" fontSize="68" fontWeight="700" fill="#fff" stroke="rgba(0,0,0,.4)" strokeWidth="4" paintOrder="stroke" fontFamily={SERIF}>
                   {hubNumber}
                 </text>
               </g>
@@ -846,27 +852,57 @@ export default function RouletteGame({
           <div className="rl-drawer-body">
 {/* The outside bets */}
             <div className="rl-out">
-              <div className="rl-board">
-                {(() => {
-                  const cell = (type: string, num: number | undefined, text: string, cls: string, style?: CSSProperties) => {
-                    const amount = amountOn(keyOf(type, num));
-                    return (
-                      <button key={keyOf(type, num)} type="button" className={`rl-bc ${cls}${amount > 0 ? " has" : ""}`} style={style} onClick={() => place(type, num)} disabled={busy} aria-label={text}>
-                        {text}
-                        {amount > 0 && <i style={{ background: CHIP_COLOURS[biggest[keyOf(type, num)]] ?? "#a07a1a" }}>{short(amount)}</i>}
-                      </button>
-                    );
-                  };
-                  return [
-                                        cell("number", 0, "0", "zero", { gridColumn: 1, gridRow: "1 / 4" }),
-                    ...BOARD_ROWS.flatMap((row, ri) => [
-                      ...row.map((n, ci) => cell("number", n, String(n), REDS.has(n) ? "red" : "black", { gridColumn: ci + 2, gridRow: ri + 1 })),
-                      cell(`col${3 - ri}`, undefined, "2:1", "col", { gridColumn: 14, gridRow: ri + 1 })
-                    ]),
-                    ...DOZENS.map((d, di) => cell(d.type, undefined, d.text, "wide", { gridColumn: `${2 + di * 4} / span 4`, gridRow: 4 })),
-                    ...EVENS.map((e, ei) => cell(e.type, undefined, e.text, `wide ${e.tone ?? ""}`, { gridColumn: `${2 + ei * 2} / span 2`, gridRow: 5 }))
-                  ];
-                })()}
+              <div className="rl-scroll">
+                <div className="rl-board">
+                  {(() => {
+                    const cell = (type: string, num: number | undefined, text: string, cls: string, style: CSSProperties) => {
+                      const amount = amountOn(keyOf(type, num));
+                      return (
+                        <button key={keyOf(type, num)} type="button" className={`rl-bc ${cls}${amount > 0 ? " has" : ""}`} style={style} onClick={() => place(type, num)} disabled={busy} aria-label={text}>
+                          <span>{text}</span>
+                          {amount > 0 && <i style={{ background: CHIP_COLOURS[biggest[keyOf(type, num)]] ?? "#a07a1a" }}>{short(amount)}</i>}
+                        </button>
+                      );
+                    };
+                    // Where the lines of the board are, so bets on two, three, four or six numbers can sit on them.
+                    const colC = (k: number) => `calc(74px + (100% - 80px) * ${(k + 0.5) / 3} + ${k * 3}px)`;
+                    const colE = (k: number) => `calc(72.5px + (100% - 80px) * ${k / 3} + ${k * 3}px)`;
+                    const rowC = (r: number) => `${r * 31 + 14}px`;
+                    const rowE = (r: number) => `${r * 31 - 1.5}px`;
+                    const spot = (type: string, nums: number[], left: string, top: string, w: number, h: number) => {
+                      const key = keyOf(type, undefined, nums);
+                      const amount = amountOn(key);
+                      return (
+                        <button key={key} type="button" className={`rl-sp${amount > 0 ? " has" : ""}`} style={{ left, top, width: w, height: h }} onClick={() => place(type, undefined, nums)} disabled={busy} aria-label={`${type} ${nums.join(", ")}`}>
+                                                    {amount > 0 && <i style={{ background: CHIP_COLOURS[biggest[key]] ?? "#a07a1a" }}>{short(amount)}</i>}
+                        </button>
+                      );
+                    };
+                    const out: ReactElement[] = [cell("number", 0, "0", "zero", { gridColumn: "3 / span 3", gridRow: 1 })];
+                    for (let n = 1; n <= 36; n++) {
+                      out.push(cell("number", n, String(n), REDS.has(n) ? "red" : "black", { gridColumn: 3 + ((n - 1) % 3), gridRow: Math.ceil(n / 3) + 1 }));
+                    }
+                    for (let k = 0; k < 3; k++) out.push(cell(`col${k + 1}`, undefined, "2:1", "col", { gridColumn: 3 + k, gridRow: 14 }));
+                    DOZENS.forEach((d, di) => out.push(cell(d.type, undefined, d.text, "side", { gridColumn: 2, gridRow: `${2 + di * 4} / span 4` })));
+                    EVENS.forEach((e, ei) => out.push(cell(e.type, undefined, e.text, `side ${e.tone ?? ""}`, { gridColumn: 1, gridRow: `${2 + ei * 2} / span 2` })));
+                    // Next to the zero
+                    for (let k = 0; k < 3; k++) out.push(spot("split", [0, k + 1], colC(k), rowE(1), 40, 12));
+                    for (let k = 1; k <= 2; k++) out.push(spot("street", [0, k, k + 1], colE(k), rowE(1), 16, 14));
+                    for (let r = 1; r <= 12; r++) {
+                      out.push(spot("street", [3 * r - 2, 3 * r - 1, 3 * r], colE(0), rowC(r), 14, 16));
+                      for (let k = 1; k <= 2; k++) out.push(spot("split", [3 * r - 3 + k, 3 * r - 2 + k], colE(k), rowC(r), 12, 16));
+                      if (r >= 2) {
+                        for (let k = 0; k < 3; k++) out.push(spot("split", [3 * (r - 1) - 2 + k, 3 * r - 2 + k], colC(k), rowE(r), 40, 12));
+                        for (let k = 1; k <= 2; k++) {
+                          const a = 3 * (r - 1) - 2 + (k - 1);
+                          out.push(spot("corner", [a, a + 1, a + 3, a + 4], colE(k), rowE(r), 16, 14));
+                        }
+                        out.push(spot("line", [3 * r - 5, 3 * r - 4, 3 * r - 3, 3 * r - 2, 3 * r - 1, 3 * r], colE(0), rowE(r), 14, 14));
+                      }
+                    }
+                    return out;
+                  })()}
+                </div>
               </div>
               <div className="rl-bwrow">
                 <div className="rl-cell">
@@ -896,17 +932,11 @@ export default function RouletteGame({
               </div>
 
               <div className="rl-pills">
-                <button type="button" className="rl-pill" onClick={undo} disabled={busy || stack.length === 0}>
-                  UNDO
-                </button>
                 <button type="button" className="rl-pill" onClick={clearAll} disabled={busy || stack.length === 0}>
                   CLEAR
                 </button>
                 <button type="button" className="rl-pill" onClick={repeatBet} disabled={busy || lastStack.length === 0}>
                   REPEAT
-                </button>
-                <button type="button" className={`rl-pill${fast ? " on" : ""}`} onClick={toggleFast} aria-pressed={fast}>
-                  FAST
                 </button>
               </div>
             </div>
@@ -926,8 +956,14 @@ export default function RouletteGame({
             <button type="button" className={`rl-pill${auto ? " on" : ""}`} onClick={toggleAuto} aria-pressed={auto}>
               AUTO
             </button>
+            <button type="button" className={`rl-pill${fast ? " on" : ""}`} onClick={toggleFast} aria-pressed={fast}>
+              FAST
+            </button>
             <button type="button" className="rl-spin" onClick={() => void spin()} disabled={busy} aria-label="Spin">
               {busy ? "…" : "SPIN"}
+            </button>
+            <button type="button" className="rl-pill" onClick={undo} disabled={busy || stack.length === 0}>
+              UNDO
             </button>
             <button type="button" className="rl-pill" onClick={doubleUp} disabled={busy || stack.length === 0}>
               DOUBLE
