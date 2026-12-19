@@ -85,7 +85,7 @@ export default async function CrewProfile({
 
   const council = crew.members.filter((m) => m.crewRole === "council" && m.username !== crew.leader.username).length;
   const roleOf = (m: { username: string; crewRole: string }) =>
-    m.username === crew.leader.username ? 0 : m.crewRole === "council" ? 1 : 2;
+    m.username === crew.leader.username ? 0 : m.crewRole === "council" ? 1 : m.crewRole === "enforcer" ? 2 : 3;
   const members = [...crew.members].sort((a, b) => roleOf(a) - roleOf(b) || a.username.localeCompare(b.username));
 
   const created = crew.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
@@ -157,7 +157,7 @@ export default async function CrewProfile({
             Members
           </Link>
         </div>
-        {!showMembers ? (
+                {!showMembers ? (
           <div style={{ ...panel, borderTop: "1px solid #6b5d3a", padding: "10px 10px", textAlign: "center" }}>
             <div style={{ fontWeight: 700, color: "#f7efdb", fontSize: 13, marginBottom: 6, overflowWrap: "anywhere" }}>{crew.name}</div>
             <div style={{ overflowWrap: "anywhere", lineHeight: 1.45, color: "#e4dac3" }}>
@@ -187,7 +187,7 @@ export default async function CrewProfile({
             {members.map((m) => {
               const online = Date.now() - m.updatedAt.getTime() < ONLINE_MS;
               const dead = m.health <= 0;
-              const role = m.username === crew.leader.username ? "Leader" : m.crewRole === "council" ? "Council" : null;
+              const role = m.username === crew.leader.username ? "Leader" : m.crewRole === "council" ? "Council" : m.crewRole === "enforcer" ? "Enforcer" : null;
               return (
                 <div key={m.username} style={{ display: "grid", justifyItems: "center", gap: 2, minWidth: 0, maxWidth: "100%" }}>
                   <Link
