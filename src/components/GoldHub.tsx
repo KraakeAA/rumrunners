@@ -50,6 +50,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
   const g = useGame();
   const [info, setInfo] = useState<Info | null>(null);
   const [pick, setPick] = useState("");
+  const [qty, setQty] = useState(1);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [good, setGood] = useState(false);
@@ -135,7 +136,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
       const r = await fetch("/api/gold", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ item: item.key })
+        body: JSON.stringify({ item: item.key, qty: item.key === "bullets" ? qty : 1 })
       });
       const j = await r.json().catch(() => ({}));
       setGood(r.ok);
@@ -144,6 +145,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
         if (typeof j.gold === "number") setGold(j.gold);
         if (typeof j.bullets === "number") setBullets(j.bullets);
         setPick("");
+        setQty(1);
         refresh();
       }
     } catch {
@@ -155,6 +157,8 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
   }
 
   const chosen = GOLD_SHOP.find((i) => i.key === pick);
+  const lots = chosen?.key === "bullets" ? Math.max(1, Math.min(100, qty)) : 1;
+  const totalCost = chosen ? goldCost(chosen, FREE_OC_RESET, FREE_TRAVEL_RESET) * lots : 0;
   const gold = info?.gold ?? g.gold;
 
   return (
@@ -227,7 +231,19 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
             <span style={{ fontSize: 12, color: GOLD_MUTED, minWidth: 0 }}>
               {chosen ? (
                 <>
-                  <span style={{ color: "#f7efdb" }}>{chosen.name}</span> for {goldCost(chosen, FREE_OC_RESET, FREE_TRAVEL_RESET)} gold
+                  {chosen.key === "bullets" && (
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={100}
+                      value={qty}
+                      onChange={(e) => setQty(Math.max(1, Math.min(100, Math.floor(Number(e.target.value)) || 1)))}
+                      aria-label="How many lots of 50 bullets"
+                      style={{ width: 44, marginRight: 5, padding: "2px 4px", fontSize: 13, textAlign: "center", color: "#f7efdb", background: "#0e1512", border: "1px solid #6b5d3a", borderRadius: 3 }}
+                    />
+                  )}
+                  <span style={{ color: "#f7efdb" }}>{chosen.key === "bullets" ? `× 50 Bullets (${n(50 * lots)})` : chosen.name}</span> for {n(totalCost)} gold
                 </>
               ) : (
                 "Choose an item"
@@ -242,7 +258,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
                   setMessage("Choose an item first.");
                   return;
                 }
-                if (gold < goldCost(chosen, FREE_OC_RESET, FREE_TRAVEL_RESET)) {
+                if (gold < totalCost) {
                   setGood(false);
                   setMessage("You can't afford this.");
                   return;
@@ -267,8 +283,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
           </div>
         </>
       )}
-
-      {tab === "Purchase Gold" && (
+            {tab === "Purchase Gold" && (
         <>
           <div style={bar}>Purchase Gold</div>
           <div style={panel}>
