@@ -12,12 +12,16 @@ import { TESTER_GEAR } from "@/lib/testing";
 import { canWield, cleanEquipped, equipmentStats, findByType, findItem, itemKey, slotOf } from "@/lib/store";
 import { isHeadAdmin } from "@/lib/staff";
 import { CREW_LOG_IN, crewLog } from "@/lib/crew-log";
+import { WALL_SELECT, counts, layerState, lockedNow, settleLayers, wallInSeconds } from "@/lib/crew-layers";
 import {
   COUNTED_CREWS,
   CREW_CHANGE_COST,
   CREW_TAX_OPTIONS,
   CREW_COST,
+  LAYER_FEE,
+  LAYER_WARMUP_MS,
   MAX_ANSWER_LENGTH,
+  MAX_COUNCIL,
   MAX_CREWS,
   MAX_MEMBERS,
   MAX_MOTTO_LENGTH,
@@ -57,6 +61,7 @@ async function view(playerId: string) {
 
   let mine = null;
   if (me.crewId) {
+    await settleLayers(prisma, me.crewId);
     const crew = await prisma.crew.findUnique({
       where: { id: me.crewId },
       select: {
@@ -69,8 +74,12 @@ async function view(playerId: string) {
         tax: true,
         leaderId: true,
         createdAt: true,
+        layersOn: true,
+        layersStartAt: true,
+        layersPaidUntil: true,
+        lockUntil: true,
         leader: { select: { username: true } },
-        members: { select: { id: true, username: true, rank: true, rankLevel: true, crewRole: true } }
+        members: { select: { ...WALL_SELECT, rank: true, rankLevel: true } }
       }
     });
     if (crew) {
@@ -124,13 +133,25 @@ async function view(playerId: string) {
         canManage,
         leaderName: crew.leader.username,
         createdAt: crew.createdAt.toISOString(),
+        layers: {
+          state: layerState(crew),
+          startsAt: crew.layersStartAt ? crew.layersStartAt.toISOString() : null,
+          paidUntil: crew.layersPaidUntil ? crew.layersPaidUntil.toISOString() : null,
+          fee: LAYER_FEE,
+          maxCouncil: MAX_COUNCIL
+        },
+        lockUntil: lockedNow(crew.lockUntil) ? crew.lockUntil!.toISOString() : null,
         members: crew.members
           .map((m) => ({
             username: m.username,
             rank: m.rank,
             isLeader: m.id === crew.leaderId,
             role: m.id === crew.leaderId ? "leader" : m.crewRole === "council" ? "council" : "member",
-            donated: givenBy.get(m.id) ?? 0
+            donated: givenBy.get(m.id) ?? 0,
+            dead: m.health <= 0,
+            // Seconds before a freshly revived member counts towards a wall again.
+            wallIn: m.health > 0 ? wallInSeconds(m) : 0,
+            counts: counts(m)
           }))
           .sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role] || a.username.localeCompare(b.username)),
         applications
@@ -253,6 +274,20 @@ export async function POST(req: Request) {
       return leader || me.crewRole === "council" ? { ...c, leader } : null;
     };
 
+    // Layer fees come due whenever the crew is touched. While the crew is locked down after a death, nothing that moves
+    // people or money can happen.
+    if (me.crewId) {
+      await settleLayers(prisma, me.crewId);
+      const locked = ["withdraw", "pay", "payall", "gear", "kick", "promote", "demote", "leave", "transfer", "disband"].includes(action) || (action === "review" && body.accept === true);
+      if (locked) {
+        const row = await prisma.crew.findUnique({ where: { id: me.crewId }, select: { lockUntil: true } });
+        if (row && lockedNow(row.lockUntil)) {
+          const until = row.lockUntil!.toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" });
+          throw new Refuse(`The crew is locked down after a death. Nobody can join, leave or be moved, and the bank is frozen, until ${until}.`);
+        }
+      }
+    }
+
     let message = "";
 
     // ---------------------------------------------------------------- start
@@ -274,7 +309,7 @@ export async function POST(req: Request) {
         if (!player) throw new Refuse("Player not found.");
         if (player.crewId) throw new Refuse("You are already in a crew.");
         // The head administrator's crew has its own Staff slot, so it never uses up one of the 10 places.
-        if (!isHeadAdmin(me.user) && (await tx.crew.count({ where: COUNTED_CREWS })) >= MAX_CREWS) {
+                if (!isHeadAdmin(me.user) && (await tx.crew.count({ where: COUNTED_CREWS })) >= MAX_CREWS) {
           throw new Refuse(`There are already ${MAX_CREWS} crews. No more can be started.`);
         }
         const taken = await tx.crew.findFirst({
@@ -503,7 +538,7 @@ export async function POST(req: Request) {
       }
       if (!isCrewColour(body.color)) return NextResponse.json({ error: "Choose one of the colours." }, { status: 400 });
       const color = body.color;
-      await prisma.$transaction(async (tx) => {
+            await prisma.$transaction(async (tx) => {
         const current = await tx.crew.findUnique({ where: { id: crew.id }, select: { color: true } });
         if (current?.color === color) throw new Refuse("That is already the crew's colour.");
         const colourTaken = await tx.crew.findFirst({ where: { color, id: { not: crew.id } }, select: { id: true } });
@@ -556,6 +591,84 @@ export async function POST(req: Request) {
       });
       await mail(target.id, crew.name, `${crew.name} sent you ${gbp(received)}`, `${userTag(me.username)} sent you ${gbp(received)} from the crew bank.`);
       message = `You sent ${target.username} ${gbp(amount)} from the crew bank. ${gbp(fee)} was taken as the 10% fee, so they received ${gbp(received)}.`;
+    }
+
+    // ---------------------------------------------------------------- pay all
+    else if (action === "payall") {
+      const amount = Number(body.amount);
+      if (!Number.isSafeInteger(amount) || amount < 1) {
+        return NextResponse.json({ error: "Enter a whole number of pounds." }, { status: 400 });
+      }
+      const crew = await manage();
+      if (!crew || !crew.leader) {
+        return NextResponse.json({ error: "Only the leader can send crew money to members." }, { status: 403 });
+      }
+      const { received, fee } = splitTransfer(amount);
+      let paid: { id: string; username: string }[] = [];
+      await prisma.$transaction(async (tx) => {
+        // Everyone alive in the crew except the leader. The dead are skipped.
+        const people = await tx.player.findMany({
+          where: { crewId: crew.id, NOT: { id: me.id }, health: { gt: 0 } },
+          select: { id: true, username: true },
+          orderBy: { id: "asc" }
+        });
+        if (people.length === 0) throw new Refuse("There's nobody else alive in the crew to pay.");
+        for (const person of people) await lockPlayerId(tx, person.id);
+        const total = amount * people.length;
+        // All or nothing: if the bank can't cover every member, nobody is paid.
+        const taken = await tx.crew.updateMany({
+          where: { id: crew.id, bank: { gte: total } },
+          data: { bank: { decrement: total } }
+        });
+        if (taken.count !== 1) {
+          throw new Refuse(`${gbp(amount)} each to ${people.length} members needs ${gbp(total)} and the crew bank doesn't hold that, so nothing was sent.`);
+        }
+        await tx.player.updateMany({ where: { id: { in: people.map((x) => x.id) } }, data: { money: { increment: received } } });
+        await crewLog(tx, {
+          crewId: crew.id,
+          kind: "pay",
+          actor: me.username,
+          target: `All members (${people.length})`,
+          amount: total,
+          note: `${people.length} × ${gbp(amount)}; each received ${gbp(received)} after the ${gbp(fee)} fee`
+        });
+        paid = people;
+      });
+      for (const person of paid) {
+        await mail(person.id, crew.name, `${crew.name} sent you ${gbp(received)}`, `${userTag(me.username)} sent every member ${gbp(amount)} from the crew bank. You received ${gbp(received)}.`);
+      }
+      message = `You sent ${gbp(amount)} to each of ${paid.length} members from the crew bank (${gbp(amount * paid.length)} in all). The 10% fee was taken, so each received ${gbp(received)}. Dead members are skipped.`;
+    }
+
+    // ---------------------------------------------------------------- layers
+    else if (action === "layers") {
+      const crew = await manage();
+      if (!crew || !crew.leader) {
+        return NextResponse.json({ error: "Only the leader can switch the layers." }, { status: 403 });
+      }
+      const row = await prisma.crew.findUnique({
+        where: { id: crew.id },
+        select: { layersOn: true, layersStartAt: true, layersPaidUntil: true }
+      });
+      if (!row) return NextResponse.json({ error: "Crew not found." }, { status: 404 });
+      if (body.on === true) {
+        if (row.layersOn) return NextResponse.json({ error: "The layers are already on." }, { status: 400 });
+        await prisma.crew.update({
+          where: { id: crew.id },
+          data: { layersOn: true, layersStartAt: new Date(Date.now() + LAYER_WARMUP_MS), layersPaidUntil: null }
+        });
+        message = `Layers switched on. The walls go up in 24 hours, free until then, and you can cancel before. From then on the crew bank pays ${gbp(LAYER_FEE)} every hour. Miss one and they fall at once.`;
+      } else {
+        if (!row.layersOn) return NextResponse.json({ error: "The layers are already off." }, { status: 400 });
+        const wasUp = layerState(row) === "up";
+        await prisma.crew.update({
+          where: { id: crew.id },
+          data: { layersOn: false, layersStartAt: null, layersPaidUntil: null }
+        });
+        message = wasUp
+          ? "Layers switched off. Everyone in the crew is open to a shot. Switching them on again takes 24 hours."
+          : "Layers cancelled.";
+      }
     }
 
     // ------------------------------------------------------------------ gear
@@ -632,7 +745,7 @@ export async function POST(req: Request) {
       }
       // Council can remove members only. The leader can remove anyone.
       if (!crew.leader && target.crewRole === "council") {
-        return NextResponse.json({ error: "Only the leader can remove a council member." }, { status: 403 });
+                return NextResponse.json({ error: "Only the leader can remove a council member." }, { status: 403 });
       }
       await prisma.player.update({ where: { id: target.id }, data: { crewId: null, crewRole: "member" } });
       await mail(target.id, crew.name, `Removed from ${crew.name}`, `You have been removed from ${crew.name}.`);
@@ -653,6 +766,9 @@ export async function POST(req: Request) {
       if (target.id === me.id) return NextResponse.json({ error: "You are already the leader." }, { status: 400 });
       const up = action === "promote";
       if (up && target.crewRole === "council") return NextResponse.json({ error: "They are already on the council." }, { status: 400 });
+      if (up && (await prisma.player.count({ where: { crewId: crew.id, crewRole: "council" } })) >= MAX_COUNCIL) {
+        return NextResponse.json({ error: `The council is full: ${MAX_COUNCIL} members at most.` }, { status: 400 });
+      }
       if (!up && target.crewRole !== "council") return NextResponse.json({ error: "They are already a member." }, { status: 400 });
       await prisma.player.update({ where: { id: target.id }, data: { crewRole: up ? "council" : "member" } });
       await mail(
