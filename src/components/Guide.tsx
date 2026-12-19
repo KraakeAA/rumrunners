@@ -157,7 +157,7 @@ const CHAPTERS: Chapter[] = [
       ] }
     ]
   },
-  {
+    {
     id: "crimes",
     title: "Crimes",
     blocks: [
@@ -168,22 +168,23 @@ const CHAPTERS: Chapter[] = [
       { p: "The wait after a crime is 10 seconds plus 10 more for each 10 energy it costs." },
       { p: "Police raids: every few hours the police flood one city for 15 minutes. The Cities page flashes that city red, and a banner shows on the Crimes page if you are there. While the raid lasts, crimes in that city pay 50% more, but you are twice as likely to be caught and jailed. Organised crimes and major crimes are not affected." },
       { rows: [
-        ["Pickpocket", "rank 1 · 10 energy · £1–4 · 25 tries to master"],
-        ["Street Robbery", "rank 1 · 10 energy · £4–10 · 37 tries"],
-        ["Shop Job", "rank 2 · 20 energy · £9–21 · 49 tries"],
-        ["Car Break-In", "rank 3 · 20 energy · £13–30 · 61 tries"],
-        ["Warehouse Score", "rank 4 · 30 energy · £20–48 · 73 tries"],
-        ["Pub Shakedown", "rank 5 · 30 energy · £30–65 · 85 tries"],
-        ["Lorry Hijack", "rank 6 · 30 energy · £38–85 · 97 tries"],
-        ["Armoured Van", "rank 6 · 40 energy · £55–130 · 109 tries"],
-        ["Jewellery Heist", "rank 7 · 40 energy · £110–240 · 121 tries"],
-        ["Dockside Smuggling Run", "rank 8 · 40 energy · £175–375 · 133 tries"],
-        ["Bank Job", "rank 10 · 50 energy · £275–600 · 145 tries"],
-        ["Train Robbery", "rank 11 · 50 energy · £450–950 · 157 tries"],
-        ["Casino Heist", "rank 12 · 60 energy · £1,500–3,500 · 169 tries"],
-        ["Gold Bullion Heist", "rank 12 · 60 energy · £2,100–4,800 · 181 tries"]
+        ["Pickpocket", "rank 1 · 10 energy · £1–4 · 25 tries to master · drops a cigarette"],
+        ["Street Robbery", "rank 1 · 10 energy · £4–10 · 37 tries · drops a cigarette"],
+        ["Shop Job", "rank 2 · 20 energy · £9–21 · 49 tries · drops a strong coffee"],
+        ["Car Break-In", "rank 3 · 20 energy · £13–30 · 61 tries · drops a packet of 20 cigarettes"],
+        ["Warehouse Score", "rank 4 · 30 energy · £20–48 · 73 tries · drops a pint of beer, very rarely a loot box"],
+        ["Pub Shakedown", "rank 5 · 30 energy · £30–65 · 85 tries · drops a pint of beer, very rarely a loot box"],
+        ["Lorry Hijack", "rank 6 · 30 energy · £38–85 · 97 tries · drops a railway pass, very rarely a loot box"],
+        ["Armoured Van", "rank 6 · 40 energy · £55–130 · 109 tries · drops a loot box"],
+        ["Jewellery Heist", "rank 7 · 40 energy · £110–240 · 121 tries · drops a strong coffee"],
+        ["Dockside Smuggling Run", "rank 8 · 40 energy · £175–375 · 133 tries · drops a joint"],
+        ["Bank Job", "rank 10 · 50 energy · £275–600 · 145 tries · drops a loot box"],
+        ["Train Robbery", "rank 11 · 50 energy · £450–950 · 157 tries · drops a railway pass"],
+        ["Casino Heist", "rank 12 · 60 energy · £1,500–3,500 · 169 tries · drops a joint"],
+        ["Gold Bullion Heist", "rank 12 · 60 energy · £2,100–4,800 · 181 tries · drops a loot box"]
       ] },
-      { tip: "Pay is shown before bonuses. Stamina training lowers the energy cost of every crime." }
+      { tip: "Pay is shown before bonuses. Stamina training lowers the energy cost of every crime." },
+      { p: "Drops: a successful job can turn up an item, shown at the end of each crime above. It goes in your Items. Only the item shown can drop, and the chance is small: bigger crimes have a better chance because they cost more energy, so a full tank finds about the same number of each item whichever crime you do. What each item does is in the Energy chapter." }
     ]
   },
   {
@@ -294,7 +295,7 @@ const CHAPTERS: Chapter[] = [
       ] }
     ]
   },
-  {
+    {
     id: "smuggling",
     title: "Smuggling",
     blocks: [
@@ -449,7 +450,7 @@ const CHAPTERS: Chapter[] = [
       { tip: "The police car, if you ever find one, makes its driver never fail, halves everyone else's chance of slipping, and pays 1.6 times the vault." }
     ]
   },
-  {
+    {
     id: "crews",
     title: "Crews",
     blocks: [
@@ -616,7 +617,6 @@ const CHAPTERS: Chapter[] = [
     ]
   }
 ];
-
 const GOLD = "#e4c04d";
 const LINE = "#6b5d3a";
 const bar: CSSProperties = {
