@@ -1858,7 +1858,7 @@ export default function GameShell({
               cursor: "pointer"
             }}
           >
-            <TopIcon src="/images/icons/auction.webp" size={32} lit={auctionLive} fallback={<>🔨</>} />
+            <TopIcon src="/images/icons/auction.webp" size={32} lit={auctionLive} tint fallback={<>🔨</>} />
             {auctionLots > 0 && (
               <span
                 style={{
@@ -1908,7 +1908,8 @@ export default function GameShell({
               src="/images/icons/mail.webp"
               size={28}
               lit={(liveUnread ?? status.unreadMail) > 0}
-                            fallback={
+              tint
+              fallback={
             <svg
               aria-hidden="true"
               width="18"
