@@ -346,17 +346,18 @@ export default function KenoGame({
     <section
       ref={sectionRef}
       style={{
-        width: "calc(100% + 6px)",
-        margin: "0 -3px",
         boxSizing: "border-box",
         overflow: "hidden",
         ...(frame
           ? {
-              // The gold Art Deco frame, sliced so the corners stay sharp on any screen.
-              border: "22px solid transparent",
-              borderImage: `url(${frame.src}) ${frame.slice} fill / 22px stretch`,
+              // The gold Art Deco frame is drawn in the margin around the panel, so the panel inside looks the same as before.
+              // Frame 16px wide: 5px of it is the border, the other 11px sits outside, in the margin.
+              width: "auto",
+              margin: "13px 12px",
+              border: "5px solid transparent",
+              borderImage: `url(${frame.src}) ${frame.slice} fill / 16px / 11px stretch`,
             }
-          : { border: "2px solid #b9a36a", borderRadius: 6 }),
+          : { width: "calc(100% + 6px)", margin: "0 -3px", border: "2px solid #b9a36a", borderRadius: 6 }),
         background: panelBg,
         color: "#e8e0d4",
         boxShadow: "0 2px 12px rgba(0,0,0,.65)",
@@ -389,7 +390,8 @@ export default function KenoGame({
         </strong>
         <InfoButton game="Keno" />
       </div>
-            <div
+
+      <div
         style={{
           minHeight: 21,
           padding: "3px 8px",
@@ -416,8 +418,7 @@ export default function KenoGame({
           <span>Rumrunners</span>
                 )}
       </div>
-
-      <div
+            <div
         style={{
           margin: "13px auto 18px",
           width: "95%",
