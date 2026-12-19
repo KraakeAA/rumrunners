@@ -15,6 +15,7 @@ type Hunt = {
   shots: number;
   targetCity: string | null;
   bulletsNeeded: number | null;
+  layered?: boolean; // his crew's walls are still standing: a shot would kill the shooter
 };
 type Statement = {
   id: string;
@@ -181,7 +182,7 @@ export default function WhackSection({
     }
     setBusy(false);
   }
-    const targets = (data?.hunts ?? []).filter(
+  const targets = (data?.hunts ?? []).filter(
     (h) => isAdmin
       ? h.status === "found" || h.status === "searching"
       : h.status === "found" && h.windowEndsAt && new Date(h.windowEndsAt).getTime() > now
@@ -301,7 +302,7 @@ export default function WhackSection({
               type="button"
               onClick={() => setTab(t)}
               style={{
-                flex: 1,
+                                flex: 1,
                 padding: "6px 4px",
                 fontFamily: "Georgia, serif",
                 fontSize: 13,
@@ -373,7 +374,7 @@ export default function WhackSection({
           ) : (
             targets.map((h) => {
               const live = isAdmin || (h.status === "found" && h.windowEndsAt && new Date(h.windowEndsAt).getTime() > now);
-                            const where = h.targetCity ?? h.foundCity;
+              const where = h.targetCity ?? h.foundCity;
               const here = isAdmin || data.city === where;
               const state = h.status === "searching" ? "Searching" : live ? "Found" : "Cold";
               const stateColor = h.status === "searching" ? "#8ec9e8" : live ? "#7fe08f" : "#b7ad93";
@@ -406,6 +407,11 @@ export default function WhackSection({
                   {live && !here && (
                     <div style={{ fontSize: 11, color: "#e08f7f", marginTop: 8, textAlign: "center" }}>
                       Take the railway to {where} first.
+                    </div>
+                  )}
+                  {live && here && h.layered && (
+                    <div style={{ marginTop: 8, padding: "6px 8px", borderRadius: 6, background: "#4a1f1a", border: "1px solid #b3403a", fontSize: 12, color: "#ffd9d2", textAlign: "center" }}>
+                      His crew's layers are up. The men in front of him are still standing, so a shot at him now will kill you instead. Break the layers first.
                     </div>
                   )}
                   {live && here && (
