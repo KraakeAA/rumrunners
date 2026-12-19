@@ -179,7 +179,7 @@ export async function buildEdition(day: string): Promise<Edition> {
     ? await prisma.pastLife.findMany({ where: { userId: { in: staffIds } }, select: { username: true } })
     : [];
   const hidden = new Set(
-    [...staffUsers.map((u) => u.player?.username ?? ""), ...staffPast.map((p) => p.username)].filter(Boolean).map((n) => n.toLowerCase())
+        [...staffUsers.map((u) => u.player?.username ?? ""), ...staffPast.map((p) => p.username)].filter(Boolean).map((n) => n.toLowerCase())
   );
   const isStaff = (name: string | null | undefined) => !!name && hidden.has(name.toLowerCase());
 
@@ -253,16 +253,16 @@ export async function buildEdition(day: string): Promise<Edition> {
     candidates.push({
       score: 100,
       story: {
-        kicker: "CLERKENWELL",
-        headline: "DON MORETTI SLAIN AT DINNER",
-        deck: `Restaurant raid ends reign of Clerkenwell boss · Yard inspector arrested · ${tag(finale.name)} named in underworld whispers`,
+        kicker: "WAPPING",
+        headline: "CROWN WHARF OWNER BROUGHT DOWN AT WAPPING",
+        deck: `Dock magnate Arthur Blackwood falls at the quay · Yard inspector in custody · ${tag(finale.name)} named in underworld whispers`,
         body: [
-          `Ristorante Moretti fell silent last night when the dinner of Don Salvatore Moretti, long held to be master of Little Italy, was brought to a violent end.`,
-          `Witnesses speak of motor cars full of Glasgow men at the back door and dockers from Liverpool on the street outside. In the underworld, one name is on every tongue: ${tag(finale.name)}.`,
-          `In a further twist, Inspector Albert Crane of the Flying Squad was taken into custody at dawn after this newspaper received a list of banknote serial numbers. The Yard declined to comment.`
+          `Crown Wharf fell silent at midnight when its owner, Arthur Blackwood, long known to his drivers as the Undertaker, was brought down on the original square quay at Wapping.`,
+          `The dock owners met in emergency session after receiving a copy of a second set of wage books. Seven men, it is said, were paid on paper and never worked a shift. In the underworld, one name is on every tongue: ${tag(finale.name)}.`,
+          `In a further twist, Inspector Albert Crane of the Flying Squad has made a signed statement and is in custody. The Yard declined to comment.`
         ],
         image: "/images/banners/whack.webp",
-        caption: "The scene in Clerkenwell this morning. Police have closed the street."
+        caption: "The quay at Wapping this morning. Police have closed the gates."
       }
     });
   }
@@ -376,7 +376,7 @@ export async function buildEdition(day: string): Promise<Edition> {
   const lead: Story =
     candidates[0]?.story ?? {
       kicker: "CITY DESK",
-      headline: pick(r, ["A QUIET DAY IN THE UNDERWORLD", "CALM BEFORE THE STORM?", "NOTHING TO REPORT, SAYS THE YARD"]),
+            headline: pick(r, ["A QUIET DAY IN THE UNDERWORLD", "CALM BEFORE THE STORM?", "NOTHING TO REPORT, SAYS THE YARD"]),
       deck: "Police claim the streets are safe · Nobody believes them",
       body: [
         "The Yard reports a quiet day across all five cities. Our readers will draw their own conclusions.",
