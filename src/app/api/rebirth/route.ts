@@ -134,8 +134,9 @@ export async function POST(req: Request) {
       await tx.message.deleteMany({ where: { toId: me.id } });
       // Witness statements are part of the old life's belongings.
       await tx.statement.deleteMany({ where: { ownerId: me.id } });
-      // A crew leader's crew ends with them; a member simply leaves.
+      // A crew leader's crew ends with them (it normally ended the moment they were shot). A member keeps their place.
       await tx.crewApplication.deleteMany({ where: { playerId: me.id } });
+      const leaderOfCrew = (await tx.crew.count({ where: { leaderId: me.id } })) > 0;
       await tx.crew.deleteMany({ where: { leaderId: me.id } });
       // Detectives he hired, and any still looking for him, die with the old life.
       await tx.hunt.deleteMany({ where: { OR: [{ hunterId: me.id }, { targetId: me.id }] } });
@@ -162,8 +163,10 @@ export async function POST(req: Request) {
         where: { id: me.id },
         data: {
           username: newName,
-          crewId: null,
-          crewRole: "member",
+          // Back in the crew, but not counted towards its layers for 24 hours. (A leader's crew was deleted above.)
+          ...(me.crewId && !leaderOfCrew
+            ? { crewRevivedAt: new Date() }
+            : { crewId: null, crewRole: "member", crewRevivedAt: null }),
           rank: "Scum",
           rankLevel: 1,
           money: 500,
