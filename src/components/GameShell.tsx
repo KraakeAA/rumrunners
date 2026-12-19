@@ -493,7 +493,7 @@ function AuctionBannerArt({ lot }: { lot: AuctionNew }) {
 }
 // A top-bar icon picture (public/images/icons/<name>.webp). It glows while "lit" (new mail, or
 // someone in jail). If the picture is missing, the old drawn icon is shown instead.
-function TopIcon({ src, lit, size, fallback }: { src: string; lit: boolean; size: number; fallback: ReactNode }) {
+function TopIcon({ src, lit, size, fallback, tint = false }: { src: string; lit: boolean; size: number; fallback: ReactNode; tint?: boolean }) {
   const [bad, setBad] = useState(false);
   if (bad) return <>{fallback}</>;
   return (
@@ -516,8 +516,15 @@ function TopIcon({ src, lit, size, fallback }: { src: string; lit: boolean; size
           height: size,
           objectFit: "contain",
           opacity: lit ? 1 : 0.7,
-          filter: lit ? undefined : "drop-shadow(0 1px 2px #000)",
-          animation: lit ? "rrIconGlow 1.8s ease-in-out infinite" : undefined
+                    // tint: the icon simply turns yellow when lit, with no glow.
+          filter: tint
+            ? lit
+              ? "sepia(1) saturate(6) hue-rotate(6deg) brightness(1.4)"
+              : "drop-shadow(0 1px 2px #000)"
+            : lit
+              ? undefined
+              : "drop-shadow(0 1px 2px #000)",
+          animation: lit && !tint ? "rrIconGlow 1.8s ease-in-out infinite" : undefined
         }}
       />
     </>
@@ -1977,7 +1984,7 @@ export default function GameShell({
               cursor: "pointer"
             }}
           >
-            <TopIcon src="/images/icons/jail.webp" size={26} lit={jailCount > 0} fallback={<>▥</>} />
+            <TopIcon src="/images/icons/jail.webp" size={26} lit={jailCount > 0} tint fallback={<>▥</>} />
             {jailCount > 0 && (
               <span
                 style={{
