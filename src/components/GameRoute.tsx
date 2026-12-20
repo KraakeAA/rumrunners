@@ -20,6 +20,7 @@ import MailboxSection from "@/components/Mailbox";
 import OrganisedCrimeSection from "@/components/OrganisedCrime";
 import SendLetterSection from "@/components/SendLetter";
 import WhackSection from "@/components/WhackSection";
+import TesterKit from "@/components/TesterKit";
 import { TravelSection } from "@/components/Travel";
 import { BulletFactorySection } from "@/components/Venues";
 import StockMarketSection from "@/components/StockMarket";
@@ -122,5 +123,10 @@ export default function GameRoute({ page, tab }: { page: GamePage; tab?: GoldTab
   if (page === "Auction House") return <AuctionHouse onCash={g.setMoney} />;
   if (page === "Organised Crime") return <OrganisedCrimeSection />;
   if (page === "Travel") return <TravelSection onArrive={g.setCurrentCity} isAdmin={g.isAdmin} onChanged={g.refresh} />;
-  return <WhackSection onCash={g.setMoney} isAdmin={g.isAdmin} />;
+  return (
+    <>
+      <TesterKit />
+      <WhackSection onCash={g.setMoney} isAdmin={g.isAdmin} />
+    </>
+  );
 }
