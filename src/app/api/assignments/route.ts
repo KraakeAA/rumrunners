@@ -5,12 +5,18 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { lockPlayer } from "@/lib/lock";
 import { BOOZE_CITIES } from "@/lib/booze";
+import { levelFromXp } from "@/lib/game";
+import { rankForLevel } from "@/lib/ranks";
+import { notifyPromotion } from "@/lib/promotion";
 import {
   ASSIGN_WAIT_MS,
   TEMPLATES,
   assignmentPay,
+  difficultyOf,
   fill,
   parseAssignState,
+  parseAssignStats,
+  standingFor,
   type AssignState
 } from "@/lib/assignments";
 
@@ -21,6 +27,7 @@ class Refuse extends Error {}
 type Db = Prisma.TransactionClient;
 
 const keyOf = (playerId: string) => `assignment-${playerId}`;
+const statsKeyOf = (playerId: string) => `assignment-stats-${playerId}`;
 const gymOf = (p: Pick<Player, "strengthPts" | "staminaPts" | "agilityPts">) => p.strengthPts + p.staminaPts + p.agilityPts;
 
 // How far along the job is. Counted from the moment it was taken.
@@ -53,9 +60,42 @@ async function view(db: Db, p: Player, st: AssignState | null, now: number) {
   let current = null;
   if (st && !st.collected) {
     const pr = await progressOf(db, p, st);
-    current = { text: st.text, pay: st.pay, have: Math.max(0, Math.min(pr.need, pr.have)), need: pr.need, kind: st.kind, done: pr.have >= pr.need };
+    let have = Math.max(0, Math.min(pr.need, pr.have));
+    let need = pr.need;
+    // A "steal it and ship it" job has two steps: get the car, then see it arrive.
+    let steps: { label: string; done: boolean }[] = [];
+    if (st.kind === "ship") {
+      const got = await db.car.count({ where: { ownerId: p.id, createdAt: { gte: new Date(st.startedAt) } } });
+      const first = got > 0 || pr.have >= pr.need;
+      steps = [
+        { label: "Steal a car", done: first },
+        { label: `Ship to ${st.city ?? "the city"}`, done: pr.have >= pr.need }
+      ];
+      have = steps.filter((x) => x.done).length;
+      need = 2;
+    }
+    current = {
+      text: st.text,
+      title: st.title,
+      client: st.client,
+      tag: st.tag,
+      pay: st.pay,
+      xp: st.xp,
+      have,
+      need,
+      steps,
+      kind: st.kind,
+      done: pr.have >= pr.need
+    };
   }
-  return { current, nextInMs: st ? Math.max(0, st.startedAt + ASSIGN_WAIT_MS - now) : 0 };
+  const statRow = await db.setting.findUnique({ where: { key: statsKeyOf(p.id) } });
+  const stats = parseAssignStats(statRow?.value);
+  return {
+    current,
+    nextInMs: st ? Math.max(0, st.startedAt + ASSIGN_WAIT_MS - now) : 0,
+    waitMs: ASSIGN_WAIT_MS,
+    stats: { done: stats.done, earned: stats.earned, standing: standingFor(stats.done) }
+  };
 }
 
 export async function GET() {
@@ -105,12 +145,16 @@ export async function POST(request: Request) {
           text: fill(t.text, t.n, city),
           done: fill(t.done, t.n, city),
           pay: assignmentPay(me.rankLevel, t.pay),
+          xp: t.xp,
+          client: t.client,
+          title: fill(t.title, t.n, city),
+          tag: difficultyOf(t.pay),
           startedAt: now,
           collected: false,
           base: { thefts: me.theftWins, crates: me.boozeSold, gym: gymOf(me) }
         };
         await save(fresh);
-        return { message: "You've got a job.", paid: 0, st: fresh, me };
+        return { message: "You've got a job.", paid: 0, xp: 0, st: fresh, me };
       }
 
       if (body.action === "report") {
@@ -119,15 +163,30 @@ export async function POST(request: Request) {
         if (pr.have < pr.need) throw new Refuse("You haven't done it yet.");
         const done: AssignState = { ...st, collected: true };
         await save(done);
-        await tx.player.update({ where: { id: me.id }, data: { money: { increment: st.pay } } });
-        return { message: st.done, paid: st.pay, st: done, me };
+        const xp = Math.max(0, st.xp);
+        const newXp = me.experience + xp;
+        const newLevel = Math.max(me.rankLevel, levelFromXp(newXp));
+        await tx.player.update({
+          where: { id: me.id },
+          data: { money: { increment: st.pay }, experience: newXp, rankLevel: newLevel, rank: rankForLevel(newLevel) }
+        });
+        await notifyPromotion(tx, me.id, me.rankLevel, newLevel);
+        const sRow = await tx.setting.findUnique({ where: { key: statsKeyOf(me.id) } });
+        const stats = parseAssignStats(sRow?.value);
+        const nextStats = JSON.stringify({ done: stats.done + 1, earned: stats.earned + st.pay });
+        await tx.setting.upsert({
+          where: { key: statsKeyOf(me.id) },
+          create: { key: statsKeyOf(me.id), value: nextStats },
+          update: { value: nextStats }
+        });
+        return { message: st.done, paid: st.pay, xp, st: done, me };
       }
 
       if (body.action === "giveup") {
         if (!st || st.collected) throw new Refuse("You have no job to give up.");
         const done: AssignState = { ...st, collected: true };
         await save(done);
-        return { message: "You gave the job up. No pay.", paid: 0, st: done, me };
+        return { message: "You gave the job up. No pay.", paid: 0, xp: 0, st: done, me };
       }
 
       throw new Refuse("Unknown action.");
@@ -138,8 +197,12 @@ export async function POST(request: Request) {
       ok: true,
       message: result.message,
       paid: result.paid,
+      xp: result.xp,
       money: player?.money ?? 0,
-      ...(player ? await view(prisma, player, result.st, Date.now()) : { current: null, nextInMs: 0 })
+      experience: player?.experience ?? 0,
+      rank: player?.rank ?? "",
+      rankLevel: player?.rankLevel ?? 1,
+      ...(player ? await view(prisma, player, result.st, Date.now()) : { current: null, nextInMs: 0, waitMs: ASSIGN_WAIT_MS, stats: { done: 0, earned: 0, standing: "Unknown" } })
     });
   } catch (error) {
     if (error instanceof Refuse) return NextResponse.json({ error: error.message }, { status: 400 });
