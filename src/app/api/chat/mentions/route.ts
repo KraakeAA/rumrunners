@@ -24,6 +24,7 @@ export async function GET(req: Request) {
       username: { startsWith: q, mode: "insensitive" },
       health: { gt: 0 },
       id: { not: me.id },
+      user: { is: { email: { not: { endsWith: "@dummy.invalid" } } } },
       ...(crewOnly ? { crewId: me.crewId } : {})
     },
     orderBy: { username: "asc" },
