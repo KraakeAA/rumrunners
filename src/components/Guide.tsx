@@ -458,40 +458,22 @@ const CHAPTERS: Chapter[] = [
             { list: [
         "Starting a crew costs £250,000.",
         "To join one, apply on the Crew page and answer the leader's questions (up to five). The leader decides.",
-        "Roles are leader, council, enforcer and member.",
-        "Any member can pay into the crew bank. The leader and the council can take money out.",
+        "Roles are leader, council and member.",
+        "Any member can pay into the crew bank. Only the leader can take money out.",
         "The leader has a Ledger tab showing every payment in and out of the crew bank.",
         "The crew colour is the banner on every member's profile.",
         "Crews have their own forum.",
-        "Below the leader come the council (at most 3) and the enforcers (at most 6). The leader promotes a member to enforcer, and an enforcer to the council.",
+        "The council holds at most 3 members.",
         "The leader can send the same amount to every living member at once from the crew bank. It is all or nothing: if the bank cannot cover every member, nobody is paid. It shows in the ledger."
       ] },
-      { p: "Layers. A crew can put up walls: members on the outside, then the enforcers, then the council, then the boss. The leader switches them on in the Crew tab. They take 24 hours to go up, and the warm-up is free and can be cancelled." },
+      { p: "Layers. A crew can put up walls: members on the outside, then the council, then the boss. The leader switches them on in the Crew tab. They take 24 hours to go up, and the warm-up is free and can be cancelled." },
       { list: [
-        "While the layers are up, you can only shoot the outer wall: the members. The enforcers can't be shot until every member standing is dead, the council can't be shot until the enforcers are dead too, and the boss can't be shot until the council is dead as well.",
+        "While the layers are up, you can only shoot the outer wall: the members. The council can't be shot until every member standing is dead, and the boss can't be shot until the council is dead too.",
         "A layer only breaks when every man counting in it is dead. An empty layer is passed straight through.",
         "Shoot a man behind a standing layer and the shot backfires: you die instead. This goes for a crew boss too.",
         "Layers cost £250,000 an hour from the crew bank. Miss a payment and the walls fall at once. Switching them on again takes another 24 hours.",
         "With the layers off, or still warming up, everyone in the crew is an open target.",
-        "Dead members, new recruits in their first 24 hours, members who died and came back less than 24 hours ago, and anyone under new-player protection or in a safe house do not count towards a wall."
-      ] },
-      { p: "Betrayal. Trust is everything. Inside a crew you can shoot the rung directly above or below yours: member, enforcer, council, boss." },
-      { list: [
-        "It costs 100 bullets and always kills. The walls don't apply, and there is no detective or travel.",
-        "The crew turns on you in the same moment, so you die too. Both of you lose everything but your gold.",
-        "You can't skip a rung, and you can't betray someone under new-player protection or in a safe house.",
-        "You can't hire a detective on, or shoot, a man in your own crew on the Whack page. Betrayal is the only way.",
-        "You must have been in the crew for 24 hours first. A new recruit, or a member who has just come back from the dead, has to wait.",
-        "The crew locks down for 2 hours after the first death. Nobody can betray during a lockdown.",
-        "If the boss is one of the two, the crew is finished. A boss who shoots his own council kills himself, and the crew with him."
-      ] },
-      { p: "Leaving. Walking out costs you." },
-      { list: [
-        "Leave the hard way and the crew strips you: every gun and every piece of protection you own is taken for good, worn or not, and you drop to 1% health. Your cash, cars, bullets and gold stay with you.",
-        "Or ask to be let go. The boss and council can see your request, and if they agree you walk out clean. You can take your request back.",
-        "The council can let members and enforcers go. Only the boss can let a council man go. A boss can't leave: he has to disband.",
-        "The boss can remove a man cleanly, or throw him out the hard way: the same penalty as walking out. The council can only remove cleanly.",
-        "Nobody can leave, be let go or be thrown out during a lockdown."
+        "Dead members, members who died and came back less than 24 hours ago, and anyone under new-player protection or in a safe house do not count towards a wall."
       ] },
       { p: "Deaths and lockdown. Only being shot dead by a player kills you." },
       { list: [
@@ -570,7 +552,7 @@ const CHAPTERS: Chapter[] = [
         ["Auction House", "Sell cars and found items, such as witness statements, casinos and bullet factories. It has Cars, Items and Live Auction tabs."]
       ] },
       { p: "Auction House fees: listing costs 1% of the price (at least £50, or 1 gold when priced in gold). It is paid up front and is not refunded. Cash sales also carry a 10% sale tax. Gold sales have no sale tax. A seller picks cash or gold, and every bid is in that currency." },
-            { p: "Casinos and bullet factories are sold at the live auction only. Lots go up one at a time. There is a short introduction, then about a minute of bidding that gets 20 seconds longer whenever someone bids near the end. A bidder's money is held when they bid and returned if they are outbid. The auction only moves on while someone has the Live Auction tab open, and a lot on the block cannot be taken back." }
+      { p: "Casinos and bullet factories are sold at the live auction only. Lots go up one at a time. There is a short introduction, then about a minute of bidding that gets 20 seconds longer whenever someone bids near the end. A bidder's money is held when they bid and returned if they are outbid. The auction only moves on while someone has the Live Auction tab open, and a lot on the block cannot be taken back." }
     ]
   },
   {
@@ -600,7 +582,7 @@ const CHAPTERS: Chapter[] = [
         ["Single Malt", "Crimes give 15% more XP · lasts 1 hour · one every 3 hours"],
         ["Fighter's Brandy", "Gym training gives 20% more XP · lasts 1 hour · one every 3 hours"],
         ["Merchant's Port", "Bootlegging and smuggling sales pay 10% more · lasts 45 minutes · 5 to 20 gold"],
-        ["The Big Night", "Double the chance of finding items on crimes · lasts 2 hours · 10 to 25 gold"]
+                ["The Big Night", "Double the chance of finding items on crimes · lasts 2 hours · 10 to 25 gold"]
       ] },
       { p: "Eddie also hears everything. Pay him for the word on the street and he might tell you where the next booze or tobacco spike is, who has been seen in which city, or how busy town is tonight. One tip every 15 minutes." },
       { tip: "Each drink has its own wait, so you can have a few different ones together. Pick the drinks that suit what you are about to do." }
