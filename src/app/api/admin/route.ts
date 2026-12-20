@@ -242,7 +242,7 @@ export async function GET(req: Request) {
         where: {
           ...(LOG_GROUPS[group] ? { action: { in: LOG_GROUPS[group] } } : {}),
           ...(q
-            ? { OR: [{ adminName: { contains: q, mode: "insensitive" as const } }, { targetName: { contains: q, mode: "insensitive" as const } }] }
+                          ? { OR: [{ adminName: { contains: q, mode: "insensitive" as const } }, { targetName: { contains: q, mode: "insensitive" as const } }] }
             : {})
         },
         orderBy: { createdAt: "desc" },
@@ -404,7 +404,7 @@ export async function GET(req: Request) {
     // Quick lists of players, to open with a tap.
     if (list !== null) {
       const pick = { username: true, rank: true, rankLevel: true, money: true, bank: true, lastActive: true, updatedAt: true, createdAt: true, currentCity: true };
-      const real = { isNpc: false };
+      const real = { isNpc: false, user: { is: { email: { not: { endsWith: "@dummy.invalid" } } } } };
       let rows;
       if (list === "online") {
         rows = await prisma.player.findMany({ where: { ...real, updatedAt: { gte: new Date(Date.now() - 5 * 60 * 1000) } }, orderBy: { updatedAt: "desc" }, take: 30, select: pick });
@@ -455,7 +455,7 @@ export async function GET(req: Request) {
       })
     ]);
     return NextResponse.json({
-      headAdmin: admin.headAdmin,
+            headAdmin: admin.headAdmin,
       cars: CARS.map((c) => ({ key: c.key, name: c.name })),
       cities: SHIP_CITIES,
       casinos: casinos.map((c) => ({ id: c.id, label: `${c.game} in ${c.city}`, owner: c.owner?.username ?? "" })),
@@ -612,7 +612,7 @@ export async function POST(req: Request) {
       message = days > 0 ? `${target.username} is banned for ${days} day${days === 1 ? "" : "s"}.` : `${target.username} is banned permanently.`;
     } else if (action === "removeemail") {
       // Takes the address off the account. The player can sign in with their username, and because the account
-      // is now unverified they can enter a new e-mail themselves. Until then they can't list or buy on the markets.
+            // is now unverified they can enter a new e-mail themselves. Until then they can't list or buy on the markets.
       if (target.user.isAdmin) throw new Refuse("You can't do that to an admin.");
       if (target.user.staffRole === "MODERATOR" && !(await requireStaff(3))) throw new Refuse("Only an admin can do that to a moderator.");
       await prisma.user.update({
@@ -756,7 +756,7 @@ export async function POST(req: Request) {
       if (target.username.toLowerCase() === HEAD_ADMIN_USERNAME.toLowerCase()) throw new Refuse(`${HEAD_ADMIN_USERNAME} can't be renamed.`);
       if (newName.toLowerCase() === HEAD_ADMIN_USERNAME.toLowerCase() && !(admin.headAdmin && target.id === admin.id)) throw new Refuse(`The name ${HEAD_ADMIN_USERNAME} is kept for the head administrator.`);
       const clash = await prisma.player.findFirst({ where: { username: { equals: newName, mode: "insensitive" }, NOT: { id: target.id } }, select: { id: true } });
-      const ghost = await prisma.pastLife.findFirst({ where: { username: { equals: newName, mode: "insensitive" }, NOT: { userId: target.userId } }, select: { id: true } });
+            const ghost = await prisma.pastLife.findFirst({ where: { username: { equals: newName, mode: "insensitive" }, NOT: { userId: target.userId } }, select: { id: true } });
       if (clash || ghost) throw new Refuse("That name is already taken.");
       const oldName = target.username;
       await prisma.$transaction(async (tx) => {
