@@ -221,6 +221,7 @@ export async function POST(req: Request) {
         if (target.id === me.id) throw new Refuse("You can't hire a detective to find yourself.");
         if (target.health <= 0) throw new Refuse("That man is already dead.");
         if (!admin && isShielded(target, now)) throw new Refuse("That player is new to the city and under protection.");
+        if (!admin && me.crewId && target.crewId === me.crewId) throw new Refuse("He is in your own crew. You can't hire a man to find your own. If you want him dead, betray him from the Crew page.");
 
         // You can have one of each detective on the same man, so all three can work on him at once.
         const open = await tx.hunt.findMany({
@@ -242,7 +243,7 @@ export async function POST(req: Request) {
 
         // Going after someone ends your own protection.
         if (me.shieldUntil) {
-          await tx.player.update({ where: { id: me.id }, data: { shieldUntil: null } });
+                    await tx.player.update({ where: { id: me.id }, data: { shieldUntil: null } });
         }
 
         for (const detective of toHire) {
@@ -250,7 +251,7 @@ export async function POST(req: Request) {
             data: {
               hunterId: me.id,
               targetId: target.id,
-                            targetName: target.username,
+              targetName: target.username,
               tier: detective.key,
               cost: detective.price,
               foundAt: admin ? now : new Date(now.getTime() + Math.round(rollFindMinutes(detective) * 60_000))
@@ -305,6 +306,7 @@ export async function POST(req: Request) {
         const shotUser = await tx.user.findUnique({ where: { id: target.userId }, select: { isAdmin: true, staffRole: true } });
         if (isHiddenStaff(shotUser)) throw new Refuse("The trail has gone cold.");
         if (!admin && isShielded(target, now)) throw new Refuse("That player is under protection.");
+        if (!admin && me.crewId && target.crewId === me.crewId) throw new Refuse("He is in your own crew. You can't shoot your own. If you want him dead, betray him from the Crew page.");
         // Holed up in a safe house: nobody can get to him in there.
         if (!admin && inSafeHouse(target, now.getTime())) throw new Refuse(`${target.username} is lying low in a safe house. Nobody can get to him in there.`);
 
@@ -422,7 +424,7 @@ export async function POST(req: Request) {
           const newXp = me.experience + 100;
           const newLevel = Math.max(me.rankLevel, levelFromXp(newXp));
           await tx.player.update({
-            where: { id: me.id },
+                        where: { id: me.id },
             data: {
               kills: { increment: 1 },
               experience: newXp,
@@ -431,7 +433,7 @@ export async function POST(req: Request) {
             }
           });
           await notifyPromotion(tx, me.id, me.rankLevel, newLevel);
-                    message = `${target.username} is dead. You shot him down in ${target.currentCity}.${crewFate === "vanished" ? " He was the boss: his crew is finished." : ""}`;
+          message = `${target.username} is dead. You shot him down in ${target.currentCity}.${crewFate === "vanished" ? " He was the boss: his crew is finished." : ""}`;
 
           // Whoever kills him collects every bounty on his head.
           const prizes = await tx.bounty.findMany({
