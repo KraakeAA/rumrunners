@@ -154,7 +154,7 @@ export default function TesterKit() {
           </div>
           <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
             <button type="button" disabled={busy || left > 0} onClick={() => act({ action: "kit", gun, protection: prot }, true)} style={{ ...btn, opacity: busy || left > 0 ? 0.55 : 1 }}>
-              {left > 0 ? `Wait ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "Get 100,000 bullets and this gear"}
+              {left > 0 ? `Wait ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "Get 1,000,000 bullets and this gear"}
             </button>
             <span style={{ fontSize: 10, color: "#9a917a" }}>{v.me ? `${Math.floor(v.me.bullets).toLocaleString("en-GB")} bullets` : ""}</span>
           </div>
