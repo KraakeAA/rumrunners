@@ -346,11 +346,9 @@ export async function POST(req: Request) {
           }
         }
 
-        // Nobody can be shot at, or shoot, while he is in a shootout.
-        if (!admin) {
-          if (await shootoutOf(tx, me.id)) throw new Refuse("You are in a shootout. Finish that first.");
-          if (await shootoutOf(tx, target.id)) throw new Refuse(`${target.username} is already in a shootout.`);
-        }
+        // Nobody can be shot at, or shoot, while he is in a shootout (admins too, so they can test it).
+        if (await shootoutOf(tx, me.id)) throw new Refuse("You are in a shootout. Finish that first.");
+        if (await shootoutOf(tx, target.id)) throw new Refuse(`${target.username} is already in a shootout.`);
 
         // Let them heal first. The volley is judged against what it takes to kill him as he is now.
         const healed = regenHealth(target.health, target.healthAt, now.getTime());
@@ -379,8 +377,8 @@ export async function POST(req: Request) {
           if (spent.count !== 1) throw new Refuse("You do not have that many bullets.");
         }
         // A man with no crew behind him is not shot in one go: it becomes a two minute shootout (see lib/shootout.ts).
-        // The bullets are spent now. Crew members are shot as before, behind their layers.
-        if (!admin && !target.crewId) {
+        // The bullets are spent now. Crew members are shot as before, behind their layers. Admins get shootouts too, to test them.
+        if (!target.crewId) {
                     await tx.hunt.update({ where: { id: hunt.id }, data: { status: "failed", shots: { increment: 1 } } });
           await tx.player.update({ where: { id: me.id }, data: { lastFiredAt: now } });
           await openShootout(tx, me, target, pct, now);
