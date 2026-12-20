@@ -6,13 +6,15 @@ import { ShootoutFx } from "@/lib/shootout-fx";
 
 type Pref = { mode: "run" | "fire"; pct: number };
 type Shoot = { role: "defender" | "shooter"; shooterName: string; defenderName: string; city: string; endsAt: number; msLeft: number };
-type State = { pref: Pref; dead: boolean; shootout: Shoot | null };
+type State = { pref: Pref; dead: boolean; demo: { msLeft: number; city: string } | null; shootout: Shoot | null };
+type Stage = "off" | "play" | "dead" | "reveal";
 
 const CHOICES = [50, 75, 90, 100];
 const TOTAL_MS = 120_000;
+const DEMO_TOTAL_MS = 45_000;
 
 // The whole screen is taken over. The picture and sound are in lib/shootout-fx.ts.
-function Cinema({ s, left, children }: { s: Shoot; left: number; children: ReactNode }) {
+function Cinema({ s, left, total, children }: { s: Shoot; left: number; total: number; children: ReactNode }) {
   const cv = useRef<HTMLCanvasElement>(null);
   const fx = useRef<ShootoutFx | null>(null);
   const [sound, setSound] = useState(true);
@@ -36,8 +38,8 @@ function Cinema({ s, left, children }: { s: Shoot; left: number; children: React
   }, []);
 
   useEffect(() => {
-    fx.current?.setProgress(1 - Math.max(0, Math.min(1, left / TOTAL_MS)));
-  }, [left]);
+    fx.current?.setProgress(1 - Math.max(0, Math.min(1, left / total)));
+  }, [left, total]);
 
   // Safari won't play sound until the first tap.
   const unlock = useCallback(() => {
@@ -71,7 +73,7 @@ function Cinema({ s, left, children }: { s: Shoot; left: number; children: React
           position: "absolute",
           inset: 0,
           pointerEvents: "none",
-          background: `radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(0,0,0,0.55) 85%, rgba(0,0,0,0.9) 100%), radial-gradient(ellipse at center, rgba(120,0,6,0) 55%, rgba(120,0,6,${(0.1 + (1 - left / TOTAL_MS) * 0.35).toFixed(2)}) 100%)`
+          background: `radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(0,0,0,0.55) 85%, rgba(0,0,0,0.9) 100%), radial-gradient(ellipse at center, rgba(120,0,6,0) 55%, rgba(120,0,6,${(0.1 + (1 - left / total) * 0.35).toFixed(2)}) 100%)`
         }}
       />
       <div style={{ position: "absolute", top: "max(14px, env(safe-area-inset-top))", left: 0, right: 0, textAlign: "center", pointerEvents: "none" }}>
@@ -103,12 +105,16 @@ function Cinema({ s, left, children }: { s: Shoot; left: number; children: React
 }
 
 // Polls for a shootout. While you are in one, the whole screen is taken over: you can't touch anything but your choice.
+// Everyone also gets one fake shootout, once, as a test (see demoFor in lib/shootout.ts): gunfire, "you're dead", then the reveal.
 export default function ShootoutWatcher() {
   const router = useRouter();
   const [st, setSt] = useState<State | null>(null);
   const [left, setLeft] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [stage, setStage] = useState<Stage>("off");
+  const [demoCity, setDemoCity] = useState("");
   const had = useRef(false);
+  const demoSeen = useRef(false);
 
   const apply = useCallback(
     (d: State) => {
@@ -120,6 +126,12 @@ export default function ShootoutWatcher() {
         // It has just ended: refresh so health, bullets and the inbox are right.
         had.current = false;
         router.refresh();
+      } else if (d.demo && !demoSeen.current) {
+        // The test run starts once; after that the page keeps its own clock.
+        demoSeen.current = true;
+        setDemoCity(d.demo.city);
+        setLeft(d.demo.msLeft);
+        setStage("play");
       }
     },
     [router]
@@ -140,12 +152,20 @@ export default function ShootoutWatcher() {
     return () => clearInterval(t);
   }, [load]);
 
-  const active = !!st?.shootout;
+  const running = !!st?.shootout || stage === "play";
   useEffect(() => {
-    if (!active) return;
+    if (!running) return;
     const t = setInterval(() => setLeft((x) => Math.max(0, x - 250)), 250);
     return () => clearInterval(t);
-  }, [active]);
+  }, [running]);
+
+  // The test run: when the clock runs out you are "dead" for a few seconds, then it is explained.
+  useEffect(() => {
+    if (stage !== "play" || left > 0) return;
+    setStage("dead");
+    const t = setTimeout(() => setStage("reveal"), 3800);
+    return () => clearTimeout(t);
+  }, [stage, left]);
 
   async function post(body: Record<string, unknown>) {
     setBusy(true);
@@ -157,9 +177,6 @@ export default function ShootoutWatcher() {
     }
   }
 
-  if (!st?.shootout) return null;
-  const so = st.shootout;
-  const mine = so.role === "defender";
   const btn = (on: boolean) => ({
     padding: "8px 4px",
     fontSize: 12,
@@ -170,35 +187,85 @@ export default function ShootoutWatcher() {
     flex: 1
   });
 
-  return (
-    <Cinema s={so} left={left}>
-      <div style={{ width: "100%", maxWidth: 380, background: "rgba(12,16,14,.88)", border: "1px solid #8a2f2f", borderRadius: 8, padding: 10, color: "#e8dfc8" }}>
-        {mine ? (
-          <>
-            <div style={{ fontSize: 12, marginBottom: 8, color: "#c9bfa6" }}>
-              {so.shooterName} is firing on you. Pick now, or your saved choice plays out when the clock runs out. You're locked down until then.
+  // A real shootout always comes first.
+  if (st?.shootout) {
+    const so = st.shootout;
+    const mine = so.role === "defender";
+    return (
+      <Cinema s={so} left={left} total={TOTAL_MS}>
+        <div style={{ width: "100%", maxWidth: 380, background: "rgba(12,16,14,.88)", border: "1px solid #8a2f2f", borderRadius: 8, padding: 10, color: "#e8dfc8" }}>
+          {mine ? (
+            <>
+              <div style={{ fontSize: 12, marginBottom: 8, color: "#c9bfa6" }}>
+                {so.shooterName} is firing on you. Pick now, or your saved choice plays out when the clock runs out. You're locked down until then.
+              </div>
+              <button disabled={busy} style={{ ...btn(st.pref.mode === "run"), width: "100%", marginBottom: 6 }} onClick={() => post({ action: "set", mode: "run", pct: st.pref.pct })}>
+                Run
+              </button>
+              <div style={{ fontSize: 11, color: "#9a917a", marginBottom: 3 }}>Return fire (your chance to kill him):</div>
+              <div style={{ display: "flex", gap: 4 }}>
+                {CHOICES.map((c) => (
+                  <button key={c} disabled={busy} style={btn(st.pref.mode === "fire" && st.pref.pct === c)} onClick={() => post({ action: "set", mode: "fire", pct: c })}>
+                    {c}%
+                  </button>
+                ))}
+              </div>
+              <button disabled={busy} style={{ ...btn(false), width: "100%", marginTop: 8, flex: "none" }} onClick={() => post({ action: "resolve" })}>
+                Settle it now
+              </button>
+            </>
+          ) : (
+            <div style={{ fontSize: 12, color: "#c9bfa6", textAlign: "center" }}>
+              You've opened fire on {so.defenderName}. He's choosing whether to run or shoot back. You're locked down until the clock runs out.
             </div>
-            <button disabled={busy} style={{ ...btn(st.pref.mode === "run"), width: "100%", marginBottom: 6 }} onClick={() => post({ action: "set", mode: "run", pct: st.pref.pct })}>
-              Run
-            </button>
-            <div style={{ fontSize: 11, color: "#9a917a", marginBottom: 3 }}>Return fire (your chance to kill him):</div>
-            <div style={{ display: "flex", gap: 4 }}>
-              {CHOICES.map((c) => (
-                <button key={c} disabled={busy} style={btn(st.pref.mode === "fire" && st.pref.pct === c)} onClick={() => post({ action: "set", mode: "fire", pct: c })}>
-                  {c}%
-                </button>
-              ))}
+          )}
+        </div>
+      </Cinema>
+    );
+  }
+
+  // The test run.
+  if (stage === "play" || stage === "dead") {
+    const fake: Shoot = { role: "defender", shooterName: "Unknown gunman", defenderName: "You", city: demoCity, endsAt: 0, msLeft: left };
+    return (
+      <>
+        <Cinema s={fake} left={left} total={DEMO_TOTAL_MS}>
+          {stage === "play" && (
+            <div style={{ width: "100%", maxWidth: 380, background: "rgba(12,16,14,.88)", border: "1px solid #8a2f2f", borderRadius: 8, padding: 10, color: "#c9bfa6", fontSize: 12, textAlign: "center" }}>
+              Someone is firing on you. Get down and hold on.
             </div>
-            <button disabled={busy} style={{ ...btn(false), width: "100%", marginTop: 8, flex: "none" }} onClick={() => post({ action: "resolve" })}>
-              Settle it now
-            </button>
-          </>
-        ) : (
-          <div style={{ fontSize: 12, color: "#c9bfa6", textAlign: "center" }}>
-            You've opened fire on {so.defenderName}. He's choosing whether to run or shoot back. You're locked down until the clock runs out.
+          )}
+        </Cinema>
+        {stage === "dead" && (
+          <div style={{ position: "fixed", inset: 0, zIndex: 10000, display: "grid", placeItems: "center", background: "rgba(0,0,0,0.35)", pointerEvents: "none" }}>
+                        <div style={{ fontFamily: "Georgia, serif", fontSize: 34, letterSpacing: 6, color: "#c0322e", textShadow: "0 0 18px rgba(160,10,10,.7)" }}>YOU'RE DEAD</div>
           </div>
         )}
+      </>
+    );
+  }
+
+  if (stage === "reveal") {
+    return (
+      <div style={{ position: "fixed", inset: 0, zIndex: 9999, display: "grid", placeItems: "center", padding: 20, background: "#0a0707", touchAction: "none" }}>
+        <div style={{ maxWidth: 360, textAlign: "center", color: "#c9bfa6" }}>
+          <div style={{ fontFamily: "Georgia, serif", fontSize: 26, letterSpacing: 4, color: "#e9e1cd" }}>THIS WAS A TEST</div>
+          <p style={{ fontSize: 13, lineHeight: 1.5, marginTop: 14 }}>
+            Nobody fired on you. You're alive, and nothing on your account has changed.
+          </p>
+          <p style={{ fontSize: 13, lineHeight: 1.5 }}>
+            This is a new feature. If a player with no crew is shot at, they and the shooter get two minutes like that: run, fight back, or choose in advance what happens on the Whack page.
+          </p>
+          <button
+            onClick={() => setStage("off")}
+            style={{ marginTop: 16, padding: "9px 22px", fontSize: 13, borderRadius: 6, border: "1px solid #b0904a", background: "linear-gradient(180deg, #8a7038, #4d3d1c)", color: "#f7efdb" }}
+          >
+            Back to the game
+          </button>
+        </div>
       </div>
-    </Cinema>
-  );
+    );
+  }
+
+  return null;
 }
