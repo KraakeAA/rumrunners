@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ShootoutFx } from "@/lib/shootout-fx";
 
 type Pref = { mode: "run" | "fire"; pct: number };
-type Shoot = { role: "defender" | "shooter"; shooterName: string; defenderName: string; city: string; endsAt: number; msLeft: number };
+type Shoot = { role: "defender" | "shooter"; shooterName: string; defenderName: string; city: string; endsAt: number; msLeft: number; totalMs?: number };
 type State = { pref: Pref; dead: boolean; demo: { city: string } | null; shootout: Shoot | null };
 type Stage = "off" | "play" | "dead" | "reveal";
 
@@ -105,7 +105,7 @@ function Cinema({ s, left, total, children }: { s: Shoot; left: number; total: n
 }
 
 // Polls for a shootout. While you are in one, the whole screen is taken over: you can't touch anything but your choice.
-// Everyone also gets one fake shootout, once, as a test (see demoPending in lib/shootout.ts): gunfire, "you're dead", then the reveal.
+// Everyone also gets one fake shootout, once, as a test (see demoFor in lib/shootout.ts): gunfire, "you're dead", then the reveal.
 export default function ShootoutWatcher() {
   const router = useRouter();
   const [st, setSt] = useState<State | null>(null);
@@ -202,7 +202,7 @@ export default function ShootoutWatcher() {
     const so = st.shootout;
     const mine = so.role === "defender";
     return (
-      <Cinema s={so} left={left} total={TOTAL_MS}>
+      <Cinema s={so} left={left} total={so.totalMs ?? TOTAL_MS}>
         <div style={{ width: "100%", maxWidth: 380, background: "rgba(12,16,14,.88)", border: "1px solid #8a2f2f", borderRadius: 8, padding: 10, color: "#e8dfc8" }}>
           {mine ? (
             <>
@@ -241,8 +241,8 @@ export default function ShootoutWatcher() {
       <>
         <Cinema s={fake} left={left} total={DEMO_TOTAL_MS}>
           {stage === "play" && (
-            <div style={{ width: "100%", maxWidth: 380, background: "rgba(12,16,14,.88)", border: "1px solid #8a2f2f", borderRadius: 8, padding: 10, color: "#c9bfa6", fontSize: 12, textAlign: "center" }}>
-                            Someone is firing on you. Get down and hold on.
+                    <div style={{ width: "100%", maxWidth: 380, background: "rgba(12,16,14,.88)", border: "1px solid #8a2f2f", borderRadius: 8, padding: 10, color: "#c9bfa6", fontSize: 12, textAlign: "center" }}>
+              Someone is firing on you. Get down and hold on.
             </div>
           )}
         </Cinema>
