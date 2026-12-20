@@ -17,9 +17,14 @@ export const TESTER_MONEY_AMOUNT = 500_000_000_000;
 export const TESTER_MONEY_COOLDOWN_SECONDS = 600;
 
 // Testing switch for gear. Set NEXT_PUBLIC_TESTER_GEAR=true on Railway and everyone can buy and equip any gun or
-// protection with no Gymnasium Strength requirement. Remove the variable to turn it off.
-export const TESTER_GEAR = process.env.NEXT_PUBLIC_TESTER_GEAR === "true";
+// protection with no Gymnasium Strength requirement. Remove the variable to turn it off. (The test kit below turns it on too.)
+export const TESTER_GEAR = process.env.NEXT_PUBLIC_TESTER_GEAR === "true" || process.env.NEXT_PUBLIC_TESTER_KIT === "true";
 
 // Testing switch for Whack. Set NEXT_PUBLIC_WHACK_OFF=true on Railway and nobody can hire a detective or shoot anyone.
 // Remove the variable to turn Whack back on.
 export const WHACK_OFF = process.env.NEXT_PUBLIC_WHACK_OFF === "true";
+
+// Testing switch for the Whack test range. Set NEXT_PUBLIC_TESTER_KIT=true on Railway and the Whack page shows a small
+// "Test kit" bar for everyone: free bullets and a gun, set your own rank and Gymnasium levels, and call up (or remove) a
+// row of test targets, one for each rank, in your city. Remove the variable to turn it off, then press "Remove targets".
+export const TESTER_KIT = process.env.NEXT_PUBLIC_TESTER_KIT === "true";
