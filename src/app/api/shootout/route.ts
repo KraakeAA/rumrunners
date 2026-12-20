@@ -1,0 +1,67 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { getSessionUserId } from "@/lib/session";
+import { FIRE_CHOICES, getPref, resolveShootout, setPref, settleShootouts, shootoutOf } from "@/lib/shootout";
+
+// The shootout watcher and the Whack page read this. GET returns the shootout he is in (if any) and his saved choice.
+// Each call also plays out a shootout whose time is up.
+async function state(playerId: string) {
+  await settleShootouts(playerId);
+  const [s, pref] = await Promise.all([shootoutOf(prisma, playerId), getPref(prisma, playerId)]);
+  const me = await prisma.player.findUnique({ where: { id: playerId }, select: { health: true, bullets: true } });
+  return {
+    pref,
+    dead: !me || me.health <= 0,
+    shootout: s
+      ? {
+          role: s.role,
+          shooterName: s.so.shooterName,
+          defenderName: s.so.defenderName,
+          city: s.so.city,
+          endsAt: s.so.endsAt,
+          msLeft: Math.max(0, s.so.endsAt - Date.now())
+        }
+      : null
+  };
+}
+
+export async function GET() {
+  try {
+    const userId = await getSessionUserId();
+    if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
+    const me = await prisma.player.findUnique({ where: { userId }, select: { id: true } });
+    if (!me) return NextResponse.json({ error: "Player not found." }, { status: 404 });
+    return NextResponse.json(await state(me.id));
+  } catch (error) {
+    console.error("Shootout load failed:", error);
+    return NextResponse.json({ error: "Could not load the shootout." }, { status: 500 });
+  }
+}
+
+export async function POST(req: Request) {
+  try {
+    const userId = await getSessionUserId();
+    if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
+    const me = await prisma.player.findUnique({ where: { userId }, select: { id: true } });
+    if (!me) return NextResponse.json({ error: "Player not found." }, { status: 404 });
+    const body = await req.json().catch(() => ({}));
+    const action = String(body.action ?? "");
+
+    if (action === "set") {
+      const mode = body.mode === "fire" ? "fire" : "run";
+      const pct = Math.floor(Number(body.pct));
+      await setPref(prisma, me.id, { mode, pct: (FIRE_CHOICES as readonly number[]).includes(pct) ? pct : 50 });
+      return NextResponse.json(await state(me.id));
+    }
+    if (action === "resolve") {
+      // Only the man being shot at can settle it early.
+      const s = await shootoutOf(prisma, me.id);
+      if (s && s.role === "defender") await resolveShootout(me.id, "now");
+      return NextResponse.json(await state(me.id));
+    }
+    return NextResponse.json({ error: "Unknown action." }, { status: 400 });
+  } catch (error) {
+    console.error("Shootout action failed:", error);
+    return NextResponse.json({ error: "The shootout could not be settled." }, { status: 500 });
+  }
+}
