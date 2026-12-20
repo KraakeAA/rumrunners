@@ -5,9 +5,9 @@ import { ENERGY_TICK_MS, pointsToTick } from "@/lib/game";
 
 type Ready = Record<string, number>;
 
-// Keeps energy and per-job cooldowns in step with the server. Energy comes back every ten seconds on the clock
-// (a few points at a time), and the bar does the same between server checks.
-// k0 is the number of the ten-second tick that was running when the snapshot was taken, and nextAt is when the
+// Keeps energy and per-job cooldowns in step with the server. Energy comes back once a minute on the clock
+// (a lump at a time), and the bar does the same between server checks.
+// k0 is the number of the one-minute tick that was running when the snapshot was taken, and nextAt is when the
 // next one lands (on this device's clock).
 type Snap = { energy: number; max: number; rate: number; k0: number; nextAt: number };
 
@@ -15,7 +15,7 @@ export function useActionStatus(initial: { energy: number; maxEnergy: number }) 
   const [snap, setSnap] = useState<Snap>(() => ({
     energy: initial.energy,
     max: initial.maxEnergy,
-    rate: 2.5,
+    rate: 15,
     k0: Math.floor(Date.now() / ENERGY_TICK_MS),
     nextAt: (Math.floor(Date.now() / ENERGY_TICK_MS) + 1) * ENERGY_TICK_MS
   }));
@@ -34,7 +34,7 @@ export function useActionStatus(initial: { energy: number; maxEnergy: number }) 
       if (!response.ok) return;
       const d = await response.json();
       const at = Date.now();
-      const rate = Number(d.regenRate) > 0 ? Number(d.regenRate) : 2.5;
+      const rate = Number(d.regenRate) > 0 ? Number(d.regenRate) : 15;
       const k0 = Number.isFinite(Number(d.regenTick)) && Number(d.regenTick) > 0 ? Number(d.regenTick) : Math.floor(at / ENERGY_TICK_MS);
       const wait = Number(d.nextEnergyMs) > 0 ? Number(d.nextEnergyMs) : ENERGY_TICK_MS - (at % ENERGY_TICK_MS);
       setSnap({ energy: d.energy, max: d.maxEnergy, rate, k0, nextAt: at + wait });
@@ -75,7 +75,7 @@ export function useActionStatus(initial: { energy: number; maxEnergy: number }) 
   const energy = Math.min(snap.max, snap.energy + gained);
   const nextEnergyIn =
     energy >= snap.max ? 0 : Math.max(1, Math.ceil((snap.nextAt + lumps * ENERGY_TICK_MS - now) / 1000));
-  // How many points the next lump brings (they go 2, 3, 2, 3 when the rate is 2.5 a tick).
+  // How many points the next lump brings (always the same whole number: 15 at rank 1, 13 at the top rank).
   const nextLump = pointsToTick(snap.rate, snap.k0 + lumps + 1) - pointsToTick(snap.rate, snap.k0 + lumps);
 
   // Used right after a job: set the new total but keep the running clock.
