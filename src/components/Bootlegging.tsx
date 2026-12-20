@@ -212,6 +212,28 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
     }
   }
 
+  // Sell everything that can be sold in this city.
+  async function sellAll() {
+    setBusy(true);
+    setMessage("");
+    try {
+      const r = await fetch("/api/game/bootlegging", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "sellall" })
+      });
+      const j = await r.json().catch(() => ({}));
+      setGood(r.ok);
+      setMessage(String(r.ok ? j.message ?? "Done." : j.error ?? "That did not work."));
+      await load();
+    } catch {
+      setGood(false);
+      setMessage("Could not reach the server.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   // Try to talk the prices here up or down.
   async function haggle() {
     setBusy(true);
@@ -304,7 +326,7 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
                         name="haggle-way"
                         checked={way === w}
                         onChange={() => setWay(w)}
-                        style={{ width: 16, height: 16, margin: 0, accentColor: "#c9a35a" }}
+                                                style={{ width: 16, height: 16, margin: 0, accentColor: "#c9a35a" }}
                       />
                       {w === "up" ? "Higher" : "Lower"}
                     </label>
@@ -396,6 +418,19 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
             </div>
           ))}
         </div>
+
+        {data.carName && !data.jailed && data.market.some((m) => m.sold && m.sellable > 0) && (
+          <div style={{ padding: "0 4px 6px", background: "#1f2a25" }}>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={sellAll}
+              style={{ ...tradeBtn, width: "100%", padding: "6px 0", fontSize: 12, background: "#6b5520", borderColor: "#d2ac42", opacity: busy ? 0.55 : 1 }}
+            >
+              Sell all ({data.market.reduce((n, m) => n + (m.sold ? m.sellable : 0), 0)} crates · {gbp(data.market.reduce((n, m) => n + (m.sold ? m.sellable * m.price : 0), 0))})
+            </button>
+          </div>
+        )}
 
         {data.carName && !data.jailed && data.market.some((m) => m.held > 0) && (
           <>
