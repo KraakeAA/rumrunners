@@ -106,35 +106,32 @@ export async function inShootoutNow(db: Db, playerId: string, now = Date.now()):
   return !!s && s.so.endsAt > now;
 }
 
-// The test run. Every player gets one fake shootout, once, the first time they load the game after this goes live: a made-up
-// gunman, the full screen takeover, a "you're dead", and then a reveal that it was a test. Nothing on the account changes.
-// It is kept as one Setting row per player holding the time it started, so a reload in the middle picks it up again and
-// it never comes back afterwards. Set SHOOTOUT_DEMO=off on the server to switch it off.
+// The test run. Every player gets one fake shootout, once: a made-up gunman, the full screen takeover, a "you're dead",
+// and then a reveal that it was a test. Nothing on the account changes. The page runs the clock itself, from the moment
+// it actually shows the scene, and tells the server when it has been through it (demoDone). Until then it is "pending",
+// so a player who reloads or leaves part way through simply gets it again. Set SHOOTOUT_DEMO=off on the server to stop it.
 export const DEMO_MS = 45_000;
+const demoKey = (playerId: string) => `shootout-demo-${playerId}`;
 
-export async function demoFor(db: Db, playerId: string, now = Date.now()): Promise<{ msLeft: number } | null> {
-  if (process.env.SHOOTOUT_DEMO === "off") return null;
-  const key = `shootout-demo-${playerId}`;
-  let row = await db.setting.findUnique({ where: { key } });
-  if (!row) {
-    try {
-      row = await db.setting.create({ data: { key, value: String(now) } });
-      await db.message.create({
-        data: {
-          toId: playerId,
-          fromName: "The Evening Standard",
-          subject: "That was a test",
-          body: "If you were just caught in a shootout, that was a test of a new feature. Nobody fired on you, nobody was hurt, and nothing on your account has changed. From now on, if someone with no crew is shot at, they and the shooter get two minutes: run, fight back, or choose in advance on the Whack page what happens if you're not around."
-        }
-      });
-    } catch {
-      // Two tabs at once: the other one got there first. Use its start time.
-      row = await db.setting.findUnique({ where: { key } });
-      if (!row) return null;
-    }
+export async function demoPending(db: Db, playerId: string): Promise<boolean> {
+  if (process.env.SHOOTOUT_DEMO === "off") return false;
+  return !(await db.setting.findUnique({ where: { key: demoKey(playerId) } }));
+}
+
+export async function demoDone(db: Db, playerId: string): Promise<void> {
+  try {
+    await db.setting.create({ data: { key: demoKey(playerId), value: String(Date.now()) } });
+  } catch {
+    return; // already done (two tabs at once): no second letter
   }
-  const left = (Number(row.value) || 0) + DEMO_MS - now;
-  return left > 0 ? { msLeft: left } : null;
+  await db.message.create({
+    data: {
+      toId: playerId,
+      fromName: "The Evening Standard",
+      subject: "That was a test",
+      body: "If you were just caught in a shootout, that was a test of a new feature. Nobody fired on you, nobody was hurt, and nothing on your account has changed. From now on, if someone with no crew is shot at, they and the shooter get two minutes: run, fight back, or choose in advance on the Whack page what happens if you're not around."
+    }
+  });
 }
 
 // How likely the man shot at is to slip away: his Agility helps, and so does the shooter being the lower rank.
@@ -211,11 +208,11 @@ async function kill(tx: Tx, killer: Player, victim: Player, now: Date) {
   const crewFate = await crewOnDeath(tx, { id: victim.id, username: victim.username, crewId: victim.crewId }, now);
   await sendWitnessStatements(tx, {
     city: victim.currentCity,
-        victimId: victim.id,
+    victimId: victim.id,
     victimName: victim.username,
     killer: { id: killer.id, username: killer.username }
   });
-  await tx.hunt.updateMany({ where: { targetId: victim.id, status: { in: ["searching", "found"] } }, data: { status: "lost" } });
+    await tx.hunt.updateMany({ where: { targetId: victim.id, status: { in: ["searching", "found"] } }, data: { status: "lost" } });
   await tx.hunt.updateMany({ where: { hunterId: victim.id, status: { in: ["searching", "found"] } }, data: { status: "cancelled" } });
   const newXp = killer.experience + 100;
   const newLevel = Math.max(killer.rankLevel, levelFromXp(newXp));
