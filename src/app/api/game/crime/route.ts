@@ -15,7 +15,8 @@ import { crewTax } from "@/lib/crew-tax";
 import {
   CRIMES,
   crimeEnergy,
-  regenMsFor,
+  ENERGY_TICK_MS,
+  energyPerTick,
   ENERGY_UNIT,
   maxEnergyFor,
   crimeCooldownSeconds,
@@ -64,15 +65,9 @@ export async function GET() {
   const unreadMail = await prisma.message.count({
     where: { toId: player.id, readAt: null, createdAt: { lte: new Date() } }
   });
-  const nextEnergyIn =
-    regen.energy >= maxEnergy
-      ? 0
-      : Math.max(
-          1,
-          Math.ceil(
-            (regenMsFor(maxEnergy, staminaLvl) - (now.getTime() - regen.lastEnergyAt.getTime())) / 1000
-          )
-        );
+  // Energy lands on the ten-second mark of the clock, so the wait is simply the time to the next one.
+  const nextEnergyMs = ENERGY_TICK_MS - (now.getTime() % ENERGY_TICK_MS);
+  const nextEnergyIn = regen.energy >= maxEnergy ? 0 : Math.max(1, Math.ceil(nextEnergyMs / 1000));
 
   const last = await prisma.crimeLog.groupBy({
     by: ["crimeType"],
@@ -114,7 +109,10 @@ export async function GET() {
     jail: jailRemaining(player.jailUntil, now),
     energy: regen.energy,
     maxEnergy,
-    regenMs: regenMsFor(maxEnergy, staminaLvl),
+    regenMs: ENERGY_TICK_MS,
+    regenRate: energyPerTick(maxEnergy, staminaLvl),
+    regenTick: Math.floor(now.getTime() / ENERGY_TICK_MS),
+    nextEnergyMs,
     unreadMail,
     nextEnergyIn,
     crimes,
@@ -265,7 +263,7 @@ export async function POST(req: Request) {
           lastEnergyAt:
             regen.energy >= maxEnergy ? now : regen.lastEnergyAt,
           money: { increment: roll.cash - cutTaken }, // negative when caught and fined; the titles' cut comes off a win
-          experience: newXp,
+                    experience: newXp,
           rankLevel: newLevel,
           rank: newRank,
           lastCrimeAt: now
