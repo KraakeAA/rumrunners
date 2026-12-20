@@ -17,6 +17,7 @@ import { rankFor } from "@/lib/titles";
 import { userTag } from "@/lib/mailtext";
 import { cleanEquipped, equipmentStats } from "@/lib/store";
 import { levelOf } from "@/lib/training";
+import { TESTER_GEAR } from "@/lib/testing";
 import { bulletsToKill, regenHealth, rollLuck } from "@/lib/whack";
 
 type Tx = Prisma.TransactionClient;
@@ -134,11 +135,65 @@ export async function demoDone(db: Db, playerId: string): Promise<void> {
   });
 }
 
-// How likely the man shot at is to slip away: his Agility helps, and so does the shooter being the lower rank.
-export function escapeChance(agilityLevel: number, shooterRank: number, defenderRank: number): number {
-  const raw = 0.35 + 0.015 * Math.max(0, Math.min(30, agilityLevel)) + 0.03 * (defenderRank - shooterRank);
-  return Math.max(0.15, Math.min(0.85, raw));
+// One contest. Everything that makes a man dangerous or hard to hit goes into a single "power" number for each side:
+// rank, the three Gymnasium stats (Strength is aim and nerve, Agility is dodging, Stamina is staying on his feet), the
+// gun he is holding and the protection he is wearing. The man shot at is judged on his Agility if he runs, and on his
+// Strength and gun if he fires back. Then ONE random roll decides everything, against odds built from both powers.
+export type Fighter = { rank: number; strength: number; agility: number; stamina: number; firepower: number; protection: number };
+
+export function fighterOf(p: Player, armourNow: number): Fighter {
+  const strength = levelOf(p.strengthPts);
+  return {
+    rank: p.rankLevel,
+    strength,
+    agility: levelOf(p.agilityPts),
+    stamina: levelOf(p.staminaPts),
+    // With the tester switch on, any gun can be held whatever the Strength (as in the Store and the Character page).
+    firepower: equipmentStats(cleanEquipped(p.equipped), TESTER_GEAR ? Number.POSITIVE_INFINITY : strength).firepower,
+    protection: armourNow
+  };
 }
+
+// How strong a man is in this fight. Rough sizes at the top: rank 32, each stat 30-36, gun 30, protection 21.
+export function powerOf(f: Fighter, role: "shooter" | "runner" | "fighter"): number {
+  const base = 10 + f.rank * 2.5 + f.stamina * 0.6 + f.protection * 3;
+  if (role === "runner") return base + f.agility * 2.2; // he is not shooting: it is all legs
+  if (role === "shooter") return base + f.strength * 1.2 + f.agility * 0.6 + f.firepower * 0.25;
+  return base + f.strength * 1.0 + f.agility * 0.6 + f.firepower * 0.25;
+}
+
+// The shooter's share of the fight, 0 to 1. Equal men are 0.5.
+export function shareOf(shooterPower: number, otherPower: number): number {
+  const a = Math.pow(Math.max(1, shooterPower), 1.6);
+  const b = Math.pow(Math.max(1, otherPower), 1.6);
+  return a / (a + b);
+}
+
+// The shooter paid for a chance to kill (50 to 95%): the stronger side, the more of it he keeps.
+const keep = (share: number) => Math.min(1, 2 * share);
+
+export function runOdds(S: Fighter, D: Fighter, shooterPct: number) {
+  const w = shareOf(powerOf(S, "shooter"), powerOf(D, "runner"));
+  // A man who runs is harder to kill than one who stands: equal men leave the shooter about half his bought chance.
+  const kill = (Math.min(95, shooterPct) / 100) * Math.min(1, 1.1 * w);
+  const rest = 1 - kill;
+  const clipped = rest * w;
+  return { w, kill, clipped, escape: rest - clipped };
+}
+
+export function fireOdds(S: Fighter, D: Fighter, shooterPct: number, defenderPct: number) {
+  const w = shareOf(powerOf(S, "shooter"), powerOf(D, "fighter"));
+  let sKill = (Math.min(95, shooterPct) / 100) * keep(w);
+  let dKill = (Math.min(95, defenderPct) / 100) * keep(1 - w);
+  const total = sKill + dKill;
+  if (total > 1) {
+    sKill /= total;
+    dKill /= total;
+  }
+  return { w, sKill, dKill, standoff: 1 - sKill - dKill };
+}
+
+const pc = (n: number) => `${Math.round(n * 100)}%`;
 
 // Opens a shootout. The caller has already taken the bullets and checked that neither man is in one.
 export async function openShootout(
@@ -160,7 +215,7 @@ export async function openShootout(
   };
   const value = JSON.stringify(so);
   await tx.setting.upsert({ where: { key: soKey(defender.id) }, create: { key: soKey(defender.id), value }, update: { value } });
-  await tx.setting.upsert({ where: { key: byKey(shooter.id) }, create: { key: byKey(shooter.id), value: defender.id }, update: { value: defender.id } });
+    await tx.setting.upsert({ where: { key: byKey(shooter.id) }, create: { key: byKey(shooter.id), value: defender.id }, update: { value: defender.id } });
   await tx.message.create({
     data: {
       toId: defender.id,
@@ -212,7 +267,7 @@ async function kill(tx: Tx, killer: Player, victim: Player, now: Date) {
     victimName: victim.username,
     killer: { id: killer.id, username: killer.username }
   });
-    await tx.hunt.updateMany({ where: { targetId: victim.id, status: { in: ["searching", "found"] } }, data: { status: "lost" } });
+  await tx.hunt.updateMany({ where: { targetId: victim.id, status: { in: ["searching", "found"] } }, data: { status: "lost" } });
   await tx.hunt.updateMany({ where: { hunterId: victim.id, status: { in: ["searching", "found"] } }, data: { status: "cancelled" } });
   const newXp = killer.experience + 100;
   const newLevel = Math.max(killer.rankLevel, levelFromXp(newXp));
@@ -266,75 +321,72 @@ export async function resolveShootout(defenderId: string, why: "timeout" | "now"
     const ks = Math.min(95, so.pct) / 100;
     const sName = userTag(S.username);
     const dName = userTag(D.username);
-    const roll = Math.random;
+    const sF = fighterOf(S, (await armourOf(tx, S)).now);
+    const dF = fighterOf(D, (await armourOf(tx, D)).now);
+    const u = Math.random(); // the one roll that decides it
 
     // The man shot at: run, or return fire. Return fire needs a gun and the bullets, or he runs instead.
     let mode: "run" | "fire" = pref.mode;
     let fireCost = 0;
-    let fp = 0;
     let note = "";
     if (mode === "fire") {
-      fp = equipmentStats(cleanEquipped(D.equipped), levelOf(D.strengthPts)).firepower;
-      const sArmour = await armourOf(tx, S);
       const sHealth = regenHealth(S.health, S.healthAt, now.getTime()).health;
-      fireCost = Math.max(1, Math.ceil((bulletsToKill(D.rankLevel, S.rankLevel, fp, sArmour.now, sHealth) * pref.pct) / 50));
-      if (fp <= 0 || D.bullets < fireCost) {
+      fireCost = Math.max(1, Math.ceil((bulletsToKill(D.rankLevel, S.rankLevel, dF.firepower, sF.protection, sHealth) * pref.pct) / 50));
+      if (dF.firepower <= 0 || D.bullets < fireCost) {
         mode = "run";
-        note = fp <= 0 ? " You had no gun in your hand to return fire, so you ran." : " You hadn't the bullets to return fire, so you ran.";
+        note = dF.firepower <= 0 ? " You had no gun in your hand to return fire, so you ran." : " You hadn't the bullets to return fire, so you ran.";
       }
     }
 
     if (mode === "run") {
-      const e = escapeChance(levelOf(D.agilityPts), S.rankLevel, D.rankLevel);
-      if (roll() < e) {
-        const healed = regenHealth(D.health, D.healthAt, now.getTime());
-        const left = Math.max(1, healed.health - (10 + Math.floor(roll() * 16)));
-        await tx.player.update({ where: { id: D.id }, data: { health: left, healthAt: now, lastShotAt: now } });
-        await mail(tx, D.id, "You got away", `${sName} opened fire in ${so.city}, but you ran and got clear. You lost ${healed.health - left}% health. Your health is ${left}%.${note}`);
-        await mail(tx, S.id, "He got away", `${dName} ran, and you lost him in ${so.city}. The detective has gone, so you will have to hire again.`);
-        return;
-      }
-      if (roll() < ks) {
+      const o = runOdds(sF, dF, so.pct);
+      const odds = ` The odds were: dead ${pc(o.kill)}, hurt ${pc(o.clipped)}, clear ${pc(o.escape)}.`;
+      if (u < o.kill) {
         const k = await kill(tx, S, D, now);
-        await mail(tx, D.id, "You were shot dead", `You ran, but ${sName} caught you in ${so.city} and shot you dead.${note}`);
-        await mail(tx, S.id, "He is dead", `${dName} tried to run, but you caught him in ${so.city} and shot him dead.${k.crewFate === "vanished" ? " He was the boss: his crew is finished." : ""}${k.reward > 0 ? ` The bounties on him paid £${k.reward.toLocaleString("en-GB")}.` : ""}`);
+        await mail(tx, D.id, "You were shot dead", `You ran, but ${sName} caught you in ${so.city} and shot you dead.${note}${odds}`);
+        await mail(tx, S.id, "He is dead", `${dName} tried to run, but you caught him in ${so.city} and shot him dead.${k.crewFate === "vanished" ? " He was the boss: his crew is finished." : ""}${k.reward > 0 ? ` The bounties on him paid £${k.reward.toLocaleString("en-GB")}.` : ""}${odds}`);
         return;
       }
-      const h = await hurt(tx, D, so.pct, now);
-      await mail(tx, D.id, "You were hit but lived", `You ran, but ${sName} clipped you in ${so.city}. You lost ${h.hit}% health. Your health is ${h.left}%.${note}`);
-      await mail(tx, S.id, "He survived", `You hit ${dName} as he ran, but he lived. The detective has gone, so you will have to hire again.`);
+      if (u < o.kill + o.clipped) {
+        const h = await hurt(tx, D, so.pct, now);
+        await mail(tx, D.id, "You were hit but lived", `You ran, but ${sName} clipped you in ${so.city}. You lost ${h.hit}% health. Your health is ${h.left}%.${note}${odds}`);
+        await mail(tx, S.id, "He survived", `You hit ${dName} as he ran, but he lived. The detective has gone, so you will have to hire again.${odds}`);
+        return;
+      }
+      const healed = regenHealth(D.health, D.healthAt, now.getTime());
+      const left = Math.max(1, healed.health - (10 + Math.floor(Math.random() * 16)));
+      await tx.player.update({ where: { id: D.id }, data: { health: left, healthAt: now, lastShotAt: now } });
+      await mail(tx, D.id, "You got away", `${sName} opened fire in ${so.city}, but you ran and got clear. You lost ${healed.health - left}% health. Your health is ${left}%.${note}${odds}`);
+      await mail(tx, S.id, "He got away", `${dName} ran, and you lost him in ${so.city}. The detective has gone, so you will have to hire again.${odds}`);
       return;
     }
 
-    // Return fire: both men shoot. If both hit, a coin decides who goes down (never two dead).
+    // Return fire: both men shoot, and the one roll says who (if anyone) goes down. Never two dead.
     const spent = await tx.player.updateMany({ where: { id: D.id, bullets: { gte: fireCost } }, data: { bullets: { decrement: fireCost } } });
     if (spent.count !== 1) {
       await mail(tx, D.id, "You hadn't the bullets", `You hadn't the bullets to return fire, and ${sName} got away with it.`);
       return;
     }
     await tx.player.update({ where: { id: D.id }, data: { lastFiredAt: now } });
-    const kd = Math.min(95, pref.pct) / 100;
-    const sHit = roll() < ks;
-    const dHit = roll() < kd;
-    const sWins = sHit && (!dHit || roll() < 0.5);
-    const dWins = dHit && !sWins;
+    const o = fireOdds(sF, dF, so.pct, pref.pct);
+    const odds = ` The odds were: he kills you ${pc(o.sKill)}, you kill him ${pc(o.dKill)}, stand-off ${pc(o.standoff)}.`;
 
-    if (sWins) {
+    if (u < o.sKill) {
       const k = await kill(tx, S, D, now);
-      await mail(tx, D.id, "You were shot dead", `You fired back, but ${sName} was quicker and shot you dead in ${so.city}.`);
-      await mail(tx, S.id, "He is dead", `${dName} fired back, but you shot him dead in ${so.city}.${k.crewFate === "vanished" ? " He was the boss: his crew is finished." : ""}${k.reward > 0 ? ` The bounties on him paid £${k.reward.toLocaleString("en-GB")}.` : ""}`);
+      await mail(tx, D.id, "You were shot dead", `You fired back, but ${sName} was quicker and shot you dead in ${so.city}.${odds}`);
+      await mail(tx, S.id, "He is dead", `${dName} fired back, but you shot him dead in ${so.city}.${k.crewFate === "vanished" ? " He was the boss: his crew is finished." : ""}${k.reward > 0 ? ` The bounties on him paid £${k.reward.toLocaleString("en-GB")}.` : ""}${odds}`);
       return;
     }
-    if (dWins) {
+    if (u < o.sKill + o.dKill) {
       const k = await kill(tx, D, S, now);
-      await mail(tx, D.id, "You shot him dead", `${sName} opened fire on you in ${so.city}, but you fired back and shot him dead.${k.crewFate === "vanished" ? " He was a boss: his crew is finished." : ""}${k.reward > 0 ? ` The bounties on him paid £${k.reward.toLocaleString("en-GB")}.` : ""}`);
-      await mail(tx, S.id, "You were shot dead", `You opened fire on ${dName} in ${so.city}, but he fired back and shot you dead. Even a crew's walls don't stop that.`);
+      await mail(tx, D.id, "You shot him dead", `${sName} opened fire on you in ${so.city}, but you fired back and shot him dead.${k.crewFate === "vanished" ? " He was a boss: his crew is finished." : ""}${k.reward > 0 ? ` The bounties on him paid £${k.reward.toLocaleString("en-GB")}.` : ""}${odds}`);
+      await mail(tx, S.id, "You were shot dead", `You opened fire on ${dName} in ${so.city}, but he fired back and shot you dead. Even a crew's walls don't stop that.${odds}`);
       return;
     }
-    const hd = await hurt(tx, D, so.pct, now);
+        const hd = await hurt(tx, D, so.pct, now);
     const hs = await hurt(tx, S, pref.pct, now);
-    await mail(tx, D.id, "A stand-off", `You and ${sName} traded fire in ${so.city}. Neither of you went down. You lost ${hd.hit}% health and have ${hd.left}%.`);
-    await mail(tx, S.id, "A stand-off", `You and ${dName} traded fire in ${so.city}. Neither of you went down. You lost ${hs.hit}% health and have ${hs.left}%. The detective has gone, so you will have to hire again.`);
+    await mail(tx, D.id, "A stand-off", `You and ${sName} traded fire in ${so.city}. Neither of you went down. You lost ${hd.hit}% health and have ${hd.left}%.${odds}`);
+    await mail(tx, S.id, "A stand-off", `You and ${dName} traded fire in ${so.city}. Neither of you went down. You lost ${hs.hit}% health and have ${hs.left}%. The detective has gone, so you will have to hire again.${odds}`);
   });
 }
 
