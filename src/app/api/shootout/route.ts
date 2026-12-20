@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
-import { FIRE_CHOICES, demoFor, getPref, resolveShootout, setPref, settleShootouts, shootoutOf } from "@/lib/shootout";
+import { FIRE_CHOICES, demoDone, demoPending, getPref, resolveShootout, setPref, settleShootouts, shootoutOf } from "@/lib/shootout";
 
 // The shootout watcher and the Whack page read this. GET returns the shootout he is in (if any) and his saved choice.
 // Each call also plays out a shootout whose time is up.
@@ -11,11 +11,11 @@ async function state(playerId: string) {
   const me = await prisma.player.findUnique({ where: { id: playerId }, select: { health: true, bullets: true, currentCity: true } });
   const dead = !me || me.health <= 0;
   // The one-off test run, only when there is no real shootout and he is alive.
-  const demo = !s && !dead ? await demoFor(prisma, playerId) : null;
+  const demo = !s && !dead ? await demoPending(prisma, playerId) : false;
   return {
     pref,
     dead,
-    demo: demo ? { msLeft: demo.msLeft, city: me?.currentCity ?? "" } : null,
+    demo: demo ? { city: me?.currentCity ?? "" } : null,
     shootout: s
       ? {
           role: s.role,
@@ -55,6 +55,10 @@ export async function POST(req: Request) {
       const mode = body.mode === "fire" ? "fire" : "run";
       const pct = Math.floor(Number(body.pct));
       await setPref(prisma, me.id, { mode, pct: (FIRE_CHOICES as readonly number[]).includes(pct) ? pct : 50 });
+      return NextResponse.json(await state(me.id));
+    }
+    if (action === "demo-done") {
+      await demoDone(prisma, me.id);
       return NextResponse.json(await state(me.id));
     }
     if (action === "resolve") {
