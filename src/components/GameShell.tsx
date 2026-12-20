@@ -353,7 +353,7 @@ const menuGroups = [
     items: [
       "Auto Theft", "Bootlegging", "Crew", "Crimes",
       "Graveyard", "Gymnasium", "Whack", "Hitlist",
-      "Organised Crime", "Rackets", "Search", "Smuggling", "Missions"
+      "Organised Crime", "Rackets", "Search", "Smuggling", "Missions", "Assignments"
     ]
   },
   {
@@ -516,7 +516,7 @@ function TopIcon({ src, lit, size, fallback, tint = false, own = false }: { src:
           height: size,
           objectFit: "contain",
           opacity: lit ? 1 : 0.7,
-                            // tint: the icon simply turns yellow when lit, with no glow.
+          // tint: the icon simply turns yellow when lit, with no glow.
           // own: dull grey until lit, then it lights up in its own colours.
           filter: own
             ? lit
@@ -697,7 +697,7 @@ export default function GameShell({
     document.documentElement.setAttribute("data-view", next);
     setViewport(next);
     try {
-      localStorage.setItem("rr-view", next);
+            localStorage.setItem("rr-view", next);
     } catch {
       /* storage unavailable */
     }
@@ -713,7 +713,7 @@ export default function GameShell({
       else if (m.getAttribute("content") !== want) m.setAttribute("content", want);
     };
     keep();
-            const t = window.setTimeout(keep, 200);
+        const t = window.setTimeout(keep, 200);
     const mo = new MutationObserver(keep);
     mo.observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ["content"] });
     return () => {
@@ -868,6 +868,9 @@ export default function GameShell({
   const [liveUnread, setLiveUnread] = useState<number | null>(null);
   const [latestMailId, setLatestMailId] = useState("");
   const [jailCount, setJailCount] = useState(0);
+  // Hands your own jail time to the status, so a bust-out by someone else frees you at once.
+  const syncJailRef = useRef<(secs: number) => void>(() => {});
+  syncJailRef.current = status.syncJail;
   // Lots on the block or queued in the Auction House, so its icon can light up.
   const [auctionLots, setAuctionLots] = useState(0);
   const [auctionLive, setAuctionLive] = useState(false);
@@ -914,6 +917,7 @@ export default function GameShell({
         const d = await r.json();
         if (mine < shown) return;
         shown = mine;
+        if (typeof d.jail === "number") syncJailRef.current(d.jail);
         const left: unknown = Array.isArray(d.inmatesLeft) ? d.inmatesLeft : d.jailLeft;
         if (Array.isArray(left)) {
           const at = Date.now();
@@ -952,7 +956,7 @@ export default function GameShell({
   const [promoFilmDone, setPromoFilmDone] = useState(false);
   const [brokeOut, setBrokeOut] = useState(false);
   const [experience, setExperience] = useState(player.experience);
-  // The highest rank level seen so far, so any rise, from any source, shows the promotion box once.
+    // The highest rank level seen so far, so any rise, from any source, shows the promotion box once.
   const rankSeenRef = useRef(player.rankLevel);
   function noteRank(name: string, level: number) {
     if (level > rankSeenRef.current) {
@@ -976,7 +980,7 @@ export default function GameShell({
         if (!r.ok || !alive) return;
         const d = await r.json();
         if (typeof d.money === "number" && !isBalanceHeld()) setMoney(d.money);
-                if (typeof d.bank === "number") setBank(d.bank);
+        if (typeof d.bank === "number") setBank(d.bank);
         if (typeof d.gold === "number") setGold(d.gold);
         if (typeof d.bullets === "number") setBullets(d.bullets);
         if (typeof d.rank === "string" && typeof d.rankLevel === "number") noteRankRef.current(d.rank, d.rankLevel);
@@ -1286,7 +1290,7 @@ export default function GameShell({
 
   function navigate(item: string) {
     // The reply box lives inside the mailbox page, so tapping the envelope there has to close it.
-    if (item === "Mailbox") window.dispatchEvent(new Event("rr-mailbox-home"));
+        if (item === "Mailbox") window.dispatchEvent(new Event("rr-mailbox-home"));
     setLetterTo("");
     setNotice("");
     setOutcome(null);
@@ -1557,7 +1561,7 @@ export default function GameShell({
           {statsCategory === "Social" && (
             <>
               <StatGroup title="Forums" />
-              <StatRow label="Topics started" value={stats.forumTopics.toLocaleString("en-GB")} />
+                            <StatRow label="Topics started" value={stats.forumTopics.toLocaleString("en-GB")} />
               <StatRow label="Posts written" value={stats.forumPosts.toLocaleString("en-GB")} />
 
               <StatGroup title="Account" />
@@ -1880,7 +1884,7 @@ export default function GameShell({
                   fontWeight: 700,
                   lineHeight: "15px",
                   textAlign: "center",
-                  textShadow: "none"
+                                    textShadow: "none"
                 }}
               >
                 {auctionLots > 99 ? "99+" : auctionLots}
@@ -1914,7 +1918,6 @@ export default function GameShell({
               size={28}
               lit={(liveUnread ?? status.unreadMail) > 0}
               own
-              tint
               fallback={
             <svg
               aria-hidden="true"
@@ -2162,7 +2165,7 @@ export default function GameShell({
             </span>
             A new poll has been created. Head on over to vote. Tap to open.
           </button>
-          <button
+                    <button
             type="button"
             aria-label="Close"
             onClick={() => dismissPoll(pollBanner.id)}
@@ -2194,7 +2197,7 @@ export default function GameShell({
         <PromotionPopup
           rank={promotion}
           onClose={() => {
-                        setPromotion(null);
+            setPromotion(null);
             setPromoFilmDone(false);
           }}
         />
@@ -2471,7 +2474,7 @@ export default function GameShell({
         <aside className="rightcol">
           <div className="rc-box">
             <p className="rc-head">Information</p>
-            <div className="rc-center">
+                        <div className="rc-center">
               <span role="button" title={showLocal ? "Tap for game time" : "Tap for your local time"} onClick={toggleClock} style={{ cursor: "pointer" }}>
                 {shownDate.split(" ")[0]} {shownClock.slice(0, 5)}
               </span>
@@ -2480,8 +2483,8 @@ export default function GameShell({
               <small>{currentCity === "London" ? "Greater London" : "Britain"}</small>
               <small style={{ marginTop: 4 }}>Overcast</small>
             </div>
-              <div className="rc-icons">
-              <button type="button" className="rc-ico" title="Auction House" onClick={openLiveAuction}>
+             <div className="rc-icons">
+                             <button type="button" className="rc-ico" title="Auction House" onClick={openLiveAuction}>
                 <span style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 24 }}><TopIcon src="/images/icons/auction.webp" size={20} lit={auctionLive} own fallback={<>🔨</>} /></span>{auctionLots > 0 && <b>{auctionLots > 99 ? "99+" : auctionLots}</b>}
               </button>
               <button type="button" className="rc-ico" title="Messages" onClick={() => navigate("Mailbox")}>
