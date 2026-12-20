@@ -1,0 +1,204 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { ShootoutFx } from "@/lib/shootout-fx";
+
+type Pref = { mode: "run" | "fire"; pct: number };
+type Shoot = { role: "defender" | "shooter"; shooterName: string; defenderName: string; city: string; endsAt: number; msLeft: number };
+type State = { pref: Pref; dead: boolean; shootout: Shoot | null };
+
+const CHOICES = [50, 75, 90, 100];
+const TOTAL_MS = 120_000;
+
+// The whole screen is taken over. The picture and sound are in lib/shootout-fx.ts.
+function Cinema({ s, left, children }: { s: Shoot; left: number; children: ReactNode }) {
+  const cv = useRef<HTMLCanvasElement>(null);
+  const fx = useRef<ShootoutFx | null>(null);
+  const [sound, setSound] = useState(true);
+  const [needTap, setNeedTap] = useState(true);
+
+  useEffect(() => {
+    const canvas = cv.current;
+    if (!canvas) return;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    const f = new ShootoutFx(canvas, { reduced });
+    fx.current = f;
+    f.start();
+    f.unlock().then((ok) => setNeedTap(!ok));
+    const old = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      f.stop();
+      fx.current = null;
+      document.body.style.overflow = old;
+    };
+  }, []);
+
+  useEffect(() => {
+    fx.current?.setProgress(1 - Math.max(0, Math.min(1, left / TOTAL_MS)));
+  }, [left]);
+
+  // Safari won't play sound until the first tap.
+  const unlock = useCallback(() => {
+    fx.current?.unlock().then((ok) => setNeedTap(!ok));
+  }, []);
+
+  const secs = Math.ceil(left / 1000);
+  const clock = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+
+  return (
+    <div
+      onPointerDown={unlock}
+      onTouchStart={unlock}
+      onClick={(e) => e.stopPropagation()}
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 9999,
+        overflow: "hidden",
+        touchAction: "none",
+        userSelect: "none",
+        background: "rgba(10,5,4,0.5)",
+        backdropFilter: "blur(5px) saturate(0.45) brightness(0.55)",
+        WebkitBackdropFilter: "blur(5px) saturate(0.45) brightness(0.55)"
+      }}
+    >
+      <canvas ref={cv} style={{ position: "absolute", left: 0, top: 0, transformOrigin: "50% 50%", willChange: "transform" }} />
+      {/* the edges close in: dark, then red */}
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          pointerEvents: "none",
+          background: `radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(0,0,0,0.55) 85%, rgba(0,0,0,0.9) 100%), radial-gradient(ellipse at center, rgba(120,0,6,0) 55%, rgba(120,0,6,${(0.1 + (1 - left / TOTAL_MS) * 0.35).toFixed(2)}) 100%)`
+        }}
+      />
+      <div style={{ position: "absolute", top: "max(14px, env(safe-area-inset-top))", left: 0, right: 0, textAlign: "center", pointerEvents: "none" }}>
+        <div style={{ fontSize: 11, letterSpacing: 7, color: "#b3322f" }}>SHOOTOUT</div>
+        <div style={{ fontFamily: "Georgia, serif", fontSize: 30, color: "#e9e1cd", textShadow: "0 1px 6px #000" }}>{clock}</div>
+        <div style={{ fontSize: 10, color: "#9a917a", letterSpacing: 2 }}>{s.city.toUpperCase()}</div>
+      </div>
+      <button
+        onClick={() => {
+          const next = !sound;
+          setSound(next);
+          fx.current?.setSound(next);
+          unlock();
+        }}
+        style={{ position: "absolute", top: "max(14px, env(safe-area-inset-top))", right: 10, fontSize: 10, padding: "3px 7px", background: "rgba(0,0,0,.5)", color: "#9a917a", border: "1px solid #3d4a41", borderRadius: 4 }}
+      >
+        {sound ? "Sound on" : "Sound off"}
+      </button>
+      {needTap && sound && (
+        <div style={{ position: "absolute", top: "30%", left: 0, right: 0, textAlign: "center", color: "#c9bfa6", fontSize: 11, letterSpacing: 1, pointerEvents: "none" }}>
+          TAP THE SCREEN FOR SOUND
+        </div>
+      )}
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, display: "flex", justifyContent: "center", padding: "0 10px max(14px, env(safe-area-inset-bottom))" }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// Polls for a shootout. While you are in one, the whole screen is taken over: you can't touch anything but your choice.
+export default function ShootoutWatcher() {
+  const router = useRouter();
+  const [st, setSt] = useState<State | null>(null);
+  const [left, setLeft] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const had = useRef(false);
+
+  const apply = useCallback(
+    (d: State) => {
+      setSt(d);
+      if (d.shootout) {
+        had.current = true;
+        setLeft(d.shootout.msLeft);
+      } else if (had.current) {
+        // It has just ended: refresh so health, bullets and the inbox are right.
+        had.current = false;
+        router.refresh();
+      }
+    },
+    [router]
+  );
+
+  const load = useCallback(async () => {
+    try {
+      const r = await fetch("/api/shootout", { cache: "no-store" });
+      if (r.ok) apply((await r.json()) as State);
+    } catch {
+      /* try again next time */
+    }
+  }, [apply]);
+
+  useEffect(() => {
+    load();
+    const t = setInterval(load, 3000);
+    return () => clearInterval(t);
+  }, [load]);
+
+  const active = !!st?.shootout;
+  useEffect(() => {
+    if (!active) return;
+    const t = setInterval(() => setLeft((x) => Math.max(0, x - 250)), 250);
+    return () => clearInterval(t);
+  }, [active]);
+
+  async function post(body: Record<string, unknown>) {
+    setBusy(true);
+    try {
+      const r = await fetch("/api/shootout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (r.ok) apply((await r.json()) as State);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!st?.shootout) return null;
+  const so = st.shootout;
+  const mine = so.role === "defender";
+  const btn = (on: boolean) => ({
+    padding: "8px 4px",
+    fontSize: 12,
+    borderRadius: 4,
+    border: `1px solid ${on ? "#d8b45a" : "#3d4a41"}`,
+    background: on ? "#3b3317" : "rgba(14,20,17,.9)",
+    color: on ? "#f0d98a" : "#c9bfa6",
+    flex: 1
+  });
+
+  return (
+    <Cinema s={so} left={left}>
+      <div style={{ width: "100%", maxWidth: 380, background: "rgba(12,16,14,.88)", border: "1px solid #8a2f2f", borderRadius: 8, padding: 10, color: "#e8dfc8" }}>
+        {mine ? (
+          <>
+            <div style={{ fontSize: 12, marginBottom: 8, color: "#c9bfa6" }}>
+              {so.shooterName} is firing on you. Pick now, or your saved choice plays out when the clock runs out. You're locked down until then.
+            </div>
+            <button disabled={busy} style={{ ...btn(st.pref.mode === "run"), width: "100%", marginBottom: 6 }} onClick={() => post({ action: "set", mode: "run", pct: st.pref.pct })}>
+              Run
+            </button>
+            <div style={{ fontSize: 11, color: "#9a917a", marginBottom: 3 }}>Return fire (your chance to kill him):</div>
+            <div style={{ display: "flex", gap: 4 }}>
+              {CHOICES.map((c) => (
+                <button key={c} disabled={busy} style={btn(st.pref.mode === "fire" && st.pref.pct === c)} onClick={() => post({ action: "set", mode: "fire", pct: c })}>
+                  {c}%
+                </button>
+              ))}
+            </div>
+            <button disabled={busy} style={{ ...btn(false), width: "100%", marginTop: 8, flex: "none" }} onClick={() => post({ action: "resolve" })}>
+              Settle it now
+            </button>
+          </>
+        ) : (
+          <div style={{ fontSize: 12, color: "#c9bfa6", textAlign: "center" }}>
+            You've opened fire on {so.defenderName}. He's choosing whether to run or shoot back. You're locked down until the clock runs out.
+          </div>
+        )}
+      </div>
+    </Cinema>
+  );
+}
