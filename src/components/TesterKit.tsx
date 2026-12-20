@@ -31,11 +31,12 @@ export default function TesterKit() {
   const [prot, setProt] = useState("vest");
   const [left, setLeft] = useState(0);
   const [loaded, setLoaded] = useState(false);
+  const [aim, setAim] = useState("");
 
   useEffect(() => {
     if (!TESTER_KIT) return;
     // What he last chose sticks: the bar stays open and keeps his gun, protection and build, even after a reload.
-    let saved: Partial<{ open: boolean; gun: string; prot: string; rank: number; st: number; ag: number; sta: number }> | null = null;
+    let saved: Partial<{ open: boolean; gun: string; prot: string; rank: number; st: number; ag: number; sta: number; aim: string }> | null = null;
     try {
       saved = JSON.parse(window.localStorage.getItem(KEY) ?? "null");
     } catch {
@@ -61,6 +62,7 @@ export default function TesterKit() {
           if (typeof saved.st === "number") setSt(saved.st);
           if (typeof saved.ag === "number") setAg(saved.ag);
           if (typeof saved.sta === "number") setSta(saved.sta);
+          if (typeof saved.aim === "string") setAim(saved.aim);
         }
         setLoaded(true);
       })
@@ -70,11 +72,11 @@ export default function TesterKit() {
   useEffect(() => {
     if (!loaded) return;
     try {
-      window.localStorage.setItem(KEY, JSON.stringify({ open, gun, prot, rank, st, ag, sta }));
+      window.localStorage.setItem(KEY, JSON.stringify({ open, gun, prot, rank, st, ag, sta, aim }));
     } catch {
       /* private mode: it just won't stick */
     }
-  }, [loaded, open, gun, prot, rank, st, ag, sta]);
+  }, [loaded, open, gun, prot, rank, st, ag, sta, aim]);
 
   useEffect(() => {
     if (left <= 0) return;
@@ -83,6 +85,7 @@ export default function TesterKit() {
   }, [left]);
 
   if (!TESTER_KIT || !v) return null;
+  const targets = v.targets ?? [];
 
   async function act(body: Record<string, unknown>, reload: boolean) {
     setBusy(true);
@@ -103,6 +106,19 @@ export default function TesterKit() {
       setMsg("Could not reach the server.");
     }
     setBusy(false);
+  }
+
+  // One tap: make sure the targets exist (call them up the first time), then aim at this one.
+  async function aimAt(name: string) {
+    setAim(name);
+    if (targets.length === 0) {
+      const r = await fetch("/api/testkit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "targets" }) }).catch(() => null);
+      if (!r || !r.ok) {
+        setMsg("Could not call up the targets.");
+        return;
+      }
+    }
+    await act({ action: "aim", target: name }, true);
   }
 
   const num = (val: number, set: (n: number) => void, max: number) => (
@@ -158,19 +174,31 @@ export default function TesterKit() {
             </button>
           </div>
           <div style={{ fontSize: 10, color: "#9a917a" }}>Rank, then Strength, Agility, Stamina (0 to 30).</div>
+          <div style={{ fontSize: 10, color: "#9a917a" }}>Tap a target. He is put in your city and you can press Shoot on the Whack page.</div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 4 }}>
+            {RANKS.map((r, i) => {
+              const name = `Test_${String(i + 1).padStart(2, "0")}_${r.split(" ")[0]}`;
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => aimAt(name)}
+                  style={{ ...btn, padding: "4px 2px", opacity: busy ? 0.55 : 1, outline: aim === name ? "2px solid #e8dfc8" : "none" }}
+                >
+                  {i + 1}. {r.split(" ")[0]}
+                </button>
+              );
+            })}
+          </div>
           <div style={{ display: "flex", gap: 6 }}>
             <button type="button" disabled={busy} onClick={() => act({ action: "targets" }, false)} style={btn}>
-              Call up targets here
+              {targets.length ? "Reset targets" : "Call up targets"}
             </button>
-            <button type="button" disabled={busy} onClick={() => act({ action: "remove-targets" }, false)} style={btn}>
+            <button type="button" disabled={busy || !targets.length} onClick={() => act({ action: "remove-targets" }, false)} style={btn}>
               Remove targets
             </button>
           </div>
-          {v.targets && v.targets.length > 0 && (
-            <div style={{ fontSize: 10, color: "#9a917a", lineHeight: 1.5 }}>
-              Targets ({v.targets[0].city}): {v.targets.map((t) => `${t.name}${t.alive ? "" : " (dead)"}`).join(", ")}
-            </div>
-          )}
         </div>
       )}
       {msg && <div style={{ marginTop: 6, fontSize: 11, color: "#c9bfa6" }}>{msg}</div>}
