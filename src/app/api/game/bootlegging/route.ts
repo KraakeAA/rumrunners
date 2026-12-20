@@ -168,6 +168,86 @@ export async function POST(req: Request) {
     }
   }
 
+  // Sell all: every crate that can be sold in this city, in one go (crates bought here stay in the boot).
+  if (action === "sellall") {
+    try {
+      const result = await prisma.$transaction(async (tx) => {
+        await lockPlayer(tx, userId);
+        const me = await tx.player.findUnique({ where: { userId } });
+        if (!me) throw new Error("PLAYER_NOT_FOUND");
+        if (jailRemaining(me.jailUntil, new Date()) > 0) throw new Error("JAILED");
+        const sellRide = await equippedCar(tx, me.id, me.equippedCarId, me.currentCity);
+        if (!sellRide) throw new Error("NO_CAR");
+
+        const cargo: Cargo = cargoOf(me.cargo);
+        const from = cargoFromOf(me.cargoFrom);
+        const haggle = haggleOf(me.suppliesUsedAt);
+        const level = haggleLevelIn(haggle, me.currentCity);
+        const boost = 1 + boostNow(me.suppliesUsedAt, "trade");
+
+        let crates = 0;
+        let earned = 0;
+        for (const b of BOOZES) {
+          if (!soldIn(b.key, me.currentCity)) continue;
+          const held = cargo[b.key] ?? 0;
+          const qtyHere = sellableHere(held, from, b.key, me.currentCity);
+          if (qtyHere < 1) continue;
+          const price = haggledPrice(boozePrice(b, me.currentCity, me.rankLevel), level);
+          earned += Math.round(price * qtyHere * boost);
+          crates += qtyHere;
+          if (held === qtyHere) delete cargo[b.key];
+          else cargo[b.key] = held - qtyHere;
+          // Crates leave from the ones bought elsewhere; the ones bought here are untouched.
+          const origin = from[b.key] ?? {};
+          let left = qtyHere;
+          for (const city of Object.keys(origin)) {
+            if (city === me.currentCity) continue;
+            const take = Math.min(origin[city], left);
+            origin[city] -= take;
+            left -= take;
+            if (origin[city] <= 0) delete origin[city];
+            if (left === 0) break;
+          }
+          if (Object.keys(origin).length === 0) delete from[b.key];
+        }
+        if (crates < 1) throw new Error("NOTHING_TO_SELL");
+
+        const xp = Math.min(25, Math.max(1, Math.ceil(crates / 10)));
+        const newXp = me.experience + xp;
+        const newLevel = Math.max(me.rankLevel, levelFromXp(newXp));
+        const sellReset = haggle.level !== 0 ? { suppliesUsedAt: withHaggle(me.suppliesUsedAt, { ...haggle, city: null, level: 0 }) as unknown as Prisma.InputJsonValue } : {};
+        await tx.player.update({
+          where: { id: me.id },
+          data: {
+            ...sellReset,
+            cargo,
+            cargoFrom: from,
+            money: { increment: earned },
+            boozeSold: { increment: crates },
+            boozeEarned: { increment: earned },
+            experience: newXp,
+            rankLevel: newLevel,
+            rank: await rankFor(tx, me.id, newLevel)
+          }
+        });
+        await notifyPromotion(tx, me.id, me.rankLevel, newLevel);
+        return `Sold ${crates} crate${crates === 1 ? "" : "s"} for £${earned.toLocaleString("en-GB")}.`;
+      });
+      return NextResponse.json({ ok: true, message: result });
+    } catch (error) {
+      const m = error instanceof Error ? error.message : "";
+      const map: Record<string, [string, number]> = {
+        PLAYER_NOT_FOUND: ["Player not found.", 404],
+        JAILED: ["There is no bootlegging from a prison cell.", 403],
+        NO_CAR: ["You need your car here to sell booze from the boot.", 400],
+        NOTHING_TO_SELL: ["You have nothing you can sell in this city. Crates can't be sold where you bought them.", 400]
+      };
+      if (map[m]) return NextResponse.json({ error: map[m][0] }, { status: map[m][1] });
+            console.error("Sell all failed:", error);
+      return NextResponse.json({ error: "That could not be completed." }, { status: 500 });
+    }
+  }
+
   if (action !== "buy" && action !== "sell" && action !== "drop") {
     return NextResponse.json({ error: "Choose buy, sell or drop." }, { status: 400 });
   }
