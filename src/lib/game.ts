@@ -27,6 +27,16 @@ export function energyFactor(rankLevel: number): number {
 // so a full tank takes about 27 minutes at Rank 1 and 6 hours at the top rank (tank / rate). Stamina speeds it up a little.
 export const REGEN_PER_MIN_START = 15;
 export const REGEN_PER_MIN_TOP = 12.5;
+// The energy a minute that a rank gets back (15 at rank 1, easing to 12.5 at the top), before any Stamina bonus.
+export function regenPerMinuteAt(rankLevel: number): number {
+  const rank = Math.min(13, Math.max(1, rankLevel));
+  return REGEN_PER_MIN_START + ((REGEN_PER_MIN_TOP - REGEN_PER_MIN_START) * (rank - 1)) / 12;
+}
+// Gym sessions cost in proportion to how fast a rank's energy comes back, so training XP for every minute of
+// waiting is exactly the same at every rank: 1 at rank 1, about 0.83 at the top.
+export function gymEnergyScale(rankLevel: number): number {
+  return regenPerMinuteAt(rankLevel) / REGEN_PER_MIN_START;
+}
 export function regenMsFor(maximum: number, staminaLevel = 0): number {
   let rank = 1;
   for (let l = 1; l <= 13; l++) {
@@ -257,7 +267,7 @@ export const CRIMES: CrimeDef[] = [
         risk: 0.04,
         pay: 0.9
       },
-      {
+            {
         title: "A tobacco store in Bermondsey",
         setup: "A bonded store in Bermondsey holds more tobacco than anyone will ever count.",
         win: "You load the van in silence and drive off with the lot.",
@@ -544,7 +554,7 @@ export const CRIMES: CrimeDef[] = [
     scenes: [
       {
         title: "The night mail train",
-        setup: "The night mail train thunders north with sacks of banknotes in the guard's van.",
+                setup: "The night mail train thunders north with sacks of banknotes in the guard's van.",
         win: "A signal turns red, the guard is tied up, and the sacks go out the door.",
         messy: "The train lurches. You throw out half the sacks and jump after them.",
         fail: "A second guard wakes in the next carriage.",
@@ -846,8 +856,7 @@ export function playCrime(
       MONEY_SCALE *
       tierPay *
       (1 + streakBonus);
-
-    const result =
+        const result =
       tier === "perfect"
         ? `${scene.win} ${pick(PERFECT_LINES, rng)}`
         : tier === "messy"
@@ -908,6 +917,24 @@ export function playCrime(
   };
 }
 
+// Energy comes back every ten seconds on the clock, a few points at a time. The size of each lump is worked out
+// from the points a minute above, so the rate is exactly the same: for example at 15 a minute the lumps go
+// 2, 3, 2, 3 (2.5 on average). Every ten-second tick is a number counted from the Unix epoch, and the points
+// handed out up to tick k are floor(k x rate), so any two moments always agree on how many points lie between them.
+export const ENERGY_TICK_MS = 10_000;
+export function energyPerTick(maximum: number, staminaLevel = 0): number {
+  return ENERGY_TICK_MS / regenMsFor(maximum, staminaLevel);
+}
+export function pointsToTick(rate: number, tick: number): number {
+  return Math.floor(tick * rate + 1e-6);
+}
+export function energyBetween(rate: number, fromMs: number, toMs: number): { points: number; ticks: number } {
+  const k0 = Math.floor(fromMs / ENERGY_TICK_MS);
+  const k1 = Math.floor(toMs / ENERGY_TICK_MS);
+  if (k1 <= k0) return { points: 0, ticks: 0 };
+  return { points: Math.max(0, pointsToTick(rate, k1) - pointsToTick(rate, k0)), ticks: k1 - k0 };
+}
+
 export function energyAfterRegen(
   current: number,
   maximum: number,
@@ -915,22 +942,15 @@ export function energyAfterRegen(
   now = new Date(),
   staminaLevel = 0
 ) {
-  const step = regenMsFor(maximum, staminaLevel);
-  const intervals = Math.floor(
-    (now.getTime() - lastAt.getTime()) / step
-  );
-
-  const gained = Math.min(
-    maximum - current,
-    Math.max(0, intervals)
-  );
+  const rate = energyPerTick(maximum, staminaLevel);
+  const between = energyBetween(rate, lastAt.getTime(), now.getTime());
+  const gained = Math.min(maximum - current, between.points);
 
   return {
     energy: current + gained,
+    // Ticks that have passed are used up either way, so a full tank doesn't build up a store of them.
     lastEnergyAt:
-      gained > 0
-            ? new Date(lastAt.getTime() + gained * step)
-        : lastAt
+      between.ticks > 0 ? new Date(Math.floor(now.getTime() / ENERGY_TICK_MS) * ENERGY_TICK_MS) : lastAt
   };
 }
 
