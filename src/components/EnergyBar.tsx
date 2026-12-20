@@ -93,6 +93,13 @@ export function useActionStatus(initial: { energy: number; maxEnergy: number }) 
     });
   }, []);
 
+  // The quick jail check in the game screen hands over your own time left, so being busted out (or locked up) by
+  // someone else shows at once instead of at the next minute check.
+  const syncJail = useCallback((secs: number) => {
+    const end = secs > 0 ? Date.now() + secs * 1000 : 0;
+    setJailEnds((cur) => (end === 0 ? 0 : cur === 0 || Math.abs(cur - end) > 2500 ? end : cur));
+  }, []);
+
   const left = (ready: Ready, key: string | number) =>
     Math.max(0, Math.ceil(((ready[String(key)] ?? 0) - now) / 1000));
 
@@ -106,6 +113,7 @@ export function useActionStatus(initial: { energy: number; maxEnergy: number }) 
     theftLeft: (level: number) => left(theftReady, level),
     jailLeft: Math.max(0, Math.ceil((jailEnds - now) / 1000)),
     setEnergy,
+    syncJail,
     refresh
   };
 }
