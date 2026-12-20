@@ -43,6 +43,28 @@ const ROLE_ORDER: Record<string, number> = { leader: 0, council: 1, enforcer: 2,
 
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
 
+// A member's request to be let go is stored as a crew application whose answers are an object, not a list of answers.
+const isLeaveAsk = (answers: unknown) => !!answers && typeof answers === "object" && !Array.isArray(answers);
+
+// The price of leaving the hard way, or of being thrown out the hard way: health down to 1%, and every gun and piece of
+// protection he owns is taken and gone for good. Everything else he owns stays. Someone already dead owes nothing.
+async function stripOnExit(tx: Prisma.TransactionClient, playerId: string) {
+  await lockPlayerId(tx, playerId);
+  const p = await tx.player.findUnique({ where: { id: playerId }, select: { health: true } });
+  if (!p || p.health <= 0) return;
+  // Every gun and every piece of protection he owns goes, whether he was wearing it or not.
+  const owned = await tx.inventoryItem.findMany({ where: { playerId }, select: { id: true, itemType: true } });
+  const gear = owned.filter((i) => {
+    const kind = findByType(i.itemType)?.kind;
+    return kind === "gun" || kind === "protection";
+  });
+  if (gear.length > 0) await tx.inventoryItem.deleteMany({ where: { id: { in: gear.map((i) => i.id) } } });
+  await tx.player.update({
+    where: { id: playerId },
+    data: { health: 1, healthAt: new Date(), equipped: {}, protection: 0, protectionHealth: 100 }
+  });
+}
+
 async function mail(toId: string, fromName: string, subject: string, body: string) {
   try {
     await prisma.message.create({ data: { toId, fromName, subject, body } });
@@ -99,6 +121,8 @@ async function view(playerId: string) {
       });
       const givenBy = new Map(given.map((g) => [g.playerId, g._sum.amount ?? 0]));
 
+      const leaveRows = await prisma.crewApplication.findMany({ where: { crewId: crew.id }, select: { playerId: true, answers: true } });
+      const leaveAsks = new Set(leaveRows.filter((r) => isLeaveAsk(r.answers)).map((r) => r.playerId));
       let applications: {
         id: string;
         username: string;
@@ -117,7 +141,7 @@ async function view(playerId: string) {
             player: { select: { username: true, rank: true } }
           }
         });
-        applications = rows.map((r) => ({
+        applications = rows.filter((r) => !isLeaveAsk(r.answers)).map((r) => ({
           id: r.id,
           username: r.player.username,
           rank: r.player.rank,
@@ -139,6 +163,7 @@ async function view(playerId: string) {
         canManage,
         myRole: isLeader ? "leader" : me.crewRole === "council" ? "council" : me.crewRole === "enforcer" ? "enforcer" : "member",
         betrayCost: BETRAY_BULLETS,
+        askedToLeave: leaveAsks.has(me.id),
         leaderName: crew.leader.username,
         createdAt: crew.createdAt.toISOString(),
         layers: {
@@ -157,6 +182,8 @@ async function view(playerId: string) {
             isLeader: m.id === crew.leaderId,
             role: m.id === crew.leaderId ? "leader" : m.crewRole === "council" ? "council" : m.crewRole === "enforcer" ? "enforcer" : "member",
             donated: givenBy.get(m.id) ?? 0,
+            // Only the leader and council see who has asked to be let go.
+            askedToLeave: canManage && leaveAsks.has(m.id),
             dead: m.health <= 0,
             // Seconds before a freshly revived member counts towards a wall again.
             wallIn: m.health > 0 ? wallInSeconds(m) : 0,
@@ -263,7 +290,7 @@ export async function POST(req: Request) {
 
   try {
     const userId = await getSessionUserId();
-    if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
+        if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
 
     const body = await req.json().catch(() => ({}));
     const action = String(body.action ?? "");
@@ -287,12 +314,12 @@ export async function POST(req: Request) {
     // people or money can happen.
     if (me.crewId) {
       await settleLayers(prisma, me.crewId);
-      const locked = ["withdraw", "pay", "payall", "gear", "kick", "promote", "demote", "leave", "transfer", "disband", "betray"].includes(action) || (action === "review" && body.accept === true);
+      const locked = ["withdraw", "pay", "payall", "gear", "kick", "promote", "demote", "leave", "transfer", "disband", "betray", "release", "hardkick"].includes(action) || (action === "review" && body.accept === true);
       if (locked) {
         const row = await prisma.crew.findUnique({ where: { id: me.crewId }, select: { lockUntil: true } });
         if (row && lockedNow(row.lockUntil)) {
           const until = row.lockUntil!.toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" });
-                    throw new Refuse(`The crew is locked down after a death. Nobody can join, leave or be moved, and the bank is frozen, until ${until}.`);
+          throw new Refuse(`The crew is locked down after a death. Nobody can join, leave or be moved, and the bank is frozen, until ${until}.`);
         }
       }
     }
@@ -479,7 +506,7 @@ export async function POST(req: Request) {
 
       const data: { motto?: string | null; questions?: Prisma.InputJsonValue } = {};
       if (body.motto !== undefined) {
-        const motto = String(body.motto ?? "").trim();
+                const motto = String(body.motto ?? "").trim();
         if (motto.length > MAX_MOTTO_LENGTH) {
           return NextResponse.json({ error: `The crew description can be up to ${MAX_MOTTO_LENGTH} characters.` }, { status: 400 });
         }
@@ -519,7 +546,7 @@ export async function POST(req: Request) {
           { status: 400 }
         );
       }
-            if (name === crew.name) return NextResponse.json({ error: "That is already the crew's name." }, { status: 400 });
+      if (name === crew.name) return NextResponse.json({ error: "That is already the crew's name." }, { status: 400 });
       await prisma.$transaction(async (tx) => {
         const taken = await tx.crew.findFirst({
           where: { name: { equals: name, mode: "insensitive" }, id: { not: crew.id } },
@@ -688,7 +715,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "Only the leader or the council can spend the crew bank." }, { status: 403 });
       }
       const item = findItem(String(body.kind ?? ""), String(body.key ?? ""));
-      if (!item || (item.kind !== "gun" && item.kind !== "protection") || item.gold || item.price < 1) {
+            if (!item || (item.kind !== "gun" && item.kind !== "protection") || item.gold || item.price < 1) {
         return NextResponse.json({ error: "The crew can't buy that." }, { status: 400 });
       }
       const target = await prisma.player.findFirst({
@@ -715,7 +742,7 @@ export async function POST(req: Request) {
         if (taken.count !== 1) throw new Refuse("The crew bank doesn't hold that much.");
         await crewLog(tx, { crewId: crew.id, kind: "gear", actor: me.username, target: t.username, amount: item.price, note: item.name });
         await tx.inventoryItem.upsert({
-                    where: { playerId_itemType: { playerId: t.id, itemType: type } },
+          where: { playerId_itemType: { playerId: t.id, itemType: type } },
           create: { playerId: t.id, itemType: type, quantity: 1, condition: 100 },
           update: { quantity: 1, condition: 100 }
         });
@@ -853,9 +880,79 @@ export async function POST(req: Request) {
       if (!crew.leader && target.crewRole === "council") {
         return NextResponse.json({ error: "Only the leader can remove a council member." }, { status: 403 });
       }
+      await prisma.crewApplication.deleteMany({ where: { playerId: target.id, crewId: crew.id } });
       await prisma.player.update({ where: { id: target.id }, data: { crewId: null, crewRole: "member" } });
       await mail(target.id, crew.name, `Removed from ${crew.name}`, `You have been removed from ${crew.name}.`);
       message = `${target.username} has been removed.`;
+    }
+
+    // ------------------------------------------- hard kick: thrown out and stripped (leader only)
+    else if (action === "hardkick") {
+      const crew = await manage();
+      if (!crew || !crew.leader) {
+        return NextResponse.json({ error: "Only the leader can throw a man out the hard way." }, { status: 403 });
+      }
+      const target = await prisma.player.findFirst({
+        where: { username: { equals: String(body.username ?? ""), mode: "insensitive" }, crewId: crew.id },
+        select: { id: true, username: true }
+      });
+      if (!target) return NextResponse.json({ error: "That player isn't in your crew." }, { status: 404 });
+      if (target.id === me.id) return NextResponse.json({ error: "You can't throw yourself out." }, { status: 400 });
+      await prisma.$transaction(async (tx) => {
+        await stripOnExit(tx, target.id);
+        await tx.crewApplication.deleteMany({ where: { playerId: target.id, crewId: crew.id } });
+                await tx.player.update({ where: { id: target.id }, data: { crewId: null, crewRole: "member" } });
+      });
+      await mail(
+        target.id,
+        crew.name,
+        `Thrown out of ${crew.name}`,
+        `${crew.name} threw you out. They beat you, stripped you of every gun and every piece of protection you owned, and left you at 1% health in the street.`
+      );
+      message = `${target.username} was thrown out the hard way. He has 1% health and no guns or protection.`;
+    }
+
+    // ------------------------------------- ask to be let go: a clean exit, if the boss or council agree
+    else if (action === "askleave") {
+      if (!me.crewId) return NextResponse.json({ error: "You are not in a crew." }, { status: 400 });
+      const crew = await prisma.crew.findUnique({ where: { id: me.crewId }, select: { leaderId: true, name: true } });
+      if (crew && crew.leaderId === me.id) {
+        return NextResponse.json({ error: "A leader can't leave. Disband the crew instead." }, { status: 400 });
+      }
+      const existing = await prisma.crewApplication.findUnique({ where: { crewId_playerId: { crewId: me.crewId, playerId: me.id } } });
+      if (!existing) {
+        await prisma.crewApplication.create({ data: { crewId: me.crewId, playerId: me.id, answers: { leave: true } } });
+      }
+      message = "You have asked to be let go. If the boss or council agree, you walk out clean. If you would rather not wait, you can still leave the hard way.";
+    } else if (action === "cancelleave") {
+      if (!me.crewId) return NextResponse.json({ error: "You are not in a crew." }, { status: 400 });
+      await prisma.crewApplication.deleteMany({ where: { playerId: me.id, crewId: me.crewId } });
+      message = "You took back your request.";
+    }
+
+    // ------------------------------------------------ release: grant a man's request, no penalty
+    else if (action === "release") {
+      const crew = await manage();
+      if (!crew) {
+        return NextResponse.json({ error: "Only the leader or the council can let a man go." }, { status: 403 });
+      }
+      const target = await prisma.player.findFirst({
+        where: { username: { equals: String(body.username ?? ""), mode: "insensitive" }, crewId: crew.id },
+        select: { id: true, username: true, crewRole: true }
+      });
+      if (!target) return NextResponse.json({ error: "That player isn't in your crew." }, { status: 404 });
+      if (target.id === me.id) return NextResponse.json({ error: "You can't let yourself go." }, { status: 400 });
+      if (!crew.leader && target.crewRole === "council") {
+        return NextResponse.json({ error: "Only the leader can let a council member go." }, { status: 403 });
+      }
+      const ask = await prisma.crewApplication.findUnique({ where: { crewId_playerId: { crewId: crew.id, playerId: target.id } } });
+      if (!ask || !isLeaveAsk(ask.answers)) {
+        return NextResponse.json({ error: "He hasn't asked to leave." }, { status: 400 });
+      }
+      await prisma.crewApplication.deleteMany({ where: { playerId: target.id, crewId: crew.id } });
+      await prisma.player.update({ where: { id: target.id }, data: { crewId: null, crewRole: "member" } });
+      await mail(target.id, crew.name, `${crew.name} let you go`, `${crew.name} agreed to let you go. You walked out clean, with everything you had.`);
+      message = `${target.username} has been let go, clean.`;
     }
 
     // ------------------------------------------------------- promote / demote
@@ -900,9 +997,14 @@ export async function POST(req: Request) {
       const crew = await prisma.crew.findUnique({ where: { id: me.crewId }, select: { leaderId: true, name: true } });
       if (crew && crew.leaderId === me.id) {
         return NextResponse.json({ error: "A leader can't leave. Disband the crew instead." }, { status: 400 });
-                      }
-      await prisma.player.update({ where: { id: me.id }, data: { crewId: null, crewRole: "member" } });
-      message = `You left ${crew?.name ?? "the crew"}.`;
+              }
+      const crewIdNow = me.crewId;
+      await prisma.$transaction(async (tx) => {
+        await stripOnExit(tx, me.id);
+        await tx.crewApplication.deleteMany({ where: { playerId: me.id, crewId: crewIdNow } });
+        await tx.player.update({ where: { id: me.id }, data: { crewId: null, crewRole: "member" } });
+      });
+      message = `You walked out on ${crew?.name ?? "the crew"}. They stripped you of every gun and every piece of protection you owned, and you are left at 1% health.`;
     }
 
     // ------------------------------------------------------------- transfer
