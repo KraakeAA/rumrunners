@@ -33,9 +33,9 @@ export function regenPerMinuteAt(rankLevel: number): number {
   return REGEN_PER_MIN_START + ((REGEN_PER_MIN_TOP - REGEN_PER_MIN_START) * (rank - 1)) / 12;
 }
 // Gym sessions cost in proportion to how fast a rank's energy comes back, so training XP for every minute of
-// waiting is exactly the same at every rank: 1 at rank 1, about 0.83 at the top.
+// waiting is the same at every rank: 1 at rank 1, about 0.87 at the top (the whole-number lump each rank really gets).
 export function gymEnergyScale(rankLevel: number): number {
-  return regenPerMinuteAt(rankLevel) / REGEN_PER_MIN_START;
+  return Math.round(regenPerMinuteAt(rankLevel)) / REGEN_PER_MIN_START;
 }
 export function regenMsFor(maximum: number, staminaLevel = 0): number {
   let rank = 1;
@@ -265,9 +265,9 @@ export const CRIMES: CrimeDef[] = [
         messy: "A chest splits open and the smell gives you away. You get half the haul clear.",
         fail: "The watchman's pint is shorter than usual tonight.",
         risk: 0.04,
-        pay: 0.9
+                pay: 0.9
       },
-            {
+      {
         title: "A tobacco store in Bermondsey",
         setup: "A bonded store in Bermondsey holds more tobacco than anyone will ever count.",
         win: "You load the van in silence and drive off with the lot.",
@@ -917,13 +917,13 @@ export function playCrime(
   };
 }
 
-// Energy comes back every ten seconds on the clock, a few points at a time. The size of each lump is worked out
-// from the points a minute above, so the rate is exactly the same: for example at 15 a minute the lumps go
-// 2, 3, 2, 3 (2.5 on average). Every ten-second tick is a number counted from the Unix epoch, and the points
+// Energy comes back once a minute on the clock, in a flat lump that is a whole number and never changes:
+// +15 a minute at rank 1, easing down to +13 at the top rank (Stamina adds a little). Every one-minute tick is a
+// number counted from the Unix epoch, and the points
 // handed out up to tick k are floor(k x rate), so any two moments always agree on how many points lie between them.
-export const ENERGY_TICK_MS = 10_000;
+export const ENERGY_TICK_MS = 60_000;
 export function energyPerTick(maximum: number, staminaLevel = 0): number {
-  return ENERGY_TICK_MS / regenMsFor(maximum, staminaLevel);
+  return Math.max(1, Math.round(ENERGY_TICK_MS / regenMsFor(maximum, staminaLevel)));
 }
 export function pointsToTick(rate: number, tick: number): number {
   return Math.floor(tick * rate + 1e-6);
