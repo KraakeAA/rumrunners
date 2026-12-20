@@ -36,6 +36,7 @@ import { isBalanceHeld } from "@/lib/balance-hold";
 import MenuTimers from "@/components/MenuTimers";
 import { characterSrcs } from "@/lib/character";
 import {
+  ENERGY_TICK_MS,
   MAX_STREAK,
   streakFromLogs,
   xpForLevel
@@ -406,8 +407,8 @@ const SKY_POINTS: [number, string, string, string, number][] = [
   [390, "#2a2440", "#8a5a5a", "#e0a070", 0.4],
   [510, "#44546a", "#6c7c8c", "#a9b3b7", 0],
   [960, "#44546a", "#6c7c8c", "#a9b3b7", 0],
-  [1080, "#1a1620", "#4a2f30", "#9a6240", 0.6],
-    [1200, "#0b0f1c", "#141a2c", "#222a3e", 1],
+    [1080, "#1a1620", "#4a2f30", "#9a6240", 0.6],
+  [1200, "#0b0f1c", "#141a2c", "#222a3e", 1],
   [1440, "#070a14", "#0e1424", "#1a2236", 1]
 ];
 
@@ -1586,7 +1587,7 @@ export default function GameShell({
     );
   }
     const sky = skyFor(ukClock);
-  // Shown under the energy bar only while it is not full: the lump of points coming next, and when (every ten seconds).
+  // Shown under the energy bar only while it is not full: the lump of points coming next, and when (once a minute).
   const energyGain = Math.min(status.nextLump, status.maxEnergy - energy);
   const energyWait = status.nextEnergyIn;
 
@@ -1771,7 +1772,7 @@ export default function GameShell({
               role="button"
               onClick={() => navigate("Crimes")}
               aria-label={`Energy ${energy} of ${status.maxEnergy}`}
-              title={status.nextEnergyIn > 0 ? `Energy: +${Math.round(status.regenRate * 6)} per minute` : "Energy is full"}
+              title={status.nextEnergyIn > 0 ? `Energy: +${Math.round((status.regenRate * 60_000) / ENERGY_TICK_MS)} per minute` : "Energy is full"}
               style={{
                 cursor: "pointer",
                 position: "relative",
@@ -1803,8 +1804,8 @@ export default function GameShell({
                   fontWeight: 600,
                   color: "#fff",
                   textShadow: "0 0 2px #000, 0 1px 2px #000, 0 1px 3px #000"
-                }}
-                              >
+                                  }}
+              >
                 {energy} / {status.maxEnergy}
               </div>
             </div>
