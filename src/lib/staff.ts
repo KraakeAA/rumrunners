@@ -45,7 +45,12 @@ export function isHiddenStaff(user: { isAdmin: boolean; staffRole?: string | nul
 }
 
 // Prisma filter for player queries that should leave admins and moderators out.
+// The test accounts from the tester kit (see api/testkit) are never listed either: their email ends in this.
+export const TEST_ACCOUNT_DOMAIN = "@dummy.invalid";
+export const NOT_TEST_ACCOUNT = { email: { not: { endsWith: TEST_ACCOUNT_DOMAIN } } };
+
 export const NOT_HIDDEN_STAFF = {
   isAdmin: false,
+  ...NOT_TEST_ACCOUNT,
   OR: [{ staffRole: null }, { staffRole: { not: "MODERATOR" } }]
 };
