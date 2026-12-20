@@ -10,6 +10,7 @@ import { RANKS } from "@/lib/ranks";
 import { xpForLevel as xpForRank } from "@/lib/game";
 import { XP_FACTOR, levelOf } from "@/lib/training";
 import { DETECTIVES } from "@/lib/whack";
+import { cancelShootout, setPref } from "@/lib/shootout";
 import { cleanEquipped, equipmentStats, itemKey, GUNS, PROTECTION, type StoreItem } from "@/lib/store";
 
 // Testing only. Does nothing unless NEXT_PUBLIC_TESTER_KIT=true. See lib/testing.ts.
@@ -38,6 +39,10 @@ const KIT_BY_RANK: [string, string | null][] = [
   ["greener", "bodyguard"], ["lee_enfield", "plated_jacket"], ["lee_enfield", "plated_jacket"], ["thompson", "limousine"],
   ["thompson", "limousine"], ["browning", "vest"], ["browning", "vest"], ["hit_squad", "vest"]
 ];
+
+// The test targets fight back: they carry bullets, and their saved choice is to return fire.
+const DUMMY_BULLETS = 1_000_000;
+const DUMMY_FIRE_PCT = 75;
 
 const levelPts = (level: number) => XP_FACTOR * level * level;
 const clampInt = (v: unknown, lo: number, hi: number, fallback: number) => {
@@ -181,7 +186,7 @@ export async function POST(req: Request) {
           jailUntil: null,
           currentCity: mine.currentCity,
           money: 1000,
-          bullets: 0
+          bullets: DUMMY_BULLETS // so he can fire back
         };
         const items = [gunKey && itemKey(gun(gunKey)), protKey && itemKey(prot(protKey))].filter(Boolean) as string[];
         const existing = await prisma.player.findUnique({ where: { username: name }, select: { id: true } });
@@ -191,14 +196,14 @@ export async function POST(req: Request) {
             for (const type of items) {
               await tx.inventoryItem.upsert({
                 where: { playerId_itemType: { playerId: existing.id, itemType: type } },
-                create: { playerId: existing.id, itemType: type, quantity: 1, condition: 100 },
+                                create: { playerId: existing.id, itemType: type, quantity: 1, condition: 100 },
                 update: { quantity: 1, condition: 100 }
               });
             }
           });
         } else {
           await prisma.user.create({
-                        data: {
+            data: {
               email: emailOf(name),
               passwordHash,
               player: { create: { username: name, ...state, inventory: { create: items.map((itemType) => ({ itemType, quantity: 1, condition: 100 })) } } }
@@ -206,6 +211,8 @@ export async function POST(req: Request) {
           });
         }
       }
+      const made = await prisma.player.findMany({ where: { username: { in: NAMES } }, select: { id: true } });
+      for (const m of made) await setPref(prisma, m.id, { mode: "fire", pct: DUMMY_FIRE_PCT });
       message = `13 test targets are standing in ${mine.currentCity}, one for each rank. Tap one to aim at him.`;
     } else if (action === "aim") {
       // Skip the detective: put the chosen test target in your city and open a ready "found" job on him, so the
@@ -221,8 +228,9 @@ export async function POST(req: Request) {
         // A dead target is stood back up at full health, so the same one can be shot again and again.
         await tx.player.update({
           where: { id: target.id },
-          data: { currentCity: me.currentCity, ...(target.health <= 0 ? { health: 100, healthAt: null, diedAt: null, killedBy: null } : {}) }
+          data: { currentCity: me.currentCity, bullets: DUMMY_BULLETS, ...(target.health <= 0 ? { health: 100, healthAt: null, diedAt: null, killedBy: null } : {}) }
         });
+        await setPref(tx, target.id, { mode: "fire", pct: DUMMY_FIRE_PCT });
         await tx.hunt.updateMany({ where: { hunterId: me.id, targetId: target.id, status: { in: ["searching", "found"] } }, data: { status: "cancelled" } });
         await tx.hunt.create({
           data: {
@@ -239,6 +247,10 @@ export async function POST(req: Request) {
         });
       });
       message = `${name} is in your city and in your sights. Press Shoot below.`;
+    } else if (action === "cancel-shootout") {
+      const me = await prisma.player.findUnique({ where: { userId }, select: { id: true } });
+      if (!me) throw new Error("none");
+      message = (await cancelShootout(prisma, me.id)) ? "Your shootout is cancelled. Nobody was hurt." : "You are not in a shootout.";
     } else if (action === "remove-targets") {
       const rows = await prisma.player.findMany({ where: { username: { in: NAMES } }, select: { id: true, userId: true } });
       for (const r of rows) {
