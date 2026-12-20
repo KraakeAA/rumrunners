@@ -166,6 +166,84 @@ export async function POST(req: Request) {
     }
   }
 
+  // Sell all: every case that can be sold in this city, in one go (cases bought here stay on you).
+  if (action === "sellall") {
+    try {
+      const result = await prisma.$transaction(async (tx) => {
+        await lockPlayer(tx, userId);
+        const me = await tx.player.findUnique({ where: { userId } });
+        if (!me) throw new Error("PLAYER_NOT_FOUND");
+        if (jailRemaining(me.jailUntil, new Date()) > 0) throw new Error("JAILED");
+
+        const cargo: SmokeCargo = smokeCargoOf(me.smokes);
+        const from = smokeFromOf(me.smokesFrom);
+        const haggle = haggleOf(me.suppliesUsedAt, HAGGLE_SMOKES_KEY);
+        const level = haggleLevelIn(haggle, me.currentCity);
+        const boost = 1 + boostNow(me.suppliesUsedAt, "trade");
+
+        let cases = 0;
+        let earned = 0;
+        for (const b of SMOKES) {
+          if (!smokeSoldIn(b.key, me.currentCity)) continue;
+          const held = cargo[b.key] ?? 0;
+          const qtyHere = Math.max(0, held - (from[b.key]?.[me.currentCity] ?? 0));
+          if (qtyHere < 1) continue;
+          const price = haggledPrice(smokePrice(b, me.currentCity), level);
+          earned += Math.round(price * qtyHere * boost);
+          cases += qtyHere;
+          if (held === qtyHere) delete cargo[b.key];
+          else cargo[b.key] = held - qtyHere;
+          // Cases leave from the ones bought elsewhere; the ones bought here are untouched.
+          const origin = from[b.key] ?? {};
+          let left = qtyHere;
+          for (const city of Object.keys(origin)) {
+            if (city === me.currentCity) continue;
+            const take = Math.min(origin[city], left);
+            origin[city] -= take;
+            left -= take;
+            if (origin[city] <= 0) delete origin[city];
+            if (left === 0) break;
+          }
+          if (Object.keys(origin).length === 0) delete from[b.key];
+        }
+        if (cases < 1) throw new Error("NOTHING_TO_SELL");
+
+        const xp = Math.min(25, Math.max(1, Math.ceil(cases / 10)));
+        const newXp = me.experience + xp;
+        const newLevel = Math.max(me.rankLevel, levelFromXp(newXp));
+        const sellReset =
+          haggle.level !== 0
+            ? { suppliesUsedAt: withHaggle(me.suppliesUsedAt, { ...haggle, city: null, level: 0 }, HAGGLE_SMOKES_KEY) as unknown as Prisma.InputJsonValue }
+            : {};
+        await tx.player.update({
+          where: { id: me.id },
+          data: {
+            ...sellReset,
+            smokes: cargo,
+            smokesFrom: from,
+            money: { increment: earned },
+            experience: newXp,
+            rankLevel: newLevel,
+            rank: rankForLevel(newLevel)
+          }
+        });
+        await notifyPromotion(tx, me.id, me.rankLevel, newLevel);
+        return `Sold ${cases} case${cases === 1 ? "" : "s"} for £${earned.toLocaleString("en-GB")}.`;
+      });
+      return NextResponse.json({ ok: true, message: result });
+    } catch (error) {
+      const m = error instanceof Error ? error.message : "";
+      const map: Record<string, [string, number]> = {
+        PLAYER_NOT_FOUND: ["Player not found.", 404],
+        JAILED: ["There is no smuggling from a prison cell.", 403],
+        NOTHING_TO_SELL: ["You have nothing you can sell in this city. Cases can't be sold where you bought them.", 400]
+      };
+      if (map[m]) return NextResponse.json({ error: map[m][0] }, { status: map[m][1] });
+      console.error("Smokes sell all failed:", error);
+      return NextResponse.json({ error: "That could not be completed." }, { status: 500 });
+    }
+  }
+
   if (action !== "buy" && action !== "sell" && action !== "drop") {
     return NextResponse.json({ error: "Choose buy, sell or drop." }, { status: 400 });
   }
@@ -173,7 +251,7 @@ export async function POST(req: Request) {
   if (!smoke) {
     return NextResponse.json({ error: "Unknown smoke." }, { status: 400 });
   }
-  if (!Number.isFinite(qty) || qty < 1 || qty > 1000) {
+    if (!Number.isFinite(qty) || qty < 1 || qty > 1000) {
     return NextResponse.json({ error: "Enter a number of cases." }, { status: 400 });
   }
 
