@@ -34,11 +34,11 @@ export async function GET(req: Request) {
 
     const since = new Date(Date.now() - 8 * DAY_MS);
     const lifeWhere = q
-      ? { username: { contains: q, mode: "insensitive" as const } }
-      : { diedAt: { gte: since } };
+      ? { username: { contains: q, mode: "insensitive" as const }, NOT: { username: { startsWith: "Test_" } } }
+      : { diedAt: { gte: since }, NOT: { username: { startsWith: "Test_" } } };
     const deadWhere = q
-      ? { health: { lte: 0 }, username: { contains: q, mode: "insensitive" as const } }
-      : { health: { lte: 0 }, OR: [{ diedAt: { gte: since } }, { diedAt: null }] };
+      ? { health: { lte: 0 }, username: { contains: q, mode: "insensitive" as const }, NOT: { username: { startsWith: "Test_" } } }
+      : { health: { lte: 0 }, OR: [{ diedAt: { gte: since } }, { diedAt: null }], NOT: { username: { startsWith: "Test_" } } };
 
     const [lives, dead] = await Promise.all([
       prisma.pastLife.findMany({ where: lifeWhere, orderBy: { diedAt: "desc" }, take: q ? 40 : 300 }),
