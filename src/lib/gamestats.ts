@@ -21,7 +21,7 @@ const STAFF_USER: Prisma.UserWhereInput = { OR: [{ isAdmin: true }, { staffRole:
 // Written without NOT on purpose: in the database "NOT (staffRole IN ...)" is never true for an empty staffRole,
 // so a NOT filter quietly left out every ordinary player (and the statistics showed 0).
 export const notStaff: Prisma.PlayerWhereInput = {
-  user: { is: { isAdmin: false, OR: [{ staffRole: null }, { staffRole: { notIn: ["MODERATOR", "HELPER"] } }] } }
+  user: { is: { isAdmin: false, email: { not: { endsWith: "@dummy.invalid" } }, OR: [{ staffRole: null }, { staffRole: { notIn: ["MODERATOR", "HELPER"] } }] } }
 };
 
 // The Setting that holds when the game was last reset. Nothing from before it is counted.
@@ -220,7 +220,7 @@ async function compute(saved: Partial<GameStats> | null): Promise<GameStats> {
       deaths24h: deadNames.size
     },
     money: { cash, bank, crewBanks, casinoChips, total: cash + bank + crewBanks + casinoChips },
-    crimes: { crimes: crimeTotal, cars, organised, total: crimeTotal + cars + organised },
+        crimes: { crimes: crimeTotal, cars, organised, total: crimeTotal + cars + organised },
     busts: {
       won: num(bustSums?._sum.bustWins),
       failed: num(bustSums?._sum.bustFails),
