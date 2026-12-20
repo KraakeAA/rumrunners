@@ -1,19 +1,23 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ENERGY_TICK_MS, pointsToTick } from "@/lib/game";
 
 type Ready = Record<string, number>;
 
-// Keeps energy and per-job cooldowns in step with the server. Energy ticks up
-// on screen between server checks, so the bar moves smoothly.
-type Snap = { energy: number; max: number; lastPointAt: number; regenMs: number };
+// Keeps energy and per-job cooldowns in step with the server. Energy comes back every ten seconds on the clock
+// (a few points at a time), and the bar does the same between server checks.
+// k0 is the number of the ten-second tick that was running when the snapshot was taken, and nextAt is when the
+// next one lands (on this device's clock).
+type Snap = { energy: number; max: number; rate: number; k0: number; nextAt: number };
 
 export function useActionStatus(initial: { energy: number; maxEnergy: number }) {
   const [snap, setSnap] = useState<Snap>(() => ({
     energy: initial.energy,
     max: initial.maxEnergy,
-    lastPointAt: Date.now(),
-    regenMs: 4000
+    rate: 2.5,
+    k0: Math.floor(Date.now() / ENERGY_TICK_MS),
+    nextAt: (Math.floor(Date.now() / ENERGY_TICK_MS) + 1) * ENERGY_TICK_MS
   }));
   const [crimeReady, setCrimeReady] = useState<Ready>({});
   const [theftReady, setTheftReady] = useState<Ready>({});
@@ -30,13 +34,10 @@ export function useActionStatus(initial: { energy: number; maxEnergy: number }) 
       if (!response.ok) return;
       const d = await response.json();
       const at = Date.now();
-      const regenMs = Number(d.regenMs) > 0 ? Number(d.regenMs) : 4000;
-      setSnap({
-        energy: d.energy,
-        max: d.maxEnergy,
-        regenMs,
-        lastPointAt: d.nextEnergyIn > 0 ? at + d.nextEnergyIn * 1000 - regenMs : at
-      });
+      const rate = Number(d.regenRate) > 0 ? Number(d.regenRate) : 2.5;
+      const k0 = Number.isFinite(Number(d.regenTick)) && Number(d.regenTick) > 0 ? Number(d.regenTick) : Math.floor(at / ENERGY_TICK_MS);
+      const wait = Number(d.nextEnergyMs) > 0 ? Number(d.nextEnergyMs) : ENERGY_TICK_MS - (at % ENERGY_TICK_MS);
+      setSnap({ energy: d.energy, max: d.maxEnergy, rate, k0, nextAt: at + wait });
       const toReady = (o: Record<string, number>) =>
         Object.fromEntries(
           Object.entries(o ?? {}).map(([k, secs]) => [k, at + secs * 1000])
@@ -69,27 +70,20 @@ export function useActionStatus(initial: { energy: number; maxEnergy: number }) 
     return () => window.clearInterval(t);
   }, []);
 
-  const gained =
-    snap.energy >= snap.max
-      ? 0
-      : Math.max(0, Math.floor((now - snap.lastPointAt) / snap.regenMs));
+  const lumps = now >= snap.nextAt ? Math.floor((now - snap.nextAt) / ENERGY_TICK_MS) + 1 : 0;
+  const gained = snap.energy >= snap.max ? 0 : pointsToTick(snap.rate, snap.k0 + lumps) - pointsToTick(snap.rate, snap.k0);
   const energy = Math.min(snap.max, snap.energy + gained);
   const nextEnergyIn =
-    energy >= snap.max
-      ? 0
-      : Math.max(
-          1,
-          Math.ceil((snap.lastPointAt + (gained + 1) * snap.regenMs - now) / 1000)
-        );
+    energy >= snap.max ? 0 : Math.max(1, Math.ceil((snap.nextAt + lumps * ENERGY_TICK_MS - now) / 1000));
+  // How many points the next lump brings (they go 2, 3, 2, 3 when the rate is 2.5 a tick).
+  const nextLump = pointsToTick(snap.rate, snap.k0 + lumps + 1) - pointsToTick(snap.rate, snap.k0 + lumps);
 
   // Used right after a job: set the new total but keep the running clock.
   const setEnergy = useCallback((value: number) => {
     setSnap((s) => {
       const t = Date.now();
-      const g =
-        s.energy >= s.max ? 0 : Math.max(0, Math.floor((t - s.lastPointAt) / s.regenMs));
-      const phase = s.energy >= s.max ? t : s.lastPointAt + g * s.regenMs;
-      return { ...s, energy: value, lastPointAt: phase };
+      const l = t >= s.nextAt ? Math.floor((t - s.nextAt) / ENERGY_TICK_MS) + 1 : 0;
+      return { ...s, energy: value, k0: s.k0 + l, nextAt: s.nextAt + l * ENERGY_TICK_MS };
     });
   }, []);
 
@@ -107,7 +101,8 @@ export function useActionStatus(initial: { energy: number; maxEnergy: number }) 
     energy,
     maxEnergy: snap.max,
     nextEnergyIn,
-    regenMs: snap.regenMs,
+    regenRate: snap.rate,
+    nextLump,
     unreadMail,
     crimeLeft: (id: string) => left(crimeReady, id),
     theftLeft: (level: number) => left(theftReady, level),
