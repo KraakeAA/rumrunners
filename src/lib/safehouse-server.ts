@@ -2,6 +2,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { windowMinutesFor } from "@/lib/whack";
+import { inShootoutNow } from "@/lib/shootout";
 import { SAFE_CREW_LOCK_MS, SAFE_FIRED_LOCK_MS, inSafeHouse, leaveFields, settleExpired, type SafeFields } from "@/lib/safehouse";
 
 type Db = Prisma.TransactionClient | typeof prisma;
@@ -32,6 +33,7 @@ export async function safeBlock(
   now = Date.now()
 ): Promise<string | null> {
   if (me.jailUntil && me.jailUntil.getTime() > now) return "You can't reach your safe house from a prison cell.";
+  if (await inShootoutNow(db, me.id, now)) return "You are in a shootout. There's no hiding until it is over.";
   // Travel is instant: travelArrivesAt and driveArrivesAt are only the wait before the next trip, so they don't block.
   if (me.lastFiredAt && now - me.lastFiredAt.getTime() < SAFE_FIRED_LOCK_MS) {
     const m = Math.ceil((SAFE_FIRED_LOCK_MS - (now - me.lastFiredAt.getTime())) / 60_000);
