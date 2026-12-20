@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { CashIcon, GoldIcon } from "@/components/CurrencyIcons";
 
 // Opening a loot box, on a black screen:
@@ -71,7 +71,10 @@ function Layer({ name, style }: { name: string; style: CSSProperties }) {
   );
 }
 
-export default function LootboxReveal({ loot, onClose }: { loot: LootReveal[]; onClose: () => void }) {
+const AUTO_NEXT_MS = 1400; // after the last prize lands, before the next box starts by itself
+
+// With "auto" (Open all) it closes itself a moment after the prizes land, so the next box can start. "label" is "Box 2 of 5".
+export default function LootboxReveal({ loot, onClose, auto, label, onSkipAll }: { loot: LootReveal[]; onClose: () => void; auto?: boolean; label?: string; onSkipAll?: () => void }) {
   const [step, setStep] = useState<"drop" | "rattle" | "bust" | "open">("drop");
   const [shown, setShown] = useState(0);
 
@@ -90,6 +93,14 @@ export default function LootboxReveal({ loot, onClose }: { loot: LootReveal[]; o
   }, [loot]);
 
   const done = shown > loot.length;
+  // The parent redraws every second, so the latest onClose is kept in a ref and the timer is not restarted by it.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    if (!auto || !done) return;
+    const t = window.setTimeout(() => closeRef.current(), AUTO_NEXT_MS);
+    return () => window.clearTimeout(t);
+  }, [auto, done]);
   const busted = step === "bust" || step === "open";
   const open = step === "open";
   const lockX = (LOCK.left + LOCK.width / 2) * CRATE_W;
@@ -215,7 +226,7 @@ export default function LootboxReveal({ loot, onClose }: { loot: LootReveal[]; o
                         alignItems: "center",
                         justifyContent: "center",
                         overflow: "hidden",
-                        borderRadius: 8,
+                                              borderRadius: 8,
                         border: "2px solid #e4c04d",
                         background: "linear-gradient(135deg, #2f8f5f, #0f3d28)",
                         animation: "rrPrizeGlow 1.4s ease-in-out infinite"
@@ -388,7 +399,20 @@ export default function LootboxReveal({ loot, onClose }: { loot: LootReveal[]; o
         </div>
       </div>
 
-      <div style={{ marginTop: 18, fontSize: 12, color: "#b7ad93", opacity: done ? 1 : 0, transition: "opacity 0.4s" }}>Tap anywhere to continue</div>
+      <div style={{ marginTop: 18, fontSize: 12, color: "#b7ad93", opacity: done ? 1 : 0, transition: "opacity 0.4s" }}>{auto ? "Next box coming up. Tap to skip ahead." : "Tap anywhere to continue"}</div>
+      {label && <div style={{ position: "absolute", top: 14, left: 0, right: 0, fontSize: 12, letterSpacing: 2, color: "#e4c04d", textTransform: "uppercase" }}>{label}</div>}
+      {onSkipAll && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onSkipAll();
+          }}
+          style={{ position: "absolute", top: 10, right: 10, fontSize: 10, padding: "3px 8px", background: "rgba(0,0,0,.5)", color: "#b7ad93", border: "1px solid #3d4a41", borderRadius: 4, cursor: "pointer" }}
+        >
+          Skip all
+        </button>
+      )}
     </div>
   );
 }
