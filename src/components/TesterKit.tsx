@@ -15,6 +15,8 @@ type View = {
 const box = { flex: 1, minWidth: 0, padding: "3px 2px", fontSize: 11, background: "#0e1411", color: "#e8dfc8", border: "1px solid #3d4a41", borderRadius: 3 } as const;
 const btn = { padding: "4px 8px", fontSize: 11, border: "1px solid #b0904a", borderRadius: 3, background: "linear-gradient(180deg, #8a7038, #4d3d1c)", color: "#f7efdb", cursor: "pointer" } as const;
 
+const KEY = "rr-testerkit";
+
 // Testing only. Shown on the Whack page when NEXT_PUBLIC_TESTER_KIT=true (see lib/testing.ts).
 export default function TesterKit() {
   const [v, setV] = useState<View | null>(null);
@@ -28,9 +30,17 @@ export default function TesterKit() {
   const [gun, setGun] = useState("thompson");
   const [prot, setProt] = useState("vest");
   const [left, setLeft] = useState(0);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     if (!TESTER_KIT) return;
+    // What he last chose sticks: the bar stays open and keeps his gun, protection and build, even after a reload.
+    let saved: Partial<{ open: boolean; gun: string; prot: string; rank: number; st: number; ag: number; sta: number }> | null = null;
+    try {
+      saved = JSON.parse(window.localStorage.getItem(KEY) ?? "null");
+    } catch {
+      saved = null;
+    }
     fetch("/api/testkit", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: View | null) => {
@@ -43,9 +53,28 @@ export default function TesterKit() {
           setAg(d.me.agility);
           setSta(d.me.stamina);
         }
+        if (saved) {
+          if (typeof saved.open === "boolean") setOpen(saved.open);
+          if (typeof saved.gun === "string") setGun(saved.gun);
+          if (typeof saved.prot === "string") setProt(saved.prot);
+          if (typeof saved.rank === "number") setRank(saved.rank);
+          if (typeof saved.st === "number") setSt(saved.st);
+          if (typeof saved.ag === "number") setAg(saved.ag);
+          if (typeof saved.sta === "number") setSta(saved.sta);
+        }
+        setLoaded(true);
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      window.localStorage.setItem(KEY, JSON.stringify({ open, gun, prot, rank, st, ag, sta }));
+    } catch {
+      /* private mode: it just won't stick */
+    }
+  }, [loaded, open, gun, prot, rank, st, ag, sta]);
 
   useEffect(() => {
     if (left <= 0) return;
