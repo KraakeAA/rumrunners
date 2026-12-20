@@ -24,6 +24,8 @@ type Tx = Prisma.TransactionClient;
 type Db = Tx | typeof prisma;
 
 export const SHOOTOUT_MS = 2 * 60_000;
+// Against a test target (api/testkit) the shootout only lasts this long, so testing is quick.
+export const TEST_SHOOTOUT_MS = 20_000;
 export const FIRE_CHOICES = [50, 75, 90, 100] as const;
 
 export type ShootPref = { mode: "run" | "fire"; pct: number };
@@ -99,6 +101,14 @@ export async function shootoutOf(db: Db, playerId: string): Promise<{ so: Shooto
     if (so && so.shooterId === playerId) return { so, role: "shooter" };
   }
   return null;
+}
+
+// Testing only (api/testkit): stops whatever shootout he is in, with no result and nobody hurt.
+export async function cancelShootout(db: Db, playerId: string): Promise<boolean> {
+  const s = await shootoutOf(db, playerId);
+  if (!s) return false;
+  await db.setting.deleteMany({ where: { key: { in: [soKey(s.so.defenderId), byKey(s.so.shooterId)] } } });
+  return true;
 }
 
 // Is he in a shootout that is still running? (One that has run out but not been settled yet does not lock anything.)
@@ -201,7 +211,8 @@ export async function openShootout(
   shooter: Pick<Player, "id" | "username">,
   defender: Pick<Player, "id" | "username" | "currentCity">,
   pct: number,
-  now = new Date()
+    now = new Date(),
+  ms = SHOOTOUT_MS
 ) {
   const so: Shootout = {
     shooterId: shooter.id,
@@ -211,17 +222,17 @@ export async function openShootout(
     pct,
     city: defender.currentCity,
     startedAt: now.getTime(),
-    endsAt: now.getTime() + SHOOTOUT_MS
+    endsAt: now.getTime() + ms
   };
   const value = JSON.stringify(so);
   await tx.setting.upsert({ where: { key: soKey(defender.id) }, create: { key: soKey(defender.id), value }, update: { value } });
-    await tx.setting.upsert({ where: { key: byKey(shooter.id) }, create: { key: byKey(shooter.id), value: defender.id }, update: { value: defender.id } });
+  await tx.setting.upsert({ where: { key: byKey(shooter.id) }, create: { key: byKey(shooter.id), value: defender.id }, update: { value: defender.id } });
   await tx.message.create({
     data: {
       toId: defender.id,
       fromName: "The Evening Standard",
       subject: "Someone is shooting at you!",
-      body: `${userTag(shooter.username)} has found you in ${defender.currentCity} and opened fire. You have 2 minutes: run, or return fire. If you do nothing, your saved choice plays out. You can change it on the Whack page.`
+      body: `${userTag(shooter.username)} has found you in ${defender.currentCity} and opened fire. You have ${Math.round(ms / 1000) >= 60 ? `${Math.round(ms / 60000)} minutes` : `${Math.round(ms / 1000)} seconds`}: run, or return fire. If you do nothing, your saved choice plays out. You can change it on the Whack page.`
     }
   });
   return so;
@@ -377,13 +388,13 @@ export async function resolveShootout(defenderId: string, why: "timeout" | "now"
       await mail(tx, S.id, "He is dead", `${dName} fired back, but you shot him dead in ${so.city}.${k.crewFate === "vanished" ? " He was the boss: his crew is finished." : ""}${k.reward > 0 ? ` The bounties on him paid £${k.reward.toLocaleString("en-GB")}.` : ""}${odds}`);
       return;
     }
-    if (u < o.sKill + o.dKill) {
+        if (u < o.sKill + o.dKill) {
       const k = await kill(tx, D, S, now);
       await mail(tx, D.id, "You shot him dead", `${sName} opened fire on you in ${so.city}, but you fired back and shot him dead.${k.crewFate === "vanished" ? " He was a boss: his crew is finished." : ""}${k.reward > 0 ? ` The bounties on him paid £${k.reward.toLocaleString("en-GB")}.` : ""}${odds}`);
       await mail(tx, S.id, "You were shot dead", `You opened fire on ${dName} in ${so.city}, but he fired back and shot you dead. Even a crew's walls don't stop that.${odds}`);
       return;
     }
-        const hd = await hurt(tx, D, so.pct, now);
+    const hd = await hurt(tx, D, so.pct, now);
     const hs = await hurt(tx, S, pref.pct, now);
     await mail(tx, D.id, "A stand-off", `You and ${sName} traded fire in ${so.city}. Neither of you went down. You lost ${hd.hit}% health and have ${hd.left}%.${odds}`);
     await mail(tx, S.id, "A stand-off", `You and ${dName} traded fire in ${so.city}. Neither of you went down. You lost ${hs.hit}% health and have ${hs.left}%. The detective has gone, so you will have to hire again.${odds}`);
