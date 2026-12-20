@@ -118,6 +118,7 @@ export async function GET() {
         // The mission characters are never listed, not even for admins. Any change to them (a boss being hit,
         // a server restart) touches updatedAt, which would otherwise make them look online for 5 minutes.
         username: { notIn: STORY_NAMES },
+        user: { is: { email: { not: { endsWith: "@dummy.invalid" } } } },
         ...(seeNpc ? {} : { incognito: false })
       },
       select: {
