@@ -13,6 +13,7 @@ import { smokeCargoOf, smokeTotal } from "@/lib/smokes";
 import { BORDER_HEAT_START, STATION_JAIL_REASON, STATION_JAIL_SECONDS, STATION_JAIL_SECURITY, borderHeatMinutesLeft, borderHeatNow, seizedAtStation } from "@/lib/borderheat";
 import { boostNow } from "@/lib/speakeasy";
 import { sendToJail } from "@/lib/jail";
+import { inShootoutNow, settleShootouts } from "@/lib/shootout";
 
 const CITIES = [
   "London",
@@ -236,6 +237,14 @@ export async function POST(request: Request) {
       );
     }
 
+    // No leaving town in the middle of a shootout.
+    if (!admin) {
+      await settleShootouts(player.id);
+      if (await inShootoutNow(prisma, player.id)) {
+        return NextResponse.json({ error: "You are in a shootout. You can't leave until it is over." }, { status: 400 });
+      }
+    }
+
     // The car and the train each have their own wait.
     const modeArrives = driving ? player.driveArrivesAt : player.travelArrivesAt;
     if (!admin && modeArrives && modeArrives.getTime() > now.getTime()) {
@@ -292,7 +301,7 @@ export async function POST(request: Request) {
         if (paid.count !== 1) throw new Error("FUEL:" + fuel);
 
         // A rough road can knock the car about; slow, battered cars suffer most.
-        const crashed = Math.random() * 100 < crashChance(model, car.damage);
+                const crashed = Math.random() * 100 < crashChance(model, car.damage);
         const hurt = crashed
           ? Math.min(MAX_DAMAGE - car.damage, CRASH_DAMAGE_MIN + Math.floor(Math.random() * (CRASH_DAMAGE_MAX - CRASH_DAMAGE_MIN + 1)))
           : 0;
@@ -321,7 +330,7 @@ export async function POST(request: Request) {
         const moved = await tx.player.updateMany({
           where: { id: me.id, currentCity: me.currentCity },
           data: {
-                        currentCity: destination,
+            currentCity: destination,
             travelDestination: null,
             driveStartedAt: now,
             driveArrivesAt: admin ? null : until,
