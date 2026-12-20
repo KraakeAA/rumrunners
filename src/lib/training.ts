@@ -33,10 +33,10 @@ export function progress(points: number) {
 // Each stat has the same four sessions: the longer ones give more xp for the energy.
 export type Session = { key: string; energy: number; xp: number };
 export const SESSIONS: Session[] = [
-  { key: "light", energy: 25, xp: 10 },
-  { key: "standard", energy: 50, xp: 22 },
-  { key: "hard", energy: 100, xp: 48 },
-  { key: "intense", energy: 200, xp: 105 }
+  { key: "light", energy: 12, xp: 10 },
+  { key: "standard", energy: 25, xp: 22 },
+  { key: "hard", energy: 50, xp: 48 },
+  { key: "intense", energy: 100, xp: 105 }
 ];
 
 export const SESSION_NAMES: Record<StatKey, Record<string, string>> = {
