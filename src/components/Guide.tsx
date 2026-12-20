@@ -458,8 +458,8 @@ const CHAPTERS: Chapter[] = [
             { list: [
         "Starting a crew costs £250,000.",
         "To join one, apply on the Crew page and answer the leader's questions (up to five). The leader decides.",
-        "Roles are leader, council and member.",
-        "Any member can pay into the crew bank. Only the leader can take money out.",
+        "Roles are leader, council, enforcer and member.",
+        "Any member can pay into the crew bank. The leader and the council can take money out.",
         "The leader has a Ledger tab showing every payment in and out of the crew bank.",
         "The crew colour is the banner on every member's profile.",
         "Crews have their own forum.",
@@ -480,9 +480,18 @@ const CHAPTERS: Chapter[] = [
         "It costs 100 bullets and always kills. The walls don't apply, and there is no detective or travel.",
         "The crew turns on you in the same moment, so you die too. Both of you lose everything but your gold.",
         "You can't skip a rung, and you can't betray someone under new-player protection or in a safe house.",
+        "You can't hire a detective on, or shoot, a man in your own crew on the Whack page. Betrayal is the only way.",
         "You must have been in the crew for 24 hours first. A new recruit, or a member who has just come back from the dead, has to wait.",
         "The crew locks down for 2 hours after the first death. Nobody can betray during a lockdown.",
         "If the boss is one of the two, the crew is finished. A boss who shoots his own council kills himself, and the crew with him."
+      ] },
+      { p: "Leaving. Walking out costs you." },
+      { list: [
+        "Leave the hard way and the crew strips you: every gun and every piece of protection you own is taken for good, worn or not, and you drop to 1% health. Your cash, cars, bullets and gold stay with you.",
+        "Or ask to be let go. The boss and council can see your request, and if they agree you walk out clean. You can take your request back.",
+        "The council can let members and enforcers go. Only the boss can let a council man go. A boss can't leave: he has to disband.",
+        "The boss can remove a man cleanly, or throw him out the hard way: the same penalty as walking out. The council can only remove cleanly.",
+        "Nobody can leave, be let go or be thrown out during a lockdown."
       ] },
       { p: "Deaths and lockdown. Only being shot dead by a player kills you." },
       { list: [
@@ -561,7 +570,7 @@ const CHAPTERS: Chapter[] = [
         ["Auction House", "Sell cars and found items, such as witness statements, casinos and bullet factories. It has Cars, Items and Live Auction tabs."]
       ] },
       { p: "Auction House fees: listing costs 1% of the price (at least £50, or 1 gold when priced in gold). It is paid up front and is not refunded. Cash sales also carry a 10% sale tax. Gold sales have no sale tax. A seller picks cash or gold, and every bid is in that currency." },
-      { p: "Casinos and bullet factories are sold at the live auction only. Lots go up one at a time. There is a short introduction, then about a minute of bidding that gets 20 seconds longer whenever someone bids near the end. A bidder's money is held when they bid and returned if they are outbid. The auction only moves on while someone has the Live Auction tab open, and a lot on the block cannot be taken back." }
+            { p: "Casinos and bullet factories are sold at the live auction only. Lots go up one at a time. There is a short introduction, then about a minute of bidding that gets 20 seconds longer whenever someone bids near the end. A bidder's money is held when they bid and returned if they are outbid. The auction only moves on while someone has the Live Auction tab open, and a lot on the block cannot be taken back." }
     ]
   },
   {
@@ -581,7 +590,7 @@ const CHAPTERS: Chapter[] = [
     id: "speakeasy",
     title: "The Speakeasy",
     blocks: [
-            { p: "Every city has a hidden bar run by Eddie the barman. Open the Speakeasy, tap Eddie at the bar, then swipe through his drinks. Eddie only serves from 6pm till 2am, your own local time (the time on your phone or computer). You cannot drink while you are in jail." },
+      { p: "Every city has a hidden bar run by Eddie the barman. Open the Speakeasy, tap Eddie at the bar, then swipe through his drinks. Eddie only serves from 6pm till 2am, your own local time (the time on your phone or computer). You cannot drink while you are in jail." },
       { p: "Every drink gives a boost to one part of the game for a while. The dearer the drink, the longer it lasts. Cash prices go up with your rank; the two best drinks cost gold, a little more at higher ranks. A boost keeps working after the bar shuts." },
       { rows: [
         ["Prison Brew", "Breaking players out of jail +10% · lasts 30 minutes · one an hour"],
