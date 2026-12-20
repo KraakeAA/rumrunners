@@ -111,7 +111,7 @@ export async function inShootoutNow(db: Db, playerId: string, now = Date.now()):
 // it actually shows the scene, and tells the server when it has been through it (demoDone). Until then it is "pending",
 // so a player who reloads or leaves part way through simply gets it again. Set SHOOTOUT_DEMO=off on the server to stop it.
 export const DEMO_MS = 45_000;
-const demoKey = (playerId: string) => `shootout-demo-${playerId}`;
+const demoKey = (playerId: string) => `shootout-demo2-${playerId}`;
 
 export async function demoPending(db: Db, playerId: string): Promise<boolean> {
   if (process.env.SHOOTOUT_DEMO === "off") return false;
