@@ -29,6 +29,7 @@ import { isStoryName } from "@/lib/storynames";
 import { inSafeHouse } from "@/lib/safehouse";
 import { SAFE_SELECT, wakeUp } from "@/lib/safehouse-server";
 import { bossJob, ensureStoryNpcs, fightBoss } from "@/lib/storynpc";
+import { openShootout, settleShootouts, shootoutOf } from "@/lib/shootout";
 
 class Refuse extends Error {}
 
@@ -138,6 +139,7 @@ export async function GET() {
     const me = await prisma.player.findUnique({ where: { userId }, select: { id: true } });
     if (!me) return NextResponse.json({ error: "Player not found." }, { status: 404 });
     await ensureStoryNpcs();
+    await settleShootouts(me.id);
     return NextResponse.json(await view(me.id));
   } catch (error) {
     console.error("Whack load failed:", error);
@@ -161,6 +163,12 @@ export async function POST(req: Request) {
     // Going after someone wakes you up: if you were in the safe house, you leave it.
     if (first.safeEnteredAt && action !== "openStatement") await wakeUp(first.id, first).catch(() => {});
     await settleHunts(first.id);
+    // A shootout that has run out plays out now, before anything else is decided.
+    await settleShootouts(first.id);
+    if (action === "shoot") {
+      const h0 = await prisma.hunt.findUnique({ where: { id: String(body.id ?? "") }, select: { targetId: true } });
+      if (h0) await settleShootouts(h0.targetId);
+    }
 
     let message = "";
 
@@ -220,7 +228,7 @@ export async function POST(req: Request) {
         if (isStoryName(target.username)) throw new Refuse("The detectives won't touch that name. If he's your mission target, he's waiting for you on the Whack page.");
         if (target.id === me.id) throw new Refuse("You can't hire a detective to find yourself.");
         if (target.health <= 0) throw new Refuse("That man is already dead.");
-        if (!admin && isShielded(target, now)) throw new Refuse("That player is new to the city and under protection.");
+                if (!admin && isShielded(target, now)) throw new Refuse("That player is new to the city and under protection.");
         if (!admin && me.crewId && target.crewId === me.crewId) throw new Refuse("He is in your own crew. You can't hire a man to find your own. If you want him dead, betray him from the Crew page.");
 
         // You can have one of each detective on the same man, so all three can work on him at once.
@@ -243,7 +251,7 @@ export async function POST(req: Request) {
 
         // Going after someone ends your own protection.
         if (me.shieldUntil) {
-                    await tx.player.update({ where: { id: me.id }, data: { shieldUntil: null } });
+          await tx.player.update({ where: { id: me.id }, data: { shieldUntil: null } });
         }
 
         for (const detective of toHire) {
@@ -338,6 +346,12 @@ export async function POST(req: Request) {
           }
         }
 
+        // Nobody can be shot at, or shoot, while he is in a shootout.
+        if (!admin) {
+          if (await shootoutOf(tx, me.id)) throw new Refuse("You are in a shootout. Finish that first.");
+          if (await shootoutOf(tx, target.id)) throw new Refuse(`${target.username} is already in a shootout.`);
+        }
+
         // Let them heal first. The volley is judged against what it takes to kill him as he is now.
         const healed = regenHealth(target.health, target.healthAt, now.getTime());
         const armourKey = cleanEquipped(target.equipped).protection;
@@ -363,6 +377,15 @@ export async function POST(req: Request) {
             data: { bullets: { decrement: cost } }
           });
           if (spent.count !== 1) throw new Refuse("You do not have that many bullets.");
+        }
+        // A man with no crew behind him is not shot in one go: it becomes a two minute shootout (see lib/shootout.ts).
+        // The bullets are spent now. Crew members are shot as before, behind their layers.
+        if (!admin && !target.crewId) {
+                    await tx.hunt.update({ where: { id: hunt.id }, data: { status: "failed", shots: { increment: 1 } } });
+          await tx.player.update({ where: { id: me.id }, data: { lastFiredAt: now } });
+          await openShootout(tx, me, target, pct, now);
+          message = `You opened fire on ${target.username} in ${target.currentCity}. It's a shootout: he has 2 minutes to run or fire back. Whatever he chooses plays out when the time is up, and you can't travel or hide until then.`;
+          return;
         }
         const killChance = Math.min(95, pct) / 100;
         const killed = Math.random() < killChance;
@@ -424,7 +447,7 @@ export async function POST(req: Request) {
           const newXp = me.experience + 100;
           const newLevel = Math.max(me.rankLevel, levelFromXp(newXp));
           await tx.player.update({
-                        where: { id: me.id },
+            where: { id: me.id },
             data: {
               kills: { increment: 1 },
               experience: newXp,
