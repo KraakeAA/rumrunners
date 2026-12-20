@@ -22,7 +22,7 @@ export const MENU_GROUPS = [
     items: [
       "Auto Theft", "Bootlegging", "Crew", "Crimes",
       "Graveyard", "Gymnasium", "Whack", "Hitlist",
-      "Organised Crime", "Rackets", "Search", "Smuggling", "Missions"
+      "Organised Crime", "Rackets", "Search", "Smuggling", "Missions", "Assignments"
     ]
   },
   {
