@@ -6,7 +6,7 @@ import { ShootoutFx } from "@/lib/shootout-fx";
 
 type Pref = { mode: "run" | "fire"; pct: number };
 type Shoot = { role: "defender" | "shooter"; shooterName: string; defenderName: string; city: string; endsAt: number; msLeft: number };
-type State = { pref: Pref; dead: boolean; demo: { msLeft: number; city: string } | null; shootout: Shoot | null };
+type State = { pref: Pref; dead: boolean; demo: { city: string } | null; shootout: Shoot | null };
 type Stage = "off" | "play" | "dead" | "reveal";
 
 const CHOICES = [50, 75, 90, 100];
@@ -105,7 +105,7 @@ function Cinema({ s, left, total, children }: { s: Shoot; left: number; total: n
 }
 
 // Polls for a shootout. While you are in one, the whole screen is taken over: you can't touch anything but your choice.
-// Everyone also gets one fake shootout, once, as a test (see demoFor in lib/shootout.ts): gunfire, "you're dead", then the reveal.
+// Everyone also gets one fake shootout, once, as a test (see demoPending in lib/shootout.ts): gunfire, "you're dead", then the reveal.
 export default function ShootoutWatcher() {
   const router = useRouter();
   const [st, setSt] = useState<State | null>(null);
@@ -130,7 +130,7 @@ export default function ShootoutWatcher() {
         // The test run starts once; after that the page keeps its own clock.
         demoSeen.current = true;
         setDemoCity(d.demo.city);
-        setLeft(d.demo.msLeft);
+        setLeft(DEMO_TOTAL_MS);
         setStage("play");
       }
     },
@@ -155,17 +155,27 @@ export default function ShootoutWatcher() {
   const running = !!st?.shootout || stage === "play";
   useEffect(() => {
     if (!running) return;
-    const t = setInterval(() => setLeft((x) => Math.max(0, x - 250)), 250);
+    // Only time spent looking at the screen counts, so a backgrounded phone doesn't run the scene out.
+    let last = Date.now();
+    const t = setInterval(() => {
+      const n = Date.now();
+      const d = n - last;
+      last = n;
+      if (document.visibilityState === "visible") setLeft((x) => Math.max(0, x - Math.min(d, 1000)));
+    }, 250);
     return () => clearInterval(t);
   }, [running]);
 
   // The test run: when the clock runs out you are "dead" for a few seconds, then it is explained.
   useEffect(() => {
-    if (stage !== "play" || left > 0) return;
-    setStage("dead");
+    if (stage === "play" && left <= 0) setStage("dead");
+  }, [stage, left]);
+  useEffect(() => {
+    if (stage !== "dead") return;
+    fetch("/api/shootout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "demo-done" }) }).catch(() => {});
     const t = setTimeout(() => setStage("reveal"), 3800);
     return () => clearTimeout(t);
-  }, [stage, left]);
+  }, [stage]);
 
   async function post(body: Record<string, unknown>) {
     setBusy(true);
@@ -232,13 +242,13 @@ export default function ShootoutWatcher() {
         <Cinema s={fake} left={left} total={DEMO_TOTAL_MS}>
           {stage === "play" && (
             <div style={{ width: "100%", maxWidth: 380, background: "rgba(12,16,14,.88)", border: "1px solid #8a2f2f", borderRadius: 8, padding: 10, color: "#c9bfa6", fontSize: 12, textAlign: "center" }}>
-              Someone is firing on you. Get down and hold on.
+                            Someone is firing on you. Get down and hold on.
             </div>
           )}
         </Cinema>
         {stage === "dead" && (
           <div style={{ position: "fixed", inset: 0, zIndex: 10000, display: "grid", placeItems: "center", background: "rgba(0,0,0,0.35)", pointerEvents: "none" }}>
-                        <div style={{ fontFamily: "Georgia, serif", fontSize: 34, letterSpacing: 6, color: "#c0322e", textShadow: "0 0 18px rgba(160,10,10,.7)" }}>YOU'RE DEAD</div>
+            <div style={{ fontFamily: "Georgia, serif", fontSize: 34, letterSpacing: 6, color: "#c0322e", textShadow: "0 0 18px rgba(160,10,10,.7)" }}>YOU'RE DEAD</div>
           </div>
         )}
       </>
