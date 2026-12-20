@@ -273,7 +273,7 @@ function SlotCard({
         boxSizing: "border-box",
         padding: "5px 6px",
         display: "flex",
-        flexDirection: "row",
+                flexDirection: "row",
         alignItems: "center",
         gap: 7,
         textAlign: "left",
@@ -477,6 +477,9 @@ export default function CharacterPanel({
   const [loot, setLoot] = useState<LootReveal[] | null>(null);
   // True when the prizes came out of the birthday present (it has its own unwrapping, not the crate).
   const [lootPresent, setLootPresent] = useState(false);
+  // "Open all": the prizes of every box, played back to back. lootAt is the one on screen.
+  const [lootAll, setLootAll] = useState<LootReveal[][] | null>(null);
+  const [lootAt, setLootAt] = useState(0);
   const [sellPrice, setSellPrice] = useState("");
   const [sellCur, setSellCur] = useState<"cash" | "gold">("cash");
   const [busy, setBusy] = useState(false);
@@ -546,7 +549,7 @@ export default function CharacterPanel({
   const [tab, setTab] = useState<"character" | "kit" | "stats" | "settings">("character");
   // Item cool-downs count down live: the time each answer arrived, and a clock that ticks once a second.
   const [loadedAt, setLoadedAt] = useState(() => Date.now());
-  const [nowTick, setNowTick] = useState(() => Date.now());
+    const [nowTick, setNowTick] = useState(() => Date.now());
   useEffect(() => {
     setLoadedAt(Date.now());
     setNowTick(Date.now());
@@ -685,6 +688,55 @@ export default function CharacterPanel({
     setBusy(false);
   }
 
+  // Opens every loot box at once (one trip to the server each), then plays them one after another.
+  async function openAllLootboxes(type: string, count: number) {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    const all: LootReveal[][] = [];
+    let last: typeof data = null;
+    let failure = "";
+    try {
+      for (let i = 0; i < count; i++) {
+        const res = await fetch("/api/character", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "use", type }) });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          failure = d.error ?? "That could not be used.";
+          break;
+        }
+        last = d;
+        if (Array.isArray(d.loot) && d.loot.length > 0) all.push(d.loot);
+      }
+    } catch {
+      failure = "That could not be used.";
+    }
+    if (last) setData(last);
+    if (all.length > 0) {
+      setLootPresent(false);
+      setLootAt(0);
+      if (all.length === 1) {
+        setLoot(all[0]);
+      } else {
+        setLootAll(all);
+        setLoot(all[0]);
+      }
+      setMessage(failure ? `Opened ${all.length}. ${failure}` : `Opened ${all.length} loot boxes.`);
+    } else if (failure) setMessage(failure);
+    if (!(last?.supplies ?? []).some((x: Supply) => x.type === type)) setSupplyPick("");
+    setBusy(false);
+  }
+
+  function nextLoot() {
+    if (lootAll && lootAt + 1 < lootAll.length) {
+      setLootAt(lootAt + 1);
+      setLoot(lootAll[lootAt + 1]);
+    } else {
+      setLoot(null);
+      setLootAll(null);
+      setLootAt(0);
+    }
+  }
+
   const supplies = data?.supplies ?? [];
   const supplyItem = supplies.find((x) => x.type === supplyPick) ?? null;
   // The cool-down chips under the protection timer: one for each kind of item held that has a wait (both cigarettes share one).
@@ -769,7 +821,7 @@ export default function CharacterPanel({
           <>
             {/* HEADER: WHO YOU ARE AND WHAT YOU'RE WORTH */}
             <div style={{ padding: "10px 10px 8px", background: "linear-gradient(180deg, #221f17, #15130f)", borderBottom: "1px solid #3a372f" }}>
-              <div style={{ textAlign: "center", fontFamily: "Georgia, serif", fontSize: 20, color: "#e8dcc0", textShadow: "0 2px 4px #000", overflowWrap: "anywhere", lineHeight: 1.1 }}>
+                            <div style={{ textAlign: "center", fontFamily: "Georgia, serif", fontSize: 20, color: "#e8dcc0", textShadow: "0 2px 4px #000", overflowWrap: "anywhere", lineHeight: 1.1 }}>
                 {data.name}
               </div>
               <div style={{ textAlign: "center", fontSize: 11, color: "#b7ad93", marginTop: 3, letterSpacing: 0.4 }}>
@@ -950,7 +1002,7 @@ export default function CharacterPanel({
                   label="Weapon"
                   item={slotCol("right")[0]?.item ?? null}
                   rating={`Attack ${slotCol("right")[0]?.item?.value ?? 0}`}
-                  colour="#e4c04d"
+                                    colour="#e4c04d"
                   onClick={() => {
                     setPicked(slotCol("right")[0]?.item?.type ?? "");
                     setTab("kit");
@@ -1140,7 +1192,7 @@ export default function CharacterPanel({
                           }}
                           style={{ ...smallBtn, fontSize: 12, padding: "5px 12px" }}
                         >
-                          Cancel
+                                                    Cancel
                         </button>
                       </div>
                     </div>
@@ -1299,12 +1351,17 @@ export default function CharacterPanel({
                   <div style={{ marginTop: 8, display: "flex", gap: 8, alignItems: "center" }}>
                     <button
                       type="button"
-                      disabled={busy || leftOf(supplyItem) > 0}
+                                            disabled={busy || leftOf(supplyItem) > 0}
                       onClick={() => useSupply(supplyItem.type)}
                       style={{ ...smallBtn, opacity: busy || leftOf(supplyItem) > 0 ? 0.45 : 1 }}
                     >
                       {leftOf(supplyItem) > 0 ? `Ready in ${coolText(leftOf(supplyItem))}` : supplyItem.button}
                     </button>
+                    {supplyItem.key === "lootbox" && supplyItem.quantity > 1 && (
+                      <button type="button" disabled={busy} onClick={() => openAllLootboxes(supplyItem.type, supplyItem.quantity)} style={{ ...smallBtn, opacity: busy ? 0.45 : 1 }}>
+                        Open all ({supplyItem.quantity})
+                      </button>
+                    )}
                     {leftOf(supplyItem) > 0 && supplyItem.waitTotal ? (
                       <span style={{ flex: 1, height: 6, borderRadius: 3, background: "#2a2a26", overflow: "hidden" }}>
                         <span
@@ -1463,7 +1520,11 @@ export default function CharacterPanel({
         )}
       </div>
       {loot &&
-        (lootPresent ? <PresentReveal loot={loot} onClose={() => setLoot(null)} /> : <LootboxReveal loot={loot} onClose={() => setLoot(null)} />)}
+        (lootPresent ? <PresentReveal loot={loot} onClose={() => setLoot(null)} /> : (lootAll ? (
+          <LootboxReveal key={lootAt} loot={loot} auto label={`Box ${lootAt + 1} of ${lootAll.length}`} onClose={nextLoot} onSkipAll={() => { setLoot(null); setLootAll(null); setLootAt(0); }} />
+        ) : (
+          <LootboxReveal loot={loot} onClose={() => setLoot(null)} />
+        )))}
     </div>
   );
 }
@@ -1504,7 +1565,6 @@ function SupplyTile({ src, k }: { src: string; k: string }) {
     />
   );
 }
-
 // One layer of the stage. If its picture is missing it simply is not drawn.
 function Layer({ src }: { src: string }) {
   const [failed, setFailed] = useState("");
