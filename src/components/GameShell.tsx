@@ -407,7 +407,7 @@ const SKY_POINTS: [number, string, string, string, number][] = [
   [510, "#44546a", "#6c7c8c", "#a9b3b7", 0],
   [960, "#44546a", "#6c7c8c", "#a9b3b7", 0],
   [1080, "#1a1620", "#4a2f30", "#9a6240", 0.6],
-  [1200, "#0b0f1c", "#141a2c", "#222a3e", 1],
+    [1200, "#0b0f1c", "#141a2c", "#222a3e", 1],
   [1440, "#070a14", "#0e1424", "#1a2236", 1]
 ];
 
@@ -421,7 +421,7 @@ function skyFor(clockText: string) {
   const m = /^(\d{1,2}):(\d{2})/.exec(clockText);
   const mins = m ? Number(m[1]) * 60 + Number(m[2]) : 1080;
   let i = 0;
-    while (i < SKY_POINTS.length - 2 && mins >= SKY_POINTS[i + 1][0]) i++;
+  while (i < SKY_POINTS.length - 2 && mins >= SKY_POINTS[i + 1][0]) i++;
   const [t0, a1, a2, a3, l0] = SKY_POINTS[i];
   const [t1, b1, b2, b3, l1] = SKY_POINTS[i + 1];
     const t = t1 > t0 ? Math.min(1, Math.max(0, (mins - t0) / (t1 - t0))) : 0;
@@ -670,7 +670,7 @@ export default function GameShell({
   const [view, setView] = useState<"mobile" | "desktop">("mobile");
   useEffect(() => {
     // A phone is always mobile, even turned sideways. (Desktop view forces a 1200px page width, which would
-    // otherwise make a phone turned back upright still look wide.) Judge by the device's short side instead.
+        // otherwise make a phone turned back upright still look wide.) Judge by the device's short side instead.
     const wide = () =>
       Math.min(window.screen.width, window.screen.height) < 600 ? "mobile" : window.innerWidth >= 900 ? "desktop" : "mobile";
     const saved = () => {
@@ -697,7 +697,7 @@ export default function GameShell({
     document.documentElement.setAttribute("data-view", next);
     setViewport(next);
     try {
-            localStorage.setItem("rr-view", next);
+      localStorage.setItem("rr-view", next);
     } catch {
       /* storage unavailable */
     }
@@ -923,7 +923,7 @@ export default function GameShell({
           const at = Date.now();
           jailEndsRef.current = left.map((ms: number) => at + Number(ms));
           setJailCount(jailEndsRef.current.filter((e) => e > Date.now()).length);
-                  }
+                            }
       } catch {
         /* try again next time */
       }
@@ -956,7 +956,7 @@ export default function GameShell({
   const [promoFilmDone, setPromoFilmDone] = useState(false);
   const [brokeOut, setBrokeOut] = useState(false);
   const [experience, setExperience] = useState(player.experience);
-    // The highest rank level seen so far, so any rise, from any source, shows the promotion box once.
+  // The highest rank level seen so far, so any rise, from any source, shows the promotion box once.
   const rankSeenRef = useRef(player.rankLevel);
   function noteRank(name: string, level: number) {
     if (level > rankSeenRef.current) {
@@ -1220,7 +1220,7 @@ export default function GameShell({
         displayName: data.displayName ?? data.crimeName,
         label: data.label ?? (data.success ? "Job done" : "Job failed"),
         tier: data.tier ?? (data.success ? "clean" : "got_away"),
-        sceneTitle: data.sceneTitle ?? data.crimeName,
+                sceneTitle: data.sceneTitle ?? data.crimeName,
         setup: data.setup ?? "",
         result: data.result ?? "",
         success: Boolean(data.success),
@@ -1290,7 +1290,7 @@ export default function GameShell({
 
   function navigate(item: string) {
     // The reply box lives inside the mailbox page, so tapping the envelope there has to close it.
-        if (item === "Mailbox") window.dispatchEvent(new Event("rr-mailbox-home"));
+    if (item === "Mailbox") window.dispatchEvent(new Event("rr-mailbox-home"));
     setLetterTo("");
     setNotice("");
     setOutcome(null);
@@ -1505,7 +1505,7 @@ export default function GameShell({
                       minute: "2-digit"
                     })} · ${c.crimeType}`}
                     value={c.success ? `+${gbp(c.cashChange)}` : "Failed"}
-                    tone={c.success ? "good" : "bad"}
+                                        tone={c.success ? "good" : "bad"}
                   />
                 ))
               )}
@@ -1561,7 +1561,7 @@ export default function GameShell({
           {statsCategory === "Social" && (
             <>
               <StatGroup title="Forums" />
-                            <StatRow label="Topics started" value={stats.forumTopics.toLocaleString("en-GB")} />
+              <StatRow label="Topics started" value={stats.forumTopics.toLocaleString("en-GB")} />
               <StatRow label="Posts written" value={stats.forumPosts.toLocaleString("en-GB")} />
 
               <StatGroup title="Account" />
@@ -1586,10 +1586,9 @@ export default function GameShell({
     );
   }
     const sky = skyFor(ukClock);
-  // Shown under the energy bar only while it is not full: the points still to come before the next round 10, and when.
-  // Counting to the next round 10 (e.g. 123 → 130) lets the clock run down steadily instead of jumping back every point.
-  const energyGain = Math.min(10 - (energy % 10), status.maxEnergy - energy);
-    const energyWait = status.nextEnergyIn + Math.max(0, Math.round(((energyGain - 1) * status.regenMs) / 1000));
+  // Shown under the energy bar only while it is not full: the lump of points coming next, and when (every ten seconds).
+  const energyGain = Math.min(status.nextLump, status.maxEnergy - energy);
+  const energyWait = status.nextEnergyIn;
 
   return (
     <GameContext.Provider
@@ -1772,7 +1771,7 @@ export default function GameShell({
               role="button"
               onClick={() => navigate("Crimes")}
               aria-label={`Energy ${energy} of ${status.maxEnergy}`}
-              title={status.nextEnergyIn > 0 ? `Energy: +${Math.round(60000 / status.regenMs)} per minute` : "Energy is full"}
+              title={status.nextEnergyIn > 0 ? `Energy: +${Math.round(status.regenRate * 6)} per minute` : "Energy is full"}
               style={{
                 cursor: "pointer",
                 position: "relative",
@@ -1805,7 +1804,7 @@ export default function GameShell({
                   color: "#fff",
                   textShadow: "0 0 2px #000, 0 1px 2px #000, 0 1px 3px #000"
                 }}
-              >
+                              >
                 {energy} / {status.maxEnergy}
               </div>
             </div>
@@ -1884,7 +1883,7 @@ export default function GameShell({
                   fontWeight: 700,
                   lineHeight: "15px",
                   textAlign: "center",
-                                    textShadow: "none"
+                  textShadow: "none"
                 }}
               >
                 {auctionLots > 99 ? "99+" : auctionLots}
@@ -2079,7 +2078,7 @@ export default function GameShell({
                   <span>New at the Auction House</span>
                   <span style={{ color: "#ffd48a", fontWeight: 700 }}>{auctionTimer(auctionNew, auctionClock)}</span>
                 </span>
-                {auctionNew.name} · opening {auctionNew.currency === "gold" ? `${auctionNew.price.toLocaleString("en-GB")} gold` : `£${auctionNew.price.toLocaleString("en-GB")}`} · {auctionNew.seller}. Tap to view.
+                                {auctionNew.name} · opening {auctionNew.currency === "gold" ? `${auctionNew.price.toLocaleString("en-GB")} gold` : `£${auctionNew.price.toLocaleString("en-GB")}`} · {auctionNew.seller}. Tap to view.
               </span>
             </span>
           </button>
@@ -2165,7 +2164,7 @@ export default function GameShell({
             </span>
             A new poll has been created. Head on over to vote. Tap to open.
           </button>
-                    <button
+          <button
             type="button"
             aria-label="Close"
             onClick={() => dismissPoll(pollBanner.id)}
@@ -2365,8 +2364,7 @@ export default function GameShell({
                   </div>
                 </div>
               )}
-
-            </div>
+                          </div>
           )}
 
           {!menuOpen && (
@@ -2474,7 +2472,7 @@ export default function GameShell({
         <aside className="rightcol">
           <div className="rc-box">
             <p className="rc-head">Information</p>
-                        <div className="rc-center">
+            <div className="rc-center">
               <span role="button" title={showLocal ? "Tap for game time" : "Tap for your local time"} onClick={toggleClock} style={{ cursor: "pointer" }}>
                 {shownDate.split(" ")[0]} {shownClock.slice(0, 5)}
               </span>
