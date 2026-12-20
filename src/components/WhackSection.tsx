@@ -101,6 +101,43 @@ const avatar: CSSProperties = {
 const label: CSSProperties = { fontSize: 9, letterSpacing: 1.2, textTransform: "uppercase", color: "#b8944a" };
 const value: CSSProperties = { fontFamily: "Georgia, serif", fontSize: 13, color: "#f7efdb", marginTop: 1 };
 
+// If someone with no crew behind him is shot at, it is a two minute shootout. This is the answer he has ready if he is not around.
+function ShootoutPref() {
+  const [pref, setPref] = useState<{ mode: "run" | "fire"; pct: number } | null>(null);
+  useEffect(() => {
+    fetch("/api/shootout", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => d?.pref && setPref(d.pref))
+      .catch(() => {});
+  }, []);
+  async function save(mode: "run" | "fire", pct: number) {
+    setPref({ mode, pct });
+    await fetch("/api/shootout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "set", mode, pct }) }).catch(() => {});
+  }
+  if (!pref) return null;
+  const b = (on: boolean): CSSProperties => ({
+    flex: 1,
+    padding: "5px 2px",
+    fontSize: 11,
+    borderRadius: 4,
+    border: `1px solid ${on ? "#d8b45a" : "#3d4a41"}`,
+    background: on ? "#3b3317" : "#0e1411",
+    color: on ? "#f0d98a" : "#c9bfa6"
+  });
+  return (
+    <div style={{ background: "#161d19", border: "1px solid #3d4a41", borderRadius: 6, padding: "6px 10px", marginTop: 6, color: "#c9bfa6", fontSize: 11, lineHeight: 1.35 }}>
+      <div style={{ color: "#f7efdb", fontWeight: 700, marginBottom: 2 }}>If someone shoots at me</div>
+      If you have no crew and someone fires on you, you get 2 minutes to run or fire back. Pick what happens if you're not around. Return fire needs a gun and the bullets, or you run.
+      <div style={{ display: "flex", gap: 4, marginTop: 4 }}>
+        <button style={b(pref.mode === "run")} onClick={() => save("run", pref.pct)}>Run</button>
+        {[50, 75, 90, 100].map((c) => (
+          <button key={c} style={b(pref.mode === "fire" && pref.pct === c)} onClick={() => save("fire", c)}>Fire {c}%</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function span(ms: number) {
   const total = Math.max(0, Math.ceil(ms / 1000));
   const h = Math.floor(total / 3600);
@@ -182,7 +219,7 @@ export default function WhackSection({
     }
     setBusy(false);
   }
-  const targets = (data?.hunts ?? []).filter(
+    const targets = (data?.hunts ?? []).filter(
     (h) => isAdmin
       ? h.status === "found" || h.status === "searching"
       : h.status === "found" && h.windowEndsAt && new Date(h.windowEndsAt).getTime() > now
@@ -196,6 +233,7 @@ export default function WhackSection({
         Once a detective has found your man, get to his city with a gun in your hand and take your one shot before the trail goes cold.
         Pick your chance of killing him: 50%, 75%, 90% or 100%. A bigger chance costs more bullets, and none is ever certain. If he survives, the detective is gone and you must hire again. Hire detectives on the Search page.
       </div>
+      <ShootoutPref />
 
       {data && (
         <div style={{ ...card, marginTop: 6, padding: 0, display: "grid", gridTemplateColumns: "1fr 1fr 1fr" }}>
@@ -230,7 +268,7 @@ export default function WhackSection({
         return (
           <div style={{ ...card, marginTop: 8, background: "radial-gradient(circle at 50% 0%, #3a1512, #120a09)", border: "1px solid #5d2a22" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={badge("#f09a8c")}>Mission {t.mission}</span>
+                            <span style={badge("#f09a8c")}>Mission {t.mission}</span>
               <span style={{ fontFamily: "Georgia, serif", fontSize: 14, color: "#f7efdb", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.title}</span>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginTop: 8 }}>
@@ -302,7 +340,7 @@ export default function WhackSection({
               type="button"
               onClick={() => setTab(t)}
               style={{
-                                flex: 1,
+                flex: 1,
                 padding: "6px 4px",
                 fontFamily: "Georgia, serif",
                 fontSize: 13,
@@ -374,7 +412,7 @@ export default function WhackSection({
           ) : (
             targets.map((h) => {
               const live = isAdmin || (h.status === "found" && h.windowEndsAt && new Date(h.windowEndsAt).getTime() > now);
-              const where = h.targetCity ?? h.foundCity;
+                            const where = h.targetCity ?? h.foundCity;
               const here = isAdmin || data.city === where;
               const state = h.status === "searching" ? "Searching" : live ? "Found" : "Cold";
               const stateColor = h.status === "searching" ? "#8ec9e8" : live ? "#7fe08f" : "#b7ad93";
@@ -417,7 +455,7 @@ export default function WhackSection({
                   {live && here && (
                     <div style={{ marginTop: 10 }}>
                       <div style={{ ...label, textAlign: "center", marginBottom: 4 }}>Chance to kill / bullets used</div>
-                      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6 }}>
+                                            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6 }}>
                         {[50, 75, 90, 100].map((p) => {
                           const on = bulletInput[h.id] === String(p);
                           return (
