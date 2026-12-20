@@ -24,6 +24,7 @@ async function state(playerId: string) {
           defenderName: s.so.defenderName,
           city: s.so.city,
           endsAt: s.so.endsAt,
+          totalMs: Math.max(1000, s.so.endsAt - s.so.startedAt),
           msLeft: Math.max(0, s.so.endsAt - Date.now())
         }
       : null
