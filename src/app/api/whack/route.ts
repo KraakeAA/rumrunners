@@ -29,7 +29,7 @@ import { isStoryName } from "@/lib/storynames";
 import { inSafeHouse } from "@/lib/safehouse";
 import { SAFE_SELECT, wakeUp } from "@/lib/safehouse-server";
 import { bossJob, ensureStoryNpcs, fightBoss } from "@/lib/storynpc";
-import { openShootout, settleShootouts, shootoutOf } from "@/lib/shootout";
+import { TEST_SHOOTOUT_MS, openShootout, settleShootouts, shootoutOf } from "@/lib/shootout";
 
 class Refuse extends Error {}
 
@@ -381,8 +381,11 @@ export async function POST(req: Request) {
         if (!target.crewId) {
                     await tx.hunt.update({ where: { id: hunt.id }, data: { status: "failed", shots: { increment: 1 } } });
           await tx.player.update({ where: { id: me.id }, data: { lastFiredAt: now } });
-          await openShootout(tx, me, target, pct, now);
-          message = `You opened fire on ${target.username} in ${target.currentCity}. It's a shootout: he has 2 minutes to run or fire back. Whatever he chooses plays out when the time is up, and you can't travel or hide until then.`;
+          // A test target (see api/testkit) only takes 20 seconds, and fires back.
+          const targetUser = await tx.user.findUnique({ where: { id: target.userId }, select: { email: true } });
+          const isTest = Boolean(targetUser?.email.endsWith("@dummy.invalid"));
+          await openShootout(tx, me, target, pct, now, isTest ? TEST_SHOOTOUT_MS : undefined);
+          message = `You opened fire on ${target.username} in ${target.currentCity}. It's a shootout: he has ${isTest ? "20 seconds" : "2 minutes"} to run or fire back. Whatever he chooses plays out when the time is up, and you can't travel or hide until then.`;
           return;
         }
         const killChance = Math.min(95, pct) / 100;
