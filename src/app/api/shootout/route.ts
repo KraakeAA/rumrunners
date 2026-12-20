@@ -38,7 +38,7 @@ export async function GET(req: Request) {
     if (!me) return NextResponse.json({ error: "Player not found." }, { status: 404 });
     // Admin only: open /api/shootout?replay=1 once and the test shootout plays again on the next page load.
     if (new URL(req.url).searchParams.get("replay") === "1" && (await isAdminUser(userId, prisma))) {
-      await prisma.setting.deleteMany({ where: { key: `shootout-demo-${me.id}` } });
+      await prisma.setting.deleteMany({ where: { key: `shootout-demo2-${me.id}` } });
     }
     return NextResponse.json(await state(me.id));
   } catch (error) {
