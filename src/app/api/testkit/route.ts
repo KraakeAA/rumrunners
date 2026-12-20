@@ -17,6 +17,7 @@ import { cleanEquipped, equipmentStats, itemKey, GUNS, PROTECTION, type StoreIte
 // named Test_01_Scum ... Test_13_Legendary, one per rank, and are put in the same city as whoever presses the button.
 
 const MAX_BULLETS = 5_000_000;
+const KIT_BULLETS = 1_000_000; // per claim
 const KIT_COOLDOWN_SECONDS = 600; // the kit can be claimed again every 10 minutes
 
 class Refuse extends Error {
@@ -124,7 +125,7 @@ export async function POST(req: Request) {
         await tx.player.update({
           where: { id: me.id },
           data: {
-            bullets: Math.min(MAX_BULLETS, me.bullets + 100_000),
+            bullets: Math.min(MAX_BULLETS, me.bullets + KIT_BULLETS),
             equipped: JSON.parse(JSON.stringify(equipped)),
             protection: equipmentStats(equipped).protection,
             health: 100,
@@ -134,7 +135,7 @@ export async function POST(req: Request) {
         });
       });
       gunName = chosenGun.name;
-      message = `100,000 bullets added. ${gunName}${chosenProt ? ` and the ${chosenProt.name}` : ""} equipped. Health full, shield off. You can claim again in 10 minutes.`;
+      message = `1,000,000 bullets added. ${gunName}${chosenProt ? ` and the ${chosenProt.name}` : ""} equipped. Health full, shield off. You can claim again in 10 minutes.`;
     } else if (action === "build") {
       // Set your own rank and Gymnasium levels, to try the same fight from different sides.
       const rank = clampInt(body.rank, 1, RANKS.length, 1);
@@ -197,9 +198,9 @@ export async function POST(req: Request) {
           });
         } else {
           await prisma.user.create({
-            data: {
+                        data: {
               email: emailOf(name),
-                            passwordHash,
+              passwordHash,
               player: { create: { username: name, ...state, inventory: { create: items.map((itemType) => ({ itemType, quantity: 1, condition: 100 })) } } }
             }
           });
