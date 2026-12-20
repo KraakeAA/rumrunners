@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
+import { isAdminUser } from "@/lib/admin-bypass";
 import { FIRE_CHOICES, demoDone, demoPending, getPref, resolveShootout, setPref, settleShootouts, shootoutOf } from "@/lib/shootout";
 
 // The shootout watcher and the Whack page read this. GET returns the shootout he is in (if any) and his saved choice.
@@ -29,12 +30,16 @@ async function state(playerId: string) {
   };
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
     const userId = await getSessionUserId();
     if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
     const me = await prisma.player.findUnique({ where: { userId }, select: { id: true } });
     if (!me) return NextResponse.json({ error: "Player not found." }, { status: 404 });
+    // Admin only: open /api/shootout?replay=1 once and the test shootout plays again on the next page load.
+    if (new URL(req.url).searchParams.get("replay") === "1" && (await isAdminUser(userId, prisma))) {
+      await prisma.setting.deleteMany({ where: { key: `shootout-demo-${me.id}` } });
+    }
     return NextResponse.json(await state(me.id));
   } catch (error) {
     console.error("Shootout load failed:", error);
