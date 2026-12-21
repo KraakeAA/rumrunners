@@ -23,7 +23,8 @@ export async function POST(req: Request) {
     );
   }
 
-  // Slow down password guessing: 8 tries per 15 minutes for one email, 30 for one address.
+  // Slow down password guessing: 8 tries per 15 minutes for one account from one address, 30 for one address in all, and 60 for
+  // one account from anywhere. Someone elsewhere can't lock a player out by guessing their name: they only fill their own 8.
   const who = (parsed.data.login ?? parsed.data.email ?? "").trim();
   if (!who) {
     return NextResponse.json(
@@ -31,7 +32,12 @@ export async function POST(req: Request) {
       { status: 400 }
     );
   }
-  if (tooMany(`login:e:${who.toLowerCase()}`, 8, 15 * 60_000) || tooMany(`login:ip:${clientIp(req)}`, 30, 15 * 60_000)) {
+  const ip = clientIp(req);
+  if (
+    tooMany(`login:ei:${who.toLowerCase()}:${ip}`, 8, 15 * 60_000) ||
+    tooMany(`login:ip:${ip}`, 30, 15 * 60_000) ||
+    tooMany(`login:e:${who.toLowerCase()}`, 60, 15 * 60_000)
+  ) {
     return NextResponse.json({ error: "Too many tries. Wait a few minutes and try again." }, { status: 429 });
   }
 
