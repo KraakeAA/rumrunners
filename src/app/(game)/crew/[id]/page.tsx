@@ -99,7 +99,7 @@ export default async function CrewProfile({
     background: active ? "#2f3a34" : "#18211d",
     border: "1px solid #6b5d3a",
     borderBottom: active ? "1px solid #2f3a34" : "1px solid #6b5d3a",
-    borderRadius: "6px 6px 0 0",
+    borderRadius: "9px 9px 0 0",
     marginRight: 4,
     marginBottom: -1,
     position: "relative"
@@ -108,6 +108,7 @@ export default async function CrewProfile({
   return (
     <div style={{ fontSize: 12 }}>
       <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
+        <div style={{ borderRadius: 9, overflow: "hidden" }}>
         <div style={bar}>Crew Profile For {crew.name}</div>
 
         <div
@@ -148,6 +149,7 @@ export default async function CrewProfile({
             <div style={{ fontSize: 11, color: "#b7ad93" }}>Council</div>
           </div>
         </div>
+        </div>
 
         <div style={{ display: "flex", marginTop: 8, paddingLeft: 2 }}>
           <Link href={`/crew/${crew.id}`} style={tabStyle(!showMembers)}>
@@ -158,7 +160,7 @@ export default async function CrewProfile({
           </Link>
         </div>
                 {!showMembers ? (
-          <div style={{ ...panel, borderTop: "1px solid #6b5d3a", padding: "10px 10px", textAlign: "center" }}>
+          <div style={{ ...panel, borderTop: "1px solid #6b5d3a", borderRadius: "0 0 9px 9px", padding: "10px 10px", textAlign: "center" }}>
             <div style={{ fontWeight: 700, color: "#f7efdb", fontSize: 13, marginBottom: 6, overflowWrap: "anywhere" }}>{crew.name}</div>
             <div style={{ overflowWrap: "anywhere", lineHeight: 1.45, color: "#e4dac3" }}>
               {crew.motto ? renderBB(crew.motto) : <span style={{ color: "#8f8873" }}>No description yet.</span>}
@@ -177,6 +179,7 @@ export default async function CrewProfile({
             style={{
               ...panel,
               borderTop: "1px solid #6b5d3a",
+              borderRadius: "0 0 9px 9px",
               padding: "10px 8px",
               display: "flex",
               flexWrap: "wrap",
@@ -200,7 +203,7 @@ export default async function CrewProfile({
                       maxWidth: "100%",
                       padding: "3px 6px 3px 8px",
                       border: dead ? "1px solid #b3403a" : "1px solid #6b5d3a",
-                      borderRadius: 3,
+                      borderRadius: 8,
                       background: dead ? "#4a1f1a" : "#2a3630",
                       boxShadow: "0 1px 3px #000",
                       color: dead ? "#ff9a8c" : "#f7efdb",
