@@ -30,7 +30,7 @@ import { inSafeHouse } from "@/lib/safehouse";
 import { SAFE_SELECT, wakeUp } from "@/lib/safehouse-server";
 import { bossJob, ensureStoryNpcs, fightBoss } from "@/lib/storynpc";
 import { QUICKDRAW_MS, hasPerk, perkUntil } from "@/lib/crew-perks";
-import { TEST_SHOOTOUT_MS, openShootout, settleShootouts, shootoutOf } from "@/lib/shootout";
+import { openShootout, settleShootouts, shootoutOf } from "@/lib/shootout";
 
 class Refuse extends Error {}
 
@@ -151,9 +151,9 @@ export async function POST(req: Request) {
   try {
     const userId = await getSessionUserId();
     if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
-    // Testing switch: Whack is closed while NEXT_PUBLIC_WHACK_OFF=true. Opening a witness statement and mission shoot-outs still work.
-    if (WHACK_OFF && !["openStatement", "boss"].includes(String((await req.clone().json().catch(() => ({}))).action ?? ""))) {
-      return NextResponse.json({ error: "Whack is closed for testing." }, { status: 400 });
+    // Testing switch: while NEXT_PUBLIC_WHACK_OFF=true nobody can take a shot. Hiring detectives, witness statements and mission shoot-outs still work.
+    if (WHACK_OFF && String((await req.clone().json().catch(() => ({}))).action ?? "") === "shoot") {
+      return NextResponse.json({ error: "Shooting is closed for testing." }, { status: 400 });
     }
 
     const body = await req.json().catch(() => ({}));
@@ -360,7 +360,7 @@ export async function POST(req: Request) {
         const armourKey = cleanEquipped(target.equipped).protection;
         const armourLevel = equipmentStats(cleanEquipped(target.equipped)).protection;
         // The condition belongs to the particular protection he is wearing.
-        const armourRow = armourKey
+              const armourRow = armourKey
           ? await tx.inventoryItem.findUnique({ where: { playerId_itemType: { playerId: target.id, itemType: armourKey } } })
           : null;
         const armourCondition = armourRow ? armourRow.condition : 0;
@@ -386,13 +386,10 @@ export async function POST(req: Request) {
         if (!target.crewId) {
           await tx.hunt.update({ where: { id: hunt.id }, data: { status: "failed", shots: { increment: 1 } } });
           await tx.player.update({ where: { id: me.id }, data: { lastFiredAt: now } });
-          // A test target (see api/testkit) only takes 20 seconds, and fires back.
-          const targetUser = await tx.user.findUnique({ where: { id: target.userId }, select: { email: true } });
-          const isTest = Boolean(targetUser?.email.endsWith("@dummy.invalid"));
           // A crew with Quick draw bought gets a 30 second shootout instead of 2 minutes.
-          const quick = !isTest && me.crewId ? (await perkUntil(tx, me.crewId, "quickdraw", now.getTime())) > 0 : false;
-          await openShootout(tx, me, target, pct, now, isTest ? TEST_SHOOTOUT_MS : quick ? QUICKDRAW_MS : undefined);
-          message = `You opened fire on ${target.username} in ${target.currentCity}. It's a shootout: he has ${isTest ? "20 seconds" : quick ? "30 seconds" : "2 minutes"} to run or fire back. Whatever he chooses plays out when the time is up, and you can't travel or hide until then.`;
+          const quick = me.crewId ? (await perkUntil(tx, me.crewId, "quickdraw", now.getTime())) > 0 : false;
+          await openShootout(tx, me, target, pct, now, quick ? QUICKDRAW_MS : undefined);
+          message = `You opened fire on ${target.username} in ${target.currentCity}. It's a shootout: he has ${quick ? "30 seconds" : "2 minutes"} to run or fire back. Whatever he chooses plays out when the time is up, and you can't travel or hide until then.`;
           return;
         }
         const killChance = Math.min(95, pct) / 100;
