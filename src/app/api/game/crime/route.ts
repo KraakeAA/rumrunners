@@ -1,3 +1,4 @@
+import { hasPerk } from "@/lib/crew-perks";
 import { energyCostFor, levelOf } from "@/lib/training";
 import { factorAt, halfWindow, timerFactor } from "@/lib/brothel-server";
 import { isAdminUser, strengthFor } from "@/lib/admin-bypass";
@@ -65,7 +66,7 @@ export async function GET() {
   const unreadMail = await prisma.message.count({
     where: { toId: player.id, readAt: null, createdAt: { lte: new Date() } }
   });
-  // Energy lands on the ten-second mark of the clock, so the wait is simply the time to the next one.
+  // Energy lands on the minute mark of the clock, so the wait is simply the time to the next one.
   const nextEnergyMs = ENERGY_TICK_MS - (now.getTime() % ENERGY_TICK_MS);
   const nextEnergyIn = regen.energy >= maxEnergy ? 0 : Math.max(1, Math.ceil(nextEnergyMs / 1000));
 
@@ -227,6 +228,10 @@ export async function POST(req: Request) {
       const gunBonus = gunCrimeBonus(equipmentStats(cleanEquipped(player.equipped), strengthFor(admin, player.strengthPts)).firepower);
       // A police raid in this city: crimes pay 50% more, but twice as many failures end with you in a cell.
       const raided = !!raid && raid.city === player.currentCity;
+      // Crew perks: Better crimes (+5 points on the chance) and Bigger takes (+10% cash).
+      const crewCrimes = await hasPerk(tx, player.crewId, "crimes", now.getTime());
+      const crewTakes = await hasPerk(tx, player.crewId, "takes", now.getTime());
+      const crewFinds = await hasPerk(tx, player.crewId, "finds", now.getTime());
       const roll = playCrime(
         local,
         player.rankLevel,
@@ -234,11 +239,11 @@ export async function POST(req: Request) {
         player.money,
         attempts,
         Math.random,
-        gunBonus,
+        gunBonus + (crewCrimes ? 0.05 : 0),
         raided ? RAID_CAUGHT_SHARE : undefined
       );
       // A Dutch Courage (rum) or Single Malt (whisky) from the Speakeasy that is still working: more cash or more XP.
-      const payBoost = boostNow(player.suppliesUsedAt, "pay", now.getTime());
+      const payBoost = boostNow(player.suppliesUsedAt, "pay", now.getTime()) + (crewTakes ? 0.1 : 0);
       const xpBoost = boostNow(player.suppliesUsedAt, "xp", now.getTime());
       if (payBoost > 0 && roll.cash > 0) roll.cash = Math.round(roll.cash * (1 + payBoost));
       if (xpBoost > 0 && roll.xp > 0) roll.xp = Math.round(roll.xp * (1 + xpBoost));
@@ -246,7 +251,7 @@ export async function POST(req: Request) {
       if (raided && roll.tier === "caught") roll.result = `${roll.result} The raid squad had the streets sealed off.`;
       // Guv'nor of the city and the Boss of Britain take a cut of a successful crime, out of the criminal's cash.
       const titlesCut = roll.cash > 0 ? await crimeCut(tx, player.id, player.currentCity, roll.cash) : 0;
-      // The crew takes its tax off what is left, into the crew bank.
+            // The crew takes its tax off what is left, into the crew bank.
       const crewTook = roll.cash > 0 ? await crewTax(tx, player.id, roll.cash - titlesCut) : 0;
       const cutTaken = titlesCut + crewTook;
       const newXp = player.experience + roll.xp;
@@ -263,7 +268,7 @@ export async function POST(req: Request) {
           lastEnergyAt:
             regen.energy >= maxEnergy ? now : regen.lastEnergyAt,
           money: { increment: roll.cash - cutTaken }, // negative when caught and fined; the titles' cut comes off a win
-                    experience: newXp,
+          experience: newXp,
           rankLevel: newLevel,
           rank: newRank,
           lastCrimeAt: now
@@ -299,7 +304,7 @@ export async function POST(req: Request) {
       // Now and then a successful job turns up the item that crime is known for (see CRIME_FINDS), kept in Items.
       // The Big Night (champagne) from the Speakeasy doubles the chance while it lasts.
       const findBoost = boostNow(player.suppliesUsedAt, "find", now.getTime());
-      const supply = roll.success ? rollSupplyFind(crime.id, Math.random, findBoost > 0 ? findBoost : 1) : null;
+      const supply = roll.success ? rollSupplyFind(crime.id, Math.random, (findBoost > 0 ? findBoost : 1) * (crewFinds ? 1.25 : 1)) : null;
       if (supply) {
         await tx.inventoryItem.upsert({
           where: { playerId_itemType: { playerId: player.id, itemType: supplyType(supply.key) } },
