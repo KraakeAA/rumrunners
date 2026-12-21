@@ -1,3 +1,4 @@
+import { hasPerk } from "@/lib/crew-perks";
 import { energyCostFor, levelOf } from "@/lib/training";
 import { factorAt, halfWindow } from "@/lib/brothel-server";
 import { FREE_ENERGY } from "@/lib/testing";
@@ -152,7 +153,8 @@ export async function POST(req: Request) {
       // Mother's Ruin (gin) from the Speakeasy adds 10% on top, so it can lift you past the 50% cap to 60%.
       const baseChance = theftChance(level, tries);
       const ginBoost = boostNow(player.suppliesUsedAt, "theft", now.getTime());
-      const chance = Math.min(0.6, baseChance + ginBoost);
+      const crewBoost = (await hasPerk(tx, player.crewId, "cars", now.getTime())) ? 0.1 : 0; // the Car thieves crew perk
+      const chance = Math.min(0.6, baseChance + ginBoost + crewBoost);
       const newPractice = { ...practice, [String(level.level)]: tries + 1 };
       const success = Math.random() < chance;
       const place = pick(STREETS[player.currentCity] ?? STREETS.London);
@@ -248,7 +250,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json(result);
   } catch (error) {
-    const m = error instanceof Error ? error.message : "";
+        const m = error instanceof Error ? error.message : "";
     if (m.startsWith("COOLDOWN:")) {
       return NextResponse.json({ error: "COOLDOWN", remaining: Number(m.split(":")[1]) }, { status: 429 });
     }
