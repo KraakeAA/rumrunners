@@ -195,7 +195,7 @@ export default function GaragePanel({
           index={showIndex}
           count={cars.length}
           plateNode={
-            <span style={{ padding: "0 6px", background: "#141414", color: "#e8e4d4", border: "1px solid #c9c5b4", borderRadius: 2, fontFamily: "Georgia, serif", fontWeight: 700, fontSize: 10, letterSpacing: 1, lineHeight: "14px", whiteSpace: "nowrap" }}>
+            <span style={{ padding: "0 6px", background: "#141414", color: "#e8e4d4", border: "1px solid #c9c5b4", borderRadius: 8, fontFamily: "Georgia, serif", fontWeight: 700, fontSize: 10, letterSpacing: 1, lineHeight: "14px", whiteSpace: "nowrap" }}>
               {showCar.plate}
             </span>
           }
