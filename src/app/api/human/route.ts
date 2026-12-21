@@ -16,7 +16,14 @@ export async function GET() {
   const userId = await getRawSessionUserId();
   if (!userId) return NextResponse.json({ needed: false });
   const u = await prisma.user.findUnique({ where: { id: userId }, select: { humanCheckAt: true } });
-  if (!u?.humanCheckAt) return NextResponse.json({ needed: false });
+  if (!u?.humanCheckAt) {
+    // Passed the checks but still serving a repeat sentence in The Sewer: nothing to do except wait.
+    const pj = await prisma.player.findUnique({ where: { userId }, select: { jailUntil: true, jailReason: true } });
+    if (pj && pj.jailReason === SCRIPT_JAIL_REASON && pj.jailUntil && pj.jailUntil.getTime() > Date.now()) {
+      return NextResponse.json({ needed: false, serving: true, seconds: Math.ceil((pj.jailUntil.getTime() - Date.now()) / 1000) });
+    }
+    return NextResponse.json({ needed: false });
+  }
 
   if (!passedStage1(userId)) {
     if (turnstileOn()) return NextResponse.json({ needed: true, step: 1, mode: "turnstile", siteKey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "" });
