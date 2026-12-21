@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { sharesWithPlayer, SAME_CONNECTION_MESSAGE } from "@/lib/sameconn";
 import { lockPlayer } from "@/lib/lock";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
@@ -152,6 +153,7 @@ export async function POST(req: Request) {
         const listing = await tx.goldListing.findUnique({ where: { id } });
         if (!listing || listing.status !== "active") throw new Refuse("That listing is no longer available.");
         if (listing.sellerId === me.id) throw new Refuse("You can't buy your own listing. Remove it instead.");
+        if (await sharesWithPlayer(userId, listing.sellerId)) throw new Refuse(SAME_CONNECTION_MESSAGE);
 
         const seller = await tx.player.findUnique({ where: { id: listing.sellerId }, select: { health: true } });
         if (!seller || seller.health <= 0) throw new Refuse("That listing is no longer available.");
