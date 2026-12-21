@@ -203,7 +203,6 @@ function Line({ label, children }: { label: string; children: ReactNode }) {
     </div>
   );
 }
-
 export default function StockMarketSection({ onCash }: { onCash: (cash: number) => void }) {
   const [data, setData] = useState<Market | null>(null);
   const [error, setError] = useState("");
@@ -396,7 +395,7 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
               onClick={clickable ? () => { setOpen(n.symbol); setQty(""); } : undefined}
               style={{ display: "flex", gap: 6, alignItems: "flex-start", padding: "3px 0", borderTop: "1px solid #26332b", cursor: clickable ? "pointer" : "default" }}
             >
-              <span style={{ flexShrink: 0, minWidth: 62, padding: "1px 4px", textAlign: "center", fontSize: 9, fontWeight: 700, letterSpacing: 0.5, color: c.colour, border: `1px solid ${c.colour}`, borderRadius: 4 }}>
+              <span style={{ flexShrink: 0, minWidth: 62, padding: "1px 4px", textAlign: "center", fontSize: 9, fontWeight: 700, letterSpacing: 0.5, color: c.colour, border: `1px solid ${c.colour}`, borderRadius: 8 }}>
                 {c.label}
               </span>
               <span style={{ flex: 1, minWidth: 0, lineHeight: 1.35, color: n.kind === "denied" ? "#8a8470" : "#e6dcc3" }}>
@@ -454,136 +453,3 @@ export default function StockMarketSection({ onCash }: { onCash: (cash: number) 
           {msg.text}
         </div>
       )}
-
-      {data.stocks.map((s) => {
-        const up = s.change >= 0;
-        const isOpen = open === s.symbol;
-        const value = s.shares * s.price;
-        const gain = value - s.spent;
-        const room = data.cap === null ? Infinity : Math.max(0, data.cap - s.shares);
-
-        // What a trade would cost or pay now. The same sums the exchange does.
-        let maxBuy = 0;
-        let buyQuote = { total: 0, average: s.price };
-        let sellQuote = { total: 0, average: s.price };
-        let pushUp = 0;
-        let pushDown = 0;
-        if (isOpen) {
-          let lo = 0;
-          let hi = Math.min(room, Math.floor(data.money / Math.max(0.01, s.price)));
-          while (lo < hi) {
-            const mid = Math.ceil((lo + hi) / 2);
-            if (tradeValue(s.fair, s.pressure, mid).total * 1.003 <= data.money) lo = mid;
-            else hi = mid - 1;
-          }
-          maxBuy = lo;
-          if (amount > 0) {
-            buyQuote = tradeValue(s.fair, s.pressure, amount);
-            sellQuote = tradeValue(s.fair, s.pressure, -Math.min(amount, Math.max(1, s.shares)));
-            const here = 1 + impactAt(s.pressure);
-            pushUp = ((1 + impactAt(s.pressure + amount)) / here - 1) * 100;
-            pushDown = (1 - (1 + impactAt(s.pressure - Math.min(amount, s.shares))) / here) * 100;
-          }
-        }
-        const sellAmount = Math.min(amount, s.shares);
-        const sellNet = sellQuote.total - Math.round(sellQuote.total * data.fee);
-        return (
-          <div key={s.symbol} style={card}>
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(isOpen ? "" : s.symbol);
-                setQty("");
-                setMsg(null);
-              }}
-              style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", padding: 0, border: 0, background: "transparent", color: "inherit", textAlign: "left", cursor: "pointer", fontFamily: "inherit" }}
-            >
-              <div style={{ flex: 1, minWidth: 0 }}>
-                                <div style={{ fontFamily: "Georgia, serif", fontSize: 14, color: "#f7efdb" }}>
-                  <strong>{s.symbol}</strong> <span style={{ fontSize: 11, color: "#b7ad93" }}>{s.name}</span>
-                </div>
-                <div style={{ fontSize: 11, color: "#a89f86" }}>{s.shares > 0 ? `You hold ${s.shares.toLocaleString("en-GB")}` : "None held"}</div>
-              </div>
-              <Spark points={s.history} up={up} />
-              <div style={{ textAlign: "right", minWidth: 70 }}>
-                <div
-                  key={`${s.symbol}-${flash[s.symbol]?.n ?? 0}`}
-                  className="rrFlash"
-                  style={{ fontSize: 14, fontWeight: 700, animation: flash[s.symbol] ? `${flash[s.symbol].up ? "rrFlashUp" : "rrFlashDown"} 1.2s ease-out` : undefined }}
-                >
-                  {gbp2(s.price)}
-                </div>
-                <div style={{ fontSize: 11, color: up ? GREEN : RED }}>
-                  {up ? "▲" : "▼"} {Math.abs(s.change).toFixed(2)}%
-                </div>
-              </div>
-            </button>
-
-            {isOpen && (
-              <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid #3d4a41" }}>
-                <div style={{ marginBottom: 2, color: "#b7ad93", lineHeight: 1.4 }}>{s.blurb}</div>
-                <Chart points={s.history} marks={s.marks} />
-                <div style={{ marginTop: 6 }}>
-                  <Line label="Traders">
-                    {Math.abs(s.demand) < 0.5 ? (
-                      <span style={{ color: "#a89f86" }}>Quiet</span>
-                    ) : (
-                      <span style={{ color: s.demand > 0 ? GREEN : RED }}>
-                        {s.demand > 0 ? `Buying is pushing it up ${s.demand.toFixed(1)}%` : `Selling is pushing it down ${Math.abs(s.demand).toFixed(1)}%`}
-                      </span>
-                    )}
-                  </Line>
-                  {s.shares > 0 && (
-                    <>
-                      <Line label="Your shares worth">{gbp0(value)}</Line>
-                      <Line label="Profit or loss">
-                        <span style={{ color: gain >= 0 ? GREEN : RED }}>
-                          {gain >= 0 ? "+" : "-"}
-                          {gbp0(Math.abs(gain))}
-                        </span>
-                      </Line>
-                    </>
-                  )}
-                </div>
-                <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 8 }}>
-                  <input
-                    style={qtyInput}
-                    inputMode="numeric"
-                    placeholder="Shares"
-                    value={commas(qty)}
-                    onChange={(e) => setQty(e.target.value.replace(/[^0-9]/g, ""))}
-                  />
-                  <button type="button" style={busy || amount < 1 ? pillOff : pill} disabled={busy || amount < 1} onClick={() => trade("buy", s.symbol, amount)}>
-                    Buy
-                  </button>
-                  <button type="button" style={busy || amount < 1 || amount > s.shares ? pillOff : sellPill} disabled={busy || amount < 1 || amount > s.shares} onClick={() => trade("sell", s.symbol, amount)}>
-                    Sell
-                  </button>
-                </div>
-                <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
-                  <button type="button" style={maxBuy > 0 ? pill : pillOff} disabled={maxBuy < 1} onClick={() => setQty(String(maxBuy))}>
-                    Max buy ({maxBuy.toLocaleString("en-GB")})
-                  </button>
-                  <button type="button" style={s.shares > 0 ? pill : pillOff} disabled={s.shares < 1} onClick={() => setQty(String(s.shares))}>
-                    All mine ({s.shares.toLocaleString("en-GB")})
-                  </button>
-                </div>
-                {amount > 0 && (
-                  <div style={{ marginTop: 6, color: "#c9bfa6", lineHeight: 1.4 }}>
-                    Buying {amount.toLocaleString("en-GB")} costs {gbp0(buyQuote.total)} (average {gbp2(buyQuote.average)}) and pushes the price up about {pushUp.toFixed(1)}%.
-                    {s.shares > 0 && (
-                      <>
-                        {" "}
-                        Selling {sellAmount.toLocaleString("en-GB")} pays about {gbp0(sellNet)} after the fee and pushes it down about {Math.max(0, pushDown).toFixed(1)}%.
-                      </>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
