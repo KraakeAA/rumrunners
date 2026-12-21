@@ -35,8 +35,8 @@ const bar: CSSProperties = {
   letterSpacing: 0.5,
   color: IVORY,
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-  borderTop: "1px solid #b0904a",
-  borderBottom: "1px solid #b0904a",
+  border: "1px solid #b0904a",
+  borderRadius: "9px 9px 0 0",
   textShadow: "0 1px 2px #000"
 };
 
@@ -162,6 +162,7 @@ export default function GymnasiumSection({
             color: "#fff",
             background: good ? "#24472b" : "#682a26",
             border: `1px solid ${good ? "#3f8f4e" : "#b13f38"}`,
+            borderRadius: 9,
             boxShadow: "0 4px 18px rgba(0,0,0,0.65)",
             opacity: shown ? 1 : 0,
             transition: "opacity 0.7s ease",
@@ -173,7 +174,7 @@ export default function GymnasiumSection({
       )}
 
       {/* One framed card: tabs, picture, progress and sessions all share the same edges */}
-      <div style={{ border: `1px solid ${LINE}`, borderTop: 0, background: "#1a221e", overflow: "hidden" }}>
+      <div style={{ border: `1px solid ${LINE}`, borderTop: 0, borderRadius: "0 0 9px 9px", background: "#1a221e", overflow: "hidden" }}>
         {/* The three stats, as tabs joined to the card */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", borderBottom: `1px solid ${LINE}` }}>
           {data.stats.map((x, n) => {
@@ -197,7 +198,7 @@ export default function GymnasiumSection({
                 <span style={{ display: "block", fontSize: 11 }}>
                   <span style={{ fontSize: 12, marginRight: 3 }}>{ICONS[x.key]}</span>
                   {x.label}
-                </span>
+                                  </span>
                 <span style={{ display: "block", fontSize: 10, color: on ? "#f0dfa8" : GOLD }}>Lv {x.level}</span>
               </button>
             );
@@ -237,7 +238,7 @@ export default function GymnasiumSection({
             <span>{s.maxed ? "Fully trained" : "Next level"}</span>
             <span>{s.maxed ? "MAX" : `${s.into.toLocaleString("en-GB")} / ${s.needed.toLocaleString("en-GB")} xp`}</span>
           </div>
-          <div style={{ height: 13, background: "#0e1411", border: `1px solid ${LINE}`, position: "relative", boxSizing: "border-box" }}>
+          <div style={{ height: 13, background: "#0e1411", border: `1px solid ${LINE}`, borderRadius: 7, overflow: "hidden", position: "relative", boxSizing: "border-box" }}>
             <div style={{ width: `${pct}%`, height: "100%", background: `linear-gradient(180deg, #e0be66, ${GOLD})` }} />
             <span
               style={{
@@ -263,7 +264,7 @@ export default function GymnasiumSection({
             {s.sessions.map((x) => (
               <div
                 key={x.key}
-                style={{ border: "1px solid #3d4a41", background: "#141a17", padding: "6px 6px 6px", textAlign: "center", display: "flex", flexDirection: "column", gap: 3 }}
+                style={{ border: "1px solid #3d4a41", borderRadius: 9, background: "#141a17", padding: "6px 6px 6px", textAlign: "center", display: "flex", flexDirection: "column", gap: 3 }}
               >
                 <div style={{ fontSize: 12, color: IVORY }}>{x.name}</div>
                 <div style={{ fontSize: 11, marginBottom: 2 }}>
@@ -278,7 +279,7 @@ export default function GymnasiumSection({
                     width: "100%",
                     padding: "5px 0",
                     border: "1px solid #a08340",
-                    borderRadius: 3,
+                    borderRadius: 8,
                     background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
                     color: IVORY,
                     fontSize: 12,
