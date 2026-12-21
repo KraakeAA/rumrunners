@@ -23,8 +23,8 @@ export default function ScriptWatch() {
       fake = 0;
       try {
         const r = await fetch("/api/pulse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true });
-        // Signed out (login page): stay quiet for ten minutes.
-        if (r.status === 401) stopUntil = Date.now() + 10 * 60_000;
+        // Signed out (login page): stay quiet for half a minute, then try again so a fresh login is picked up quickly.
+        if (r.status === 401) stopUntil = Date.now() + 30_000;
       } catch {
         /* try again next time */
       }
