@@ -1479,3 +1479,26 @@ model SecurityFlag {
   @@index([resolved, createdAt])
   @@index([userId, kind, createdAt])
 }
+// One emoji reaction from one player on one chat line (a player has at most one per line).
+model ChatReaction {
+  id        String   @id @default(cuid())
+  messageId String
+  playerId  String
+  emoji     String
+  createdAt DateTime @default(now())
+
+  @@unique([messageId, playerId])
+  @@index([messageId])
+}
+
+// A line of table talk in a poker room. Kept apart from the game itself so chatting never touches the hand.
+model PokerChatLine {
+  id        String   @id @default(cuid())
+  roomId    String
+  authorId  String
+  name      String
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([roomId, createdAt])
+}
