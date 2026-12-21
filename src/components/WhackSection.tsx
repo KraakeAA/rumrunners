@@ -119,7 +119,7 @@ function ShootoutPref() {
     flex: 1,
     padding: "5px 2px",
     fontSize: 11,
-    borderRadius: 4,
+    borderRadius: 8,
     border: `1px solid ${on ? "#d8b45a" : "#3d4a41"}`,
     background: on ? "#3b3317" : "#0e1411",
     color: on ? "#f0d98a" : "#c9bfa6"
@@ -260,15 +260,14 @@ export default function WhackSection({
           Hiring a detective ends it.
         </div>
       )}
-
-      {data?.mission && (() => {
+            {data?.mission && (() => {
         const t = data.mission;
         const ready = !busy && t.here && data.firepower > 0 && data.bullets >= t.bullets;
         const barBox: CSSProperties = { height: 8, borderRadius: 4, background: "#0e1411", overflow: "hidden", border: "1px solid #3d4a41", marginTop: 3 };
         return (
           <div style={{ ...card, marginTop: 8, background: "radial-gradient(circle at 50% 0%, #3a1512, #120a09)", border: "1px solid #5d2a22" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                            <span style={badge("#f09a8c")}>Mission {t.mission}</span>
+              <span style={badge("#f09a8c")}>Mission {t.mission}</span>
               <span style={{ fontFamily: "Georgia, serif", fontSize: 14, color: "#f7efdb", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.title}</span>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginTop: 8 }}>
@@ -455,7 +454,7 @@ export default function WhackSection({
                   {live && here && (
                     <div style={{ marginTop: 10 }}>
                       <div style={{ ...label, textAlign: "center", marginBottom: 4 }}>Chance to kill / bullets used</div>
-                                            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6 }}>
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6 }}>
                         {[50, 75, 90, 100].map((p) => {
                           const on = bulletInput[h.id] === String(p);
                           return (
