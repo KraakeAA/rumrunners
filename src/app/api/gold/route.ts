@@ -112,6 +112,7 @@ export async function POST(req: Request) {
         data.driveArrivesAt = null;
       } else if (item.key === "jail") {
         if (!me.jailUntil || me.jailUntil.getTime() <= Date.now()) throw new Refuse("You are not in jail.");
+        if (me.jailReason === "Possible scripter") throw new Refuse("Gold cannot get you out of the Sewer. Pass the human check for bail.");
         if (me.jailReason === STATION_JAIL_REASON) throw new Refuse("The police caught you at the station. Gold can't buy you out of this one. Wait it out.");
         data.jailUntil = null;
         text = "A word in the right ear and the cell door opens.";
