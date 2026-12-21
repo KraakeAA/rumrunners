@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { crewLog } from "@/lib/crew-log";
-import { LAYER_FEE, LAYER_HOUR_MS, LOCKDOWN_MS, REVIVE_COUNT_MS } from "@/lib/crew";
+import { CREW_OVERDRAFT, LAYER_FEE, LAYER_HOUR_MS, LOCKDOWN_MS, REVIVE_COUNT_MS } from "@/lib/crew";
 import { inSafeHouse } from "@/lib/safehouse";
 import { isShielded } from "@/lib/whack";
 
@@ -20,9 +20,10 @@ import { isShielded } from "@/lib/whack";
 // not holed up in a safe house), so nobody can stand in a wall that can't be broken.
 //
 // A member dying locks the crew down for 2 hours from the first death: nobody can join, leave, be removed or promoted,
-// and nothing leaves the crew bank. The boss dying ends the crew (crewOnDeath).
+// and the bank can still be spent. The boss dying ends the crew (crewOnDeath).
 
 type Db = Prisma.TransactionClient;
+const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
 
 type WallMember = {
   id: string;
@@ -91,28 +92,28 @@ export async function settleLayers(db: Db, crewId: string, now = new Date()): Pr
     if (from > now.getTime()) return; // paid ahead
     // Each hour is paid at its start: `from`, then every hour after, up to now.
     const due = Math.floor((now.getTime() - from) / LAYER_HOUR_MS) + 1;
-    const affordable = Math.min(due, Math.floor(c.bank / LAYER_FEE));
-    const lapsed = affordable < due;
-    const cost = affordable * LAYER_FEE;
+    const cost = due * LAYER_FEE;
+    // The bank may run up to CREW_OVERDRAFT into debt for the fees. Past that, the whole crew falls.
+    if (c.bank - cost < -CREW_OVERDRAFT) {
+      const members = await db.player.findMany({ where: { crewId }, select: { id: true } });
+      await crewLog(db, { crewId, kind: "layers", actor: "Layers", amount: 0, note: "The crew fell: the debt for the layers passed the limit" });
+      await dissolveCrew(db, crewId, c.name, members.map((m) => m.id), `${c.name} has fallen`, `The crew bank owed more than ${gbp(CREW_OVERDRAFT)} for the layers, so ${c.name} was broken up. Everything in its bank is gone.`);
+      return;
+    }
     const done = await db.crew.updateMany({
-      where: { id: crewId, layersOn: true, layersPaidUntil: c.layersPaidUntil, bank: { gte: cost } },
-      data: lapsed
-        ? { bank: { decrement: cost }, layersOn: false, layersStartAt: null, layersPaidUntil: null }
-        : { bank: { decrement: cost }, layersPaidUntil: new Date(from + affordable * LAYER_HOUR_MS) }
+      where: { id: crewId, layersOn: true, layersPaidUntil: c.layersPaidUntil, bank: c.bank },
+      data: { bank: { decrement: cost }, layersPaidUntil: new Date(from + due * LAYER_HOUR_MS) }
     });
     if (done.count !== 1) continue; // someone else settled first: look again
-    if (affordable > 0) {
-      await crewLog(db, { crewId, kind: "layers", actor: "Layers", amount: cost, note: `${affordable} hour${affordable === 1 ? "" : "s"} of layers` });
-    }
-    if (lapsed) {
-      await crewLog(db, { crewId, kind: "layers", actor: "Layers", amount: 0, note: "The layers fell: the bank could not pay the next hour" });
+    await crewLog(db, { crewId, kind: "layers", actor: "Layers", amount: cost, note: `${due} hour${due === 1 ? "" : "s"} of layers${c.bank - cost < 0 ? `, the bank now owes ${gbp(cost - c.bank)}` : ""}` });
+    if (c.bank >= 0 && c.bank - cost < 0) {
       try {
         await db.message.create({
           data: {
             toId: c.leaderId,
             fromName: c.name,
-            subject: "Your crew's layers have fallen",
-            body: `The crew bank couldn't pay the next hour of layers, so they fell. Everyone in ${c.name} is open to a shot. Switching them on again takes 24 hours.`
+            subject: "Your crew bank is in debt",
+            body: `The layers cost more than the bank held. ${c.name} may owe up to ${gbp(CREW_OVERDRAFT)}. Nobody can take money out until it is paid back, and if the debt goes past that limit the whole crew falls.`
           }
         });
       } catch {
@@ -159,9 +160,20 @@ export async function layerBlock(
   return null;
 }
 
+// The whole crew is gone, with its bank, gear, ledger and boards. Everyone in it is freed and told why.
+async function dissolveCrew(tx: Db, crewId: string, crewName: string, memberIds: string[], subject: string, body: string) {
+  await tx.forumTopic.deleteMany({ where: { category: `CREW:${crewId}` } });
+  await tx.chatMessage.deleteMany({ where: { crewId } });
+  await tx.player.updateMany({ where: { crewId }, data: { crewId: null, crewRole: "member", crewRevivedAt: null } });
+  await tx.crew.delete({ where: { id: crewId } });
+  for (const id of memberIds) {
+    await tx.message.create({ data: { toId: id, fromName: crewName, subject, body } });
+  }
+}
+
 // Someone in a crew has just died (shot by a player, or by their own backfire).
 // The boss: the crew is gone, with its bank, gear, ledger and boards. Anyone else: the crew is locked down for
-// 2 hours from the first death. A death while it is already locked doesn't extend it.
+// 2 hours from the first death. A death while it is already locked doesn't extend it. The man who died drops to member.
 export async function crewOnDeath(
   tx: Db,
   victim: { id: string; username: string; crewId: string | null },
@@ -175,23 +187,12 @@ export async function crewOnDeath(
   if (!crew) return null;
 
   if (crew.leaderId === victim.id) {
-    const others = crew.members.filter((m) => m.id !== victim.id);
-    await tx.forumTopic.deleteMany({ where: { category: `CREW:${crew.id}` } });
-    await tx.chatMessage.deleteMany({ where: { crewId: crew.id } });
-    await tx.player.updateMany({ where: { crewId: crew.id }, data: { crewId: null, crewRole: "member", crewRevivedAt: null } });
-    await tx.crew.delete({ where: { id: crew.id } });
-    for (const o of others) {
-      await tx.message.create({
-        data: {
-          toId: o.id,
-          fromName: crew.name,
-          subject: `${crew.name} has fallen`,
-          body: `${victim.username}, the boss of ${crew.name}, was shot dead. The crew is gone, and so is everything in its bank.`
-        }
-      });
-    }
+    await dissolveCrew(tx, crew.id, crew.name, crew.members.map((m) => m.id).filter((id) => id !== victim.id), `${crew.name} has fallen`, `${victim.username}, the boss of ${crew.name}, was shot dead. The crew is gone, and so is everything in its bank.`);
     return "vanished";
   }
+
+  // He is no longer an enforcer or on the council: the seat is empty until the boss promotes someone again.
+  await tx.player.update({ where: { id: victim.id }, data: { crewRole: "member" } });
 
   if (!lockedNow(crew.lockUntil, now)) {
     await tx.crew.update({ where: { id: crew.id }, data: { lockUntil: new Date(now.getTime() + LOCKDOWN_MS) } });
@@ -200,7 +201,7 @@ export async function crewOnDeath(
         toId: crew.leaderId,
         fromName: crew.name,
         subject: `${crew.name} is locked down`,
-        body: `${victim.username} was shot dead. For the next 2 hours nobody can join or leave the crew, and nothing can leave the crew bank.`
+                body: `${victim.username} was shot dead. For the next 2 hours nobody can join or leave the crew. Money can still come out of the bank.`
       }
     });
     return "locked";
