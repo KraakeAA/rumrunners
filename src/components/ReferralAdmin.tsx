@@ -9,11 +9,11 @@ const bar: CSSProperties = {
   fontSize: 15,
   color: "#f7efdb",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-  borderTop: "1px solid #b0904a",
-  borderBottom: "1px solid #b0904a",
+  border: "1px solid #b0904a",
+  borderRadius: 9,
   textShadow: "0 1px 2px #000"
 };
-const cell: CSSProperties = { background: "#1f2a25", border: "1px solid #6b5d3a", padding: 8, fontSize: 13 };
+const cell: CSSProperties = { background: "#1f2a25", border: "1px solid #6b5d3a", borderRadius: 9, padding: 8, fontSize: 13 };
 
 type Row = {
   id: string;
