@@ -81,7 +81,9 @@ export function notePulse(userId: string): void {
 export function noteAction(userId: string): void {
   const now = Date.now();
 
-  const ts = times.get(userId) ?? [];
+    const ts = times.get(userId) ?? [];
+  // Some routes look up the signed-in player twice for one tap. Count that as one action.
+  if (ts.length > 0 && now - ts[ts.length - 1] < 200) return;
   ts.push(now);
   while (ts.length > 0 && now - ts[0] > 10 * 60_000) ts.shift();
   if (ts.length > 400) ts.splice(0, ts.length - 400);
