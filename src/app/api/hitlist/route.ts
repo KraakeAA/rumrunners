@@ -1,4 +1,5 @@
 import { isHiddenStaff } from "@/lib/staff";
+import { sharesConnection, SAME_CONNECTION_MESSAGE } from "@/lib/sameconn";
 import { isStoryName } from "@/lib/storynames";
 import { lockPlayerId } from "@/lib/lock";
 import { NextResponse } from "next/server";
@@ -126,8 +127,10 @@ export async function POST(req: Request) {
         if (isHiddenStaff(targetUser)) throw new Refuse("There is nobody by that name.");
         if (isStoryName(target.username)) throw new Refuse("Nobody will take a contract on that name.");
         if (target.id === me.id) throw new Refuse("You can't put a price on your own head.");
+        if (await sharesConnection(userId, target.userId)) throw new Refuse(SAME_CONNECTION_MESSAGE);
         if (target.health <= 0) throw new Refuse("That man is already dead.");
-                const fee = bountyFee(amount);
+
+        const fee = bountyFee(amount);
         // Staying anonymous costs £15,000 for every rank level the target has.
         const anonFee = anonymous ? anonymousFee(target.rankLevel) : 0;
         const total = amount + fee + anonFee;
