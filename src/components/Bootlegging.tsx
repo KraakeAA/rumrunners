@@ -36,8 +36,8 @@ const bar: CSSProperties = {
   fontSize: 13,
   color: "#f7efdb",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-  borderTop: "1px solid #b0904a",
-  borderBottom: "1px solid #b0904a",
+  border: "1px solid #b0904a",
+  borderRadius: "9px 9px 0 0",
   textShadow: "0 1px 2px #000"
 };
 
@@ -68,13 +68,14 @@ const tile: CSSProperties = {
   textAlign: "center",
   padding: "3px 3px 5px",
   background: "#17201c",
-  border: "1px solid #3d4a41"
+  border: "1px solid #3d4a41",
+  borderRadius: 8
 };
 
 const tradeBtn: CSSProperties = {
   padding: "4px 0",
   border: "1px solid #5fbf74",
-  borderRadius: 3,
+  borderRadius: 8,
   background: "#2f6b3a",
   color: "#f7efdb",
   fontSize: 11,
@@ -89,7 +90,7 @@ const input: CSSProperties = {
   height: 28,
   padding: "0 4px",
   border: "1px solid #4a5a4f",
-  borderRadius: 3,
+  borderRadius: 8,
   background: "#0e1411",
   color: "#f7efdb",
   fontSize: 16,
@@ -112,7 +113,7 @@ function BoozePic({ k }: { k: string }) {
   const [n, setN] = useState(0);
   const files = PIC_TYPES.map((e) => `${k}.${e}`);
   return (
-    <div style={{ width: "100%", aspectRatio: "1 / 1", overflow: "hidden", background: "#0a140d", border: "1px solid #8f6f2f", boxSizing: "border-box", position: "relative" }}>
+    <div style={{ width: "100%", aspectRatio: "1 / 1", overflow: "hidden", background: "#0a140d", border: "1px solid #8f6f2f", borderRadius: 8, boxSizing: "border-box", position: "relative" }}>
       {n < files.length && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -227,7 +228,7 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
       setMessage(String(r.ok ? j.message ?? "Done." : j.error ?? "That did not work."));
       await load();
     } catch {
-      setGood(false);
+            setGood(false);
       setMessage("Could not reach the server.");
     } finally {
       setBusy(false);
@@ -285,6 +286,7 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
             color: "#fff",
             background: good ? "#24472b" : "#682a26",
             border: `1px solid ${good ? "#3f8f4e" : "#b13f38"}`,
+            borderRadius: 9,
             boxShadow: "0 4px 18px rgba(0,0,0,0.65)",
             opacity: shown ? 1 : 0,
             transition: "opacity 0.7s ease",
@@ -299,7 +301,7 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
         <Banner slot="banners/bootlegging" />
       </div>
 
-      <div style={{ border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25" }}>
+      <div style={{ border: "1px solid #6b5d3a", borderTop: 0, borderRadius: "0 0 9px 9px", overflow: "hidden", background: "#1f2a25" }}>
         {data.spike && data.spike.endsAt > now && (
           <div style={{ padding: "4px 10px", fontSize: 12, textAlign: "center", color: "#1a1208", background: "#ff8a5c", fontWeight: 700 }}>
             {data.spike.name} is spiking in {data.spike.city}! {Math.max(1, Math.ceil((data.spike.endsAt - now) / 60000))} min left
@@ -326,7 +328,7 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
                         name="haggle-way"
                         checked={way === w}
                         onChange={() => setWay(w)}
-                                                style={{ width: 16, height: 16, margin: 0, accentColor: "#c9a35a" }}
+                        style={{ width: 16, height: 16, margin: 0, accentColor: "#c9a35a" }}
                       />
                       {w === "up" ? "Higher" : "Lower"}
                     </label>
