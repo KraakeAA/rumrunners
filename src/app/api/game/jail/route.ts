@@ -17,6 +17,7 @@ import {
 import { notifyPromotion } from "@/lib/promotion";
 import { userTag } from "@/lib/mailtext";
 import { STATION_JAIL_REASON } from "@/lib/borderheat";
+import { SCRIPT_JAIL_REASON } from "@/lib/scripters";
 import { boostNow } from "@/lib/speakeasy";
 import { STORY_NAMES, storyNpc, storyUsername } from "@/lib/storynames";
 import { ensureStoryNpcs, jailbreakChance, markFreed, prisonerJob, prisonersWanted } from "@/lib/storynpc";
@@ -58,7 +59,7 @@ export async function GET() {
   };
 
   const inmates = await prisma.player.findMany({
-    where: { jailUntil: { gt: now }, username: { notIn: STORY_NAMES } },
+    where: { jailUntil: { gt: now }, username: { notIn: STORY_NAMES }, OR: [{ jailReason: null }, { jailReason: { not: SCRIPT_JAIL_REASON } }] },
     orderBy: [{ jailSecurity: "desc" }, { jailUntil: "desc" }],
     take: 60,
     select: {
@@ -70,6 +71,23 @@ export async function GET() {
       crew: { select: { name: true, color: true } }
     }
   });
+
+  // The Sewer: accounts the game thinks are scripts. Kept apart, so they can never flood the normal cells.
+  const sewerRows = await prisma.player.findMany({
+    where: { jailUntil: { gt: now }, jailReason: SCRIPT_JAIL_REASON },
+    orderBy: { jailUntil: "desc" },
+    take: 60,
+    select: { userId: true, username: true, rank: true, jailUntil: true, crew: { select: { name: true, color: true } } }
+  });
+  const sewerFlags = sewerRows.length
+    ? await prisma.securityFlag.findMany({
+        where: { userId: { in: sewerRows.map((r) => r.userId) }, jailUntil: { gt: now }, resolved: false },
+        orderBy: { createdAt: "desc" },
+        select: { userId: true, offence: true }
+      })
+    : [];
+  const offenceOf = new Map<string, number>();
+  for (const f of sewerFlags) if (!offenceOf.has(f.userId)) offenceOf.set(f.userId, f.offence);
 
   const milestones = await prisma.bustMilestone.findMany({
     where: { playerId: me.id },
@@ -90,6 +108,14 @@ export async function GET() {
         date: m.createdAt.toISOString().slice(0, 10)
       }))
     },
+    sewer: sewerRows.map((r) => ({
+      username: r.username,
+      rank: r.rank,
+      crewName: r.crew?.name ?? null,
+      crewColor: r.crew?.color ?? null,
+      offence: offenceOf.get(r.userId) ?? 1,
+      remaining: jailRemaining(r.jailUntil, now)
+    })),
     me: {
       username: me.username,
       remaining: jailRemaining(me.jailUntil, now),
@@ -147,6 +173,7 @@ export async function POST(req: Request) {
       if (action === "self") {
         if (myLeft <= 0) throw new Error("NOT_JAILED");
         if (me.jailReason === STATION_JAIL_REASON) throw new Error("STATION_CELL");
+        if (me.jailReason === SCRIPT_JAIL_REASON) throw new Say("There is no breaking out of the Sewer. Pass the human check to get bail.");
         if (me.selfBustUsed) throw new Error("SELF_USED");
 
         const chance = clamp(0.35 - (me.jailSecurity - 1) * 0.06, 0.1, 0.35) + agilityBonus(levelOf(me.agilityPts));
@@ -221,6 +248,7 @@ export async function POST(req: Request) {
           if (target.id === me.id) throw new Error("NO_TARGET");
           if (jailRemaining(target.jailUntil, now) <= 0) throw new Error("ALREADY_FREE");
           if (target.jailReason === STATION_JAIL_REASON) throw new Error("STATION_CELL_OTHER");
+          if (target.jailReason === SCRIPT_JAIL_REASON) throw new Say("Nobody can bust someone out of the Sewer.");
         }
         const targetName = story ? story.username : target!.username;
 
@@ -255,7 +283,7 @@ export async function POST(req: Request) {
             where: { id: me.id },
             data: {
               experience: newXp,
-                            rankLevel: newLevel,
+              rankLevel: newLevel,
               rank: await rankFor(tx, me.id, newLevel),
               bustWins: wins,
               bustStreak: streak,
