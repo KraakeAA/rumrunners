@@ -1521,7 +1521,7 @@ export default function CharacterPanel({
       </div>
       {loot &&
         (lootPresent ? <PresentReveal loot={loot} onClose={() => setLoot(null)} /> : (lootAll ? (
-          <LootboxReveal key={lootAt} loot={loot} auto label={`Box ${lootAt + 1} of ${lootAll.length}`} onClose={nextLoot} onSkipAll={() => { setLoot(null); setLootAll(null); setLootAt(0); }} />
+          <LootboxReveal key={lootAt} loot={loot} auto label={`Box ${lootAt + 1} of ${lootAll.length}`} onClose={nextLoot} onSkipAll={() => { const tally = new Map<string, number>(); for (const box of lootAll) for (const pz of box) tally.set(pz.label, (tally.get(pz.label) ?? 0) + 1); setMessage(`You won: ${Array.from(tally.entries()).map(([l, n]) => (n > 1 ? `${n}x ${l}` : l)).join(", ")}.`); setLoot(null); setLootAll(null); setLootAt(0); }} />
         ) : (
           <LootboxReveal loot={loot} onClose={() => setLoot(null)} />
         )))}
