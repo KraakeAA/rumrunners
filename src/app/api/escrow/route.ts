@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { sharesConnection, SAME_CONNECTION_MESSAGE } from "@/lib/sameconn";
 import { userTag } from "@/lib/mailtext";
 import { lockPlayer } from "@/lib/lock";
 import { prisma } from "@/lib/prisma";
@@ -251,6 +252,7 @@ export async function POST(req: Request) {
         if (!other) throw new Refuse("Nobody by that name.");
         if (other.id === me.id) throw new Refuse("You can't trade with yourself.");
         if (other.health <= 0) throw new Refuse("That player is dead.");
+        if (await sharesConnection(userId, other.userId)) throw new Refuse(SAME_CONNECTION_MESSAGE);
 
         const already = await tx.escrow.findFirst({
           where: {
