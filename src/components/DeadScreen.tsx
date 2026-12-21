@@ -11,8 +11,8 @@ const bar: CSSProperties = {
   fontSize: 15,
   color: "#f7efdb",
   background: "linear-gradient(180deg, #7a2a22, #3d1511)",
-  borderTop: "1px solid #b0504a",
-  borderBottom: "1px solid #b0504a",
+  border: "1px solid #b0504a",
+  borderRadius: "9px 9px 0 0",
   textShadow: "0 1px 2px #000"
 };
 const box: CSSProperties = { border: "1px solid #6b5d3a", background: "#1f2a25", padding: "8px 10px" };
@@ -22,6 +22,7 @@ const input: CSSProperties = {
   boxSizing: "border-box",
   padding: "0 8px",
   border: "1px solid #a08340",
+  borderRadius: 8,
   background: "#0e1411",
   color: "#f7efdb",
   fontSize: 16
@@ -99,7 +100,7 @@ export default function DeadScreen({
     <main style={{ maxWidth: 420, margin: "0 auto", padding: "16px 10px", color: "#f1e8d3" }}>
       <div style={bar}>YOU ARE DEAD</div>
 
-      <div style={{ ...box, borderTop: 0, textAlign: "center" }}>
+      <div style={{ ...box, borderTop: 0, borderRadius: "0 0 9px 9px", textAlign: "center" }}>
         <p style={{ margin: "0 0 6px", fontSize: 14 }}>
           <strong>{name}</strong>, {rank}, is gone.
           {killedBy === "suicide" ? " Retired." : killedBy ? " Shot down." : ""}
@@ -110,7 +111,7 @@ export default function DeadScreen({
         </p>
       </div>
 
-      <div style={{ marginTop: 10 }}>
+      <div style={{ marginTop: 10, borderRadius: 9, overflow: "hidden" }}>
         <div style={{ ...bar, background: "linear-gradient(180deg, #8a7038, #4d3d1c)", borderColor: "#b0904a" }}>
           Your last words
         </div>
@@ -134,7 +135,7 @@ export default function DeadScreen({
         </div>
       </div>
 
-      <div style={{ marginTop: 10 }}>
+      <div style={{ marginTop: 10, borderRadius: 9, overflow: "hidden" }}>
         <div style={{ ...bar, background: "linear-gradient(180deg, #8a7038, #4d3d1c)", borderColor: "#b0904a" }}>
           Start again with a new name
         </div>
@@ -161,7 +162,7 @@ export default function DeadScreen({
       </div>
 
       {lives.length > 0 && (
-        <div style={{ marginTop: 10 }}>
+        <div style={{ marginTop: 10, borderRadius: 9, overflow: "hidden" }}>
           <div style={{ ...bar, background: "linear-gradient(180deg, #8a7038, #4d3d1c)", borderColor: "#b0904a" }}>
             Or revive a previous name
           </div>
