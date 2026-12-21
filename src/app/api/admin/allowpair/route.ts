@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
-import { staffLevel } from "@/lib/staff";
-import { allowPair, sharesConnection } from "@/lib/sameconn";
+import { isHeadAdmin, staffLevel } from "@/lib/staff";
+import { allowPair, resetConnectionHistory, sharesConnection } from "@/lib/sameconn";
 
 // Two accounts that play from the same connection can't trade, bust, team up or fight each other. A real family or
 // pair of friends can be let through here, one pair at a time (and put back again).
@@ -16,6 +16,13 @@ async function requireStaff() {
 export async function POST(req: Request) {
   if (!(await requireStaff())) return NextResponse.json({ error: "Staff only." }, { status: 403 });
   const body = await req.json().catch(() => ({}));
+  if (body.reset === true) {
+    const userId = await getSessionUserId();
+    const me = userId ? await prisma.user.findUnique({ where: { id: userId }, select: { isAdmin: true, staffRole: true } }) : null;
+    if (!isHeadAdmin(me)) return NextResponse.json({ error: "Only the head administrator can reset this." }, { status: 403 });
+    await resetConnectionHistory();
+    return NextResponse.json({ ok: true, message: "Done. Addresses seen before now no longer count. Players only pair up from new activity." });
+  }
   const a = String(body.a ?? "").trim();
   const b = String(body.b ?? "").trim();
   const allowed = body.allowed !== false;
