@@ -38,8 +38,8 @@ const bar: CSSProperties = {
   textTransform: "uppercase",
   color: "#f7efdb",
   background: "linear-gradient(180deg, #2a2418, #0f0d09)",
-  borderTop: "1px solid #6b5d3a",
-  borderBottom: "1px solid #6b5d3a",
+  border: "1px solid #6b5d3a",
+  borderRadius: 9,
   textAlign: "center"
 };
 
@@ -58,7 +58,7 @@ const card: CSSProperties = {
   padding: "6px 8px",
   border: "1px solid #3a372f",
   borderLeft: "2px solid #3a372f",
-  borderRadius: 3,
+  borderRadius: 9,
   background: "linear-gradient(180deg, #232320, #181816)"
 };
 
@@ -71,7 +71,7 @@ const thumb: CSSProperties = {
   justifyContent: "center",
   overflow: "hidden",
   border: "1px solid #4a3a28",
-  borderRadius: 3,
+  borderRadius: 7,
   background: "#0f0d09"
 };
 
@@ -251,7 +251,7 @@ export default function StoreSection({ onCash }: { onCash: (money: number) => vo
               fontFamily: "Georgia, serif",
               fontSize: 13,
               cursor: "pointer",
-              borderRadius: 3,
+              borderRadius: 8,
               color: tab === t.key ? "#f7efdb" : "#8f8873",
               background: tab === t.key ? "linear-gradient(180deg, #8a7038, #4a3820)" : "#161614",
               border: tab === t.key ? "1px solid #a08340" : "1px solid #3a372f"
