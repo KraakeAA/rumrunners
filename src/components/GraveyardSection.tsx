@@ -25,8 +25,8 @@ const bar: CSSProperties = {
   fontSize: 14,
   color: "#f7efdb",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-  borderTop: "1px solid #b0904a",
-  borderBottom: "1px solid #b0904a",
+  border: "1px solid #b0904a",
+  borderRadius: "9px 9px 0 0",
   textShadow: "0 1px 2px #000"
 };
 const box: CSSProperties = { border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25", padding: "6px 8px", fontSize: 12 };
@@ -124,7 +124,7 @@ export default function GraveyardSection() {
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={bar}>Graveyard</div>
 
-      <div style={{ ...box, textAlign: "center", color: "#d4cab2", lineHeight: 1.35, fontSize: 11 }}>
+      <div style={{ ...box, borderRadius: "0 0 9px 9px", textAlign: "center", color: "#d4cab2", lineHeight: 1.35, fontSize: 11 }}>
         Those who have fallen across Britain. Below are the deaths of the last seven days, and the search finds the
         grave of anyone who has ever died. Death is final: a name that comes back starts again from nothing, and
         its grave stays here.
@@ -145,7 +145,7 @@ export default function GraveyardSection() {
             value={q}
             maxLength={30}
             onChange={(e) => setQ(e.target.value)}
-            style={{ flex: "0 1 150px", minWidth: 0, boxSizing: "border-box", height: 26, padding: "0 8px", border: "1px solid #a08340", borderRadius: 0, background: "#fff", color: "#111", fontSize: 16, fontFamily: "inherit" }}
+            style={{ flex: "0 1 150px", minWidth: 0, boxSizing: "border-box", height: 26, padding: "0 8px", border: "1px solid #a08340", borderRadius: 8, background: "#fff", color: "#111", fontSize: 16, fontFamily: "inherit" }}
           />
           <button type="submit" className="button" disabled={busy} style={{ padding: "2px 10px", fontSize: 12, opacity: busy ? 0.6 : 1 }}>
             Search!
@@ -164,10 +164,10 @@ export default function GraveyardSection() {
           </button>
         )}
       </div>
-            <div style={{ ...bar, marginTop: 6 }}>{search ? `Records for "${search}"` : "Recent deaths"}</div>
+            <div style={{ ...bar, marginTop: 6, borderRadius: search ? 9 : "9px 9px 0 0" }}>{search ? `Records for "${search}"` : "Recent deaths"}</div>
 
       {!search && (
-        <div style={{ display: "flex", border: "1px solid #6b5d3a", borderTop: 0 }}>
+        <div style={{ display: "flex", border: "1px solid #6b5d3a", borderTop: 0, borderRadius: "0 0 9px 9px", overflow: "hidden" }}>
           {days.map((d, i) => (
             <button
               key={d.key}
@@ -192,10 +192,10 @@ export default function GraveyardSection() {
         </div>
       )}
 
-      {error && <div role="alert" style={{ ...box, color: "#fff", background: "#b3261e", textAlign: "center" }}>{error}</div>}
-      {!graves && !error && <div style={{ ...box, color: "#b7ad93" }}>Loading…</div>}
+      {error && <div role="alert" style={{ ...box, borderTop: "1px solid #6b5d3a", borderRadius: 9, marginTop: 6, color: "#fff", background: "#b3261e", textAlign: "center" }}>{error}</div>}
+      {!graves && !error && <div style={{ ...box, borderTop: "1px solid #6b5d3a", borderRadius: 9, marginTop: 6, color: "#b7ad93" }}>Loading…</div>}
       {graves && shown.length === 0 && (
-        <div style={{ ...box, color: "#c9bfa6", textAlign: "center" }}>
+        <div style={{ ...box, borderTop: "1px solid #6b5d3a", borderRadius: 9, marginTop: 6, color: "#c9bfa6", textAlign: "center" }}>
           {search ? "No records found." : "No one died on this day."}
         </div>
       )}
@@ -210,8 +210,8 @@ export default function GraveyardSection() {
         ];
         const visit: CSSProperties = { width: 46, flexShrink: 0, border: 0, borderLeft: "1px solid #6b5d3a", background: "#4a4030", color: "#f1e8d3", fontSize: 11, fontFamily: "inherit", cursor: "pointer", display: "grid", placeItems: "center" };
         return (
-          <div key={g.name + g.diedAt} style={{ marginTop: -1, border: "1px solid #6b5d3a", background: "#1f2a25" }}>
-            <div style={bar}>&nbsp;</div>
+          <div key={g.name + g.diedAt} style={{ marginTop: 6, border: "1px solid #6b5d3a", borderRadius: 9, overflow: "hidden", background: "#1f2a25" }}>
+            <div style={{ ...bar, border: 0, borderBottom: "1px solid #b0904a", borderRadius: 0 }}>&nbsp;</div>
             <div style={{ display: "flex", alignItems: "stretch" }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: "flex", borderBottom: "1px solid #3d4a40" }}>
