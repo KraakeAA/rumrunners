@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { isAdminUser } from "@/lib/admin-bypass";
-import { FIRE_CHOICES, demoDone, demoPending, getPref, resolveShootout, setPref, settleShootouts, shootoutOf } from "@/lib/shootout";
+import { FIRE_CHOICES, getPref, resolveShootout, setPref, settleShootouts, shootoutOf } from "@/lib/shootout";
 
 // The shootout watcher and the Whack page read this. GET returns the shootout he is in (if any) and his saved choice.
 // Each call also plays out a shootout whose time is up.
@@ -11,12 +11,9 @@ async function state(playerId: string) {
   const [s, pref] = await Promise.all([shootoutOf(prisma, playerId), getPref(prisma, playerId)]);
   const me = await prisma.player.findUnique({ where: { id: playerId }, select: { health: true, bullets: true, currentCity: true } });
   const dead = !me || me.health <= 0;
-  // The one-off test run, only when there is no real shootout and he is alive.
-  const demo = !s && !dead ? await demoPending(prisma, playerId) : false;
   return {
     pref,
     dead,
-    demo: demo ? { city: me?.currentCity ?? "" } : null,
     shootout: s
       ? {
           role: s.role,
@@ -37,10 +34,6 @@ export async function GET(req: Request) {
     if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
     const me = await prisma.player.findUnique({ where: { userId }, select: { id: true } });
     if (!me) return NextResponse.json({ error: "Player not found." }, { status: 404 });
-    // Admin only: open /api/shootout?replay=1 once and the test shootout plays again on the next page load.
-    if (new URL(req.url).searchParams.get("replay") === "1" && (await isAdminUser(userId, prisma))) {
-      await prisma.setting.deleteMany({ where: { key: `shootout-demo2-${me.id}` } });
-    }
     return NextResponse.json(await state(me.id));
   } catch (error) {
     console.error("Shootout load failed:", error);
@@ -61,10 +54,6 @@ export async function POST(req: Request) {
       const mode = body.mode === "fire" ? "fire" : "run";
       const pct = Math.floor(Number(body.pct));
       await setPref(prisma, me.id, { mode, pct: (FIRE_CHOICES as readonly number[]).includes(pct) ? pct : 50 });
-      return NextResponse.json(await state(me.id));
-    }
-    if (action === "demo-done") {
-      await demoDone(prisma, me.id);
       return NextResponse.json(await state(me.id));
     }
     if (action === "resolve") {
