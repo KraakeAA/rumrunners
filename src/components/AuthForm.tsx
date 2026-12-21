@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import LoginTheme, { GOLD, MUTED, CREAM, errorBox, fieldHint, fieldLabel, parchmentButton, parchmentField } from "@/components/LoginTheme";
 
@@ -16,6 +16,26 @@ export default function AuthForm({
   const [busy, setBusy] = useState(false);
   // When the form opened, so very fast (bot) submissions can be spotted.
   const [opened] = useState(() => Date.now());
+  // Cloudflare Turnstile, the "are you a person" check. It only appears once the site key is set in Railway.
+  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
+  const cfBox = useRef<HTMLDivElement>(null);
+  const [cf, setCf] = useState("");
+
+  useEffect(() => {
+    if (!siteKey) return;
+    const w = window as unknown as { turnstile?: { render: (el: HTMLElement, o: Record<string, unknown>) => string } };
+    const draw = () => {
+      if (cfBox.current && w.turnstile && !cfBox.current.hasChildNodes()) {
+        w.turnstile.render(cfBox.current, { sitekey: siteKey, callback: (t: string) => setCf(t), "expired-callback": () => setCf("") });
+      }
+    };
+    if (w.turnstile) return draw();
+    const s = document.createElement("script");
+    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    s.async = true;
+    s.onload = draw;
+    document.head.appendChild(s);
+  }, [siteKey]);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -25,6 +45,14 @@ export default function AuthForm({
     const form = new FormData(e.currentTarget);
     const payload: Record<string, unknown> = Object.fromEntries(form.entries());
     payload.took = Date.now() - opened;
+    if (siteKey) {
+      if (!cf) {
+        setBusy(false);
+        setError("Please wait a moment for the check to finish, then try again.");
+        return;
+      }
+      payload.cf = cf;
+    }
     if (mode === "register" && refCode) payload.ref = refCode;
 
     try {
@@ -94,6 +122,8 @@ export default function AuthForm({
             style={parchmentField}
           />
         </label>
+
+        {siteKey && <div ref={cfBox} style={{ display: "flex", justifyContent: "center", minHeight: 65 }} />}
 
         {error && (
           <div role="alert" style={errorBox}>
