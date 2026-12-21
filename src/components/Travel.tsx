@@ -204,7 +204,7 @@ function ResetButton({
       style={{
         padding: "4px 14px",
         border: "1px solid #b9b9b0",
-        borderRadius: 4,
+        borderRadius: 8,
         background: "linear-gradient(180deg, #9a9a94, #5e5e58)",
         boxShadow: "inset 0 1px 0 rgba(255,255,255,0.3), 0 1px 3px rgba(0,0,0,0.5)",
         color: "#fff",
@@ -322,8 +322,7 @@ export function TravelSection({
       setBusy(false);
     }
   }
-
-  async function go(destination: string) {
+    async function go(destination: string) {
     if (busy || !data) return;
     setBusy(true);
     setError("");
@@ -525,7 +524,6 @@ export function TravelSection({
     </div>
   );
 }
-
 const sub: CSSProperties = { fontSize: 12, color: "#c9bfa6" };
 /* ------------------------------- Garage ------------------------------- */
 
