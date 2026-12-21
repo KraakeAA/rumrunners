@@ -13,12 +13,14 @@ export const SAME_CONNECTION_MESSAGE = "You can't do that with a player on the s
 const pairKey = (a: string, b: string) => `ipallow:${[a, b].sort().join(":")}`;
 const RESET_KEY = "ipreset";
 
-// Wipes the slate: addresses seen before this moment stop counting, so old (or wrongly recorded) addresses cannot pair
-// players up. Nothing is deleted, so the Admin duplicate-account tools still show the full history.
-export async function resetConnectionHistory(): Promise<Date> {
+// Wipes the slate for good: every recorded address (and each account's sign-up address) is deleted, so nobody is paired
+// with anybody until they play again from a real address. It cannot be undone. Device records are left alone.
+export async function resetConnectionHistory(): Promise<{ addresses: number; signups: number }> {
   const now = new Date();
+  const logs = await prisma.ipLog.deleteMany({});
+  const signups = await prisma.user.updateMany({ where: { signupIp: { not: null } }, data: { signupIp: null } });
   await prisma.setting.upsert({ where: { key: RESET_KEY }, create: { key: RESET_KEY, value: now.toISOString() }, update: { value: now.toISOString() } });
-  return now;
+  return { addresses: logs.count, signups: signups.count };
 }
 
 async function countingSince(): Promise<Date> {
