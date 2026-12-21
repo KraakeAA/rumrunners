@@ -25,8 +25,8 @@ const bar: CSSProperties = {
   fontSize: 15,
   color: "#f7efdb",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-  borderTop: "1px solid #b0904a",
-  borderBottom: "1px solid #b0904a",
+  border: "1px solid #b0904a",
+  borderRadius: "9px 9px 0 0",
   textShadow: "0 1px 2px #000"
 };
 const box: CSSProperties = {
@@ -42,7 +42,7 @@ const field: CSSProperties = {
   boxSizing: "border-box",
   padding: "6px 8px",
   border: "1px solid #a08340",
-  borderRadius: 0,
+  borderRadius: 8,
   background: "#0e1411",
   color: "#f7efdb",
   fontSize: 16,
@@ -116,7 +116,7 @@ export default function UpdatesSection() {
       {err && <p className="notice" style={{ color: "#f09a8c" }}>{err}</p>}
 
       {isAdmin && (
-        <div style={{ ...box, display: "grid", gap: 6 }}>
+        <div style={{ ...box, borderRadius: "0 0 9px 9px", display: "grid", gap: 6 }}>
           <select value={kind} onChange={(e) => setKind(e.target.value)} style={field}>
             {KINDS.map((k) => (
               <option key={k} value={k}>{k}</option>
@@ -139,7 +139,7 @@ export default function UpdatesSection() {
       {items === null ? (
         !err && <p className="flavour">Loading…</p>
       ) : items.length === 0 ? (
-        <div style={{ ...box, color: "#b7ad93", textAlign: "center" }}>No updates yet.</div>
+        <div style={{ ...box, borderRadius: "0 0 9px 9px", color: "#b7ad93", textAlign: "center" }}>No updates yet.</div>
       ) : (
         groupByDay(items).map(([day, list]) => (
           <div key={day} style={{ marginTop: 10 }}>
@@ -161,6 +161,7 @@ export default function UpdatesSection() {
                     style={{
                       border: "1px solid #3d4a40",
                       borderLeft: `4px solid ${colour}`,
+                      borderRadius: 9,
                       background: "linear-gradient(180deg, #243029, #1b2520)",
                       padding: "8px 10px 9px",
                       boxShadow: "0 1px 3px rgba(0,0,0,0.5)"
