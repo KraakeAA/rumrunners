@@ -24,8 +24,6 @@ type Tx = Prisma.TransactionClient;
 type Db = Tx | typeof prisma;
 
 export const SHOOTOUT_MS = 2 * 60_000;
-// Against a test target (api/testkit) the shootout only lasts this long, so testing is quick.
-export const TEST_SHOOTOUT_MS = 20_000;
 export const FIRE_CHOICES = [50, 75, 90, 100] as const;
 
 export type ShootPref = { mode: "run" | "fire"; pct: number };
@@ -103,46 +101,10 @@ export async function shootoutOf(db: Db, playerId: string): Promise<{ so: Shooto
   return null;
 }
 
-// Testing only (api/testkit): stops whatever shootout he is in, with no result and nobody hurt.
-export async function cancelShootout(db: Db, playerId: string): Promise<boolean> {
-  const s = await shootoutOf(db, playerId);
-  if (!s) return false;
-  await db.setting.deleteMany({ where: { key: { in: [soKey(s.so.defenderId), byKey(s.so.shooterId)] } } });
-  return true;
-}
-
 // Is he in a shootout that is still running? (One that has run out but not been settled yet does not lock anything.)
 export async function inShootoutNow(db: Db, playerId: string, now = Date.now()): Promise<boolean> {
   const s = await shootoutOf(db, playerId);
   return !!s && s.so.endsAt > now;
-}
-
-// The test run. Every player gets one fake shootout, once: a made-up gunman, the full screen takeover, a "you're dead",
-// and then a reveal that it was a test. Nothing on the account changes. The page runs the clock itself, from the moment
-// it actually shows the scene, and tells the server when it has been through it (demoDone). Until then it is "pending",
-// so a player who reloads or leaves part way through simply gets it again. Set SHOOTOUT_DEMO=off on the server to stop it.
-export const DEMO_MS = 45_000;
-const demoKey = (playerId: string) => `shootout-demo2-${playerId}`;
-
-export async function demoPending(db: Db, playerId: string): Promise<boolean> {
-  if (process.env.SHOOTOUT_DEMO === "off") return false;
-  return !(await db.setting.findUnique({ where: { key: demoKey(playerId) } }));
-}
-
-export async function demoDone(db: Db, playerId: string): Promise<void> {
-  try {
-    await db.setting.create({ data: { key: demoKey(playerId), value: String(Date.now()) } });
-  } catch {
-    return; // already done (two tabs at once): no second letter
-  }
-  await db.message.create({
-    data: {
-      toId: playerId,
-      fromName: "The Evening Standard",
-      subject: "That was a test",
-      body: "If you were just caught in a shootout, that was a test of a new feature. Nobody fired on you, nobody was hurt, and nothing on your account has changed. From now on, if someone with no crew is shot at, they and the shooter get two minutes: run, fight back, or choose in advance on the Whack page what happens if you're not around."
-    }
-  });
 }
 
 // One contest. Everything that makes a man dangerous or hard to hit goes into a single "power" number for each side:
@@ -211,7 +173,7 @@ export async function openShootout(
   shooter: Pick<Player, "id" | "username">,
   defender: Pick<Player, "id" | "username" | "currentCity">,
   pct: number,
-    now = new Date(),
+  now = new Date(),
   ms = SHOOTOUT_MS
 ) {
   const so: Shootout = {
@@ -255,7 +217,7 @@ async function hurt(tx: Tx, p: Player, pct: number, now: Date) {
   const healed = regenHealth(p.health, p.healthAt, now.getTime());
   const armour = await armourOf(tx, p);
   const damage = Math.round(healed.health * Math.min(0.9, (pct / 100) * rollLuck()));
-  const worn = armour.level > 0 ? armour.condition : 0;
+    const worn = armour.level > 0 ? armour.condition : 0;
   const soaked = Math.min(worn, damage);
   const left = Math.max(1, healed.health - (damage - soaked));
   await tx.player.update({ where: { id: p.id }, data: { health: left, healthAt: now, lastShotAt: now } });
@@ -388,7 +350,7 @@ export async function resolveShootout(defenderId: string, why: "timeout" | "now"
       await mail(tx, S.id, "He is dead", `${dName} fired back, but you shot him dead in ${so.city}.${k.crewFate === "vanished" ? " He was the boss: his crew is finished." : ""}${k.reward > 0 ? ` The bounties on him paid £${k.reward.toLocaleString("en-GB")}.` : ""}${odds}`);
       return;
     }
-        if (u < o.sKill + o.dKill) {
+    if (u < o.sKill + o.dKill) {
       const k = await kill(tx, D, S, now);
       await mail(tx, D.id, "You shot him dead", `${sName} opened fire on you in ${so.city}, but you fired back and shot him dead.${k.crewFate === "vanished" ? " He was a boss: his crew is finished." : ""}${k.reward > 0 ? ` The bounties on him paid £${k.reward.toLocaleString("en-GB")}.` : ""}${odds}`);
       await mail(tx, S.id, "You were shot dead", `You opened fire on ${dName} in ${so.city}, but he fired back and shot you dead. Even a crew's walls don't stop that.${odds}`);
