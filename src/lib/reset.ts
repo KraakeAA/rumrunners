@@ -26,7 +26,7 @@ const db: ResetDb = {
     // The token is cleared in the same step, so a link only ever works once.
     const r = await prisma.user.updateMany({
       where: { id: userId, resetToken: tokenHash },
-      data: { passwordHash, resetToken: null }
+      data: { passwordHash, resetToken: null, sessionVersion: { increment: 1 } }
     });
     return r.count === 1;
   }
