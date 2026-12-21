@@ -277,6 +277,8 @@ export default function ChatSection({ height, onClose, glass = false }: { height
   const [text, setText] = useState("");
   const [note, setNote] = useState("");
   const [open, setOpen] = useState("");
+  // The line whose emoji picker is showing.
+  const [picker, setPicker] = useState("");
   // A tap only counts if the finger stayed put on the same line and the list was not just moving.
   // Otherwise a tap that stops a scroll, or a line that slides under your thumb, opened menus you never touched.
   const tapStart = useRef<{ x: number; y: number; id: string } | null>(null);
@@ -391,6 +393,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     setFresh(0);
     setReplying(null);
     setOpen("");
+    setPicker("");
     setNote("");
     setFound([]);
     setText("");
@@ -558,7 +561,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
   const pick = (name: string) => {
     setExtra((x) => (x.includes(name) ? x : [...x, name]));
     setText((t) => t.replace(MENTION_END, `$1@${name} `));
-        inputRef.current?.focus();
+    inputRef.current?.focus();
   };
 
   // Reply works like a messaging app: the line being answered shows in a small box above the input.
@@ -612,6 +615,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       }
       if (done) setNote(done);
       setOpen("");
+      setPicker("");
       await load();
       return true;
     } catch {
@@ -621,8 +625,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       window.clearTimeout(timeout);
     }
   };
-
-  // A picture goes out straight away, with whatever is typed in the box as its caption.
+    // A picture goes out straight away, with whatever is typed in the box as its caption.
   const sendPicture = async (file: File | undefined) => {
     if (picRef.current) picRef.current.value = "";
     if (!file || uploading) return;
@@ -798,7 +801,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
             const newDay = !prev || dayKey(prev.at) !== dayKey(m.at);
             const grouped = !newDay && prev.name === m.name && new Date(m.at).getTime() - new Date(prev.at).getTime() < GROUP_MS;
             const showOptions = open === m.id;
-                      const tappable = true;
+            const tappable = true;
             const staffLine = m.role !== "";
             const pointsAtMe =
               !m.mine && (Boolean(m.reply?.mine) || (meLower !== "" && (m.body.toLowerCase().match(/@[a-z0-9_]+/g) ?? ([] as string[])).includes(`@${meLower}`)));
@@ -907,15 +910,31 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                       </div>
                     )}
 
-                    <div style={{ margin: "2px 6px 0", fontSize: 9, color: "#7f785f" }}>{clock(m.at)}</div>
-
-                    {showOptions && (
-                      <div className="rr-cv-opts">
+                    <div style={{ margin: "2px 6px 0", fontSize: 9, color: "#7f785f", display: "flex", alignItems: "center", gap: 6 }}>
+                      {clock(m.at)}
+                      {!m.id.startsWith("tmp-") && (
+                        <button
+                          type="button"
+                          aria-label="React"
+                          onClick={() => setPicker((cur) => (cur === m.id ? "" : m.id))}
+                          style={{ width: 18, height: 18, padding: 0, lineHeight: "16px", fontSize: 11, borderRadius: "50%", border: `1px solid ${BORDER}`, background: picker === m.id ? "rgba(120,98,40,0.55)" : "rgba(29,40,35,0.9)", color: "#cfc6ad", cursor: "pointer", fontFamily: "inherit" }}
+                        >
+                          ☺
+                        </button>
+                      )}
+                    </div>
+                    {picker === m.id && (
+                      <div style={{ display: "flex", gap: 2, margin: "3px 2px 0", padding: "2px 4px", borderRadius: 999, border: `1px solid ${BORDER}`, background: "rgba(14,20,17,0.95)" }}>
                         {REACTIONS.map((e) => (
-                          <button key={e} type="button" style={{ ...tiny, padding: "1px 7px", fontSize: 13 }} onClick={() => act({ action: "react", id: m.id, emoji: e }, "")}>
+                          <button key={e} type="button" onClick={() => act({ action: "react", id: m.id, emoji: e }, "")} style={{ width: 28, height: 26, padding: 0, fontSize: 16, lineHeight: "26px", border: 0, background: "transparent", cursor: "pointer" }}>
                             {e}
                           </button>
                         ))}
+                      </div>
+                    )}
+
+                    {showOptions && (
+                      <div className="rr-cv-opts">
                         <button type="button" style={tiny} onClick={() => startReply(m)}>
                           Reply
                         </button>
