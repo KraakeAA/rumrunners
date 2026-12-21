@@ -83,7 +83,7 @@ export default function SendLetterSection({ initialTo = "", quote = null }: { in
             gap: 8,
             marginBottom: 6,
             padding: "7px 10px",
-            borderRadius: 4,
+            borderRadius: 8,
             fontSize: 13,
             lineHeight: 1.3,
             color: good ? "#d6ecd9" : "#f4d3cc",
@@ -112,7 +112,7 @@ export default function SendLetterSection({ initialTo = "", quote = null }: { in
         </div>
       )}
 
-      <div style={{ border: "1px solid #6b5d3a", background: "#1f2a25" }}>
+      <div style={{ border: "1px solid #6b5d3a", borderRadius: 9, overflow: "hidden", background: "#1f2a25" }}>
         <div style={bar}>Send Letter</div>
 
         <div style={{ padding: 8, display: "grid", gap: 6 }}>
