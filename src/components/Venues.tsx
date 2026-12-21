@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import KenoGame from "@/components/KenoGame";
 import { GameImage } from "@/components/GameImage";
@@ -142,6 +142,99 @@ async function post(url: string, payload: Record<string, unknown>) {
   }
 }
 
+/* ------------------------ Casino takeover intro ------------------------ */
+
+const TAKEOVER_MS = 6500;
+
+// Black screen that fades in with the casino picture and the details, then fades away to leave the game clear.
+// Drop art into public/images/casino/takeover-london.webp (also .png / .jpg), one per city, transparent background.
+function TakeoverIntro({
+  city,
+  label,
+  win,
+  previousOwner,
+  onClose
+}: {
+  city: string;
+  label: string;
+  win: number;
+  previousOwner: string | null;
+  onClose: () => void;
+}) {
+  const [shown, setShown] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const closeRef = useRef(onClose);
+  const leaving = useRef(false);
+  useEffect(() => {
+    closeRef.current = onClose;
+  });
+  const leave = () => {
+    if (leaving.current) return;
+    leaving.current = true;
+    setShown(false);
+    window.setTimeout(() => closeRef.current(), 700);
+  };
+  useEffect(() => {
+    const raf = window.requestAnimationFrame(() => setShown(true));
+    const end = window.setTimeout(leave, TAKEOVER_MS);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(end);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const slug = city.toLowerCase().replace(/[^a-z]+/g, "-");
+  const files = [`takeover-${slug}.webp`, `takeover-${slug}.png`, `takeover-${slug}.jpg`];
+  const shadow = "0 2px 6px #000, 0 0 14px #000";
+  return (
+    <div
+      onClick={leave}
+      role="dialog"
+      aria-label="Casino taken over"
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 300,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 12,
+        background: "#000",
+        textAlign: "center",
+        color: "#fff",
+        textShadow: shadow,
+        opacity: shown ? 1 : 0,
+        transition: "opacity 0.7s ease"
+      }}
+    >
+      {attempt < files.length && (
+        <div style={{ width: "100%", maxWidth: 520 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`/images/casino/${files[attempt]}`}
+            alt={`${label} casino, ${city}`}
+            onError={() => setAttempt((a) => a + 1)}
+            style={{ display: "block", width: "100%", maxHeight: "52vh", objectFit: "contain", textShadow: "none" }}
+          />
+        </div>
+      )}
+      <div style={{ marginTop: 8, fontSize: 12, letterSpacing: 4, textTransform: "uppercase", color: "#b0904a", fontFamily: "Georgia, serif" }}>
+        {city}
+      </div>
+      <div style={{ margin: "4px 0", fontSize: 28, lineHeight: 1.1, fontWeight: 800, color: "#f7efdb", fontFamily: "Georgia, serif" }}>
+        {label}
+      </div>
+      <div style={{ fontSize: 12, letterSpacing: 2, textTransform: "uppercase", color: "#b7ad93", marginTop: 8 }}>You won</div>
+      <div style={{ fontSize: 30, fontWeight: 800, color: "#7fe08f", fontFamily: "Georgia, serif", lineHeight: 1.15 }}>{gbp(win)}</div>
+      <div style={{ marginTop: 6, fontSize: 13, color: "#d9cfb4" }}>
+        Taken from {previousOwner ? <strong style={{ color: "#ffe08a" }}>{previousOwner}</strong> : <strong>the house</strong>}
+      </div>
+      <div style={{ marginTop: 18, fontSize: 11, color: "#7d765f" }}>Tap to continue</div>
+    </div>
+  );
+}
+
 /* ---------------------------- Casino page ---------------------------- */
 
 export function CasinoSection({
@@ -163,6 +256,7 @@ export function CasinoSection({
   const [busy, setBusy] = useState(false);
   const [banner, setBanner] = useState<{ text: string; good: boolean } | null>(null);
   const [takenOver, setTakenOver] = useState<{ previousOwner: string | null; payout: number; win: number } | null>(null);
+  const [intro, setIntro] = useState(false);
 
   const casino: CasinoView | undefined = data?.casinos.find(
     (c) => c.city === data.currentCity && c.game === game
@@ -207,82 +301,35 @@ export function CasinoSection({
   // Owner view: control panel instead of the game.
   const openLeft = casino.openAt ? Math.max(0, Math.ceil((new Date(casino.openAt).getTime() - now) / 1000)) : 0;
 
+  // After the black intro closes, the game and its winning result stay on screen with one line above the casino.
   const takeoverPopup = takenOver ? (
-    <div
-      role="status"
-      style={{
-        marginBottom: 8,
-        border: "2px solid #b0904a",
-        background: "linear-gradient(180deg, #1f2a25, #171d1a)",
-        color: "#f1e8d3",
-        boxShadow: "0 2px 12px rgba(0,0,0,0.6), inset 0 0 0 1px #4d3d1c"
-      }}
-    >
+    <>
+      {intro && casino && (
+        <TakeoverIntro
+          city={casino.city}
+                    label={casino.label}
+          win={takenOver.win}
+          previousOwner={takenOver.previousOwner}
+          onClose={() => setIntro(false)}
+        />
+      )}
       <div
+        role="status"
         style={{
-          padding: "6px 8px",
+          marginBottom: 8,
+          padding: "8px 10px",
           textAlign: "center",
-          background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-          borderBottom: "1px solid #b0904a",
-          color: "#f7efdb",
+          background: "#000",
+          border: "1px solid #6b5d3a",
+          color: "#fff",
           fontFamily: "Georgia, serif",
-          fontWeight: 700,
-          fontSize: 13,
-          letterSpacing: 2,
-          textTransform: "uppercase",
-          textShadow: "0 1px 2px #000"
+          fontSize: 14,
+          lineHeight: 1.4
         }}
       >
-        Casino Takeover
+        The owner <strong>didn&apos;t have enough chips</strong>. <strong style={{ color: "#f1d58a" }}>You now own this casino.</strong>
       </div>
-      <div style={{ padding: "10px 10px 6px", textAlign: "center" }}>
-        <div style={{ fontSize: 11, color: "#b7ad93", letterSpacing: 1, textTransform: "uppercase" }}>Your winnings</div>
-        <div style={{ fontFamily: "Georgia, serif", fontSize: 26, fontWeight: 700, color: "#7fe08f", lineHeight: 1.2 }}>
-          {gbp(takenOver.win)}
-        </div>
-      </div>
-      <div style={{ margin: "4px 10px 0", border: "1px solid #6b5d3a", background: "#171d1a", fontSize: 12 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "5px 8px", borderBottom: "1px solid #3a3a2c" }}>
-          <span style={{ color: "#c9bfa6" }}>Previous owner</span>
-          <span>
-            {takenOver.previousOwner ? (
-              <Link
-                href={`/profile/${encodeURIComponent(takenOver.previousOwner)}`}
-                style={{ fontWeight: 700, color: "#ffe08a", textDecoration: "underline", textDecorationColor: "#6b5d3a", textUnderlineOffset: 3 }}
-              >
-                {takenOver.previousOwner}
-              </Link>
-            ) : (
-              <strong>The house</strong>
-            )}
-          </span>
-        </div>
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "5px 8px", borderBottom: "1px solid #3a3a2c" }}>
-          <span style={{ color: "#c9bfa6" }}>Paid from the casino</span>
-          <strong style={{ color: "#7fe08f" }}>{gbp(takenOver.payout)}</strong>
-        </div>
-        <div style={{ padding: "5px 8px", color: "#b7ad93", lineHeight: 1.4 }}>
-          {takenOver.win > takenOver.payout
-            ? "The casino could not cover the full win, so you were paid everything it had left."
-            : "Your win took every chip the casino had, so it is now yours."}
-        </div>
-      </div>
-      <div
-        style={{
-          margin: "8px 10px 10px",
-          padding: "7px 8px",
-          textAlign: "center",
-          border: "1px solid #b0904a",
-          background: "linear-gradient(180deg, #3a3524, #2a2619)",
-          color: "#ffe08a",
-          fontFamily: "Georgia, serif",
-          fontWeight: 700,
-          fontSize: 14
-        }}
-      >
-        You now own this casino
-      </div>
-    </div>
+    </>
   ) : null;
 
   if (casino.isMine) {
@@ -339,7 +386,7 @@ export function CasinoSection({
           style={{
             border: "2px solid #b9a36a",
             borderRadius: 6,
-                        overflow: "hidden",
+            overflow: "hidden",
             background: "radial-gradient(ellipse at 50% 30%, #1f5a3a 0%, #123a25 70%, #0c2a1a 100%)",
             boxShadow: "0 2px 12px rgba(0,0,0,.65)",
             color: "#f1e8d3",
@@ -507,7 +554,7 @@ export function CasinoSection({
                     onClick={async () => {
                       await act({ action: "drop", city: casino.city, game });
                       setConfirmDrop(false);
-                    }}
+                                          }}
                   >
                     Yes
                   </button>
@@ -528,6 +575,7 @@ export function CasinoSection({
     if (info.takeover) {
       // Stay on the game and show a notice; the owner view appears on the next refresh.
       setTakenOver({ previousOwner: info.previousOwner, payout: info.payout, win: info.win ?? info.payout });
+      setIntro(true);
       setBanner(null);
       return;
     }
@@ -601,7 +649,7 @@ export function CasinoSection({
           onCash={onCash}
           ownerName={casino.ownerName}
           ownerCrewColor={casino.ownerCrewColor}
-                    wealth={casino.ownerName ? casino.ownerWealth ?? "Bankrupt" : null}
+          wealth={casino.ownerName ? casino.ownerWealth ?? "Bankrupt" : null}
           maxBet={casino.maxBet}
           onPlayed={onPlayed}
         />
@@ -795,8 +843,7 @@ export function CitiesSection() {
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={{ ...barStyle, padding: "3px 8px", fontSize: 13, borderBottom: 0, border: "1px solid #b0904a" }}>Cities</div>
-
-      <div style={{ marginTop: 3, border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25" }}>
+            <div style={{ marginTop: 3, border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25" }}>
         <TitleRow label="Nation Don" name={data.boss} tone="gold" />
       </div>
 
@@ -899,7 +946,7 @@ export function CitiesSection() {
                     {casinoRow("Poker")}
                     <CityRow label="Plinko Owner">
                       <OwnerLine owner="Rumrunners" figure={betText(data.plinkoMaxBet ?? PLINKO_MAX_BET)} wealth={null} />
-                                          </CityRow>
+                    </CityRow>
                   </>
                 );
               })()}
@@ -1054,8 +1101,7 @@ export function BulletFactorySection({
   if (!data || !factory) return <p className="flavour">Loading the factory...</p>;
 
   const title = `${factory.city} Bullet Factory`;
-
-  const card: CSSProperties = {
+    const card: CSSProperties = {
     marginTop: 6,
     padding: 8,
     borderRadius: 10,
@@ -1205,7 +1251,7 @@ export function BulletFactorySection({
             <div style={{ marginTop: 6, color: "#7d7663", lineHeight: 1.4 }}>
               Keep at least {gbp(factory.steelCost)} in cash on hand for every batch, or the factory is lost.
             </div>
-                      </div>
+          </div>
           <div style={{ ...card, textAlign: "center" }}>
             <button
               type="button"
@@ -1300,7 +1346,7 @@ export function BulletFactorySection({
         >
           <div style={{ ...card, width: "100%", maxWidth: 320, marginTop: 0, textAlign: "center" }}>
             <div style={{ fontFamily: "Georgia, serif", fontSize: 15, marginBottom: 6 }}>Are you sure?</div>
-            <p style={{ margin: "0 0 10px", lineHeight: 1.5 }}>
+                        <p style={{ margin: "0 0 10px", lineHeight: 1.5 }}>
               Drop the {factory.city} bullet factory? You will lose ownership, and any bullets in stock, and anyone can buy it.
             </p>
             <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
