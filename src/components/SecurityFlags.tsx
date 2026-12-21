@@ -6,11 +6,11 @@ type Flag = { id: string; username: string; kind: string; detail: string; at: st
 
 const KIND: Record<string, string> = {
   rhythm: "Robot rhythm",
+  timing: "Robot timing",
   taps: "Scripted clicks",
   "taps-soft": "Some scripted clicks",
   webdriver: "Automated browser",
   "no-page": "Actions with no game page",
-  "no-sleep": "Never sleeps",
   "repeat-scripter": "Repeat scripter"
 };
 
