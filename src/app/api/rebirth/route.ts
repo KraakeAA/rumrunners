@@ -165,7 +165,7 @@ export async function POST(req: Request) {
           username: newName,
           // Back in the crew, but not counted towards its layers for 24 hours. (A leader's crew was deleted above.)
           ...(me.crewId && !leaderOfCrew
-            ? { crewRevivedAt: new Date() }
+            ? { crewRevivedAt: new Date(), crewRole: "member" }
             : { crewId: null, crewRole: "member", crewRevivedAt: null }),
           rank: "Scum",
           rankLevel: 1,
@@ -246,6 +246,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
     console.error("Rebirth failed:", error);
-    return NextResponse.json({ error: "That could not be completed." }, { status: 500 });
+        return NextResponse.json({ error: "That could not be completed." }, { status: 500 });
   }
 }
