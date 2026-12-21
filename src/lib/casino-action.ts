@@ -8,7 +8,7 @@ import { ABSOLUTE_MAX_BET, HOUSE_MAX_BET, MIN_BET, MIN_OWNER_MAX_BET, OPENING_WI
 import { expireEscrowIfStale } from "@/lib/escrow";
 import { getPlinkoSettings } from "@/lib/plinko-settings";
 import { STAFF_ONLY_CASINO_CITIES, staffLevel } from "@/lib/staff";
-
+import { pushCasino } from "@/lib/casino-live";
 // Casinos in STAFF_ONLY_CASINO_CITIES (see src/lib/staff.ts) belong to the staff. Admins and moderators may only gamble
 // there, and everyone else is turned away at the door. Every other city is for players only.
 
@@ -105,6 +105,8 @@ async function settle(
   fixedPayout?: number
 ) {
   if (!prepaid) await takeBet(tx, player.id, bet);
+    // Tell the owner's page (if it is open) that something happened at their casino.
+  if (casino.ownerId) pushCasino(city, game);
 
   // A win can never push the player's cash past the largest number the game can hold.
   const holding = await tx.player.findUnique({ where: { id: player.id }, select: { money: true } });
