@@ -19,6 +19,7 @@ export const BETRAY_BULLETS = 100; // an inside kill: the bullets it costs to sh
 export const MAX_ENFORCERS = 6; // the layer between the members and the council
 export const LAYER_FEE = 250_000; // paid from the crew bank at the start of every hour the walls stand
 export const LAYER_HOUR_MS = 60 * 60 * 1000;
+export const CREW_OVERDRAFT = 24 * LAYER_FEE; // a day of fees (£6,000,000): the bank can owe this much for the layers only; past it the whole crew falls
 export const LAYER_WARMUP_MS = 24 * 60 * 60 * 1000; // switching layers on, until the walls go up. Free, and it can be cancelled.
 export const REVIVE_COUNT_MS = 24 * 60 * 60 * 1000; // someone who has just come back to life doesn't count towards a wall for this long
 export const LOCKDOWN_MS = 2 * 60 * 60 * 1000; // after a member is shot dead the crew is locked down for this long
