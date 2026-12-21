@@ -54,16 +54,19 @@ const bar: CSSProperties = {
   lineHeight: 1.25,
   color: "#f7efdb",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-  borderTop: "1px solid #b0904a",
-  borderBottom: "1px solid #b0904a",
+  border: "1px solid #b0904a",
+  borderRadius: "9px 9px 0 0",
   textShadow: "0 1px 2px #000",
 };
+
+// The box under a title bar: rounded at the bottom so the pair reads as one card.
+const box: CSSProperties = { border: "1px solid #6b5d3a", borderTop: 0, borderRadius: "0 0 9px 9px", overflow: "hidden" };
 
 const bustBtn: CSSProperties = {
   flexShrink: 0,
   padding: "3px 10px",
   border: "1px solid #b0904a",
-  borderRadius: 3,
+  borderRadius: 8,
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
   color: "#f7efdb",
   fontSize: 11,
@@ -200,6 +203,7 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
     fontSize: 12,
     cursor: "pointer",
     border: "1px solid #6b5d3a",
+    borderRadius: 9,
     background: on ? "linear-gradient(180deg, #8a7038, #4d3d1c)" : "#1c2621",
     color: on ? "#f7efdb" : "#b7ad93"
   });
@@ -211,7 +215,7 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
       </div>
 
       {/* The prison picture, with the result of what you just tried sitting on top of it. */}
-      <div style={{ position: "relative", height: 130, overflow: "hidden", background: "#14110d", border: "1px solid #6b5d3a", borderTop: 0 }}>
+      <div style={{ position: "relative", height: 130, overflow: "hidden", background: "#14110d", border: "1px solid #6b5d3a", borderTop: 0, borderRadius: "0 0 9px 9px" }}>
         <div style={{ position: "absolute", inset: 0, opacity: 0.85 }}>
           <GameImage slot="banners/jail" width="100%" height="100%" bare />
         </div>
@@ -228,6 +232,7 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
                 color: "#fff",
                 background: good ? "rgba(30, 96, 48, 0.92)" : "rgba(104, 34, 34, 0.92)",
                 border: `1px solid ${good ? "#4fae66" : "#c4503f"}`,
+                borderRadius: 9,
                 boxShadow: "0 2px 10px rgba(0,0,0,0.6)"
               }}
             >
@@ -251,7 +256,7 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
           <div style={{ ...bar, marginTop: 4 }}>
             <span style={{ flex: 1, textAlign: "center" }}>In the Sewer ({sewerVisible.length})</span>
           </div>
-          <div style={{ border: "1px solid #6b5d3a", borderTop: 0 }}>
+          <div style={box}>
             {sewerVisible.length === 0 && (
               <div style={{ padding: 10, textAlign: "center", fontSize: 12, color: "#b7ad93" }}>The Sewer is empty.</div>
             )}
@@ -280,8 +285,7 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
           </div>
         </>
       )}
-
-      {view === "prison" && (
+            {view === "prison" && (
       <>
       <div style={{ ...bar, marginTop: 4 }}>
         <span style={{ flex: 1, textAlign: "center" }}>Inmates ({visible.length})</span>
@@ -297,7 +301,7 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
         </button>
       </div>
 
-      <div style={{ border: "1px solid #6b5d3a", borderTop: 0 }}>
+      <div style={box}>
         {visible.length === 0 && (
           <div style={{ padding: 10, textAlign: "center", fontSize: 12, color: "#b7ad93" }}>
             The cells are empty.
@@ -385,7 +389,7 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
             margin: "6px auto 0",
             padding: "4px 16px",
             border: "1px solid #b9b9b0",
-            borderRadius: 4,
+            borderRadius: 9,
             background: "linear-gradient(180deg, #9a9a94, #5e5e58)",
             boxShadow: "inset 0 1px 0 rgba(255,255,255,0.3), 0 1px 3px rgba(0,0,0,0.5)",
             color: "#fff",
@@ -408,7 +412,7 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
           <div style={{ ...bar, marginTop: 8 }}>
             <span style={{ flex: 1, textAlign: "center" }}>Your Statistics</span>
           </div>
-          <div style={{ border: "1px solid #6b5d3a", borderTop: 0 }}>
+          <div style={box}>
             {(() => {
               const total = stats.wins + stats.fails;
               const pct = (n: number) => (total > 0 ? ((n / total) * 100).toFixed(1) : "0.0");
@@ -440,7 +444,7 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
           <div style={{ ...bar, marginTop: 8 }}>
             <span style={{ flex: 1, textAlign: "center" }}>Milestone Busts</span>
           </div>
-          <div style={{ border: "1px solid #6b5d3a", borderTop: 0, fontSize: 11 }}>
+          <div style={{ ...box, fontSize: 11 }}>
             <div
               style={{
                 display: "grid",
