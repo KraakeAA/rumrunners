@@ -2,9 +2,17 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-type Flag = { id: string; username: string; kind: string; detail: string; at: string };
+type Flag = { id: string; username: string; kind: string; detail: string; at: string; inSewer: boolean; offence: number };
 
-const KIND: Record<string, string> = { rhythm: "Robot rhythm", "no-sleep": "Never sleeps" };
+const KIND: Record<string, string> = {
+  rhythm: "Robot rhythm",
+  taps: "Scripted clicks",
+  "taps-soft": "Some scripted clicks",
+  webdriver: "Automated browser",
+  "no-page": "Actions with no game page",
+  "no-sleep": "Never sleeps",
+  "repeat-scripter": "Repeat scripter"
+};
 
 // Admin: players whose play looked like a script. Tap a name to look them up, "Done" once handled.
 export default function SecurityFlags({ onPick }: { onPick: (name: string) => void }) {
@@ -22,9 +30,9 @@ export default function SecurityFlags({ onPick }: { onPick: (name: string) => vo
     void load();
   }, [load]);
 
-  async function done(id: string) {
+  async function done(id: string, action: "done" | "free" = "done") {
     setFlags((f) => (f ?? []).filter((x) => x.id !== id));
-    await fetch("/api/admin/flags", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => {});
+    await fetch("/api/admin/flags", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, action }) }).catch(() => {});
   }
 
   if (!flags || flags.length === 0) return null;
@@ -38,8 +46,14 @@ export default function SecurityFlags({ onPick }: { onPick: (name: string) => vo
               {f.username}
             </button>{" "}
             <span style={{ color: "#ff9d8c" }}>{KIND[f.kind] ?? f.kind}</span>
+            {f.inSewer && <span style={{ color: "#c9a06a" }}> · in the Sewer (offence {f.offence})</span>}
             <div style={{ color: "#b7ad93", fontSize: 11 }}>{f.detail}</div>
           </div>
+          {f.inSewer && (
+            <button type="button" onClick={() => void done(f.id, "free")} style={{ fontSize: 11, padding: "2px 8px", cursor: "pointer" }}>
+              Free
+            </button>
+          )}
           <button type="button" onClick={() => void done(f.id)} style={{ fontSize: 11, padding: "2px 8px", cursor: "pointer" }}>
             Done
           </button>
