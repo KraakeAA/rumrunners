@@ -2,6 +2,7 @@ import { SignJWT, jwtVerify } from "jose";
 import { cookies, headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { noteAction } from "@/lib/botwatch";
+import { SCRIPT_JAIL_REASON } from "@/lib/scripters";
 
 const secret = process.env.SESSION_SECRET;
 
@@ -49,7 +50,7 @@ export async function getSessionUserId(): Promise<string | null> {
     // A banned account counts as signed out. A temporary ban that has run out is lifted here.
     const account = await prisma.user.findUnique({
       where: { id: payload.userId },
-      select: { banned: true, banUntil: true, sessionVersion: true, humanCheckAt: true }
+      select: { banned: true, banUntil: true, sessionVersion: true, humanCheckAt: true, player: { select: { jailUntil: true, jailReason: true } } }
     });
     if (!account) return null;
     // A sign-in made before the last password change or "sign out everywhere" no longer counts.
@@ -78,6 +79,9 @@ export async function getSessionUserId(): Promise<string | null> {
     if (write) {
       // Someone the game suspects of using a script must pass the human check first (see /api/human).
       if (account.humanCheckAt) return null;
+      // And while they are serving time in The Sewer they can do nothing at all: no crimes, no gambling, nothing.
+      const pj = account.player;
+      if (pj && pj.jailReason === SCRIPT_JAIL_REASON && pj.jailUntil && pj.jailUntil.getTime() > Date.now()) return null;
       noteAction(payload.userId, where);
     }
 
