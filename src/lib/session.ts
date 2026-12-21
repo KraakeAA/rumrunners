@@ -4,6 +4,9 @@ import { prisma } from "@/lib/prisma";
 import { noteAction } from "@/lib/botwatch";
 import { SCRIPT_JAIL_REASON } from "@/lib/scripters";
 
+// Casino and betting calls. They count for rate limits and the Sewer, but not for the robot-rhythm checks.
+const GAMBLING = ["/api/game/slots", "/api/game/roulette", "/api/game/blackjack", "/api/game/keno", "/api/game/plinko", "/api/game/racetrack", "/api/sportsbook", "/api/venues/casino"];
+
 const secret = process.env.SESSION_SECRET;
 
 if (!secret || secret.length < 32) {
@@ -82,7 +85,8 @@ export async function getSessionUserId(): Promise<string | null> {
       // And while they are serving time in The Sewer they can do nothing at all: no crimes, no gambling, nothing.
       const pj = account.player;
       if (pj && pj.jailReason === SCRIPT_JAIL_REASON && pj.jailUntil && pj.jailUntil.getTime() > Date.now()) return null;
-      noteAction(payload.userId, where);
+      // Gambling is not judged for robotic rhythm (people spin and deal quickly and steadily), but the Sewer and the human check above still stop it.
+      if (!GAMBLING.some((g) => where === g || where.startsWith(g + "/"))) noteAction(payload.userId, where);
     }
 
     return payload.userId;
