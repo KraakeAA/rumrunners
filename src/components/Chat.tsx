@@ -255,9 +255,9 @@ const CSS = `
   @supports not (height: 100dvh) { .rr-cv-page { height: calc(100vh - 298px); } }
   @media (display-mode: standalone) and (max-width: 900px) {
     .rr-cv-page { height: calc(100dvh - 373px); }
-      .rr-cv-input { flex: 1; min-width: 0; height: 36px; padding: 0 15px; font-size: 16px; border-radius: 999px; color: #f6eedb; font-family: inherit; outline: none; border: 1px solid #46534a; transition: border-color 0.15s, box-shadow 0.15s; }
-  .rr-cv-input::placeholder { color: #8b8470; }
   }
+  .rr-cv-input { flex: 1; min-width: 0; height: 36px; padding: 0 15px; font-size: 16px; border-radius: 999px; color: #f6eedb; font-family: inherit; outline: none; border: 1px solid #46534a; transition: border-color 0.15s, box-shadow 0.15s; }
+  .rr-cv-input::placeholder { color: #8b8470; }
   .rr-cv-input:focus { border-color: #d9b95f; box-shadow: 0 0 0 2px rgba(217,185,95,0.22); }
   .rr-cv-send { flex-shrink: 0; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid #e0c46e; cursor: pointer; background: linear-gradient(180deg, #d9b95f, #8a6c26); color: #1a1405; box-shadow: 0 2px 6px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.35); transition: transform 0.1s, opacity 0.15s; }
   .rr-cv-send:active:not(:disabled) { transform: scale(0.92); }
@@ -667,7 +667,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     setFresh(0);
     inputRef.current?.focus();
     const extraArgs: Record<string, string> = channel === "friends" ? { with: friend } : {};
-    const ok = await act(quoted ? { action: "send", body: t, channel, replyTo: quoted.id, ...extraArgs } : { action: "send", body: t, channel, ...extraArgs }, "");
+        const ok = await act(quoted ? { action: "send", body: t, channel, replyTo: quoted.id, ...extraArgs } : { action: "send", body: t, channel, ...extraArgs }, "");
     setPending((p) => p.filter((x) => x.id !== tmp));
     // If it didn't go, put the words back so nothing is lost.
     if (!ok) {
@@ -795,7 +795,8 @@ export default function ChatSection({ height, onClose, glass = false }: { height
               </div>
             )
           )}
-                    {shown.map((m, i) => {
+
+          {shown.map((m, i) => {
             const prev = shown[i - 1];
             const newDay = !prev || dayKey(prev.at) !== dayKey(m.at);
             const grouped = !newDay && prev.name === m.name && new Date(m.at).getTime() - new Date(prev.at).getTime() < GROUP_MS;
@@ -850,50 +851,50 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                     )}
 
                     <div style={{ display: "flex", alignItems: "flex-end", gap: 4, maxWidth: "100%" }}>
-                      <div
-                        className={tappable ? "rr-cv-bubble tap" : "rr-cv-bubble"}
-                        onPointerDown={(e) => {
-                          tapStart.current = { x: e.clientX, y: e.clientY, id: m.id };
-                        }}
-                        onClick={(e) => {
-                          if (!tappable) return;
-                          const t = tapStart.current;
-                          tapStart.current = null;
-                          if (!t || t.id !== m.id) return;
-                          if (Math.abs(e.clientX - t.x) > 10 || Math.abs(e.clientY - t.y) > 10) return;
-                          if (Date.now() - lastScroll.current < 250) return;
-                          setOpen((cur) => (cur === m.id ? "" : m.id));
-                        }}
-                        style={{
-                          borderRadius: m.mine ? (grouped ? "15px 6px 6px 15px" : "15px 15px 4px 15px") : grouped ? "6px 15px 15px 6px" : "15px 15px 15px 4px",
-                          background: glass
-                            ? m.mine
-                              ? "linear-gradient(180deg, rgba(74,108,60,0.88), rgba(52,80,42,0.86))"
-                              : "rgba(26, 42, 34, 0.8)"
-                            : m.mine
-                              ? "linear-gradient(180deg, #46663a, #2f4a29)"
-                              : "linear-gradient(180deg, #2a3831, #222d27)",
-                          border: `1px solid ${m.mine ? "#6a8c55" : pointsAtMe ? (channel === "crew" ? "#6fb7ff" : "#e0c46e") : staffLine ? "#8a7038" : "#3a4a41"}`,
-                          boxShadow: pointsAtMe ? (channel === "crew" ? "0 0 8px rgba(100,175,255,0.5)" : "0 0 8px rgba(224,196,110,0.45)") : undefined,
-                          color: "#f6eedb"
-                        }}
-                      >
-                        {m.reply && (
-                          <span
-                            className="rr-cv-quote"
-                            role="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (m.reply) jumpTo(m.reply.id);
-                            }}
-                          >
-                            <b>{m.reply.mine ? "You" : m.reply.name}</b>
-                            <span>{m.reply.body || "Message not shown"}</span>
-                          </span>
-                        )}
-                        {renderLine(m.body, meLower, known)}
-                        {staff >= 2 && m.reports > 0 && <span style={{ color: "#f0988a", fontSize: 11 }}> ⚑{m.reports}</span>}
-                      </div>
+                        <div
+                          className={tappable ? "rr-cv-bubble tap" : "rr-cv-bubble"}
+                          onPointerDown={(e) => {
+                            tapStart.current = { x: e.clientX, y: e.clientY, id: m.id };
+                          }}
+                          onClick={(e) => {
+                            if (!tappable) return;
+                            const t = tapStart.current;
+                            tapStart.current = null;
+                            if (!t || t.id !== m.id) return;
+                            if (Math.abs(e.clientX - t.x) > 10 || Math.abs(e.clientY - t.y) > 10) return;
+                            if (Date.now() - lastScroll.current < 250) return;
+                            setOpen((cur) => (cur === m.id ? "" : m.id));
+                          }}
+                          style={{
+                            borderRadius: m.mine ? (grouped ? "15px 6px 6px 15px" : "15px 15px 4px 15px") : grouped ? "6px 15px 15px 6px" : "15px 15px 15px 4px",
+                            background: glass
+                              ? m.mine
+                                ? "linear-gradient(180deg, rgba(74,108,60,0.88), rgba(52,80,42,0.86))"
+                                : "rgba(26, 42, 34, 0.8)"
+                              : m.mine
+                                ? "linear-gradient(180deg, #46663a, #2f4a29)"
+                                : "linear-gradient(180deg, #2a3831, #222d27)",
+                            border: `1px solid ${m.mine ? "#6a8c55" : pointsAtMe ? (channel === "crew" ? "#6fb7ff" : "#e0c46e") : staffLine ? "#8a7038" : "#3a4a41"}`,
+                            boxShadow: pointsAtMe ? (channel === "crew" ? "0 0 8px rgba(100,175,255,0.5)" : "0 0 8px rgba(224,196,110,0.45)") : undefined,
+                            color: "#f6eedb"
+                          }}
+                        >
+                          {m.reply && (
+                            <span
+                              className="rr-cv-quote"
+                              role="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (m.reply) jumpTo(m.reply.id);
+                              }}
+                            >
+                              <b>{m.reply.mine ? "You" : m.reply.name}</b>
+                              <span>{m.reply.body || "Message not shown"}</span>
+                            </span>
+                          )}
+                          {renderLine(m.body, meLower, known)}
+                          {staff >= 2 && m.reports > 0 && <span style={{ color: "#f0988a", fontSize: 11 }}> ⚑{m.reports}</span>}
+                        </div>
                       {!m.mine && !m.id.startsWith("tmp-") && (
                         <button
                           type="button"
@@ -931,8 +932,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                         ))}
                       </div>
                     )}
-
-                    {showOptions && (
+                                                  {showOptions && (
                       <div className="rr-cv-opts">
                         <button type="button" style={tiny} onClick={() => startReply(m)}>
                           Reply
@@ -1059,4 +1059,4 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       </div>
     </div>
   );
-}
+}        
