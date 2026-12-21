@@ -44,6 +44,7 @@ const bar: CSSProperties = {
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
   border: "1px solid #6b5d3a",
   borderBottom: "1px solid #b0904a",
+  borderRadius: "9px 9px 0 0",
   textShadow: "0 1px 2px #000"
 };
 const box: CSSProperties = {
@@ -145,7 +146,8 @@ export default function UsersOnlinePage() {
             flexWrap: "wrap",
             gap: "2px 14px",
             padding: "5px 10px",
-            fontSize: 11
+            fontSize: 11,
+            borderRadius: "0 0 9px 9px"
           }}
         >
           <span style={{ color: "#b7ad93" }}>Key:</span>
