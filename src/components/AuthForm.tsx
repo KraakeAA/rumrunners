@@ -20,13 +20,25 @@ export default function AuthForm({
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
   const cfBox = useRef<HTMLDivElement>(null);
   const [cf, setCf] = useState("");
+  const cfId = useRef<string | null>(null);
+
+  // A check can only be used once. After a failed try (name taken, password too short...) it is cleared so a new one is made.
+  function resetCf() {
+    setCf("");
+    const w = window as unknown as { turnstile?: { reset: (id?: string) => void } };
+    try {
+      if (w.turnstile && cfId.current) w.turnstile.reset(cfId.current);
+    } catch {
+      /* the box has gone */
+    }
+  }
 
   useEffect(() => {
     if (!siteKey) return;
     const w = window as unknown as { turnstile?: { render: (el: HTMLElement, o: Record<string, unknown>) => string } };
     const draw = () => {
       if (cfBox.current && w.turnstile && !cfBox.current.hasChildNodes()) {
-        w.turnstile.render(cfBox.current, { sitekey: siteKey, callback: (t: string) => setCf(t), "expired-callback": () => setCf("") });
+        cfId.current = w.turnstile.render(cfBox.current, { sitekey: siteKey, callback: (t: string) => setCf(t), "expired-callback": () => setCf("") });
       }
     };
     if (w.turnstile) return draw();
@@ -65,12 +77,14 @@ export default function AuthForm({
       setBusy(false);
       if (!res.ok) {
         setError(data.error || "Something went wrong.");
+        resetCf();
         return;
       }
       window.location.href = "/";
     } catch {
       setBusy(false);
       setError("Unable to connect. Please try again.");
+      resetCf();
     }
   }
 
