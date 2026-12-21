@@ -240,7 +240,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
                       value={qty}
                       onChange={(e) => setQty(Math.max(1, Math.min(100, Math.floor(Number(e.target.value)) || 1)))}
                       aria-label="How many lots of 50 bullets"
-                      style={{ width: 44, marginRight: 5, padding: "2px 4px", fontSize: 13, textAlign: "center", color: "#f7efdb", background: "#0e1512", border: "1px solid #6b5d3a", borderRadius: 3 }}
+                      style={{ width: 44, marginRight: 5, padding: "2px 4px", fontSize: 13, textAlign: "center", color: "#f7efdb", background: "#0e1512", border: "1px solid #6b5d3a", borderRadius: 8 }}
                     />
                   )}
                   <span style={{ color: "#f7efdb" }}>{chosen.key === "bullets" ? `× 50 Bullets (${n(50 * lots)})` : chosen.name}</span> for {n(totalCost)} gold
@@ -391,7 +391,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
             >
               <div
                 onClick={(e) => e.stopPropagation()}
-                style={{ width: "100%", maxWidth: 520, border: "1px solid #6b5d3a", borderRadius: 4, background: "#17201c", overflow: "hidden" }}
+                style={{ width: "100%", maxWidth: 520, border: "1px solid #6b5d3a", borderRadius: 8, background: "#17201c", overflow: "hidden" }}
               >
                 <div style={{ ...bar, position: "relative", borderRadius: 0, fontSize: 16, padding: "8px 40px" }}>
                   Purchase Terms
@@ -497,7 +497,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
             <p style={{ fontSize: 13, margin: "0 0 10px" }}>
               If you purchased gold in a previous round it may be eligible to be reclaimed.
             </p>
-            <div style={{ background: "#0e1411", border: "1px solid #2a3a30", borderRadius: 3, padding: "26px 8px", color: GOLD_MUTED }}>
+            <div style={{ background: "#0e1411", border: "1px solid #2a3a30", borderRadius: 8, padding: "26px 8px", color: GOLD_MUTED }}>
               No eligible purchases found.
             </div>
           </div>
