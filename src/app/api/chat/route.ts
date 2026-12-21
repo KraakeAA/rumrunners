@@ -364,8 +364,9 @@ export async function POST(req: Request) {
     const emoji = String(body.emoji ?? "");
     if (!REACTIONS.includes(emoji)) return NextResponse.json({ error: "That reaction isn't available." }, { status: 400 });
     const id = String(body.id ?? "");
-    const msg = await prisma.chatMessage.findUnique({ where: { id }, select: { id: true, crewId: true, dmKey: true } });
+    const msg = await prisma.chatMessage.findUnique({ where: { id }, select: { id: true, authorId: true, crewId: true, dmKey: true } });
     if (!msg) return NextResponse.json({ error: "That line has gone." }, { status: 404 });
+    if (msg.authorId === me.id) return NextResponse.json({ error: "You can't react to your own line." }, { status: 400 });
     if (msg.dmKey && !msg.dmKey.split(":").includes(me.id)) return NextResponse.json({ error: "That line has gone." }, { status: 404 });
     if (msg.crewId && msg.crewId !== me.crewId && staff < 2) return NextResponse.json({ error: "That line has gone." }, { status: 404 });
 
