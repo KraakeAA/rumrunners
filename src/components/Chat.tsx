@@ -795,3 +795,268 @@ export default function ChatSection({ height, onClose, glass = false }: { height
               </div>
             )
           )}
+                    {shown.map((m, i) => {
+            const prev = shown[i - 1];
+            const newDay = !prev || dayKey(prev.at) !== dayKey(m.at);
+            const grouped = !newDay && prev.name === m.name && new Date(m.at).getTime() - new Date(prev.at).getTime() < GROUP_MS;
+            const showOptions = open === m.id;
+            const tappable = !m.mine || staff >= 2;
+            const staffLine = m.role !== "";
+            const pointsAtMe =
+              !m.mine && (Boolean(m.reply?.mine) || (meLower !== "" && (m.body.toLowerCase().match(/@[a-z0-9_]+/g) ?? ([] as string[])).includes(`@${meLower}`)));
+
+            return (
+              <Fragment key={m.id}>
+                {newDay && <div className="rr-cv-day">{dayLabel(m.at)}</div>}
+
+                <div data-mid={m.id} className={m.id.startsWith("tmp-") ? "rr-cv-row pop" : "rr-cv-row"} style={{ flexDirection: m.mine ? "row-reverse" : "row", marginTop: grouped ? 2 : newDay ? 4 : 10 }}>
+                  <div style={{ width: 28, flexShrink: 0 }}>{!grouped && !m.mine && <Avatar name={m.name} role={m.role} />}</div>
+                                    <div style={{ maxWidth: "80%", minWidth: 0, display: "flex", flexDirection: "column", alignItems: m.mine ? "flex-end" : "flex-start" }}>
+                    {!grouped && !m.mine && (
+                      <div style={{ display: "flex", alignItems: "center", gap: 5, margin: "0 5px 2px", fontSize: 11 }}>
+                        <Link
+                          href={`/profile/${encodeURIComponent(m.name)}`}
+                          style={{ color: staffLine ? "#f0cf74" : GOLD, fontWeight: 700, textDecoration: "none" }}
+                        >
+                          {m.name}
+                        </Link>
+                        {staffLine && (
+                          <span style={{ fontSize: 8, letterSpacing: 0.8, color: "#2a2210", background: "linear-gradient(180deg, #f0d682, #c19a3a)", borderRadius: 3, padding: "1px 4px", fontWeight: 700 }}>
+                            {m.role.toUpperCase()}
+                          </span>
+                        )}
+                        {m.crew && (
+                          <span
+                            style={{
+                              fontSize: 9,
+                              fontWeight: 700,
+                              letterSpacing: 0.4,
+                              color: m.crewColor || GOLD,
+                              border: `1px solid ${m.crewColor || "#6b6244"}`,
+                              borderRadius: 4,
+                              padding: "0 4px",
+                              maxWidth: 110,
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                              background: "rgba(0,0,0,0.25)"
+                            }}
+                          >
+                            {m.crew}
+                          </span>
+                        )}
+                        <span style={{ color: "#8a8268", fontSize: 10 }}>{m.rank}</span>
+                      </div>
+                    )}
+
+                    <div style={{ display: "flex", alignItems: "flex-end", gap: 4, maxWidth: "100%" }}>
+                      <div
+                        className={tappable ? "rr-cv-bubble tap" : "rr-cv-bubble"}
+                        onPointerDown={(e) => {
+                          tapStart.current = { x: e.clientX, y: e.clientY, id: m.id };
+                        }}
+                        onClick={(e) => {
+                          if (!tappable) return;
+                          const t = tapStart.current;
+                          tapStart.current = null;
+                          if (!t || t.id !== m.id) return;
+                          if (Math.abs(e.clientX - t.x) > 10 || Math.abs(e.clientY - t.y) > 10) return;
+                          if (Date.now() - lastScroll.current < 250) return;
+                          setOpen((cur) => (cur === m.id ? "" : m.id));
+                        }}
+                        style={{
+                          borderRadius: m.mine ? (grouped ? "15px 6px 6px 15px" : "15px 15px 4px 15px") : grouped ? "6px 15px 15px 6px" : "15px 15px 15px 4px",
+                          background: glass
+                            ? m.mine
+                              ? "linear-gradient(180deg, rgba(74,108,60,0.88), rgba(52,80,42,0.86))"
+                              : "rgba(26, 42, 34, 0.8)"
+                            : m.mine
+                              ? "linear-gradient(180deg, #46663a, #2f4a29)"
+                              : "linear-gradient(180deg, #2a3831, #222d27)",
+                          border: `1px solid ${m.mine ? "#6a8c55" : pointsAtMe ? (channel === "crew" ? "#6fb7ff" : "#e0c46e") : staffLine ? "#8a7038" : "#3a4a41"}`,
+                          boxShadow: pointsAtMe ? (channel === "crew" ? "0 0 8px rgba(100,175,255,0.5)" : "0 0 8px rgba(224,196,110,0.45)") : undefined,
+                          color: "#f6eedb"
+                        }}
+                      >
+                        {m.reply && (
+                          <span
+                            className="rr-cv-quote"
+                            role="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (m.reply) jumpTo(m.reply.id);
+                            }}
+                          >
+                            <b>{m.reply.mine ? "You" : m.reply.name}</b>
+                            <span>{m.reply.body || "Message not shown"}</span>
+                          </span>
+                        )}
+                        {renderLine(m.body, meLower, known)}
+                        {staff >= 2 && m.reports > 0 && <span style={{ color: "#f0988a", fontSize: 11 }}> ⚑{m.reports}</span>}
+                      </div>
+                      {!m.mine && !m.id.startsWith("tmp-") && (
+                        <button
+                          type="button"
+                          aria-label="React"
+                          onClick={() => setPicker((cur) => (cur === m.id ? "" : m.id))}
+                          style={{ flexShrink: 0, width: 20, height: 20, padding: 0, lineHeight: "18px", fontSize: 12, borderRadius: "50%", border: `1px solid ${BORDER}`, background: picker === m.id ? "rgba(120,98,40,0.55)" : "rgba(29,40,35,0.9)", color: "#cfc6ad", cursor: "pointer", fontFamily: "inherit" }}
+                        >
+                          ☺
+                        </button>
+                      )}
+                    </div>
+
+                    {(m.reacts ?? []).length > 0 && (
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 3, margin: "2px 4px 0", justifyContent: m.mine ? "flex-end" : "flex-start" }}>
+                        {(m.reacts ?? []).map((r) => (
+                          <button
+                            key={r.e}
+                            type="button"
+                            onClick={() => act({ action: "react", id: m.id, emoji: r.e }, "")}
+                            style={{ ...tiny, padding: "0 6px", fontSize: 11, lineHeight: "17px", borderColor: r.mine ? "#e0c46e" : BORDER, background: r.mine ? "rgba(120,98,40,0.55)" : tiny.background }}
+                          >
+                            {r.e} {r.n}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    <div style={{ margin: "2px 6px 0", fontSize: 9, color: "#7f785f" }}>{clock(m.at)}</div>
+                    {picker === m.id && !m.mine && (
+                      <div style={{ display: "flex", gap: 2, margin: "3px 2px 0", padding: "2px 4px", borderRadius: 999, border: `1px solid ${BORDER}`, background: "rgba(14,20,17,0.95)" }}>
+                        {REACTIONS.map((e) => (
+                          <button key={e} type="button" onClick={() => act({ action: "react", id: m.id, emoji: e }, "")} style={{ width: 28, height: 26, padding: 0, fontSize: 16, lineHeight: "26px", border: 0, background: "transparent", cursor: "pointer" }}>
+                            {e}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {showOptions && (
+                      <div className="rr-cv-opts">
+                        <button type="button" style={tiny} onClick={() => startReply(m)}>
+                          Reply
+                        </button>
+                        {!m.mine && (
+                          <button type="button" style={tiny} onClick={() => act({ action: "report", id: m.id }, "Reported. A moderator will look.")}>
+                            Report
+                          </button>
+                        )}
+                        {!m.mine && m.role === "" && (
+                          <button
+                            type="button"
+                            style={tiny}
+                            onClick={() => act({ action: "block", name: m.name }, `${m.name} is blocked. Their chat lines and letters are hidden from you.`)}
+                          >
+                            Block
+                          </button>
+                        )}
+                        {staff >= 2 && (
+                          <button type="button" style={{ ...tiny, color: "#f0988a" }} onClick={() => act({ action: "delete", id: m.id }, "Removed.")}>
+                            Delete
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </Fragment>
+            );
+          })}
+        </div>
+
+        {fresh > 0 && (
+          <button type="button" className="rr-cv-new" onClick={toBottom}>
+            ↓ {fresh} new
+          </button>
+        )}
+
+        {note && (
+          <div style={{ padding: "5px 12px", fontSize: 11, color: GOLD, borderTop: "1px solid rgba(176,144,74,0.35)", background: panel, textAlign: "center" }}>
+            {note}
+          </div>
+        )}
+
+        <div className="rr-cv-foot" style={{ background: panel }}>
+          {canPost && replying && (
+            <div className="rr-cv-replying">
+              <div>
+                <b>Replying to {replying.name}</b>
+                <span>{replying.body}</span>
+              </div>
+              <button type="button" aria-label="Cancel reply" onClick={() => setReplying(null)}>
+                ✕
+                              </button>
+            </div>
+          )}
+          {channel === "friends" && !friend ? null : channel === "crew" && noCrew ? (
+            <div style={{ fontSize: 12, color: GOLD, textAlign: "center", padding: "6px 4px", lineHeight: 1.4 }}>
+              The crew chat is for crew members only.
+            </div>
+          ) : canPost ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void send();
+              }}
+              style={{ display: "flex", gap: 7, alignItems: "center" }}
+            >
+              <input ref={picRef} type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => void sendPicture(e.target.files?.[0])} />
+              <button type="button" className="rr-cv-pic" disabled={uploading} onClick={() => picRef.current?.click()} aria-label="Send a picture" title="Send a picture">
+                {uploading ? "…" : "📷"}
+              </button>
+              <div style={{ position: "relative", flex: 1, minWidth: 0, display: "flex" }}>
+                {suggestions.length > 0 && (
+                  <div className="rr-cv-ment">
+                    {suggestions.map((n) => (
+                      <button key={n} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(n)}>
+                        @{n}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <input
+                  ref={inputRef}
+                  className="rr-cv-input"
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  maxLength={MAX_LEN}
+                  placeholder={channel === "crew" ? "Message your crew..." : channel === "friends" ? `Message ${friend}...` : "Say something..."}
+                  aria-label="Chat message"
+                  autoComplete="off"
+                  enterKeyHint="send"
+                  onFocus={() => {
+                    stick.current = true;
+                    window.setTimeout(pinToBottom, 300);
+                  }}
+                  style={{ background: glass ? "rgba(18, 30, 23, 0.82)" : "#18211c" }}
+                />
+                {text.length > MAX_LEN - 60 && (
+                  <span style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", fontSize: 10, color: text.length >= MAX_LEN ? "#f0988a" : "#a89a6d", pointerEvents: "none" }}>
+                    {MAX_LEN - text.length}
+                  </span>
+                )}
+              </div>
+              <button type="submit" className="rr-cv-send" disabled={!text.trim()} aria-label="Send">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M3.4 20.4 21 12 3.4 3.6 3.3 10.1 15 12 3.3 13.9z" />
+                </svg>
+              </button>
+            </form>
+          ) : (
+            <div style={{ fontSize: 12, color: GOLD, textAlign: "center", padding: "6px 4px", lineHeight: 1.4 }}>
+              You can read the chat, but you need a verified e-mail address to post. Open the Account tab in your profile to get the link.
+            </div>
+          )}
+          <div style={{ fontSize: 9, color: "#7f785f", textAlign: "center", marginTop: 6, lineHeight: 1.3 }}>
+            By chatting you agree to the{" "}
+            <Link href="/termsofservice" style={{ color: "#9d9577" }}>
+              Terms of Service
+            </Link>
+            . No abuse, hate or spam. Reported lines are reviewed and offenders are banned.
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
