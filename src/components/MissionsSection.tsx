@@ -54,8 +54,8 @@ const bar: CSSProperties = {
   fontSize: 15,
   color: "#f7efdb",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-  borderTop: "1px solid #b0904a",
-  borderBottom: "1px solid #b0904a",
+  border: "1px solid #b0904a",
+  borderRadius: 9,
   textShadow: "0 1px 2px #000"
 };
 const card: CSSProperties = {
@@ -219,7 +219,7 @@ export default function MissionsSection() {
   }
 
   function chat(who: ContactKey) {
-        const lines = CONTACTS[who].chatter;
+    const lines = CONTACTS[who].chatter;
     const next = ((talkIdx.current[who] ?? Math.floor(Math.random() * lines.length)) + 1) % lines.length;
     talkIdx.current[who] = next;
     setTalk({ who, line: lines[next] });
@@ -233,8 +233,7 @@ export default function MissionsSection() {
       </div>
     );
   }
-
-  const spent = Math.floor((Date.now() - loadedAt) / 1000);
+    const spent = Math.floor((Date.now() - loadedAt) / 1000);
   const cur = view.current;
   const m = cur ? missionByNumber(cur.n) : undefined;
   const readyIn = cur ? Math.max(0, cur.readyIn - spent) : 0;
@@ -252,8 +251,8 @@ export default function MissionsSection() {
         @keyframes rrPop { 0% { transform: scale(0.8); opacity: 0; } 60% { transform: scale(1.04); opacity: 1; } 100% { transform: scale(1); } }
       `}</style>
 
-      <div style={bar}>Missions</div>
-      <div style={{ padding: "6px 10px", fontSize: 12.5, lineHeight: 1.5, color: "#c9bfa6", background: "#1f2a25", border: "1px solid #6b5d3a", borderTop: 0 }}>
+      <div style={{ ...bar, borderRadius: "9px 9px 0 0" }}>Missions</div>
+      <div style={{ padding: "6px 10px", fontSize: 12.5, lineHeight: 1.5, color: "#c9bfa6", background: "#1f2a25", border: "1px solid #6b5d3a", borderTop: 0, borderRadius: "0 0 9px 9px" }}>
         Thirteen jobs, one story: from the gutters of Wapping to the head of the table. Finish a mission to unlock the next.
       </div>
 
@@ -369,15 +368,14 @@ export default function MissionsSection() {
               <RewardLine m={m} />
             </div>
           )}
-
-          {/* Under way */}
+                    {/* Under way */}
           {cur.active && (
             <div style={{ padding: "10px 12px 12px" }}>
               <div style={{ fontSize: 11, letterSpacing: 2, color: "#9c927a", textTransform: "uppercase", marginBottom: 4 }}>Objectives</div>
               {cur.objectives.map((o) => (
                 <div key={o.i} style={{ padding: "8px 10px", marginTop: 6, borderRadius: 8, background: o.done ? "rgba(47,93,58,0.25)" : "#121815", border: `1px solid ${o.done ? "#2f5d3a" : "#2a342d"}` }}>
                   <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-                                        <span style={{ width: 18, height: 18, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", fontSize: 11, background: o.done ? "#2f8a4a" : "#0e1411", border: `1px solid ${o.done ? "#4fbf6f" : "#3d4a41"}`, color: "#fff", marginTop: 1 }}>
+                    <span style={{ width: 18, height: 18, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", fontSize: 11, background: o.done ? "#2f8a4a" : "#0e1411", border: `1px solid ${o.done ? "#4fbf6f" : "#3d4a41"}`, color: "#fff", marginTop: 1 }}>
                       {o.done ? "✓" : ""}
                     </span>
                     <div style={{ flex: 1, minWidth: 0, fontSize: 13.5, lineHeight: 1.4, color: o.done ? "#a9d8b4" : "#f1e8d3" }}>{o.text}</div>
@@ -440,8 +438,7 @@ export default function MissionsSection() {
                       })}
                     </div>
                   )}
-
-                  {/* Deliver */}
+                                    {/* Deliver */}
                   {o.action === "deliver" && !o.done && (
                     <div style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                       <button type="button" disabled={busy || !o.here} style={smallBtn(!busy && !!o.here)} onClick={() => act({ action: "deliver", i: o.i })}>
@@ -493,7 +490,7 @@ export default function MissionsSection() {
                   {o.action === "boss" && (
                     <div style={{ marginTop: 8, padding: 10, borderRadius: 8, background: "radial-gradient(circle at 50% 0%, #3a1512, #120a09)", border: "1px solid #5d2a22" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
-                                                <strong style={{ fontFamily: "Georgia, serif", fontSize: 14 }}>{o.username ?? o.name}</strong>
+                        <strong style={{ fontFamily: "Georgia, serif", fontSize: 14 }}>{o.username ?? o.name}</strong>
                         <span style={{ color: "#f09a8c" }}>
                           {n(o.hp ?? 0)} / {n(o.maxHp ?? 0)}
                         </span>
