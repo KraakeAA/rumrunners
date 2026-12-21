@@ -13,8 +13,8 @@ const bar: CSSProperties = {
   fontSize: 15,
   color: "#f7efdb",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-  borderTop: "1px solid #b0904a",
-  borderBottom: "1px solid #b0904a",
+  border: "1px solid #b0904a",
+  borderRadius: "9px 9px 0 0",
   textShadow: "0 1px 2px #000"
 };
 const box: CSSProperties = { border: "1px solid #6b5d3a", background: "#1f2a25", padding: "8px 10px", fontSize: 13 };
@@ -66,7 +66,7 @@ export default function HospitalSection({ onCash }: { onCash?: (money: number) =
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={bar}>Hospital</div>
-      <div style={{ ...box, borderTop: 0 }}>
+      <div style={{ ...box, borderTop: 0, borderRadius: "0 0 9px 9px" }}>
         {data ? (
           <>
             <p style={{ margin: "0 0 6px" }}>
