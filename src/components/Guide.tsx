@@ -135,7 +135,8 @@ const CHAPTERS: Chapter[] = [
         ["Excessively Rich", "£10,000,000"],
         ["Incredibly Rich", "£30,000,000"],
         ["Dangerously Rich", "£100,000,000"],
-        ["Notoriously Rich", "£300,000,000"]
+        ["Notoriously Rich", "£300,000,000"],
+        ["Billionaire", "£1,000,000,000"]
       ] },
       { tip: "Wealth is not the same as rank. Rank is XP; wealth is money. A rich Scum and a poor Boss can both exist. Being worth £300,000,000 or more also ends your new-player shield early." }
     ]
@@ -150,7 +151,7 @@ const CHAPTERS: Chapter[] = [
       { rows: [
         ["Full Health", "15 gold"],
         ["50 Bullets", "1 gold"],
-                ["Get Out of Jail", "1 gold"],
+        ["Get Out of Jail", "1 gold"],
         ["Reset Organised Crime wait", "60 gold, only when 6 hours or less are left"],
         ["Reset Travel wait", "10 gold"],
         ["Reset Travel and Border Heat", "20 gold"]
@@ -185,7 +186,7 @@ const CHAPTERS: Chapter[] = [
       ] },
       { tip: "Pay is shown before bonuses. Stamina training lowers the energy cost of every crime." },
       { p: "Drops: a successful job can turn up an item, shown at the end of each crime above. It goes in your Items. Only the item shown can drop, and the chance is small: bigger crimes have a better chance because they cost more energy, so a full tank finds about the same number of each item whichever crime you do. What each item does is in the Energy chapter." }
-    ]
+          ]
   },
   {
     id: "autotheft",
@@ -287,7 +288,7 @@ const CHAPTERS: Chapter[] = [
       { p: "A cheap price is roughly half the base, a normal price is about the base, and a dear price is nearly double. Some cities do not deal in certain booze at all, and you can neither buy nor sell it there." },
       { list: [
         "You cannot sell crates in the city where you bought them.",
-                "Each shelf (one booze in one city) is your own and refills on its own, like energy: the bigger your shelf, the longer it takes to fill. An empty shelf takes from 30 minutes at Scum up to 6 hours at the top rank. The limit grows with rank: 3 crates at Scum, rising to 450 at the top.",
+        "Each shelf (one booze in one city) is your own and refills on its own, like energy: the bigger your shelf, the longer it takes to fill. An empty shelf takes from 30 minutes at Scum up to 6 hours at the top rank. The limit grows with rank: 3 crates at Scum, rising to 450 at the top.",
         "Price spikes: each hour, for the first 30 minutes, one city's own dear booze spikes to double its base price in that city. London, Birmingham, Manchester, Liverpool and Glasgow take turns. A banner shows when it is on in the city you are standing in.",
         "Bring crates in from another city while a spike is on to make a big profit.",
         "A car with booze in the boot cannot be sold. Sell the crates first.",
@@ -353,7 +354,8 @@ const CHAPTERS: Chapter[] = [
         ["Break someone else out", "Hard when you are new: about 15% at Scum in the easiest cell, and only 6% in the toughest. Every rank and every level of Agility makes you better, up to 70% at the top rank with Agility 30 (28% in the toughest cell). You earn XP. If you are caught you are locked up too."],
         ["Gold", "The Gold Shop sells a Get Out of Jail card."]
       ] },
-      { tip: "Some cells cannot be broken out of, such as the one you land in when police seize your smuggled cigarettes." }
+      { tip: "Some cells cannot be broken out of, such as the one you land in when police seize your smuggled cigarettes." },
+      { p: "The Sewer. If the game decides an account is being run by a script or macro, it is locked in the Sewer instead of a normal cell. You can do nothing in there, not even gamble. To get out you pass a quick human check, and anyone caught again serves a longer sentence. Nobody can bust you out. If you are a real player and were caught by mistake, pass the check and message staff." }
     ]
   },
   {
@@ -381,11 +383,12 @@ const CHAPTERS: Chapter[] = [
         "A new player's seven-day shield protects them, until they are worth £300,000,000 or more. Going after someone ends your own shield.",
         "Admins and moderators cannot be targeted.",
         "Each shot costs bullets. The price depends on your target's rank, the protection they wear, and how your own rank compares: it is dearer to shoot someone above your rank and cheaper below.",
-        "You choose your chance of killing. A higher chance costs more bullets (75% costs 1.5 times as much as a 50% shot, 90% costs 1.8 times, and the top chance costs twice).",
+                "You choose your chance of killing. A higher chance costs more bullets (75% costs 1.5 times as much as a 50% shot, 90% costs 1.8 times, and the top chance costs twice).",
         "A volley that does not kill still hurts. Protection takes the hit first, then health.",
         "Results are never exact: a volley can be up to 15% weaker or stronger."
       ] },
       { p: "To shoot someone you must first know where they are. Hire a detective, who reports back after a delay. Then you have a short window to reach the city and take the one shot." },
+      { p: "Shootouts. If the man you shoot at is not in a crew, the shot does not land at once. It becomes a shootout. Your bullets are spent when you open fire, and he gets 2 minutes (30 seconds if your crew has bought Quick Draw) to run or return fire. Neither of you can travel or hide until it ends. If he runs, his Agility, rank and protection decide whether he is killed, hurt or gets clear. If he returns fire he needs a gun in his hand and enough bullets, or he runs instead. If he does nothing, the choice he saved on the Whack page plays out, and if he never saved one he runs. Members of a crew are still shot in one go, behind their crew's layers." },
       { rows: [
         ["Back-street Gumshoe", "£100,000 · reports in 6 to 8 hours · 60 minute window"],
         ["Private Enquiry Agent", "£1,000,000 · reports in 1 to 2 hours · 30 minute window"],
@@ -440,7 +443,7 @@ const CHAPTERS: Chapter[] = [
       { list: [
         "The leader pays to start a team. The cost grows with rank, from £2,500 at Crook up to £25,000 at the top.",
         "Each member picks a kit, and pays for their own. The cheap kit gives a 70% chance their part goes right. The high kit gives 99% but costs more.",
-                "The driver brings their equipped car. A faster car gives better odds, from 70% to 99%. A bigger boot makes the vault larger, up to half again. Damage and a red-hot car take some off.",
+        "The driver brings their equipped car. A faster car gives better odds, from 70% to 99%. A bigger boot makes the vault larger, up to half again. Damage and a red-hot car take some off.",
         "The job only works if every member's part goes right. Four people at 99% give a high chance, but one weak link lowers the lot.",
         "The vault is random, between £240,000 and £400,000 for every team whatever its rank. Better gear pushes it towards the top. Lucky breaks can make it much bigger: 15% of the time it is half as big again, and 5% of the time it is three times as big.",
         "The take is split four ways equally unless the leader agrees otherwise.",
@@ -458,22 +461,40 @@ const CHAPTERS: Chapter[] = [
             { list: [
         "Starting a crew costs £250,000.",
         "To join one, apply on the Crew page and answer the leader's questions (up to five). The leader decides.",
-        "Roles are leader, council and member.",
-        "Any member can pay into the crew bank. Only the leader can take money out.",
+        "Roles are leader, council, enforcer and member.",
+        "Any member can pay into the crew bank. The leader and the council can take money out.",
         "The leader has a Ledger tab showing every payment in and out of the crew bank.",
         "The crew colour is the banner on every member's profile.",
         "Crews have their own forum.",
-        "The council holds at most 3 members.",
+        "Below the leader come the council (at most 3) and the enforcers (at most 6). The leader promotes a member to enforcer, and an enforcer to the council.",
         "The leader can send the same amount to every living member at once from the crew bank. It is all or nothing: if the bank cannot cover every member, nobody is paid. It shows in the ledger."
       ] },
-      { p: "Layers. A crew can put up walls: members on the outside, then the council, then the boss. The leader switches them on in the Crew tab. They take 24 hours to go up, and the warm-up is free and can be cancelled." },
+      { p: "Layers. A crew can put up walls: members on the outside, then the enforcers, then the council, then the boss. The leader switches them on in the Crew tab. They take 24 hours to go up, and the warm-up is free and can be cancelled." },
       { list: [
-        "While the layers are up, you can only shoot the outer wall: the members. The council can't be shot until every member standing is dead, and the boss can't be shot until the council is dead too.",
+        "While the layers are up, you can only shoot the outer wall: the members. The enforcers can't be shot until every member standing is dead, the council can't be shot until the enforcers are dead too, and the boss can't be shot until the council is dead as well.",
         "A layer only breaks when every man counting in it is dead. An empty layer is passed straight through.",
         "Shoot a man behind a standing layer and the shot backfires: you die instead. This goes for a crew boss too.",
         "Layers cost £250,000 an hour from the crew bank. Miss a payment and the walls fall at once. Switching them on again takes another 24 hours.",
         "With the layers off, or still warming up, everyone in the crew is an open target.",
-        "Dead members, members who died and came back less than 24 hours ago, and anyone under new-player protection or in a safe house do not count towards a wall."
+        "Dead members, new recruits in their first 24 hours, members who died and came back less than 24 hours ago, and anyone under new-player protection or in a safe house do not count towards a wall."
+      ] },
+      { p: "Betrayal. Trust is everything. Inside a crew you can shoot the rung directly above or below yours: member, enforcer, council, boss." },
+      { list: [
+        "It costs 100 bullets and always kills. The walls don't apply, and there is no detective or travel.",
+        "The crew turns on you in the same moment, so you die too. Both of you lose everything but your gold.",
+        "You can't skip a rung, and you can't betray someone under new-player protection or in a safe house.",
+        "You can't hire a detective on, or shoot, a man in your own crew on the Whack page. Betrayal is the only way.",
+        "You must have been in the crew for 24 hours first. A new recruit, or a member who has just come back from the dead, has to wait.",
+        "The crew locks down for 2 hours after the first death. Nobody can betray during a lockdown.",
+        "If the boss is one of the two, the crew is finished. A boss who shoots his own council kills himself, and the crew with him."
+      ] },
+      { p: "Leaving. Walking out costs you." },
+      { list: [
+        "Leave the hard way and the crew strips you: every gun and every piece of protection you own is taken for good, worn or not, and you drop to 1% health. Your cash, cars, bullets and gold stay with you.",
+        "Or ask to be let go. The boss and council can see your request, and if they agree you walk out clean. You can take your request back.",
+        "The council can let members and enforcers go. Only the boss can let a council man go. A boss can't leave: he has to disband.",
+        "The boss can remove a man cleanly, or throw him out the hard way: the same penalty as walking out. The council can only remove cleanly.",
+        "Nobody can leave, be let go or be thrown out during a lockdown."
       ] },
       { p: "Deaths and lockdown. Only being shot dead by a player kills you." },
       { list: [
@@ -543,7 +564,7 @@ const CHAPTERS: Chapter[] = [
   },
   {
     id: "trading",
-    title: "Trading: Marketplace, Escrow and the Auction House",
+        title: "Trading: Marketplace, Escrow and the Auction House",
     blocks: [
       { p: "Players trade in three ways. Money that moves between players carries a 10% fee." },
       { rows: [
@@ -582,7 +603,7 @@ const CHAPTERS: Chapter[] = [
         ["Single Malt", "Crimes give 15% more XP · lasts 1 hour · one every 3 hours"],
         ["Fighter's Brandy", "Gym training gives 20% more XP · lasts 1 hour · one every 3 hours"],
         ["Merchant's Port", "Bootlegging and smuggling sales pay 10% more · lasts 45 minutes · 5 to 20 gold"],
-                ["The Big Night", "Double the chance of finding items on crimes · lasts 2 hours · 10 to 25 gold"]
+        ["The Big Night", "Double the chance of finding items on crimes · lasts 2 hours · 10 to 25 gold"]
       ] },
       { p: "Eddie also hears everything. Pay him for the word on the street and he might tell you where the next booze or tobacco spike is, who has been seen in which city, or how busy town is tonight. One tip every 15 minutes." },
       { tip: "Each drink has its own wait, so you can have a few different ones together. Pick the drinks that suit what you are about to do." }
@@ -612,6 +633,7 @@ const CHAPTERS: Chapter[] = [
         "Stuck, or found a bug? Open a ticket on the Help Desk. Do not exploit bugs.",
         "You can appeal a ban through the Help Desk.",
         "One account per person. Never share your password, and no admin will ever ask for it.",
+        "Players on the same connection (the same Wi-Fi or home network) cannot do things together that earn XP or move money: bank transfers, escrow, marketplace and auction deals, organised crime, busts, whacks, shootouts, bounties, or sitting at the same poker table. They can still share a crew, chat, send mail and be friends. If you live with another player, message the staff.",
         "Forgot your password? Use the Lost Password link on the sign-in page. You will be e-mailed a one-hour link.",
         "Invite a friend and earn 25 gold when they have verified their e-mail, played on 7 different days, reached Crook and finished an Organised Crime. You can earn up to 5 rewards in a calendar month."
       ] },
