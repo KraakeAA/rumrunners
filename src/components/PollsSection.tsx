@@ -26,8 +26,8 @@ const bar: CSSProperties = {
   textTransform: "uppercase",
   color: "#f7efdb",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-  borderTop: `1px solid ${LINE}`,
-  borderBottom: `1px solid ${LINE}`,
+  border: `1px solid ${LINE}`,
+  borderRadius: 9,
   textShadow: "0 1px 2px #000"
 };
 const field: CSSProperties = {
@@ -45,7 +45,7 @@ const small: CSSProperties = {
   padding: "3px 10px",
   fontSize: 11,
   border: "1px solid #6b5d3a",
-  borderRadius: 5,
+  borderRadius: 8,
   background: "transparent",
   color: "#e4dac3",
   cursor: "pointer",
