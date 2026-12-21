@@ -1,3 +1,4 @@
+import { hasPerk } from "@/lib/crew-perks";
 import { denyIfDead } from "@/lib/alive";
 import { lockPlayer } from "@/lib/lock";
 import { rankFor } from "@/lib/titles";
@@ -183,7 +184,7 @@ export async function POST(req: Request) {
         const from = cargoFromOf(me.cargoFrom);
         const haggle = haggleOf(me.suppliesUsedAt);
         const level = haggleLevelIn(haggle, me.currentCity);
-        const boost = 1 + boostNow(me.suppliesUsedAt, "trade");
+        const boost = 1 + boostNow(me.suppliesUsedAt, "trade") + ((await hasPerk(tx, me.crewId, "crates", Date.now())) ? 0.05 : 0); // Smugglers' rates crew perk
 
         let crates = 0;
         let earned = 0;
@@ -232,7 +233,7 @@ export async function POST(req: Request) {
         });
         await notifyPromotion(tx, me.id, me.rankLevel, newLevel);
         return `Sold ${crates} crate${crates === 1 ? "" : "s"} for £${earned.toLocaleString("en-GB")}.`;
-      });
+              });
       return NextResponse.json({ ok: true, message: result });
     } catch (error) {
       const m = error instanceof Error ? error.message : "";
@@ -243,7 +244,7 @@ export async function POST(req: Request) {
         NOTHING_TO_SELL: ["You have nothing you can sell in this city. Crates can't be sold where you bought them.", 400]
       };
       if (map[m]) return NextResponse.json({ error: map[m][0] }, { status: map[m][1] });
-            console.error("Sell all failed:", error);
+      console.error("Sell all failed:", error);
       return NextResponse.json({ error: "That could not be completed." }, { status: 500 });
     }
   }
@@ -339,7 +340,7 @@ export async function POST(req: Request) {
       if (sellableHere(held, from, booze.key, me.currentCity) < qty) throw new Error("BOUGHT_HERE");
 
       // Merchant's Port from the Speakeasy: sales pay 10% more while it lasts.
-      const earned = Math.round(price * qty * (1 + boostNow(me.suppliesUsedAt, "trade")));
+      const earned = Math.round(price * qty * (1 + boostNow(me.suppliesUsedAt, "trade") + ((await hasPerk(tx, me.crewId, "crates", Date.now())) ? 0.05 : 0)));
       if (held === qty) delete cargo[booze.key];
       else cargo[booze.key] = held - qty;
 
