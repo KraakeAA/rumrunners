@@ -72,10 +72,12 @@ export async function getSessionUserId(): Promise<string | null> {
     // Is this a call that changes something? (The middleware marks it, so a caller can't fake it.)
     let write = false;
     let where = "";
+    let tok = "";
     try {
       const h = await headers();
       write = h.get("x-rr-m") === "W";
       where = h.get("x-rr-p") ?? "";
+      tok = h.get("x-rr-tok") ?? "";
     } catch {
       /* not inside a request */
     }
@@ -86,7 +88,7 @@ export async function getSessionUserId(): Promise<string | null> {
       const pj = account.player;
       if (pj && pj.jailReason === SCRIPT_JAIL_REASON && pj.jailUntil && pj.jailUntil.getTime() > Date.now()) return null;
       // Gambling is not judged for robotic rhythm (people spin and deal quickly and steadily), but the Sewer and the human check above still stop it.
-      if (!GAMBLING.some((g) => where === g || where.startsWith(g + "/"))) noteAction(payload.userId, where);
+      if (!GAMBLING.some((g) => where === g || where.startsWith(g + "/"))) noteAction(payload.userId, where, tok);
     }
 
     return payload.userId;
