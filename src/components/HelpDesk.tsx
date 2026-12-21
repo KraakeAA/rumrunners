@@ -14,8 +14,7 @@ const bar: CSSProperties = {
   fontSize: 13,
   color: "#f7efdb",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-  borderTop: "1px solid #b0904a",
-  borderBottom: "1px solid #b0904a",
+  border: "1px solid #b0904a",
   textShadow: "0 1px 2px #000"
 };
 const box: CSSProperties = {
@@ -31,7 +30,7 @@ const field: CSSProperties = {
   boxSizing: "border-box",
   padding: "6px 8px",
   border: "1px solid #a08340",
-  borderRadius: 0,
+  borderRadius: 8,
   background: "#0e1411",
   color: "#f7efdb",
   fontSize: 16,
@@ -127,7 +126,7 @@ export default function HelpDesk() {
   if (!data) {
     return (
       <div style={{ width: "100%", maxWidth: 560, margin: "0 auto" }}>
-        <div style={bar}>Help Desk</div>
+        <div style={{ ...bar, borderRadius: 9 }}>Help Desk</div>
         {err ? <p className="notice" style={{ color: "#f09a8c" }}>{err}</p> : <p className="flavour">Loading…</p>}
       </div>
     );
@@ -138,6 +137,7 @@ export default function HelpDesk() {
     const closed = detail.status === "closed";
     return (
       <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
+<div style={{ borderRadius: 9, overflow: "hidden" }}>
         <div style={bar}>{detail.category}</div>
         <div style={box}>
           <div style={sub}>
@@ -153,9 +153,10 @@ export default function HelpDesk() {
             <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{withSmileys(m.body, m.id)}</div>
           </div>
         ))}
+        </div>
         {notices}
         {!closed && (
-          <div style={{ ...box, borderTop: "1px solid #6b5d3a", marginTop: 6, display: "grid", gap: 6 }}>
+          <div style={{ ...box, borderTop: "1px solid #6b5d3a", borderRadius: 9, marginTop: 6, display: "grid", gap: 6 }}>
             <textarea
               rows={4}
               maxLength={5000}
@@ -244,16 +245,19 @@ export default function HelpDesk() {
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       {data.level >= 1 && (
         <>
+          <div style={{ borderRadius: 9, overflow: "hidden" }}>
           <div style={bar}>Tickets waiting ({data.queue.length})</div>
           {data.queue.length === 0 ? (
             <div style={{ ...box, color: "#b7ad93" }}>Nothing waiting. Well done.</div>
           ) : (
             list(data.queue, true)
           )}
+          </div>
           <div style={{ ...sub, padding: "3px 2px 8px" }}>You are signed in as {data.staffName}. You only see the categories your level covers.</div>
         </>
       )}
 
+      <div style={{ marginTop: 8, borderRadius: 9, overflow: "hidden" }}>
       <div style={bar}>Create a help ticket</div>
       <div style={{ ...box, display: "grid", gap: 6 }}>
         <label style={{ display: "grid", gap: 3 }}>
@@ -285,9 +289,11 @@ export default function HelpDesk() {
           Send ticket
         </button>
       </div>
+      </div>
       {notices}
 
-      <div style={{ ...bar, marginTop: 8 }}>Help Desk Operators</div>
+      <div style={{ marginTop: 8, borderRadius: 9, overflow: "hidden" }}>
+      <div style={bar}>Help Desk Operators</div>
       <div style={{ border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25" }}>
         {(data.staff ?? []).length === 0 ? (
           <div style={{ ...box, border: 0, color: "#b7ad93" }}>No operators listed.</div>
@@ -300,8 +306,10 @@ export default function HelpDesk() {
           ))
         )}
       </div>
+      </div>
 
-      <div style={{ ...bar, marginTop: 8 }}>Your tickets</div>
+      <div style={{ marginTop: 8, borderRadius: 9, overflow: "hidden" }}>
+      <div style={bar}>Your tickets</div>
       {data.mine.length === 0 ? (
         <div style={{ ...box, color: "#b7ad93" }}>You have not sent any tickets.</div>
       ) : (
@@ -333,6 +341,7 @@ export default function HelpDesk() {
           </div>
         ))
       )}
+      </div>
     </div>
   );
 }
