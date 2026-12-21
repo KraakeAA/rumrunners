@@ -72,6 +72,8 @@ const css = `
 @property --u { syntax: "<length>"; inherits: true; initial-value: 1cqw; }
 .bj-hand { --u: 1cqw; position: absolute; display: flex; transform: translateX(-50%); transition: left .5s ease, top .5s ease, --u .5s ease; }
 .bj-hand.sm { --u: .8cqw; }
+/* A split hand that grows to four cards or more: both hands shrink a little and move apart, so no card is covered. */
+.bj-hand.xs { --u: .66cqw; }
 .bj-hand.dealer .bj-card { animation-duration: .26s; }
 .bj-hand.dealer .bj-card.flip { animation-duration: .24s; }
 .bj-card { position: relative; width: calc(11 * var(--u)); height: calc(15.4 * var(--u)); border-radius: calc(1.1 * var(--u)); background: #fbf7ec; border: 1px solid #b9ad8a; box-shadow: 0 1px 3px rgba(0,0,0,.6); font-family: Georgia, serif; animation: bjDeal .42s cubic-bezier(.2,.7,.3,1) both; flex-shrink: 0; }
@@ -338,6 +340,7 @@ export default function BlackjackTable({
   const myTurn = inPlay && view!.phase === "play";
   const hands = view?.hands ?? [];
   const split = hands.length > 1;
+  const crowded = split && hands.some((h) => h.cards.length >= 4);
   const dealerAll = view?.dealer ?? [];
   const dealerCards = view?.done && shown !== null ? dealerAll.slice(0, shown) : dealerAll;
   const showHole = !!view && (view.done ? shown !== null && shown < 2 : view.hidden);
@@ -385,9 +388,9 @@ export default function BlackjackTable({
               return (
                 <div
                   key={i}
-                  className={`bj-hand${split ? " sm" : ""}`}
+                  className={`bj-hand${split ? (crowded ? " sm xs" : " sm") : ""}`}
                   style={{
-                    left: split ? (i === 0 ? "65%" : "35%") : "50%",
+                    left: split ? (i === 0 ? (crowded ? "70%" : "65%") : crowded ? "30%" : "35%") : "50%",
                     top: split ? "54%" : "55%",
                     ...fly(split ? (i === 0 ? "25cqw" : "52cqw") : "38cqw", split ? "-34cqw" : "-36cqw")
                   }}
