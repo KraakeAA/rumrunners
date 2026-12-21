@@ -20,7 +20,7 @@ const field: CSSProperties = {
   boxSizing: "border-box",
   padding: "5px 8px",
   border: "1px solid #a08340",
-  borderRadius: 0,
+  borderRadius: 8,
   background: "#0e1411",
   color: "#f7efdb",
   fontSize: 16,
@@ -87,7 +87,7 @@ export function FriendsTab() {
   return (
     <div style={{ display: "grid", gap: 8 }}>
       {msg && (
-        <div role="alert" style={{ padding: "8px 10px", textAlign: "center", fontSize: 13, color: "#fff", background: "#b3261e", border: "1px solid #7a1812" }}>
+        <div role="alert" style={{ padding: "8px 10px", textAlign: "center", fontSize: 13, color: "#fff", background: "#b3261e", border: "1px solid #7a1812", borderRadius: 9 }}>
           {msg}
         </div>
       )}
@@ -98,7 +98,7 @@ export function FriendsTab() {
         </div>
       )}
 
-      <section>
+      <section style={{ borderRadius: 9, overflow: "hidden" }}>
         <div style={bar}>Friends</div>
         {friends.length === 0 && sent.length === 0 && (
           <div style={{ ...cell, textAlign: "center", fontStyle: "italic", color: "#b7ad93" }}>You have no friends yet.</div>
@@ -145,7 +145,7 @@ export function FriendsTab() {
         ))}
       </section>
 
-      <section>
+      <section style={{ borderRadius: 9, overflow: "hidden" }}>
         <div style={bar}>Add/Remove</div>
         <div style={{ ...cell, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <input
@@ -164,7 +164,7 @@ export function FriendsTab() {
         </div>
       </section>
 
-      <section>
+      <section style={{ borderRadius: 9, overflow: "hidden" }}>
         <div style={bar}>Pending friend requests</div>
         {pending.length === 0 ? (
           <div style={{ ...cell, textAlign: "center", fontStyle: "italic", color: "#b7ad93" }}>No-one is waiting to be friends with you</div>
@@ -246,6 +246,7 @@ export function TimersTab() {
 
   return (
     <div style={{ display: "grid", gap: 8 }}>
+      <div style={{ borderRadius: 9, overflow: "hidden" }}>
       <div style={bar}>Timers</div>
       <div style={{ ...cell, fontSize: 13, color: "#c9bfa6", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <span style={{ flex: 1, minWidth: 160 }}>Tick a timer to show it on your menu.</span>
@@ -256,8 +257,9 @@ export function TimersTab() {
           None
         </button>
       </div>
+      </div>
       {msg && (
-        <div role="alert" style={{ padding: "8px 10px", textAlign: "center", fontSize: 13, color: "#fff", background: "#b3261e", border: "1px solid #7a1812" }}>
+        <div role="alert" style={{ padding: "8px 10px", textAlign: "center", fontSize: 13, color: "#fff", background: "#b3261e", border: "1px solid #7a1812", borderRadius: 9 }}>
           {msg}
         </div>
       )}
@@ -265,7 +267,7 @@ export function TimersTab() {
         const list = rows.filter((t) => t.group === g);
         if (list.length === 0) return null;
         return (
-          <section key={g}>
+          <section key={g} style={{ borderRadius: 9, overflow: "hidden" }}>
             <div style={{ ...bar, fontSize: 13, padding: "4px 8px" }}>{g}</div>
             {list.map((t) => {
               const s = t.seconds - spent;
