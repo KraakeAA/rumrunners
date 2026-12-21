@@ -9,6 +9,10 @@ datasource db {
 
 model User {
   id           String   @id @default(cuid())
+  // Goes up by one when the password changes or the player signs out everywhere, which cancels every older sign-in.
+  sessionVersion Int    @default(0)
+  // Set when the game suspects a script. The player has to pass a quick human check before they can act again.
+  humanCheckAt DateTime?
   email        String   @unique
   passwordHash String
   createdAt    DateTime @default(now())
@@ -201,8 +205,7 @@ model Player {
   inventory  InventoryItem[]
   crimeLogs  CrimeLog[]
   casinoLogs CasinoLog[]
-
-  forumTopics ForumTopic[] @relation("ForumTopicAuthor")
+    forumTopics ForumTopic[] @relation("ForumTopicAuthor")
   forumPosts  ForumPost[]  @relation("ForumPostAuthor")
   forumGiftClaims ForumGiftClaim[]
   bustMilestones BustMilestone[]
@@ -242,7 +245,8 @@ model Player {
   // When this player was last shot, and when they last shot someone (for the safe house lockouts).
   lastShotAt       DateTime?
   lastFiredAt      DateTime?
-    // Crews (gangs): at most one crew joined or led, and any number of applications.
+
+  // Crews (gangs): at most one crew joined or led, and any number of applications.
   crewId           String?
   // "member" or "council". The leader is whoever Crew.leaderId points at.
   crewRole         String            @default("member")
@@ -449,8 +453,7 @@ model CasinoLog {
   payout    Float
   outcome   Json
   createdAt DateTime @default(now())
-
-  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+    player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
 
   @@index([playerId, createdAt])
 }
@@ -547,6 +550,7 @@ model OcSlot {
   @@unique([ocId, role])
   @@index([playerId])
 }
+
 // One line in a player's history of finished organised crimes (one row per person on the job).
 model OcRecord {
   id         String   @id @default(cuid())
@@ -747,7 +751,7 @@ model LotteryDraw {
   prize      Float
   winnerName String?
   drawnAt    DateTime @default(now())
-}
+  }
 
 // A death. Every death has its own grave, so one name can have several. Names are kept so they stay reserved and can be revived.
 model PastLife {
@@ -882,6 +886,7 @@ model GoldSale {
 
   @@index([createdAt])
 }
+
 // A trade between two players, held by the Escrow agent. status: invited, active, completed, cancelled.
 // a is the player who sent the invitation, b the one invited. Items are held until both sides agree.
 model Escrow {
@@ -1060,7 +1065,7 @@ model BrothelVisit {
   id       String   @id @default(cuid())
   playerId String
   key      String
-  readyAt  DateTime
+    readyAt  DateTime
   // Used by the "ocshave" row: how many milliseconds have been taken off the organised crime wait.
   amount   Int      @default(0)
 
@@ -1200,6 +1205,7 @@ model AdminLog {
   @@index([adminName, createdAt])
   @@index([targetName, createdAt])
 }
+
 // Guv'nor of a city (kind "city") or Boss of Britain (kind "nation"). One row per seat, made on first use.
 // A seat is either held, offered to someone for 24 hours, or empty.
 model Title {
@@ -1455,4 +1461,18 @@ model Tutorial {
   hidden     Boolean   @default(false)
   finishedAt DateTime?
   updatedAt  DateTime  @updatedAt
+}
+
+// A note that an account's behaviour looked like a script or macro. Admins review these.
+model SecurityFlag {
+  id        String   @id @default(cuid())
+  userId    String
+  username  String
+  kind      String
+  detail    String
+  createdAt DateTime @default(now())
+  resolved  Boolean  @default(false)
+
+  @@index([resolved, createdAt])
+  @@index([userId, kind, createdAt])
 }
