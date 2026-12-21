@@ -29,8 +29,8 @@ const titleBarStyle = {
   letterSpacing: 0.3,
   color: "#f7efdb",
   background: "linear-gradient(180deg, #8a7038 0%, #4d3d1c 100%)",
-  borderTop: "1px solid #b0904a",
-  borderBottom: "1px solid #b0904a",
+  border: "1px solid #b0904a",
+  borderRadius: 9,
   textShadow: "0 1px 2px #000"
 };
 
