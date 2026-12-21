@@ -185,6 +185,7 @@ export default async function PlayerProfile({
     <div style={{ fontSize: 13 }}>
       {/* zoom shrinks the whole page a little without changing any of the real sizes */}
       <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, zoom: 0.82 }}>
+        <div style={{ borderRadius: 9, overflow: "hidden" }}>
         <div style={bar}>Profile For {player.username}:</div>
 
         {statusLive && (
@@ -284,7 +285,8 @@ export default async function PlayerProfile({
             </span>
           </div>
         )}
-                <ProfileActions username={player.username} isMe={isMe} />
+
+        <ProfileActions username={player.username} isMe={isMe} />
 
         {player.showProfileViews && (
           <div style={{ ...row, display: "grid", justifyItems: "center", padding: "6px 8px", textAlign: "center" }}>
@@ -368,8 +370,10 @@ export default async function PlayerProfile({
             <div style={value}>{messages.toLocaleString("en-GB")}</div>
           </div>
         </div>
+        </div>
 
-        <div style={{ ...bar, fontSize: 13, padding: "6px 8px", marginTop: 6 }}>Quote:</div>
+        <div style={{ marginTop: 6, borderRadius: 9, overflow: "hidden" }}>
+        <div style={{ ...bar, fontSize: 13, padding: "6px 8px" }}>Quote:</div>
         <div
           style={{
             ...row,
@@ -390,6 +394,7 @@ export default async function PlayerProfile({
           ) : (
             <span style={{ color: "#8f8873" }}>No quote yet.</span>
           )}
+        </div>
         </div>
       </div>
     </div>
