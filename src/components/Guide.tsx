@@ -186,7 +186,7 @@ const CHAPTERS: Chapter[] = [
       ] },
       { tip: "Pay is shown before bonuses. Stamina training lowers the energy cost of every crime." },
       { p: "Drops: a successful job can turn up an item, shown at the end of each crime above. It goes in your Items. Only the item shown can drop, and the chance is small: bigger crimes have a better chance because they cost more energy, so a full tank finds about the same number of each item whichever crime you do. What each item does is in the Energy chapter." }
-          ]
+    ]
   },
   {
     id: "autotheft",
@@ -269,7 +269,7 @@ const CHAPTERS: Chapter[] = [
       { p: "Crossing a city border with booze in a car, or with cigarettes on a train, adds border heat. See Smuggling." }
     ]
   },
-  {
+    {
     id: "bootlegging",
     title: "Bootlegging",
     blocks: [
@@ -383,7 +383,7 @@ const CHAPTERS: Chapter[] = [
         "A new player's seven-day shield protects them, until they are worth £300,000,000 or more. Going after someone ends your own shield.",
         "Admins and moderators cannot be targeted.",
         "Each shot costs bullets. The price depends on your target's rank, the protection they wear, and how your own rank compares: it is dearer to shoot someone above your rank and cheaper below.",
-                "You choose your chance of killing. A higher chance costs more bullets (75% costs 1.5 times as much as a 50% shot, 90% costs 1.8 times, and the top chance costs twice).",
+        "You choose your chance of killing. A higher chance costs more bullets (75% costs 1.5 times as much as a 50% shot, 90% costs 1.8 times, and the top chance costs twice).",
         "A volley that does not kill still hurts. Protection takes the hit first, then health.",
         "Results are never exact: a volley can be up to 15% weaker or stronger."
       ] },
@@ -434,7 +434,7 @@ const CHAPTERS: Chapter[] = [
       { tip: "The Store buys guns and protection back for a quarter of the price. You cannot sell garages, and you cannot trade guns or protection with other players." }
           ]
   },
-  {
+    {
     id: "oc",
     title: "Organised Crime",
     blocks: [
@@ -564,7 +564,7 @@ const CHAPTERS: Chapter[] = [
   },
   {
     id: "trading",
-        title: "Trading: Marketplace, Escrow and the Auction House",
+    title: "Trading: Marketplace, Escrow and the Auction House",
     blocks: [
       { p: "Players trade in three ways. Money that moves between players carries a 10% fee." },
       { rows: [
@@ -640,7 +640,7 @@ const CHAPTERS: Chapter[] = [
       { p: "The Stock Market is still to come." }
     ]
   },
-  {
+    {
     id: "tips",
     title: "Tips for New Players",
     blocks: [
@@ -667,8 +667,8 @@ const bar: CSSProperties = {
   fontSize: 15,
   color: "#f7efdb",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-  borderTop: "1px solid #b0904a",
-  borderBottom: "1px solid #b0904a",
+  border: "1px solid #b0904a",
+  borderRadius: "9px 9px 0 0",
   textShadow: "0 1px 2px #000"
 };
 
@@ -733,21 +733,21 @@ export default function Guide() {
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event("rr:opening"))}
-            style={{ padding: "6px 12px", border: "1px solid #b0904a", background: "linear-gradient(180deg, #8a7038, #4d3d1c)", color: "#f7efdb", fontFamily: "Georgia, serif", fontSize: 13, cursor: "pointer" }}
+            style={{ padding: "6px 12px", border: "1px solid #b0904a", borderRadius: 8, background: "linear-gradient(180deg, #8a7038, #4d3d1c)", color: "#f7efdb", fontFamily: "Georgia, serif", fontSize: 13, cursor: "pointer" }}
           >
             ▶ Watch the opening scene
           </button>
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event("rr:trailer"))}
-            style={{ padding: "6px 12px", border: "1px solid #e4c04d", background: "linear-gradient(180deg, #c99a32, #6f5b2c)", color: "#fff7dc", fontFamily: "Georgia, serif", fontSize: 13, cursor: "pointer" }}
+            style={{ padding: "6px 12px", border: "1px solid #e4c04d", borderRadius: 8, background: "linear-gradient(180deg, #c99a32, #6f5b2c)", color: "#fff7dc", fontFamily: "Georgia, serif", fontSize: 13, cursor: "pointer" }}
           >
             🎬 Watch the Racket Pass trailer
           </button>
         </div>
       </div>
 
-      <div style={{ border: `1px solid ${LINE}`, borderTop: 0, background: "#1a221e", padding: 6 }}>
+      <div style={{ border: `1px solid ${LINE}`, borderTop: 0, borderRadius: "0 0 9px 9px", background: "#1a221e", padding: 6 }}>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
           {CHAPTERS.map((c, n) => (
             <button
@@ -787,6 +787,7 @@ export default function Guide() {
                 alignItems: "center",
                 padding: "6px 10px",
                 border: `1px solid ${LINE}`,
+                borderRadius: on ? "9px 9px 0 0" : 9,
                 background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
                 color: "#f7efdb",
                 fontFamily: "Georgia, serif",
@@ -801,7 +802,7 @@ export default function Guide() {
               <span style={{ fontSize: 14, marginLeft: 8 }}>{on ? "−" : "+"}</span>
             </button>
             {on && (
-              <div style={{ border: `1px solid ${LINE}`, borderTop: 0, background: "#1f2a25", padding: "8px 10px", fontSize: 13, lineHeight: 1.5 }}>
+              <div style={{ border: `1px solid ${LINE}`, borderTop: 0, borderRadius: "0 0 9px 9px", background: "#1f2a25", padding: "8px 10px", fontSize: 13, lineHeight: 1.5 }}>
                 {c.blocks.map((b, i) => (
                   <BlockView key={i} b={b} />
                 ))}
