@@ -10,8 +10,7 @@ const bar: CSSProperties = {
   fontSize: 15,
   color: "#ffffff",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-  borderTop: "1px solid #b0904a",
-  borderBottom: "1px solid #b0904a",
+  border: "1px solid #b0904a",
   textShadow: "0 1px 2px #000"
 };
 const cell: CSSProperties = { background: "#1f2a25", border: "1px solid #6b5d3a", padding: 6 };
@@ -67,6 +66,7 @@ export default function ReferralTab() {
   const r = d.rules;
   return (
     <>
+      <div style={{ borderRadius: 9, overflow: "hidden" }}>
       <div style={bar}>Invite a friend</div>
       <div style={{ ...cell, display: "grid", gap: 6 }}>
         <div>
@@ -79,7 +79,9 @@ export default function ReferralTab() {
           {copied ? "Copied" : "Copy link"}
         </button>
       </div>
+      </div>
 
+      <div style={{ marginTop: 8, borderRadius: 9, overflow: "hidden" }}>
       <div style={bar}>What your friend needs to do</div>
       <div style={{ ...cell, lineHeight: 1.5 }}>
         • Verify their email
@@ -92,13 +94,15 @@ export default function ReferralTab() {
           {r.cap} rewards a month ({d.paidThisMonth} paid this month).
         </span>
       </div>
+      </div>
 
       {d.waiting > 0 && (
-        <div style={{ ...cell, textAlign: "center" }}>
+        <div style={{ ...cell, borderRadius: 9, marginTop: 8, textAlign: "center" }}>
           <b>{d.waiting} gold</b> ready to claim from referrals. Claim it from Reclaim in the Gold Market when claims open after a reset.
         </div>
       )}
 
+      <div style={{ marginTop: 8, borderRadius: 9, overflow: "hidden" }}>
       <div style={bar}>Your friends</div>
       {d.friends.length === 0 && <div style={{ ...cell, textAlign: "center" }}>No one has joined with your link yet.</div>}
       {d.friends.map((f) => (
@@ -127,6 +131,7 @@ export default function ReferralTab() {
           )}
         </div>
       ))}
+      </div>
     </>
   );
 }
@@ -171,6 +176,7 @@ export function ReferralClaim({ onGold }: { onGold?: () => void }) {
   const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { timeZone: "Europe/London", dateStyle: "long", timeStyle: "short" });
   return (
     <>
+      <div style={{ borderRadius: 9, overflow: "hidden" }}>
       <div style={bar}>Referral Gold</div>
       {note && (
         <div
@@ -209,6 +215,7 @@ export function ReferralClaim({ onGold }: { onGold?: () => void }) {
             </div>
           </div>
         ))}
+      </div>
       </div>
     </>
   );
