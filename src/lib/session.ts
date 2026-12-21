@@ -67,15 +67,18 @@ export async function getSessionUserId(): Promise<string | null> {
 
     // Is this a call that changes something? (The middleware marks it, so a caller can't fake it.)
     let write = false;
+    let where = "";
     try {
-      write = (await headers()).get("x-rr-m") === "W";
+      const h = await headers();
+      write = h.get("x-rr-m") === "W";
+      where = h.get("x-rr-p") ?? "";
     } catch {
       /* not inside a request */
     }
     if (write) {
       // Someone the game suspects of using a script must pass the human check first (see /api/human).
       if (account.humanCheckAt) return null;
-      noteAction(payload.userId);
+      noteAction(payload.userId, where);
     }
 
     return payload.userId;
