@@ -253,19 +253,19 @@ export class GunAudio {
   ricochet(pan: number) {
     if (this.quiet) return;
     const t = this.ctx.currentTime + 0.02;
-    const o = this.out(pan, { wet: 0.6 });
+        const o = this.out(pan, { wet: 0.6 });
     const osc = this.ctx.createOscillator();
-    osc.type = "sawtooth";
-        osc.frequency.setValueAtTime(rnd(2600, 3600), t);
-    osc.frequency.exponentialRampToValueAtTime(rnd(700, 1200), t + 0.4);
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(rnd(1500, 1900), t);
+    osc.frequency.exponentialRampToValueAtTime(rnd(450, 700), t + 0.35);
     const f = this.ctx.createBiquadFilter();
-    f.type = "bandpass";
-    f.frequency.value = 2200;
-    f.Q.value = 6;
+    f.type = "lowpass";
+    f.frequency.value = 1800;
+    f.Q.value = 0.7;
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(0.1, t + 0.005);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+    g.gain.linearRampToValueAtTime(0.05, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
     osc.connect(f).connect(g).connect(o);
     osc.start(t);
     osc.stop(t + 0.45);
@@ -304,7 +304,7 @@ export class GunAudio {
     this.burstOf(o, "highpass", 3500, 0.7, 0.7, 0.5, t);
     this.burstOf(o, "bandpass", 6500, 0.8, 0.45, 0.32, t);
     this.thump(o, 200, 80, 0.35, 0.08, t);
-    for (let i = 0; i < 16; i++) this.tone1(o, "sine", rnd(2600, 7200), rnd(1800, 4000), rnd(0.03, 0.1), rnd(0.05, 0.12), t + rnd(0.05, 1.2));
+    for (let i = 0; i < 16; i++) this.tone1(o, "sine", rnd(2200, 4200), rnd(1600, 2800), rnd(0.01, 0.03), rnd(0.05, 0.12), t + rnd(0.05, 1.2));
   }
 
   // A car tearing past, left to right (dir 1) or right to left (-1).
@@ -347,8 +347,7 @@ export class GunAudio {
     if (this.quiet) return;
     const t = this.ctx.currentTime;
     const o = this.out(-dir * 0.4, { wet: 0.5 });
-    this.burstOf(o, "bandpass", 2200, 10, 0.22, 0.9, t, 1, 3600);
-    this.burstOf(o, "bandpass", 1500, 8, 0.12, 0.8, t + 0.05, 1, 2400);
+    this.burstOf(o, "lowpass", 1100, 0.7, 0.14, 0.6, t, 1, 500);
   }
 
   horn(dir: number) {
@@ -390,8 +389,8 @@ export class GunAudio {
       lfo.connect(depth).connect(osc.frequency);
       const g = ctx.createGain();
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(0.09, t + 0.03);
-      g.gain.setValueAtTime(0.09, t + 0.42);
+      g.gain.linearRampToValueAtTime(0.04, t + 0.03);
+      g.gain.setValueAtTime(0.04, t + 0.42);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.52);
       osc.connect(g).connect(o);
       osc.start(t);
@@ -425,7 +424,7 @@ export class GunAudio {
     this.tone.frequency.setTargetAtTime(9000, t + 0.4, seconds / 3);
     if (this.ring) {
       this.ring.gain.cancelScheduledValues(t);
-      this.ring.gain.setValueAtTime(0.05, t);
+      this.ring.gain.setValueAtTime(0.015, t);
     }
   }
 
@@ -461,7 +460,7 @@ export class GunAudio {
     if (!this.ring) {
       const osc = ctx.createOscillator();
       osc.type = "sine";
-      osc.frequency.value = 6100;
+      osc.frequency.value = 3200;
       this.ring = ctx.createGain();
       this.ring.gain.value = 0;
       osc.connect(this.ring);
@@ -469,7 +468,7 @@ export class GunAudio {
       osc.start();
     }
     if (ctx.currentTime < this.concussUntil) return; // the blast is in charge for now
-    const want = this.hushed ? 0.07 : 0.004 + progress * 0.015;
+    const want = this.hushed ? 0.012 : 0.001 + progress * 0.004;
     this.ring.gain.setTargetAtTime(this.muted ? 0 : want, ctx.currentTime, this.hushed ? 0.3 : 0.8);
     this.tone.frequency.setTargetAtTime(this.hushed ? 2600 : lerp(16000, 5200, progress), ctx.currentTime, 0.6);
     this.rumble?.gain.setTargetAtTime(this.hushed ? 0.004 : 0.02 + progress * 0.05, ctx.currentTime, 0.5);
@@ -522,13 +521,13 @@ export class ShootoutFx {
   private clock = 0;
   private running = false;
   private progress = 0;
-  private hushed = false;
+    private hushed = false;
   private audio: GunAudio | null = null;
 
   private parts: Part[] = [];
   private puffs: Puff[] = [];
   private flashes: Flash[] = [];
-    private sweeps: Sweep[] = [];
+  private sweeps: Sweep[] = [];
   private rings: Ring[] = [];
   private drips: { x: number; y: number; w: number; v: number; dist: number; max: number }[] = [];
   private grain: CanvasPattern[] = [];
@@ -818,13 +817,13 @@ export class ShootoutFx {
     this.smokeAt(gun, kind === "tommy" ? 1 : 0.6);
     if (kind === "tommy") this.audio?.tommy(gun.side * 0.8, loud);
     else this.audio?.pistol(gun.side * 0.8, loud);
-    this.kick(kind === "tommy" ? 16 : 12, 0.15);
+        this.kick(kind === "tommy" ? 16 : 12, 0.15);
     if (tgt) {
       const t = tgt;
       this.at(rnd(8, 35), () => {
         const mat = pick(["plaster", "plaster", "plaster", "wood", "wood", "brick", "metal", "glass"] as const);
         this.hit(t.x, t.y, mat, 1);
-                this.audio?.impact(mat, this.pan(t.x));
+        this.audio?.impact(mat, this.pan(t.x));
       });
     } else {
       this.audio?.whiz(this.pan(gun.x < 0 ? this.W * 0.3 : this.W * 0.7));
@@ -1043,7 +1042,7 @@ export class ShootoutFx {
   }
 
   private addFlash(x: number, y: number, size: number, max: number, rgb: string, a: number) {
-        this.flashes.push({ x, y, size, life: 0, max, spikes: [0.7, 1, 0.6, 0.9, 0.5, 0.8], rgb });
+    this.flashes.push({ x, y, size, life: 0, max, spikes: [0.7, 1, 0.6, 0.9, 0.5, 0.8], rgb });
     void a;
   }
 
@@ -1308,7 +1307,7 @@ export class ShootoutFx {
       g.fill();
     }
     // the flash from a gun lights the whole scene for a moment
-    if (this.lightAt.a > 0.002 && !this.opts.reduced) {
+        if (this.lightAt.a > 0.002 && !this.opts.reduced) {
       const L = this.lightAt;
       const R = Math.max(W, H) * 1.1;
       const gr = g.createRadialGradient(L.x, L.y, 0, L.x, L.y, R);
@@ -1321,7 +1320,7 @@ export class ShootoutFx {
     // headlights sweeping across the wall
     for (let i = this.sweeps.length - 1; i >= 0; i--) {
       const s = this.sweeps[i];
-            s.t += dt * 1000;
+      s.t += dt * 1000;
       if (s.t >= s.dur) {
         this.sweeps.splice(i, 1);
         continue;
