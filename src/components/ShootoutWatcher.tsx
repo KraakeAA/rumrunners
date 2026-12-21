@@ -6,12 +6,10 @@ import { ShootoutFx } from "@/lib/shootout-fx";
 
 type Pref = { mode: "run" | "fire"; pct: number };
 type Shoot = { role: "defender" | "shooter"; shooterName: string; defenderName: string; city: string; endsAt: number; msLeft: number; totalMs?: number };
-type State = { pref: Pref; dead: boolean; demo: { city: string } | null; shootout: Shoot | null };
-type Stage = "off" | "play" | "dead" | "reveal";
+type State = { pref: Pref; dead: boolean; shootout: Shoot | null };
 
 const CHOICES = [50, 75, 90, 100];
 const TOTAL_MS = 120_000;
-const DEMO_TOTAL_MS = 45_000;
 
 // The whole screen is taken over. The picture and sound are in lib/shootout-fx.ts.
 function Cinema({ s, left, total, children }: { s: Shoot; left: number; total: number; children: ReactNode }) {
@@ -105,16 +103,12 @@ function Cinema({ s, left, total, children }: { s: Shoot; left: number; total: n
 }
 
 // Polls for a shootout. While you are in one, the whole screen is taken over: you can't touch anything but your choice.
-// Everyone also gets one fake shootout, once, as a test (see demoFor in lib/shootout.ts): gunfire, "you're dead", then the reveal.
 export default function ShootoutWatcher() {
   const router = useRouter();
   const [st, setSt] = useState<State | null>(null);
   const [left, setLeft] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [stage, setStage] = useState<Stage>("off");
-  const [demoCity, setDemoCity] = useState("");
   const had = useRef(false);
-  const demoSeen = useRef(false);
 
   const apply = useCallback(
     (d: State) => {
@@ -126,12 +120,6 @@ export default function ShootoutWatcher() {
         // It has just ended: refresh so health, bullets and the inbox are right.
         had.current = false;
         router.refresh();
-      } else if (d.demo && !demoSeen.current) {
-        // The test run starts once; after that the page keeps its own clock.
-        demoSeen.current = true;
-        setDemoCity(d.demo.city);
-        setLeft(DEMO_TOTAL_MS);
-        setStage("play");
       }
     },
     [router]
@@ -152,7 +140,7 @@ export default function ShootoutWatcher() {
     return () => clearInterval(t);
   }, [load]);
 
-  const running = !!st?.shootout || stage === "play";
+  const running = !!st?.shootout;
   useEffect(() => {
     if (!running) return;
     // Only time spent looking at the screen counts, so a backgrounded phone doesn't run the scene out.
@@ -165,17 +153,6 @@ export default function ShootoutWatcher() {
     }, 250);
     return () => clearInterval(t);
   }, [running]);
-
-  // The test run: when the clock runs out you are "dead" for a few seconds, then it is explained.
-  useEffect(() => {
-    if (stage === "play" && left <= 0) setStage("dead");
-  }, [stage, left]);
-  useEffect(() => {
-    if (stage !== "dead") return;
-    fetch("/api/shootout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "demo-done" }) }).catch(() => {});
-    const t = setTimeout(() => setStage("reveal"), 3800);
-    return () => clearTimeout(t);
-  }, [stage]);
 
   async function post(body: Record<string, unknown>) {
     setBusy(true);
@@ -231,49 +208,6 @@ export default function ShootoutWatcher() {
           )}
         </div>
       </Cinema>
-    );
-  }
-
-  // The test run.
-  if (stage === "play" || stage === "dead") {
-    const fake: Shoot = { role: "defender", shooterName: "Unknown gunman", defenderName: "You", city: demoCity, endsAt: 0, msLeft: left };
-    return (
-      <>
-        <Cinema s={fake} left={left} total={DEMO_TOTAL_MS}>
-          {stage === "play" && (
-                    <div style={{ width: "100%", maxWidth: 380, background: "rgba(12,16,14,.88)", border: "1px solid #8a2f2f", borderRadius: 8, padding: 10, color: "#c9bfa6", fontSize: 12, textAlign: "center" }}>
-              Someone is firing on you. Get down and hold on.
-            </div>
-          )}
-        </Cinema>
-        {stage === "dead" && (
-          <div style={{ position: "fixed", inset: 0, zIndex: 10000, display: "grid", placeItems: "center", background: "rgba(0,0,0,0.35)", pointerEvents: "none" }}>
-            <div style={{ fontFamily: "Georgia, serif", fontSize: 34, letterSpacing: 6, color: "#c0322e", textShadow: "0 0 18px rgba(160,10,10,.7)" }}>YOU'RE DEAD</div>
-          </div>
-        )}
-      </>
-    );
-  }
-
-  if (stage === "reveal") {
-    return (
-      <div style={{ position: "fixed", inset: 0, zIndex: 9999, display: "grid", placeItems: "center", padding: 20, background: "#0a0707", touchAction: "none" }}>
-        <div style={{ maxWidth: 360, textAlign: "center", color: "#c9bfa6" }}>
-          <div style={{ fontFamily: "Georgia, serif", fontSize: 26, letterSpacing: 4, color: "#e9e1cd" }}>THIS WAS A TEST</div>
-          <p style={{ fontSize: 13, lineHeight: 1.5, marginTop: 14 }}>
-            Nobody fired on you. You're alive, and nothing on your account has changed.
-          </p>
-          <p style={{ fontSize: 13, lineHeight: 1.5 }}>
-            This is a new feature. If a player with no crew is shot at, they and the shooter get two minutes like that: run, fight back, or choose in advance what happens on the Whack page.
-          </p>
-          <button
-            onClick={() => setStage("off")}
-            style={{ marginTop: 16, padding: "9px 22px", fontSize: 13, borderRadius: 6, border: "1px solid #b0904a", background: "linear-gradient(180deg, #8a7038, #4d3d1c)", color: "#f7efdb" }}
-          >
-            Back to the game
-          </button>
-        </div>
-      </div>
     );
   }
 
