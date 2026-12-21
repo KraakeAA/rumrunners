@@ -32,7 +32,7 @@ function AllowPair() {
     }
   }
   async function reset() {
-    if (!window.confirm("Forget every address seen so far? Players will only be paired from new activity. The admin duplicate-account lists keep their history.")) return;
+    if (!window.confirm("DELETE every saved address and sign-up address for every player? The shared-address lists will be empty and nobody is paired until they play again. This cannot be undone.")) return;
     setMsg("");
     try {
       const r = await fetch("/api/admin/allowpair", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reset: true }) });
@@ -64,9 +64,9 @@ function AllowPair() {
             Put back
           </button>
           <div style={{ marginTop: 8, paddingTop: 6, borderTop: "1px solid #3a3325" }}>
-            <div style={{ color: "#b7ad93", fontSize: 11, marginBottom: 4 }}>Head administrator only. Forgets all addresses seen so far.</div>
+            <div style={{ color: "#b7ad93", fontSize: 11, marginBottom: 4 }}>Head administrator only. Deletes every saved address so the shared-address lists start empty. Cannot be undone.</div>
             <button type="button" onClick={() => void reset()} style={{ fontSize: 11, padding: "2px 8px", cursor: "pointer" }}>
-              Reset connection history
+              Wipe all saved addresses
             </button>
           </div>
           {msg && <div style={{ marginTop: 6, color: "#c9a06a" }}>{msg}</div>}
