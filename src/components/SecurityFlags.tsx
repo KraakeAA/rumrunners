@@ -10,6 +10,7 @@ const KIND: Record<string, string> = {
   "taps-soft": "Some scripted clicks",
   webdriver: "Automated browser",
   "no-page": "Actions with no game page",
+  "no-token": "Actions with no ticket",
   timing: "Robot timing",
   honeypot: "Hit the hidden trap",
   "repeat-scripter": "Repeat scripter"
