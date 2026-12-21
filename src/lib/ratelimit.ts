@@ -18,7 +18,16 @@ export function tooMany(key: string, max: number, windowMs: number): boolean {
   return false;
 }
 
+// The player's address. The first value in x-forwarded-for is whatever the sender typed, so a script can fake it.
+// The proxy in front of us adds the real address at the END of the list, so we read from the end. TRUSTED_PROXY_HOPS
+// (default 1) is how many proxies sit in front of the game; raise it if every address looks like a Railway one.
 export function clientIp(req: Request): string {
   const fwd = req.headers.get("x-forwarded-for");
-  return (fwd ? fwd.split(",")[0] : req.headers.get("x-real-ip") ?? "unknown").trim();
+  if (fwd) {
+    const parts = fwd.split(",").map((x) => x.trim()).filter(Boolean);
+    const hops = Math.max(1, Number(process.env.TRUSTED_PROXY_HOPS) || 1);
+    const pick = parts[Math.max(0, parts.length - hops)];
+    if (pick) return pick;
+  }
+  return (req.headers.get("x-real-ip") ?? "unknown").trim();
 }
