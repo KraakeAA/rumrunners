@@ -2,7 +2,8 @@
 // A person taps unevenly and sleeps. A script clicks to a clock and never stops. Signs checked:
 //  - Rhythm: 80 actions in 10 minutes whose gaps are almost identical (a timer firing). Puts the account in The Sewer.
 //  - Fake taps: the page reports clicks that were not real finger or mouse events (see /api/pulse). Same.
-//  - No sleep: active in 40 or more of the last 48 half-hours. Flag for an admin only.
+//  - Timing: the same action repeated with an almost identical gap every time, to the thousandth of a second, which is
+//    what a script waiting out a cooldown does. A person is early or late by a different amount each time. Puts the account in The Sewer.
 //  - No page: lots of actions but no heartbeat from the game page (a raw script). Flag for an admin only.
 // The timings are kept in memory only and are never stored.
 import { prisma } from "@/lib/prisma";
@@ -10,10 +11,9 @@ import { staffLevel } from "@/lib/staff";
 import { FIRST_SENTENCE_SECONDS, REPEAT_SENTENCE_SECONDS, SCRIPT_JAIL_REASON } from "@/lib/scripters";
 
 const times = new Map<string, number[]>();
-const buckets = new Map<string, Set<number>>();
+const byPath = new Map<string, number[]>();
 const lastFlag = new Map<string, number>();
 const lastPulse = new Map<string, number>();
-const HALF_HOUR = 30 * 60_000;
 const SIX_HOURS = 6 * 60 * 60_000;
 const WEEK = 7 * 24 * 60 * 60_000;
 
@@ -78,10 +78,10 @@ export function notePulse(userId: string): void {
 }
 
 // Called once for every action (a call that changes something) by a signed-in player.
-export function noteAction(userId: string): void {
+export function noteAction(userId: string, path = ""): void {
   const now = Date.now();
 
-    const ts = times.get(userId) ?? [];
+  const ts = times.get(userId) ?? [];
   // Some routes look up the signed-in player twice for one tap. Count that as one action.
   if (ts.length > 0 && now - ts[ts.length - 1] < 200) return;
   ts.push(now);
@@ -101,20 +101,34 @@ export function noteAction(userId: string): void {
     void raise(userId, "no-page", `${ts.length} actions in 10 minutes but no heartbeat from the game page. Possibly a script calling the server directly (or a blocker stopping the page's heartbeat).`, false);
   }
 
-  const b = buckets.get(userId) ?? new Set<number>();
-  const cur = Math.floor(now / HALF_HOUR);
-  b.add(cur);
-  for (const x of b) if (x < cur - 47) b.delete(x);
-  buckets.set(userId, b);
-  if (b.size >= 40) void raise(userId, "no-sleep", `Active in ${b.size} of the last 48 half-hours.`, false);
+  // Timing: look at the gaps between the same kind of action (same address), when each gap is long enough to be a cooldown.
+  if (path) {
+    const key = `${userId}:${path}`;
+    const list = byPath.get(key) ?? [];
+    if (list.length > 0 && now - list[list.length - 1] > 3 * 60 * 60_000) list.length = 0; // a long break starts over
+    list.push(now);
+    if (list.length > 31) list.shift();
+    byPath.set(key, list);
+    if (list.length >= 31) {
+      const gaps: number[] = [];
+      for (let k = 1; k < list.length; k++) gaps.push(list[k] - list[k - 1]);
+      const mean = gaps.reduce((a, c) => a + c, 0) / gaps.length;
+      const sd = Math.sqrt(gaps.reduce((a, c) => a + (c - mean) ** 2, 0) / gaps.length);
+      const spread = Math.max(...gaps) - Math.min(...gaps);
+      if (Math.min(...gaps) >= 4000 && sd < 70 && spread < 400) {
+        void raise(userId, "timing", `${path}: 30 repeats in a row, each ${(mean / 1000).toFixed(2)}s after the last, never more than ${Math.round(spread)}ms apart in timing. A person cannot be that exact.`, true);
+      }
+    }
+  }
 
   if (times.size > 20000) {
     for (const [k, v] of times) if (now - v[v.length - 1] > 10 * 60_000) times.delete(k);
-    for (const [k, v] of buckets) if (v.size === 0) buckets.delete(k);
+    for (const [k, v] of byPath) if (now - v[v.length - 1] > 3 * 60 * 60_000) byPath.delete(k);
   }
 }
 
 // Forget the timing history once a player has passed the check, so old clicks can't flag them again straight away.
 export function clearWatch(userId: string): void {
   times.delete(userId);
+  for (const k of byPath.keys()) if (k.startsWith(`${userId}:`)) byPath.delete(k);
 }
