@@ -268,14 +268,31 @@ export function CasinoSection({
     return () => window.clearInterval(t);
   }, []);
 
+    // The owner's figures (chips, profit, plays) update the moment someone plays, through a live line to the server.
+  // A slow reload every 30 seconds backs it up in case the line drops.
   useEffect(() => {
-    if (casino?.isMine) {
-      const unlimited = casino.maxBet >= UNLIMITED_BET;
-      setNoLimit(unlimited);
-      setMaxBetInput(unlimited ? "" : String(casino.game === "Slots" ? snapSlotMaxBet(casino.maxBet) : casino.maxBet));
-    }
-  }, [casino?.isMine, casino?.maxBet]);
-
+    if (!casino?.isMine) return;
+    let wait: number | undefined;
+    const soon = () => {
+      // Many plays at once reload just once.
+      if (wait !== undefined) return;
+      wait = window.setTimeout(() => {
+        wait = undefined;
+        reload();
+      }, 300);
+    };
+    const line = new EventSource(`/api/venues/casino/live?city=${encodeURIComponent(casino.city)}&game=${encodeURIComponent(casino.game)}`);
+    line.onmessage = soon;
+    const slow = window.setInterval(() => {
+      if (document.visibilityState === "visible") reload();
+    }, 30000);
+    return () => {
+      line.close();
+      window.clearInterval(slow);
+      if (wait !== undefined) window.clearTimeout(wait);
+    };
+  }, [casino?.isMine, casino?.city, casino?.game, reload]);
+  
   async function act(payload: Record<string, unknown>) {
     setBusy(true);
     setMsg("");
