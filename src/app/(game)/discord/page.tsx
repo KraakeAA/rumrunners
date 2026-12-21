@@ -10,14 +10,15 @@ const bar: CSSProperties = {
   fontSize: 15,
   color: "#f7efdb",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-  borderTop: "1px solid #b0904a",
-  borderBottom: "1px solid #b0904a",
+  border: "1px solid #b0904a",
+  borderRadius: "9px 9px 0 0",
   textShadow: "0 1px 2px #000"
 };
 
 const box: CSSProperties = {
   border: "1px solid #6b5d3a",
   borderTop: 0,
+  borderRadius: "0 0 9px 9px",
   background: "#1f2a25",
   padding: "14px 12px",
   textAlign: "center",
@@ -51,7 +52,7 @@ export default function DiscordPage() {
             textDecoration: "none",
             background: "linear-gradient(180deg, #f4d77a, #c9a23c)",
             border: "1px solid #a08340",
-            borderRadius: 4,
+            borderRadius: 8,
             boxShadow: "0 1px 4px rgba(0,0,0,0.5)"
           }}
         >
