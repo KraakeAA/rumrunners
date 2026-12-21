@@ -1,3 +1,4 @@
+import { hasPerk } from "@/lib/crew-perks";
 import { isAdminUser } from "@/lib/admin-bypass";
 
 import { denyIfDead } from "@/lib/alive";
@@ -33,6 +34,7 @@ async function getPlayer() {
     where: { userId },
     select: {
       id: true,
+      crewId: true,
       cargo: true,
       smokes: true,
       equippedCarId: true,
@@ -281,7 +283,7 @@ export async function POST(request: Request) {
         await lockPlayer(tx, userId);
         const me = await tx.player.findUnique({
           where: { id: player!.id },
-          select: { id: true, currentCity: true, equippedCarId: true, driveArrivesAt: true, smokes: true, cargo: true },
+          select: { id: true, crewId: true, currentCity: true, equippedCarId: true, driveArrivesAt: true, smokes: true, cargo: true },
         });
         if (!me) throw new Error("NO_PLAYER");
         if (me.currentCity !== player!.currentCity) throw new Error("CHANGED");
@@ -299,9 +301,8 @@ export async function POST(request: Request) {
           data: { money: { decrement: fuel } },
         });
         if (paid.count !== 1) throw new Error("FUEL:" + fuel);
-
-        // A rough road can knock the car about; slow, battered cars suffer most.
-                const crashed = Math.random() * 100 < crashChance(model, car.damage);
+                // A rough road can knock the car about; slow, battered cars suffer most.
+        const crashed = Math.random() * 100 < crashChance(model, car.damage);
         const hurt = crashed
           ? Math.min(MAX_DAMAGE - car.damage, CRASH_DAMAGE_MIN + Math.floor(Math.random() * (CRASH_DAMAGE_MAX - CRASH_DAMAGE_MIN + 1)))
           : 0;
@@ -325,7 +326,8 @@ export async function POST(request: Request) {
 
         // Admins get border heat too, so it can be tested on an admin account.
         const heated = cargoTotal(cargoOf(me.cargo)) > 0;
-        const wait = driveMinutes(model, milesBetween(me.currentCity, destination), damage);
+        // The Rail pass crew perk: a quarter off the wait, for a drive too.
+        const wait = Math.max(1, Math.round(driveMinutes(model, milesBetween(me.currentCity, destination), damage) * ((await hasPerk(tx, me.crewId, "rail", now.getTime())) ? 0.75 : 1)));
         const until = new Date(now.getTime() + wait * 60 * 1000);
         const moved = await tx.player.updateMany({
           where: { id: me.id, currentCity: me.currentCity },
@@ -403,7 +405,7 @@ export async function POST(request: Request) {
     }
 
     // Every railway journey takes the same time.
-    const minutes = RAIL_MINUTES;
+    const minutes = Math.max(1, Math.round(RAIL_MINUTES * ((await hasPerk(prisma, player.crewId, "rail", now.getTime())) ? 0.75 : 1)));
     const cooldownUntil = new Date(now.getTime() + minutes * 60 * 1000);
     const userId = sessionUser;
     if (!userId) return NextResponse.json({ error: "You must be logged in to travel." }, { status: 401 });
