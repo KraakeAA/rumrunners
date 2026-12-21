@@ -33,7 +33,7 @@ const GOLD = "#b0904a";
 const LINE = "#6b5d3a";
 
 const wrap: CSSProperties = { width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 };
-const panel: CSSProperties = { border: `1px solid ${LINE}`, background: "#1f2a25", color: "#f1e8d3", fontSize: 13 };
+const panel: CSSProperties = { border: `1px solid ${LINE}`, borderRadius: 9, overflow: "hidden", background: "#1f2a25", color: "#f1e8d3", fontSize: 13 };
 const bar: CSSProperties = {
   padding: "6px 8px",
   textAlign: "center",
@@ -57,7 +57,7 @@ const input: CSSProperties = {
   height: 32,
   padding: "0 8px",
   border: `1px solid ${LINE}`,
-  borderRadius: 3,
+  borderRadius: 8,
   background: "#0e1411",
   color: "#f7efdb",
   fontSize: 16,
@@ -68,7 +68,7 @@ const input: CSSProperties = {
 const primary: CSSProperties = {
   padding: "7px 14px",
   border: `1px solid ${GOLD}`,
-  borderRadius: 3,
+  borderRadius: 8,
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
   color: "#f7efdb",
   fontSize: 13,
@@ -79,7 +79,7 @@ const primary: CSSProperties = {
 const secondary: CSSProperties = {
   padding: "7px 14px",
   border: `1px solid ${LINE}`,
-  borderRadius: 3,
+  borderRadius: 8,
   background: "#171d1a",
   color: "#e4dac3",
   fontSize: 13,
@@ -350,8 +350,7 @@ export default function EscrowSection({
         </button>
       </div>
     );
-
-    return (
+        return (
       <div style={wrap}>
         <div style={panel}>
           <div style={bar}>Escrow Trade</div>
