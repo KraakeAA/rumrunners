@@ -8,6 +8,7 @@ import { rankForLevel } from "@/lib/ranks";
 import { bustChance, sentenceFor } from "@/lib/jail";
 import { userTag } from "@/lib/mailtext";
 import { STORY_NAMES } from "@/lib/storynames";
+import { SCRIPT_JAIL_REASON } from "@/lib/scripters";
 
 // Computer-run filler accounts. They are ordinary players in every list, profile and fight,
 // but nobody can sign in to them: their password is random and thrown away.
@@ -227,7 +228,7 @@ async function createMissing(names: string[]) {
       });
     } catch (e) {
       // Two servers starting at once can both try; the second just loses.
-      if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")) throw e;
+            if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")) throw e;
     }
   }
 }
@@ -292,7 +293,8 @@ async function npcTick() {
 
   // Everyone locked up right now: someone out on the street may try to break them out.
   const inside = await prisma.player.findMany({
-    where: { jailUntil: { gt: now }, health: { gt: 0 }, username: { notIn: STORY_NAMES } },
+    // Nobody in The Sewer is on the list: the street can't bust out a suspected scripter.
+    where: { jailUntil: { gt: now }, health: { gt: 0 }, username: { notIn: STORY_NAMES }, OR: [{ jailReason: null }, { jailReason: { not: SCRIPT_JAIL_REASON } }] },
     select: { id: true, username: true, jailSecurity: true, bustNotices: true, isNpc: true }
   });
 
