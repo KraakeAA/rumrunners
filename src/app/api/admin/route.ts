@@ -242,7 +242,7 @@ export async function GET(req: Request) {
         where: {
           ...(LOG_GROUPS[group] ? { action: { in: LOG_GROUPS[group] } } : {}),
           ...(q
-                          ? { OR: [{ adminName: { contains: q, mode: "insensitive" as const } }, { targetName: { contains: q, mode: "insensitive" as const } }] }
+            ? { OR: [{ adminName: { contains: q, mode: "insensitive" as const } }, { targetName: { contains: q, mode: "insensitive" as const } }] }
             : {})
         },
         orderBy: { createdAt: "desc" },
@@ -328,7 +328,7 @@ export async function GET(req: Request) {
       const since = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
       const [escrows, sales] = await Promise.all([
         prisma.escrow.findMany({
-          where: { status: "completed", completedAt: { gte: since } },
+                    where: { status: "completed", completedAt: { gte: since } },
                     orderBy: { completedAt: "desc" },
           take: 100,
           include: { items: true }
@@ -455,7 +455,7 @@ export async function GET(req: Request) {
       })
     ]);
     return NextResponse.json({
-            headAdmin: admin.headAdmin,
+      headAdmin: admin.headAdmin,
       cars: CARS.map((c) => ({ key: c.key, name: c.name })),
       cities: SHIP_CITIES,
       casinos: casinos.map((c) => ({ id: c.id, label: `${c.game} in ${c.city}`, owner: c.owner?.username ?? "" })),
@@ -612,7 +612,7 @@ export async function POST(req: Request) {
       message = days > 0 ? `${target.username} is banned for ${days} day${days === 1 ? "" : "s"}.` : `${target.username} is banned permanently.`;
     } else if (action === "removeemail") {
       // Takes the address off the account. The player can sign in with their username, and because the account
-            // is now unverified they can enter a new e-mail themselves. Until then they can't list or buy on the markets.
+      // is now unverified they can enter a new e-mail themselves. Until then they can't list or buy on the markets.
       if (target.user.isAdmin) throw new Refuse("You can't do that to an admin.");
       if (target.user.staffRole === "MODERATOR" && !(await requireStaff(3))) throw new Refuse("Only an admin can do that to a moderator.");
       await prisma.user.update({
@@ -638,7 +638,7 @@ export async function POST(req: Request) {
       const targetUser = await prisma.user.findUnique({ where: { id: target.userId }, select: { isAdmin: true, staffRole: true } });
       const noHeadYet = (await prisma.user.count({ where: { isAdmin: true, staffRole: "HEAD_ADMIN" } })) === 0;
       const isBen = (name: string) => name.toLowerCase() === HEAD_ADMIN_USERNAME.toLowerCase();
-      if (role === "headadmin" && !isBen(target.username)) throw new Refuse(`Only ${HEAD_ADMIN_USERNAME} can be head administrator.`);
+            if (role === "headadmin" && !isBen(target.username)) throw new Refuse(`Only ${HEAD_ADMIN_USERNAME} can be head administrator.`);
       // The first head administrator is made by ${HEAD_ADMIN_USERNAME} himself, from his own admin account.
       const firstHead = role === "headadmin" && noHeadYet && isBen(admin.username) && isBen(target.username);
       if (target.id === admin.id && !firstHead) {
@@ -756,7 +756,7 @@ export async function POST(req: Request) {
       if (target.username.toLowerCase() === HEAD_ADMIN_USERNAME.toLowerCase()) throw new Refuse(`${HEAD_ADMIN_USERNAME} can't be renamed.`);
       if (newName.toLowerCase() === HEAD_ADMIN_USERNAME.toLowerCase() && !(admin.headAdmin && target.id === admin.id)) throw new Refuse(`The name ${HEAD_ADMIN_USERNAME} is kept for the head administrator.`);
       const clash = await prisma.player.findFirst({ where: { username: { equals: newName, mode: "insensitive" }, NOT: { id: target.id } }, select: { id: true } });
-            const ghost = await prisma.pastLife.findFirst({ where: { username: { equals: newName, mode: "insensitive" }, NOT: { userId: target.userId } }, select: { id: true } });
+      const ghost = await prisma.pastLife.findFirst({ where: { username: { equals: newName, mode: "insensitive" }, NOT: { userId: target.userId } }, select: { id: true } });
       if (clash || ghost) throw new Refuse("That name is already taken.");
       const oldName = target.username;
       await prisma.$transaction(async (tx) => {
@@ -811,6 +811,8 @@ export async function POST(req: Request) {
       message = `${target.username}'s organised crime wait is cleared.`;
     } else if (action === "release") {
       await prisma.player.update({ where: { id: target.id }, data: { jailUntil: null, jailReason: null } });
+      // Also lifts the human check, in case they were in The Sewer.
+      await prisma.user.update({ where: { id: target.userId }, data: { humanCheckAt: null } });
       message = `${target.username} is out of jail.`;
     } else if (action === "givecar") {
       const model = carModel(String(body.model ?? ""));
