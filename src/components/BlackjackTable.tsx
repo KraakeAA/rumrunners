@@ -79,8 +79,9 @@ const css = `
 /* On a split, the second card slides across the felt to start the new hand (no spin). */
 .bj-card.slide { animation: bjSlide .45s cubic-bezier(.2,.7,.3,1) both; }
 /* A doubled hand's last card is dealt sideways, like at a real table. */
-.bj-card.dbl { animation-name: bjDealSide; margin-left: calc(-3.6 * var(--u)); margin-top: calc(2.2 * var(--u)); }
-.bj-card + .bj-card { margin-left: calc(-7.4 * var(--u)); }
+.bj-card.dbl { animation-name: bjDealSide; margin-top: calc(2.2 * var(--u)); }
+/* Cards sit side by side with a small gap, never on top of each other, so every card can be read. */
+.bj-card + .bj-card { margin-left: calc(.8 * var(--u)); }
 .bj-back { background: repeating-linear-gradient(45deg, #8c2f2f 0 calc(1.1 * var(--u)), #6a2020 calc(1.1 * var(--u)) calc(2.2 * var(--u))); border: calc(.55 * var(--u)) solid #fbf7ec; box-sizing: border-box; }
 .bj-card.img { background: transparent; border: 0; box-shadow: none; border-radius: calc(.7 * var(--u)); }
 .bj-card .rk { position: absolute; left: calc(.9 * var(--u)); top: calc(.5 * var(--u)); font-size: calc(3.4 * var(--u)); font-weight: 700; line-height: 1; text-align: center; }
@@ -145,7 +146,7 @@ const DENOMS = [
   { v: 500, c: "#e0a63a", d: "#a8751a" },
   { v: 100, c: "#3b6fb8", d: "#24457a" },
   { v: 25, c: "#3f9a46", d: "#256a2b" },
-  { v: 5, c: "#c0392b", d: "#8a2418" },
+    { v: 5, c: "#c0392b", d: "#8a2418" },
   { v: 1, c: "#e8e8e8", d: "#a8a8a8" }
 ];
 
@@ -412,7 +413,7 @@ export default function BlackjackTable({
                     <ChipStack
                       kind="bet"
                       amount={h.bet}
-                      label={profit > 0 && !split ? gbp(h.bet + profit) : gbp(h.bet)}
+                                            label={profit > 0 && !split ? gbp(h.bet + profit) : gbp(h.bet)}
                       cls={lost ? "sweep" : "drop"}
                       delay={lost ? rd + 0.3 : 0}
                       popDelay={profit > 0 && !split ? rd + 0.55 : undefined}
