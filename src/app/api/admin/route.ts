@@ -328,7 +328,7 @@ export async function GET(req: Request) {
       const since = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
       const [escrows, sales] = await Promise.all([
         prisma.escrow.findMany({
-                    where: { status: "completed", completedAt: { gte: since } },
+          where: { status: "completed", completedAt: { gte: since } },
                     orderBy: { completedAt: "desc" },
           take: 100,
           include: { items: true }
@@ -372,7 +372,7 @@ export async function GET(req: Request) {
         if (gold > 0) parts.push(`${gold.toLocaleString("en-GB")} gold`);
         for (const i of mine) if (i.kind !== "cash" && i.kind !== "gold") parts.push(i.carName || i.kind);
         return parts.length > 0 ? parts.join(", ") : "nothing";
-      };
+              };
       return NextResponse.json({
         trades: escrows.map((e) => {
           const aGives = gives(e.items, e.aId);
@@ -552,7 +552,7 @@ export async function POST(req: Request) {
           });
         }
         // Racket takings that have built up but not been collected start again from now.
-                                                       await tx.playerRacket.updateMany({ data: { lastCollectAt: now } });
+        await tx.playerRacket.updateMany({ data: { lastCollectAt: now } });
         return { players: players.count, crews: crews.count, casinos: casinos.count, factories: factories.count };
       });
       await getGameStats(true).catch(() => {}); // the Statistics page shows the wipe straight away
@@ -626,6 +626,18 @@ export async function POST(req: Request) {
         }
       });
       message = `${target.username}'s e-mail address has been removed. They must add a new one before they can list or buy on the markets.`;
+    } else if (action === "verifyemail") {
+      // Marks the address as verified without the player having to click the e-mailed link (for people whose
+      // mail never arrives). Admins only. It is written to the staff log like every other action.
+      const u = await prisma.user.findUnique({ where: { id: target.userId }, select: { email: true, emailVerifiedAt: true } });
+      if (!u) throw new Refuse("No such account.");
+      if (u.email.endsWith("@removed.invalid")) throw new Refuse("They have no e-mail address to verify.");
+      if (u.emailVerifiedAt) throw new Refuse("Their e-mail is already verified.");
+      await prisma.user.update({
+        where: { id: target.userId },
+        data: { emailVerifiedAt: new Date(), emailVerifyToken: null, emailVerifySentAt: null }
+      });
+      message = `${target.username}'s e-mail address is now verified.`;
     } else if (action === "unban") {
       await prisma.user.update({
         where: { id: target.userId },
@@ -636,9 +648,9 @@ export async function POST(req: Request) {
       const role = String(body.role ?? "");
       if (!["none", "helper", "moderator", "admin", "headadmin"].includes(role)) throw new Refuse("Pick a role.");
       const targetUser = await prisma.user.findUnique({ where: { id: target.userId }, select: { isAdmin: true, staffRole: true } });
-      const noHeadYet = (await prisma.user.count({ where: { isAdmin: true, staffRole: "HEAD_ADMIN" } })) === 0;
+            const noHeadYet = (await prisma.user.count({ where: { isAdmin: true, staffRole: "HEAD_ADMIN" } })) === 0;
       const isBen = (name: string) => name.toLowerCase() === HEAD_ADMIN_USERNAME.toLowerCase();
-            if (role === "headadmin" && !isBen(target.username)) throw new Refuse(`Only ${HEAD_ADMIN_USERNAME} can be head administrator.`);
+      if (role === "headadmin" && !isBen(target.username)) throw new Refuse(`Only ${HEAD_ADMIN_USERNAME} can be head administrator.`);
       // The first head administrator is made by ${HEAD_ADMIN_USERNAME} himself, from his own admin account.
       const firstHead = role === "headadmin" && noHeadYet && isBen(admin.username) && isBen(target.username);
       if (target.id === admin.id && !firstHead) {
@@ -746,7 +758,7 @@ export async function POST(req: Request) {
     } else if (action === "removeshield") {
       await prisma.player.update({ where: { id: target.id }, data: { shieldUntil: null } });
       message = `${target.username}'s new-player protection is gone.`;
-          } else if (action === "clearheat") {
+    } else if (action === "clearheat") {
       await prisma.player.update({ where: { id: target.id }, data: { borderHeat: 0, borderHeatAt: null } });
       message = `${target.username}'s border heat is cleared.`;
     } else if (action === "renameplayer") {
