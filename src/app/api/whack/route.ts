@@ -1,4 +1,5 @@
 import { isHiddenStaff } from "@/lib/staff";
+import { sharesConnection, SAME_CONNECTION_MESSAGE } from "@/lib/sameconn";
 import { userTag } from "@/lib/mailtext";
 import { lockPlayerId } from "@/lib/lock";
 import { cancelLedOc } from "@/lib/oc";
@@ -228,8 +229,9 @@ export async function POST(req: Request) {
         if (!target) throw new Refuse("There is nobody by that name.");
         const targetUser = await tx.user.findUnique({ where: { id: target.userId }, select: { isAdmin: true, staffRole: true } });
         if (isHiddenStaff(targetUser)) throw new Refuse("There is nobody by that name.");
-                if (isStoryName(target.username)) throw new Refuse("The detectives won't touch that name. If he's your mission target, he's waiting for you on the Whack page.");
+        if (isStoryName(target.username)) throw new Refuse("The detectives won't touch that name. If he's your mission target, he's waiting for you on the Whack page.");
         if (target.id === me.id) throw new Refuse("You can't hire a detective to find yourself.");
+        if (!admin && (await sharesConnection(userId, target.userId))) throw new Refuse(SAME_CONNECTION_MESSAGE);
         if (target.health <= 0) throw new Refuse("That man is already dead.");
         if (!admin && isShielded(target, now)) throw new Refuse("That player is new to the city and under protection.");
         if (!admin && me.crewId && target.crewId === me.crewId) throw new Refuse("He is in your own crew. You can't hire a man to find your own. If you want him dead, betray him from the Crew page.");
@@ -318,6 +320,7 @@ export async function POST(req: Request) {
         }
         const shotUser = await tx.user.findUnique({ where: { id: target.userId }, select: { isAdmin: true, staffRole: true } });
         if (isHiddenStaff(shotUser)) throw new Refuse("The trail has gone cold.");
+        if (!admin && (await sharesConnection(userId, target.userId))) throw new Refuse(SAME_CONNECTION_MESSAGE);
         if (!admin && isShielded(target, now)) throw new Refuse("That player is under protection.");
         if (!admin && me.crewId && target.crewId === me.crewId) throw new Refuse("He is in your own crew. You can't shoot your own. If you want him dead, betray him from the Crew page.");
         // Holed up in a safe house: nobody can get to him in there.
@@ -375,7 +378,7 @@ export async function POST(req: Request) {
         if (!admin) {
           if (me.bullets < cost) throw new Refuse(`You need ${cost.toLocaleString("en-GB")} bullets for that and only have ${me.bullets.toLocaleString("en-GB")}.`);
           // Spent whether he dies or not.
-                    const spent = await tx.player.updateMany({
+          const spent = await tx.player.updateMany({
             where: { id: me.id, bullets: { gte: cost } },
             data: { bullets: { decrement: cost } }
           });
