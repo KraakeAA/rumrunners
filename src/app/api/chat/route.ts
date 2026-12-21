@@ -12,6 +12,9 @@ const SHOWN = 60; // lines shown
 const MAX_LEN = 300;
 const KEEP_DAYS = 7;
 
+// The reactions players can leave on a line.
+const REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "👎"];
+
 // A picture in a chat line, written out as words for the little reply preview.
 const picWords = (body: string) => body.replace(new RegExp(IMG_TAG.source, "gi"), "📷 Picture").trim();
 
@@ -151,6 +154,24 @@ export async function GET(req: Request) {
     }
   });
 
+  // Reactions on the lines being shown: how many of each, and which one is yours. Blocked players' reactions are left out.
+  const ids = rows.map((r) => r.id);
+  const reactRows = ids.length
+    ? await prisma.chatReaction.findMany({
+        where: { messageId: { in: ids }, ...(blockedIds.length ? { playerId: { notIn: blockedIds } } : {}) },
+        select: { messageId: true, playerId: true, emoji: true }
+      })
+    : [];
+  const reactsBy = new Map<string, Map<string, { n: number; mine: boolean }>>();
+  for (const r of reactRows) {
+    const per = reactsBy.get(r.messageId) ?? new Map<string, { n: number; mine: boolean }>();
+    const cur = per.get(r.emoji) ?? { n: 0, mine: false };
+    cur.n += 1;
+    if (r.playerId === me.id) cur.mine = true;
+    per.set(r.emoji, cur);
+    reactsBy.set(r.messageId, per);
+  }
+
   return NextResponse.json(
     {
     canPost: canPostBase,
@@ -184,6 +205,7 @@ export async function GET(req: Request) {
               }
           : null,
         reports: staff >= 2 ? m.reports : 0,
+        reacts: Array.from(reactsBy.get(m.id)?.entries() ?? []).map(([e, v]) => ({ e, n: v.n, mine: v.mine })),
         at: m.createdAt.toISOString()
       }))
     },
@@ -304,9 +326,10 @@ export async function POST(req: Request) {
 
     // Now and then, clear out old lines so the table stays small.
     if (Math.random() < 0.02) {
-      await prisma.chatMessage
-        .deleteMany({ where: { createdAt: { lt: new Date(Date.now() - KEEP_DAYS * 86_400_000) } } })
-        .catch(() => {});
+      const cutoff = new Date(Date.now() - KEEP_DAYS * 86_400_000);
+      await prisma.chatReaction.deleteMany({ where: { createdAt: { lt: cutoff } } }).catch(() => {});
+      await prisma.chatMessage.deleteMany({ where: { createdAt: { lt: cutoff } } }).catch(() => {});
+      await prisma.pokerChatLine.deleteMany({ where: { createdAt: { lt: cutoff } } }).catch(() => {});
     }
     return NextResponse.json({ ok: true });
   }
@@ -333,6 +356,30 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
 
+  // Leave an emoji on a line. Tapping the same one again takes it off, a different one swaps it.
+  if (action === "react") {
+    const unverified = await denyIfUnverified(userId);
+    if (unverified) return unverified;
+    if (staff < 2 && tooMany(`chat-react:${me.id}`, 20, 10_000)) return NextResponse.json({ error: "Slow down." }, { status: 429 });
+    const emoji = String(body.emoji ?? "");
+    if (!REACTIONS.includes(emoji)) return NextResponse.json({ error: "That reaction isn't available." }, { status: 400 });
+    const id = String(body.id ?? "");
+    const msg = await prisma.chatMessage.findUnique({ where: { id }, select: { id: true, crewId: true, dmKey: true } });
+    if (!msg) return NextResponse.json({ error: "That line has gone." }, { status: 404 });
+    if (msg.dmKey && !msg.dmKey.split(":").includes(me.id)) return NextResponse.json({ error: "That line has gone." }, { status: 404 });
+    if (msg.crewId && msg.crewId !== me.crewId && staff < 2) return NextResponse.json({ error: "That line has gone." }, { status: 404 });
+
+    const existing = await prisma.chatReaction.findUnique({ where: { messageId_playerId: { messageId: id, playerId: me.id } }, select: { id: true, emoji: true } });
+    if (existing && existing.emoji === emoji) {
+      await prisma.chatReaction.delete({ where: { id: existing.id } }).catch(() => {});
+    } else if (existing) {
+      await prisma.chatReaction.update({ where: { id: existing.id }, data: { emoji } });
+    } else {
+      await prisma.chatReaction.create({ data: { messageId: id, playerId: me.id, emoji } }).catch(() => {});
+    }
+    return NextResponse.json({ ok: true });
+  }
+
   // Blocking hides a player's chat lines and stops their letters (it is the same block list as the mailbox).
   if (action === "block") {
     const target = await prisma.player.findFirst({
@@ -355,6 +402,7 @@ export async function POST(req: Request) {
   // Moderators and admins remove a line.
   if (action === "delete") {
     if (staff < 2) return NextResponse.json({ error: "Not allowed." }, { status: 403 });
+    await prisma.chatReaction.deleteMany({ where: { messageId: String(body.id ?? "") } });
     await prisma.chatMessage.deleteMany({ where: { id: String(body.id ?? "") } });
     return NextResponse.json({ ok: true });
   }
