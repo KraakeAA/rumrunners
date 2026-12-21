@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { sharesConnection, SAME_CONNECTION_MESSAGE } from "@/lib/sameconn";
 import { userTag } from "@/lib/mailtext";
 import { lockPlayer } from "@/lib/lock";
 import { prisma } from "@/lib/prisma";
@@ -134,6 +135,7 @@ export async function POST(req: Request) {
       if (!to) throw new Refuse("There is nobody by that name.");
       if (to.id === me.id) throw new Refuse("You can't send money to yourself.");
       if (to.health <= 0) throw new Refuse("That player is dead.");
+      if (await sharesConnection(userId, to.userId)) throw new Refuse(SAME_CONNECTION_MESSAGE);
 
       const { received, fee } = splitTransfer(amount);
 
