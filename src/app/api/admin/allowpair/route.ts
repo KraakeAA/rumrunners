@@ -20,8 +20,11 @@ export async function POST(req: Request) {
     const userId = await getSessionUserId();
     const me = userId ? await prisma.user.findUnique({ where: { id: userId }, select: { isAdmin: true, staffRole: true } }) : null;
     if (!isHeadAdmin(me)) return NextResponse.json({ error: "Only the head administrator can reset this." }, { status: 403 });
-    await resetConnectionHistory();
-    return NextResponse.json({ ok: true, message: "Done. Addresses seen before now no longer count. Players only pair up from new activity." });
+    const done = await resetConnectionHistory();
+    return NextResponse.json({
+      ok: true,
+      message: `Wiped ${done.addresses.toLocaleString("en-GB")} saved addresses and ${done.signups.toLocaleString("en-GB")} sign-up addresses. Everyone starts fresh and is only paired from new activity.`
+    });
   }
   const a = String(body.a ?? "").trim();
   const b = String(body.b ?? "").trim();
