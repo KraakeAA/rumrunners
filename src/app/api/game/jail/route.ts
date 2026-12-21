@@ -1,3 +1,4 @@
+import { hasPerk } from "@/lib/crew-perks";
 import { agilityBonus, levelOf } from "@/lib/training";
 import { lockPlayer } from "@/lib/lock";
 import { denyIfDead } from "@/lib/alive";
@@ -227,7 +228,8 @@ export async function POST(req: Request) {
         // A new player frees the odd one; the chance climbs with rank and Agility (see bustChance).
         // Prison Brew (stout) from the Speakeasy adds 10% while it lasts. Mission prisoners are easier (jailbreakChance).
         const base = job ? jailbreakChance(me, security) : bustChance(me.rankLevel, levelOf(me.agilityPts), security);
-        const chance = Math.min(0.95, base + boostNow(me.suppliesUsedAt, "bust", now.getTime()));
+        const crewBoost = (await hasPerk(tx, me.crewId, "breakout", now.getTime())) ? 0.1 : 0; // the Breakout crew perk
+        const chance = Math.min(0.95, base + boostNow(me.suppliesUsedAt, "bust", now.getTime()) + crewBoost);
         const success = Math.random() < chance;
 
         if (success) {
@@ -253,7 +255,7 @@ export async function POST(req: Request) {
             where: { id: me.id },
             data: {
               experience: newXp,
-              rankLevel: newLevel,
+                            rankLevel: newLevel,
               rank: await rankFor(tx, me.id, newLevel),
               bustWins: wins,
               bustStreak: streak,
