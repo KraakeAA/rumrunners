@@ -1,5 +1,6 @@
 "use client";
 
+import SecurityFlags from "@/components/SecurityFlags";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { rankForLevel } from "@/lib/ranks";
 import StaffLetters from "@/components/StaffLetters";
@@ -279,7 +280,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const [open, setOpen] = useState<Record<string, boolean>>({ wealth: true });
+    const [open, setOpen] = useState<Record<string, boolean>>({ wealth: true });
   const toggle = (k: string) => setOpen((o) => ({ ...o, [k]: !o[k] }));
 
   const [logGroup, setLogGroup] = useState("");
@@ -542,8 +543,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
     }
     setListBusy(false);
   }
-
-  async function act(body: Record<string, unknown>, after?: () => void) {
+    async function act(body: Record<string, unknown>, after?: () => void) {
     if (!t) return;
     setBusy(true);
     setErr("");
@@ -648,6 +648,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={bar}>Admin</div>
       <div style={box}>
+        <SecurityFlags onPick={(name) => { setQuery(name); find(name); }} />
         <div style={{ display: "flex", gap: 6 }}>
           <input
             value={query}
@@ -778,7 +779,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                     <span>
                       <strong>{e.admin}</strong>
-                      {e.target ? <span style={{ color: "#b7ad93" }}> to </span> : null}
+                                            {e.target ? <span style={{ color: "#b7ad93" }}> to </span> : null}
                       {e.target ? <strong>{e.target}</strong> : null}
                     </span>
                     <span style={{ ...sub, flexShrink: 0 }}>{when(e.at)}</span>
@@ -966,7 +967,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                   className="button"
                   disabled={busy || crewConfirm.trim().toLowerCase() !== crewSel.toLowerCase()}
                   onClick={() => crewAct({ action: "disbandcrew", crewName: crewSel, confirm: crewConfirm }, () => { setCrewSel(""); setCrewConfirm(""); })}
-                  style={{ ...btn, flexShrink: 0, background: "#7a2f2a", borderColor: "#b13f38" }}
+                                    style={{ ...btn, flexShrink: 0, background: "#7a2f2a", borderColor: "#b13f38" }}
                 >
                   Disband
                 </button>
@@ -1137,7 +1138,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
             </Grid>
             {full && t.sameIp.length > 0 && (
               <div>
-                <div style={{ fontSize: 10, color: "#b8944a", textTransform: "uppercase", letterSpacing: 0.8 }}>Same address as</div>
+                                <div style={{ fontSize: 10, color: "#b8944a", textTransform: "uppercase", letterSpacing: 0.8 }}>Same address as</div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 2 }}>
                   {t.sameIp.map((o) => (
                     <button
@@ -1319,7 +1320,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
             <Section title="Name, crew and removal" open={Boolean(open.manage)} onToggle={() => toggle("manage")}>
               <div style={{ display: "flex", gap: 6 }}>
                 <input
-                  value={newName}
+                                    value={newName}
                   maxLength={18}
                   placeholder="New name"
                   autoCapitalize="none"
@@ -1511,7 +1512,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                     <option value="bullets">Bullets</option>
                   </select>
                   <select value={mode} onChange={(e) => setMode(e.target.value)} style={{ ...field, flex: 1 }}>
-                    <option value="add">Add / take (use minus)</option>
+                                        <option value="add">Add / take (use minus)</option>
                     <option value="set">Set to</option>
                   </select>
                 </div>
@@ -1685,7 +1686,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
             </label>
             <div style={{ display: "flex", gap: 6 }}>
               <input
-                value={resetWord}
+                                value={resetWord}
                 placeholder="Type RESET EVERYTHING"
                 autoCapitalize="characters"
                 autoCorrect="off"
