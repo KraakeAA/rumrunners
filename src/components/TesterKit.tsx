@@ -198,9 +198,6 @@ export default function TesterKit() {
             <button type="button" disabled={busy || !targets.length} onClick={() => act({ action: "remove-targets" }, false)} style={btn}>
               Remove targets
             </button>
-            <button type="button" disabled={busy} onClick={() => act({ action: "cancel-shootout" }, true)} style={btn}>
-              Cancel my shootout
-            </button>
           </div>
         </div>
       )}
