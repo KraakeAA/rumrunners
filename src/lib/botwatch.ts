@@ -14,6 +14,8 @@ const times = new Map<string, number[]>();
 const byPath = new Map<string, number[]>();
 const lastFlag = new Map<string, number>();
 const lastPulse = new Map<string, number>();
+// The last few minutes of watched actions (crimes, auto theft, gym) and whether each carried a good ticket.
+const tickets = new Map<string, { t: number; ok: boolean; why: string }[]>();
 const SIX_HOURS = 6 * 60 * 60_000;
 const WEEK = 7 * 24 * 60 * 60_000;
 
@@ -78,7 +80,7 @@ export function notePulse(userId: string): void {
 }
 
 // Called once for every action (a call that changes something) by a signed-in player.
-export function noteAction(userId: string, path = ""): void {
+export function noteAction(userId: string, path = "", tok = ""): void {
   const now = Date.now();
 
   const ts = times.get(userId) ?? [];
@@ -99,6 +101,32 @@ export function noteAction(userId: string, path = ""): void {
   // Plenty of actions but no sign of the game page being open. Skipped for the first minutes after a restart.
   if (ts.length >= 60 && process.uptime() > 240 && now - (lastPulse.get(userId) ?? 0) > 3 * 60_000) {
     void raise(userId, "no-page", `${ts.length} actions in 10 minutes but no heartbeat from the game page. Possibly a script calling the server directly (or a blocker stopping the page's heartbeat).`, false);
+  }
+
+  // Ticket check (watch only, nothing is blocked). The game page sends a signed ticket with crimes, auto theft and the gym.
+  // Nearly all of them missing or wrong means the calls are not coming from a loaded game page.
+  if (tok) {
+    const list = tickets.get(userId) ?? [];
+    list.push({ t: now, ok: tok === "ok", why: tok });
+    while (list.length > 0 && now - list[0].t > 10 * 60_000) list.shift();
+    if (list.length > 200) list.splice(0, list.length - 200);
+    tickets.set(userId, list);
+    if (list.length >= 20) {
+      const bad = list.filter((x) => !x.ok);
+      if (bad.length / list.length >= 0.9) {
+        const pageOpen = now - (lastPulse.get(userId) ?? 0) <= 3 * 60_000;
+        void raise(
+          userId,
+          "no-token",
+          `${bad.length} of ${list.length} crime, auto theft or gym actions in 10 minutes had no valid ticket from the game page. ${
+            pageOpen
+              ? "The game page IS open and sending its heartbeat, so this may be a page that has not refreshed since the update, or a blocker. Check before acting."
+              : "There is also no heartbeat from the game page, which fits a script calling the server directly."
+          }`,
+          false
+        );
+      }
+    }
   }
 
   // Timing: look at the gaps between the same kind of action (same address), when each gap is long enough to be a cooldown.
@@ -123,6 +151,7 @@ export function noteAction(userId: string, path = ""): void {
 
   if (times.size > 20000) {
     for (const [k, v] of times) if (now - v[v.length - 1] > 10 * 60_000) times.delete(k);
+    for (const [k, v] of tickets) if (v.length === 0 || now - v[v.length - 1].t > 10 * 60_000) tickets.delete(k);
     for (const [k, v] of byPath) if (now - v[v.length - 1] > 3 * 60 * 60_000) byPath.delete(k);
   }
 }
@@ -130,6 +159,7 @@ export function noteAction(userId: string, path = ""): void {
 // Forget the timing history once a player has passed the check, so old clicks can't flag them again straight away.
 export function clearWatch(userId: string): void {
   times.delete(userId);
+  tickets.delete(userId);
   for (const k of byPath.keys()) if (k.startsWith(`${userId}:`)) byPath.delete(k);
   // They are free again, so if they start scripting again they can be caught again straight away (a repeat offence).
   for (const k of lastFlag.keys()) if (k.startsWith(`${userId}:`)) lastFlag.delete(k);
