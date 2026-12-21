@@ -1,6 +1,7 @@
 import { SignJWT, jwtVerify } from "jose";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import { noteAction } from "@/lib/botwatch";
 
 const secret = process.env.SESSION_SECRET;
 
@@ -15,7 +16,10 @@ const key = new TextEncoder().encode(
 );
 
 export async function createSession(userId: string) {
-  const token = await new SignJWT({ userId })
+  // The sign-in carries the account's "version". If the password changes or the player signs out everywhere, the
+  // version goes up and every older sign-in stops working.
+  const acc = await prisma.user.findUnique({ where: { id: userId }, select: { sessionVersion: true } });
+  const token = await new SignJWT({ userId, sv: acc?.sessionVersion ?? 0 })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("7d")
@@ -45,9 +49,11 @@ export async function getSessionUserId(): Promise<string | null> {
     // A banned account counts as signed out. A temporary ban that has run out is lifted here.
     const account = await prisma.user.findUnique({
       where: { id: payload.userId },
-      select: { banned: true, banUntil: true }
+      select: { banned: true, banUntil: true, sessionVersion: true, humanCheckAt: true }
     });
     if (!account) return null;
+    // A sign-in made before the last password change or "sign out everywhere" no longer counts.
+    if ((typeof payload.sv === "number" ? payload.sv : 0) !== account.sessionVersion) return null;
     if (account.banned) {
       if (account.banUntil && account.banUntil.getTime() <= Date.now()) {
         await prisma.user.update({
@@ -57,6 +63,19 @@ export async function getSessionUserId(): Promise<string | null> {
       } else {
         return null;
       }
+    }
+
+    // Is this a call that changes something? (The middleware marks it, so a caller can't fake it.)
+    let write = false;
+    try {
+      write = (await headers()).get("x-rr-m") === "W";
+    } catch {
+      /* not inside a request */
+    }
+    if (write) {
+      // Someone the game suspects of using a script must pass the human check first (see /api/human).
+      if (account.humanCheckAt) return null;
+      noteAction(payload.userId);
     }
 
     return payload.userId;
@@ -91,4 +110,9 @@ export async function getSessionStart(): Promise<Date | null> {
 
 export async function destroySession() {
   (await cookies()).delete("rr_session");
+}
+
+// Cancels every sign-in this account has, on every device. Used when the password changes.
+export async function revokeSessions(userId: string) {
+  await prisma.user.update({ where: { id: userId }, data: { sessionVersion: { increment: 1 } } });
 }
