@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { createSession } from "@/lib/session";
 import { clientIp, tooMany } from "@/lib/ratelimit";
+import { verifyTurnstile } from "@/lib/turnstile";
 
 // Players can sign in with their username or their email address.
 const schema = z.object({
@@ -13,9 +14,8 @@ const schema = z.object({
 });
 
 export async function POST(req: Request) {
-  const parsed = schema.safeParse(
-    await req.json().catch(() => null)
-  );
+  const raw = await req.json().catch(() => null);
+  const parsed = schema.safeParse(raw);
 
   if (!parsed.success) {
     return NextResponse.json(
@@ -34,6 +34,11 @@ export async function POST(req: Request) {
   }
   if (tooMany(`login:e:${who.toLowerCase()}`, 8, 15 * 60_000) || tooMany(`login:ip:${clientIp(req)}`, 30, 15 * 60_000)) {
     return NextResponse.json({ error: "Too many tries. Wait a few minutes and try again." }, { status: 429 });
+  }
+
+  // The "are you a person" check (does nothing until the Turnstile keys are set).
+  if (!(await verifyTurnstile((raw as Record<string, unknown> | null)?.cf, clientIp(req)))) {
+    return NextResponse.json({ error: "The security check failed. Reload the page and try again." }, { status: 400 });
   }
 
   const user = await prisma.user.findFirst({
