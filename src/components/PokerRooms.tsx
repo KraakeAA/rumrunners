@@ -328,7 +328,7 @@ const SPOTS: [number, number][] = [
 
 async function call(url: string, body?: unknown) {
   const res = await fetch(url, body === undefined ? { cache: "no-store" } : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const data = await res.json().catch(() => ({}));
+  const data = await res.json().catch(() => ({}));
   return { ok: res.ok, status: res.status, data };
 }
 
@@ -427,7 +427,7 @@ export default function PokerRooms() {
   );
 }
 
-// Table talk: a small bar under the table that opens into the last few lines and a box to type in.
+// Table talk: a see-through tab in the corner of the table that pops out into the last few lines and a box to type in.
 type TalkLine = { id: string; name: string; body: string; mine: boolean; at: number };
 function TableChat({ id }: { id: string }) {
   const [open, setOpen] = useState(false);
@@ -497,33 +497,40 @@ function TableChat({ id }: { id: string }) {
     setSending(false);
   }
 
+  // A see-through tab in the bottom left corner of the table. Tap it and the chat pops out.
   return (
-    <div style={{ background: "#141815", border: "1px solid #3d4a41", borderTop: 0, color: "#f1e8d3", fontSize: 12 }}>
-      <button
-        type="button"
-        onClick={() => {
-          setOpen((o) => !o);
-          setUnread(false);
-        }}
-        style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "3px 8px", background: "transparent", border: 0, color: "#d8d2c0", fontSize: 12, cursor: "pointer" }}
-      >
-        <span>
-          Chat {unread && <span style={{ display: "inline-block", width: 7, height: 7, borderRadius: 4, background: "#f5d36a", marginLeft: 4 }} />}
-        </span>
-        <span style={{ opacity: 0.7 }}>{open ? "▾" : "▸"}</span>
-      </button>
-      {open && (
-        <div style={{ padding: "0 8px 6px" }}>
-          <div ref={listRef} style={{ maxHeight: 120, overflowY: "auto", display: "grid", gap: 2, marginBottom: 5 }}>
-            {lines.length === 0 && <div style={{ opacity: 0.6 }}>No one has said anything yet.</div>}
+    <div style={{ position: "absolute", left: 6, bottom: 6, zIndex: 8, maxWidth: "70%", width: open ? 250 : undefined, fontSize: 12, color: "#f6eedb" }}>
+      {!open ? (
+        <button
+          type="button"
+          aria-label="Open chat"
+          onClick={() => {
+            setOpen(true);
+            setUnread(false);
+          }}
+          style={{ position: "relative", width: 34, height: 28, padding: 0, borderRadius: 14, border: "1px solid rgba(224,192,112,.55)", background: "rgba(0,0,0,.4)", color: "#f1e3b8", fontSize: 14, cursor: "pointer" }}
+        >
+          💬
+          {unread && <span style={{ position: "absolute", top: -2, right: -2, width: 9, height: 9, borderRadius: 5, background: "#f5d36a", border: "1px solid #000" }} />}
+        </button>
+      ) : (
+        <div style={{ borderRadius: 12, border: "1px solid rgba(224,192,112,.45)", background: "rgba(0,0,0,.5)", padding: "4px 6px 6px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 3, fontSize: 11, color: "#d8d2c0" }}>
+            <span>Table chat</span>
+            <button type="button" aria-label="Close chat" onClick={() => setOpen(false)} style={{ width: 22, height: 20, padding: 0, border: 0, background: "transparent", color: "#d8d2c0", fontSize: 13, cursor: "pointer" }}>
+              ✕
+            </button>
+          </div>
+          <div ref={listRef} style={{ maxHeight: 110, overflowY: "auto", display: "grid", gap: 2, marginBottom: 4, textShadow: "0 1px 2px #000" }}>
+            {lines.length === 0 && <div style={{ opacity: 0.65 }}>No one has said anything yet.</div>}
             {lines.map((l) => (
               <div key={l.id} style={{ overflowWrap: "anywhere" }}>
                 <b style={{ color: l.mine ? "#f5d36a" : "#cfc6aa" }}>{l.name}:</b> {l.body}
               </div>
             ))}
           </div>
-          {note && <div style={{ color: "#ff9d8f", marginBottom: 4 }}>{note}</div>}
-          <div style={{ display: "flex", gap: 6 }}>
+          {note && <div style={{ color: "#ff9d8f", marginBottom: 3 }}>{note}</div>}
+          <div style={{ display: "flex", gap: 4 }}>
             <input
               value={text}
               maxLength={200}
@@ -532,9 +539,9 @@ function TableChat({ id }: { id: string }) {
               onKeyDown={(e) => {
                 if (e.key === "Enter") send();
               }}
-              style={{ ...input, flex: 1, padding: "3px 8px" }}
+              style={{ ...input, flex: 1, padding: "3px 8px", background: "rgba(255,255,255,.88)" }}
             />
-            <button style={{ ...btn, padding: "3px 12px" }} disabled={sending || !text.trim()} onClick={send}>
+            <button style={{ ...btn, padding: "3px 10px" }} disabled={sending || !text.trim()} onClick={send}>
               Send
             </button>
           </div>
@@ -543,7 +550,6 @@ function TableChat({ id }: { id: string }) {
     </div>
   );
 }
-
 function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; onCash: (n: number) => void }) {
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [error, setError] = useState("");
@@ -698,7 +704,7 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
       } else {
         runTimers.current.forEach(clearTimeout);
         runTimers.current = [];
-                setRunout(null);
+        setRunout(null);
         addFly(ev);
         setDealFrom(before && before.handNo === s.table.handNo ? before.board.length : 0);
       }
@@ -889,8 +895,7 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
   const sitMax = room.maxBuyIn;
   const typed = Number(amount.replace(/[^0-9]/g, "")) || 0;
   const topMax = me ? Math.max(0, sitMax - me.stack) : 0;
-
-  return (
+    return (
     <div style={{ fontFamily: "Arial, sans-serif" }} onPointerDown={unlockSound}>
       <div style={{ ...bar, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
         <button style={{ ...btn, padding: "2px 8px", fontSize: 12 }} onClick={onExit}>
@@ -1008,7 +1013,7 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
             <div style={{ display: "inline-block", background: "rgba(0,0,0,.6)", border: "1px solid #5fd07a", borderRadius: 10, padding: "2px 10px" }}>
               {res.winners.map((w, i) => (
                 <div key={i} style={{ fontWeight: 700 }}>
-                                    <span style={{ color: "#8fe6a2" }}>{w.name}</span> wins {short(w.amount)}
+                  <span style={{ color: "#8fe6a2" }}>{w.name}</span> wins {short(w.amount)}
                   {w.label ? ` · ${w.label}` : ""}
                 </div>
               ))}
@@ -1155,9 +1160,9 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
             <span style={{ fontSize: 11, fontWeight: 700, color: "#f5d36a", textShadow: "0 1px 2px #000" }}>{f.label}</span>
           </div>
         ))}
-      </div>
 
-      <TableChat id={id} />
+        <TableChat id={id} />
+      </div>
 
       <div style={{ ...panel, borderTop: "1px solid #3d4a41" }}>
         {error && <div style={{ color: "#ff9d8f", marginBottom: 6 }}>{error}</div>}
