@@ -50,6 +50,8 @@ type Props = {
 const panel: CSSProperties = {
   background: "#1f2a25",
   border: "1px solid #6b5d3a",
+  borderRadius: 9,
+  overflow: "hidden",
   marginBottom: 6,
   color: "#f1e8d3",
   fontSize: 12,
@@ -71,7 +73,7 @@ const barStyle: CSSProperties = {
 const btn: CSSProperties = {
   padding: "6px 12px",
   border: "1px solid #b0904a",
-  borderRadius: 3,
+  borderRadius: 8,
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
   color: "#f7efdb",
   fontSize: 13,
@@ -292,7 +294,7 @@ function ChanceBar({ chance }: { chance: number }) {
         height: 14,
         background: "#120d09",
         border: "1px solid #55503f",
-        borderRadius: 3,
+        borderRadius: 7,
         overflow: "hidden",
       }}
     >
@@ -445,6 +447,7 @@ export default function AutoTheftSection({
             color: "#fff",
             background: "#682a26",
             border: "1px solid #b13f38",
+            borderRadius: 9,
             boxShadow: "0 4px 18px rgba(0,0,0,0.65)",
             opacity: failedShown ? 1 : 0,
             transition: "opacity 0.7s ease",
@@ -471,6 +474,8 @@ export default function AutoTheftSection({
             textAlign: "center",
             background: "#2a1715",
             border: "1px solid #b13f38",
+            borderRadius: 9,
+            overflow: "hidden",
             boxShadow: "0 6px 24px rgba(0,0,0,0.75)"
           }}
         >
@@ -531,7 +536,7 @@ export default function AutoTheftSection({
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 10, color: half ? "#f0c14b" : "#c9bfa6", whiteSpace: "nowrap", flexShrink: 0 }}>
                     <ClockIcon color={half ? "#f0c14b" : "#c9bfa6"} />
                     {waitWords((THEFT_COOLDOWNS[l.level] ?? 180) / (half ? 2 : 1))}
-                    {" "}wait
+                    {" "}wait
                   </span>
                   <ChanceBar chance={chance} />
                   <button
