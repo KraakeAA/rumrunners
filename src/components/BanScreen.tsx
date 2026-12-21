@@ -10,8 +10,8 @@ const bar: CSSProperties = {
   fontSize: 16,
   color: "#f7efdb",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-  borderTop: "1px solid #b0904a",
-  borderBottom: "1px solid #b0904a",
+  border: "1px solid #b0904a",
+  borderRadius: "9px 9px 0 0",
   textShadow: "0 1px 2px #000"
 };
 const row: CSSProperties = { display: "grid", gridTemplateColumns: "42% 1fr", borderTop: "1px solid #6b5d3a", fontSize: 14 };
@@ -71,7 +71,7 @@ export default function BanScreen({ ban }: { ban: BanState }) {
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", padding: "10px 6px", minWidth: 0 }}>
       <div style={{ ...bar, background: "linear-gradient(180deg, #7a2a22, #3d1511)", borderColor: "#b0504a" }}>You have been banned!</div>
 
-      <div style={{ border: "1px solid #6b5d3a", borderTop: 0 }}>
+      <div style={{ border: "1px solid #6b5d3a", borderTop: 0, borderRadius: "0 0 9px 9px", overflow: "hidden" }}>
         <div style={row}><div style={{ ...left, borderTop: 0 }}>Username:</div><div style={right}>{ban.username}</div></div>
         <div style={row}><div style={left}>Banner:</div><div style={right}>{ban.banner}</div></div>
         <div style={row}><div style={left}>Category:</div><div style={right}>{ban.category}</div></div>
@@ -86,7 +86,7 @@ export default function BanScreen({ ban }: { ban: BanState }) {
       </div>
 
       <div style={{ ...bar, marginTop: 8 }}>Appeal Ban</div>
-      <div style={{ border: "1px solid #6b5d3a", borderTop: 0, background: "#222e27", padding: "8px 10px", fontSize: 14, color: "#f1e8d3", lineHeight: 1.4 }}>
+      <div style={{ border: "1px solid #6b5d3a", borderTop: 0, borderRadius: "0 0 9px 9px", background: "#222e27", padding: "8px 10px", fontSize: 14, color: "#f1e8d3", lineHeight: 1.4 }}>
         {!ban.permanent ? (
           <p style={{ margin: 0 }}>
             Because this is not a permanent ban, you may not appeal it. Creating a temporary account for the duration of this ban is
