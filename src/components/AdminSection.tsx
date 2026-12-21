@@ -187,6 +187,7 @@ const ACTION_NAMES: Record<string, string> = {
   ban: "Banned",
   unban: "Unbanned",
   removeemail: "Removed e-mail",
+  verifyemail: "Verified e-mail",
   revive: "Revived",
   release: "Released from jail",
   letter: "Sent a letter"
@@ -280,7 +281,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-    const [open, setOpen] = useState<Record<string, boolean>>({ wealth: true });
+  const [open, setOpen] = useState<Record<string, boolean>>({ wealth: true });
   const toggle = (k: string) => setOpen((o) => ({ ...o, [k]: !o[k] }));
 
   const [logGroup, setLogGroup] = useState("");
@@ -342,7 +343,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
     fetch("/api/admin/incognito", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => setIncognito(d ? Boolean(d.incognito) : null))
-          .catch(() => {});
+      .catch(() => {});
   }, [staff]);
 
   async function toggleIncognito() {
@@ -454,7 +455,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
   useEffect(() => {
     if (open.crews && full && crewList === null) loadCrews();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open.crews, full]);
+      }, [open.crews, full]);
 
   async function loadCaps() {
     try {
@@ -543,7 +544,8 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
     }
     setListBusy(false);
   }
-    async function act(body: Record<string, unknown>, after?: () => void) {
+
+  async function act(body: Record<string, unknown>, after?: () => void) {
     if (!t) return;
     setBusy(true);
     setErr("");
@@ -591,7 +593,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
     }
     setBusy(false);
   }
-    // Resets the whole game: every player back to Scum with nothing. Head administrator only, needs RESET EVERYTHING typed.
+  // Resets the whole game: every player back to Scum with nothing. Head administrator only, needs RESET EVERYTHING typed.
   async function wipeAll() {
     if (!window.confirm("Reset the WHOLE game for every player? This cannot be undone.")) return;
     setBusy(true);
@@ -706,7 +708,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                     color: "#f7efdb",
                     textAlign: "left",
                     cursor: "pointer",
-                                        fontSize: 12
+                    fontSize: 12
                   }}
                 >
                   <strong style={{ flexShrink: 0 }}>{r.username}</strong>
@@ -779,7 +781,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                     <span>
                       <strong>{e.admin}</strong>
-                                            {e.target ? <span style={{ color: "#b7ad93" }}> to </span> : null}
+                      {e.target ? <span style={{ color: "#b7ad93" }}> to </span> : null}
                       {e.target ? <strong>{e.target}</strong> : null}
                     </span>
                     <span style={{ ...sub, flexShrink: 0 }}>{when(e.at)}</span>
@@ -841,7 +843,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
             {goldSales && goldSales.filter((x) => !flaggedOnly || x.sameIp).length === 0 && <div style={{ ...sub, padding: 8 }}>Nothing.</div>}
             {goldSales &&
               goldSales
-                .filter((x) => !flaggedOnly || x.sameIp)
+                              .filter((x) => !flaggedOnly || x.sameIp)
                 .map((x) => (
                   <div key={x.id} style={{ padding: "5px 8px", borderBottom: "1px solid #26332c", fontSize: 12, lineHeight: 1.35 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
@@ -947,7 +949,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
             <>
               <div style={{ fontSize: 12 }}>
                 Selected: <strong>{crewSel}</strong>
-                              </div>
+              </div>
               <div style={{ display: "flex", gap: 6 }}>
                 <input value={crewNewName} maxLength={24} onChange={(e) => setCrewNewName(e.target.value)} style={{ ...field, flex: 1, minWidth: 0 }} />
                 <button
@@ -967,7 +969,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                   className="button"
                   disabled={busy || crewConfirm.trim().toLowerCase() !== crewSel.toLowerCase()}
                   onClick={() => crewAct({ action: "disbandcrew", crewName: crewSel, confirm: crewConfirm }, () => { setCrewSel(""); setCrewConfirm(""); })}
-                                    style={{ ...btn, flexShrink: 0, background: "#7a2f2a", borderColor: "#b13f38" }}
+                  style={{ ...btn, flexShrink: 0, background: "#7a2f2a", borderColor: "#b13f38" }}
                 >
                   Disband
                 </button>
@@ -1126,7 +1128,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
               <Stat label="Protection until" value={t.shieldUntil ? when(t.shieldUntil) : "None"} />
             </Grid>
           </Section>
-                    <Section title="Account" open={Boolean(open.account)} onToggle={() => toggle("account")}>
+          <Section title="Account" open={Boolean(open.account)} onToggle={() => toggle("account")}>
             <Grid>
               <Stat label="E-mail" value={t.email.endsWith("@removed.invalid") ? "Removed" : t.email} />
               <Stat label="Verified" value={t.email.endsWith("@removed.invalid") ? "No" : t.emailVerified ? "Yes" : "No"} />
@@ -1138,7 +1140,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
             </Grid>
             {full && t.sameIp.length > 0 && (
               <div>
-                                <div style={{ fontSize: 10, color: "#b8944a", textTransform: "uppercase", letterSpacing: 0.8 }}>Same address as</div>
+                <div style={{ fontSize: 10, color: "#b8944a", textTransform: "uppercase", letterSpacing: 0.8 }}>Same address as</div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 2 }}>
                   {t.sameIp.map((o) => (
                     <button
@@ -1150,7 +1152,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                         find(o.username);
                       }}
                       style={{ ...pill(o.first ? "#7fe08f" : "#f09a8c"), fontSize: 11, padding: "1px 9px", cursor: "pointer", background: "transparent" }}
-                    >
+                                          >
                       {o.username}
                       {o.first ? " (there first)" : ""}
                     </button>
@@ -1256,7 +1258,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                 </div>
                 <div style={{ display: "flex", gap: 6 }}>
                   <input value={level} placeholder="Rank level (1-13)" onChange={(e) => setLevel(e.target.value.replace(/\D/g, ""))} style={{ ...field, flex: 1, minWidth: 0 }} />
-                                    <button type="button" className="button" disabled={busy || !level} onClick={() => act({ action: "setrank", level: Number(level) }, () => setLevel(""))} style={{ ...btn, flexShrink: 0 }}>
+                  <button type="button" className="button" disabled={busy || !level} onClick={() => act({ action: "setrank", level: Number(level) }, () => setLevel(""))} style={{ ...btn, flexShrink: 0 }}>
                     Set rank
                   </button>
                 </div>
@@ -1320,7 +1322,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
             <Section title="Name, crew and removal" open={Boolean(open.manage)} onToggle={() => toggle("manage")}>
               <div style={{ display: "flex", gap: 6 }}>
                 <input
-                                    value={newName}
+                  value={newName}
                   maxLength={18}
                   placeholder="New name"
                   autoCapitalize="none"
@@ -1385,6 +1387,19 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
             >
               Remove e-mail from {t.username}
             </button>
+            {!t.emailVerified && !t.email.endsWith("@removed.invalid") && (
+              <button
+                type="button"
+                className="button secondary"
+                disabled={busy}
+                onClick={() => {
+                  if (window.confirm(`Mark the e-mail address of ${t.username} as verified?`)) act({ action: "verifyemail" });
+                }}
+                style={{ ...btn, marginTop: 6 }}
+              >
+                Verify e-mail for {t.username}
+              </button>
+            )}
           </Section>
 
           <Section title="Ban" open={Boolean(open.ban)} onToggle={() => toggle("ban")}>
@@ -1452,7 +1467,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                     <optgroup label="Cars">
                       {lists.cars.map((c) => (
                         <option key={c.key} value={`car:${c.key}`}>
-                          {c.name}
+                                                    {c.name}
                         </option>
                       ))}
                     </optgroup>
@@ -1486,7 +1501,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                     inputMode="numeric"
                     placeholder="Amount"
                     onChange={(e) => setGiveAmount(e.target.value.replace(/[^\d-]/g, ""))}
-                                        style={field}
+                    style={field}
                   />
                 )}
                 {giveKind === "car" && lists && (
@@ -1512,7 +1527,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                     <option value="bullets">Bullets</option>
                   </select>
                   <select value={mode} onChange={(e) => setMode(e.target.value)} style={{ ...field, flex: 1 }}>
-                                        <option value="add">Add / take (use minus)</option>
+                    <option value="add">Add / take (use minus)</option>
                     <option value="set">Set to</option>
                   </select>
                 </div>
@@ -1612,9 +1627,9 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
               </Section>
             </>
           )}
-          
+
           <Section title="Letters between players" open={Boolean(open.letters)} onToggle={() => toggle("letters")}>
-          <StaffLetters username={t.username} />
+            <StaffLetters username={t.username} />
           </Section>
           <Section title="Send a letter" open={Boolean(open.letter)} onToggle={() => toggle("letter")}>
             <input value={subject} maxLength={100} placeholder="Subject" onChange={(e) => setSubject(e.target.value)} style={field} />
@@ -1686,7 +1701,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
             </label>
             <div style={{ display: "flex", gap: 6 }}>
               <input
-                                value={resetWord}
+                value={resetWord}
                 placeholder="Type RESET EVERYTHING"
                 autoCapitalize="characters"
                 autoCorrect="off"
