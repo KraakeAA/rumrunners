@@ -131,4 +131,6 @@ export function noteAction(userId: string, path = ""): void {
 export function clearWatch(userId: string): void {
   times.delete(userId);
   for (const k of byPath.keys()) if (k.startsWith(`${userId}:`)) byPath.delete(k);
+  // They are free again, so if they start scripting again they can be caught again straight away (a repeat offence).
+  for (const k of lastFlag.keys()) if (k.startsWith(`${userId}:`)) lastFlag.delete(k);
 }
