@@ -5,13 +5,15 @@ import Link from "next/link";
 import { markChatSeen, markCrewSeen, seenMoments, setChatOpen } from "@/components/useChatUnread";
 import { IMG_TAG, imgTag } from "@/lib/imgtags";
 
-type Line = { id: string; name: string; rank: string; crew?: string; crewColor?: string; role: string; body: string; mine: boolean; alive?: boolean; reply?: { id: string; name: string; body: string; mine: boolean } | null; reports: number; at: string };
+type Line = { id: string; name: string; rank: string; crew?: string; crewColor?: string; role: string; body: string; mine: boolean; alive?: boolean; reply?: { id: string; name: string; body: string; mine: boolean } | null; reports: number; reacts?: { e: string; n: number; mine: boolean }[]; at: string };
 
 const BORDER = "#3d4a41";
 const GOLD = "#d9c48f";
 const POLL_MS = 3000;
 const GROUP_MS = 2 * 60_000; // lines from one person this close together share a name
 const MAX_LEN = 300;
+
+const REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "👎"];
 
 const tiny: CSSProperties = {
   padding: "3px 11px",
@@ -256,7 +258,7 @@ const CSS = `
   }
   .rr-cv-input { flex: 1; min-width: 0; height: 36px; padding: 0 15px; font-size: 16px; border-radius: 999px; color: #f6eedb; font-family: inherit; outline: none; border: 1px solid #46534a; transition: border-color 0.15s, box-shadow 0.15s; }
   .rr-cv-input::placeholder { color: #8b8470; }
-  .rr-cv-input:focus { border-color: #d9b95f; box-shadow: 0 0 0 2px rgba(217,185,95,0.22); }
+    .rr-cv-input:focus { border-color: #d9b95f; box-shadow: 0 0 0 2px rgba(217,185,95,0.22); }
   .rr-cv-send { flex-shrink: 0; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid #e0c46e; cursor: pointer; background: linear-gradient(180deg, #d9b95f, #8a6c26); color: #1a1405; box-shadow: 0 2px 6px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.35); transition: transform 0.1s, opacity 0.15s; }
   .rr-cv-send:active:not(:disabled) { transform: scale(0.92); }
   .rr-cv-send:disabled { opacity: 0.4; cursor: default; }
@@ -339,7 +341,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       }
       const next: Line[] = d.messages ?? [];
       // Only redraw the list when something in it has actually changed.
-      const sig = next.map((m) => `${m.id}:${m.reports}`).join("|");
+      const sig = next.map((m) => `${m.id}:${m.reports}:${(m.reacts ?? []).map((r) => `${r.e}${r.n}${r.mine ? "*" : ""}`).join("")}`).join("|");
       if (sig !== lastSig.current) {
         lastSig.current = sig;
         setLines(next);
@@ -556,7 +558,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
   const pick = (name: string) => {
     setExtra((x) => (x.includes(name) ? x : [...x, name]));
     setText((t) => t.replace(MENTION_END, `$1@${name} `));
-    inputRef.current?.focus();
+        inputRef.current?.focus();
   };
 
   // Reply works like a messaging app: the line being answered shows in a small box above the input.
@@ -796,7 +798,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
             const newDay = !prev || dayKey(prev.at) !== dayKey(m.at);
             const grouped = !newDay && prev.name === m.name && new Date(m.at).getTime() - new Date(prev.at).getTime() < GROUP_MS;
             const showOptions = open === m.id;
-            const tappable = !m.mine || staff >= 2;
+                      const tappable = true;
             const staffLine = m.role !== "";
             const pointsAtMe =
               !m.mine && (Boolean(m.reply?.mine) || (meLower !== "" && (m.body.toLowerCase().match(/@[a-z0-9_]+/g) ?? ([] as string[])).includes(`@${meLower}`)));
@@ -890,10 +892,30 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                       {staff >= 2 && m.reports > 0 && <span style={{ color: "#f0988a", fontSize: 11 }}> ⚑{m.reports}</span>}
                     </div>
 
+                    {(m.reacts ?? []).length > 0 && (
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 3, margin: "2px 4px 0", justifyContent: m.mine ? "flex-end" : "flex-start" }}>
+                        {(m.reacts ?? []).map((r) => (
+                          <button
+                            key={r.e}
+                            type="button"
+                            onClick={() => act({ action: "react", id: m.id, emoji: r.e }, "")}
+                            style={{ ...tiny, padding: "0 6px", fontSize: 11, lineHeight: "17px", borderColor: r.mine ? "#e0c46e" : BORDER, background: r.mine ? "rgba(120,98,40,0.55)" : tiny.background }}
+                          >
+                            {r.e} {r.n}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
                     <div style={{ margin: "2px 6px 0", fontSize: 9, color: "#7f785f" }}>{clock(m.at)}</div>
 
                     {showOptions && (
                       <div className="rr-cv-opts">
+                        {REACTIONS.map((e) => (
+                          <button key={e} type="button" style={{ ...tiny, padding: "1px 7px", fontSize: 13 }} onClick={() => act({ action: "react", id: m.id, emoji: e }, "")}>
+                            {e}
+                          </button>
+                        ))}
                         <button type="button" style={tiny} onClick={() => startReply(m)}>
                           Reply
                         </button>
