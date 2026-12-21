@@ -9,8 +9,7 @@ const bar: CSSProperties = {
   fontSize: 15,
   color: "#f7efdb",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-  borderTop: "1px solid #b0904a",
-  borderBottom: "1px solid #b0904a",
+  border: "1px solid #b0904a",
   textShadow: "0 1px 2px #000"
 };
 const cell: CSSProperties = { background: "#1f2a25", border: "1px solid #6b5d3a", borderTop: 0, padding: 8, fontSize: 13, lineHeight: 1.4 };
@@ -52,7 +51,7 @@ export default function BanAppeals() {
 
   if (!list) return null;
   return (
-    <div style={{ marginTop: 8 }}>
+    <div style={{ marginTop: 8, borderRadius: 9, overflow: "hidden" }}>
       <div style={bar}>Ban appeals ({list.length})</div>
       {msg && <div style={{ ...cell, color: "#9be39f" }}>{msg}</div>}
       {list.length === 0 && <div style={{ ...cell, color: "#b7ad93", textAlign: "center" }}>No appeals waiting.</div>}
