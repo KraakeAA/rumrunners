@@ -1,3 +1,4 @@
+import { hasPerk } from "@/lib/crew-perks";
 import type { Prisma } from "@prisma/client";
 import { jailShareNow } from "@/lib/supplies";
 
@@ -37,9 +38,11 @@ export async function sendToJail(
   now = new Date()
 ): Promise<number> {
   // A joint smoked in the last 10 minutes cuts the sentence in half.
-  const p = await tx.player.findUnique({ where: { id: playerId }, select: { suppliesUsedAt: true } });
+  const p = await tx.player.findUnique({ where: { id: playerId }, select: { suppliesUsedAt: true, crewId: true } });
   const share = jailShareNow(p?.suppliesUsedAt, now.getTime());
   if (share < 1) seconds = Math.max(1, Math.ceil(seconds * share));
+  // The Short stretch crew perk: a quarter off every sentence.
+  if (await hasPerk(tx, p?.crewId, "stretch", now.getTime())) seconds = Math.max(1, Math.ceil(seconds * 0.75));
   await tx.player.update({
     where: { id: playerId },
     data: {
