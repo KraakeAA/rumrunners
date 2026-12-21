@@ -11,6 +11,7 @@ import ChatDrawer from "@/components/ChatDrawer";
 import AppSplash from "@/components/AppSplash";
 import AppServiceWorker from "@/components/AppServiceWorker";
 import AppPullToRefresh from "@/components/AppPullToRefresh";
+import HumanCheck from "@/components/HumanCheck";
 
 export const metadata: Metadata = {
   title: "Rumrunners — A life of crime",
@@ -111,6 +112,7 @@ export default function RootLayout({
         <AppSplash />
         <AppServiceWorker />
         <AppPullToRefresh />
+        <HumanCheck />
       </body>
     </html>
   );
