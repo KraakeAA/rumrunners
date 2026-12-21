@@ -114,7 +114,7 @@ function ThreadBox({
   const newestFirst = [...t.lines].reverse();
 
   return (
-    <div style={{ border: `1px solid ${t.anyNew ? "#b0904a" : BORDER}`, background: "#1f2a25", minWidth: 0 }}>
+    <div style={{ border: `1px solid ${t.anyNew ? "#b0904a" : BORDER}`, borderRadius: 9, overflow: "hidden", background: "#1f2a25", minWidth: 0 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 8px", background: "linear-gradient(180deg, #8a7038, #4d3d1c)", borderBottom: "1px solid #b0904a", fontFamily: "Arial, Helvetica, sans-serif" }}>
         <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 400, color: "#ffffff", textShadow: "0 1px 2px #000", overflowWrap: "anywhere" }}>
           <Link href={`/profile/${encodeURIComponent(t.name)}`} style={{ color: "#ffffff", textDecoration: "none" }}>
@@ -226,7 +226,7 @@ function NoticeBox({
   const anyNew = list.some((m) => fresh.includes(m.id));
   const hasOc = list.some((m) => m.ocId);
   return (
-    <div style={{ border: `1px solid ${anyNew ? "#b0904a" : BORDER}`, background: "#1f2a25", minWidth: 0 }}>
+    <div style={{ border: `1px solid ${anyNew ? "#b0904a" : BORDER}`, borderRadius: 9, overflow: "hidden", background: "#1f2a25", minWidth: 0 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 8px", background: "linear-gradient(180deg, #8a7038, #4d3d1c)", borderBottom: "1px solid #b0904a", fontFamily: "Arial, Helvetica, sans-serif" }}>
         <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 400, color: "#ffffff", textShadow: "0 1px 2px #000" }}>
           Game Notifications
@@ -260,7 +260,6 @@ function NoticeBox({
     </div>
   );
 }
-
 const FAST = ["Thanks!", "Sounds good.", "Not right now.", "Cheers, speak soon.", "Who is this?"];
 
 // The Send Letter page: opens when you press Reply, and says so once the letter has gone.
@@ -291,7 +290,7 @@ function ComposeView({ t, onSend, onBack }: { t: Thread; onSend: (text: string) 
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, padding: "0 6px", boxSizing: "border-box" }}>
-      <div style={{ border: `1px solid ${BORDER}`, background: "#1f2a25" }}>
+      <div style={{ border: `1px solid ${BORDER}`, borderRadius: 9, overflow: "hidden", background: "#1f2a25" }}>
         <div style={bar}>Send Letter</div>
         <div style={{ padding: 8, display: "grid", gap: 6 }}>
           <div style={label}>To:</div>
