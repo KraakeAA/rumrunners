@@ -1,6 +1,7 @@
 "use client";
 
 import SecurityFlags from "@/components/SecurityFlags";
+import AdminGuide from "@/components/AdminGuide";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { rankForLevel } from "@/lib/ranks";
 import StaffLetters from "@/components/StaffLetters";
@@ -327,7 +328,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
   const [staffPick, setStaffPick] = useState("helper");
   // Keep the dropdown on the person's real role, so it is clear what they are now and what you are changing.
   const roleKey = t ? (t.isAdmin ? (t.staffRole === "HEAD_ADMIN" ? "headadmin" : "admin") : t.staffRole === "MODERATOR" ? "moderator" : t.staffRole === "HELPER" ? "helper" : "none") : "";
-  useEffect(() => {
+    useEffect(() => {
     if (roleKey) setStaffPick(roleKey);
   }, [roleKey, t?.username]);
   const [subject, setSubject] = useState("");
@@ -343,7 +344,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
     fetch("/api/admin/incognito", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => setIncognito(d ? Boolean(d.incognito) : null))
-      .catch(() => {});
+          .catch(() => {});
   }, [staff]);
 
   async function toggleIncognito() {
@@ -455,7 +456,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
   useEffect(() => {
     if (open.crews && full && crewList === null) loadCrews();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-      }, [open.crews, full]);
+  }, [open.crews, full]);
 
   async function loadCaps() {
     try {
@@ -593,7 +594,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
     }
     setBusy(false);
   }
-  // Resets the whole game: every player back to Scum with nothing. Head administrator only, needs RESET EVERYTHING typed.
+    // Resets the whole game: every player back to Scum with nothing. Head administrator only, needs RESET EVERYTHING typed.
   async function wipeAll() {
     if (!window.confirm("Reset the WHOLE game for every player? This cannot be undone.")) return;
     setBusy(true);
@@ -637,7 +638,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
 
   const presenceColor = t ? (t.presence === "online" ? "#7fe08f" : t.presence === "idle" ? "#e4c04d" : "#b7ad93") : "#b7ad93";
   const presenceText = t ? (t.presence === "online" ? "Online" : t.presence === "idle" ? "Idle" : "Offline") : "";
-  const nextRank = t && t.xpNext !== null ? rankForLevel(t.rankLevel + 1) : "";
+    const nextRank = t && t.xpNext !== null ? rankForLevel(t.rankLevel + 1) : "";
 
   function rowNote(r: Row) {
     if (listKey === "online") return `${r.city} · ${ago(r.seen)}`;
@@ -650,6 +651,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={bar}>Admin</div>
       <div style={box}>
+        <AdminGuide />
         <SecurityFlags onPick={(name) => { setQuery(name); find(name); }} />
         <div style={{ display: "flex", gap: 6 }}>
           <input
@@ -708,7 +710,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                     color: "#f7efdb",
                     textAlign: "left",
                     cursor: "pointer",
-                    fontSize: 12
+                                        fontSize: 12
                   }}
                 >
                   <strong style={{ flexShrink: 0 }}>{r.username}</strong>
@@ -843,7 +845,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
             {goldSales && goldSales.filter((x) => !flaggedOnly || x.sameIp).length === 0 && <div style={{ ...sub, padding: 8 }}>Nothing.</div>}
             {goldSales &&
               goldSales
-                              .filter((x) => !flaggedOnly || x.sameIp)
+                .filter((x) => !flaggedOnly || x.sameIp)
                 .map((x) => (
                   <div key={x.id} style={{ padding: "5px 8px", borderBottom: "1px solid #26332c", fontSize: 12, lineHeight: 1.35 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
@@ -949,7 +951,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
             <>
               <div style={{ fontSize: 12 }}>
                 Selected: <strong>{crewSel}</strong>
-              </div>
+                              </div>
               <div style={{ display: "flex", gap: 6 }}>
                 <input value={crewNewName} maxLength={24} onChange={(e) => setCrewNewName(e.target.value)} style={{ ...field, flex: 1, minWidth: 0 }} />
                 <button
@@ -986,7 +988,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
             Accounts that have played from the same address, at sign-up or any time since. The account marked 1st was on the address first, so any
             others are the likely duplicates. Tap a name to open them. Families and shared houses show up here too.
           </div>
-          <button type="button" className="button" disabled={ipBusy} onClick={loadDupes} style={{ ...btn, padding: "3px 10px", fontSize: 12 }}>
+                    <button type="button" className="button" disabled={ipBusy} onClick={loadDupes} style={{ ...btn, padding: "3px 10px", fontSize: 12 }}>
             Refresh
           </button>
           {ipBusy && <div style={sub}>Loading...</div>}
@@ -1128,7 +1130,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
               <Stat label="Protection until" value={t.shieldUntil ? when(t.shieldUntil) : "None"} />
             </Grid>
           </Section>
-          <Section title="Account" open={Boolean(open.account)} onToggle={() => toggle("account")}>
+                    <Section title="Account" open={Boolean(open.account)} onToggle={() => toggle("account")}>
             <Grid>
               <Stat label="E-mail" value={t.email.endsWith("@removed.invalid") ? "Removed" : t.email} />
               <Stat label="Verified" value={t.email.endsWith("@removed.invalid") ? "No" : t.emailVerified ? "Yes" : "No"} />
@@ -1152,7 +1154,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                         find(o.username);
                       }}
                       style={{ ...pill(o.first ? "#7fe08f" : "#f09a8c"), fontSize: 11, padding: "1px 9px", cursor: "pointer", background: "transparent" }}
-                                          >
+                    >
                       {o.username}
                       {o.first ? " (there first)" : ""}
                     </button>
@@ -1258,7 +1260,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                 </div>
                 <div style={{ display: "flex", gap: 6 }}>
                   <input value={level} placeholder="Rank level (1-13)" onChange={(e) => setLevel(e.target.value.replace(/\D/g, ""))} style={{ ...field, flex: 1, minWidth: 0 }} />
-                  <button type="button" className="button" disabled={busy || !level} onClick={() => act({ action: "setrank", level: Number(level) }, () => setLevel(""))} style={{ ...btn, flexShrink: 0 }}>
+                                    <button type="button" className="button" disabled={busy || !level} onClick={() => act({ action: "setrank", level: Number(level) }, () => setLevel(""))} style={{ ...btn, flexShrink: 0 }}>
                     Set rank
                   </button>
                 </div>
@@ -1376,7 +1378,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
           )}
 
           <Section title="E-mail" open={Boolean(open.email)} onToggle={() => toggle("email")}>
-            <button
+                        <button
               type="button"
               className="button secondary"
               disabled={busy || t.isAdmin || t.email.endsWith("@removed.invalid")}
@@ -1467,7 +1469,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                     <optgroup label="Cars">
                       {lists.cars.map((c) => (
                         <option key={c.key} value={`car:${c.key}`}>
-                                                    {c.name}
+                          {c.name}
                         </option>
                       ))}
                     </optgroup>
@@ -1501,7 +1503,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                     inputMode="numeric"
                     placeholder="Amount"
                     onChange={(e) => setGiveAmount(e.target.value.replace(/[^\d-]/g, ""))}
-                    style={field}
+                                        style={field}
                   />
                 )}
                 {giveKind === "car" && lists && (
@@ -1627,9 +1629,9 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
               </Section>
             </>
           )}
-
+          
           <Section title="Letters between players" open={Boolean(open.letters)} onToggle={() => toggle("letters")}>
-            <StaffLetters username={t.username} />
+          <StaffLetters username={t.username} />
           </Section>
           <Section title="Send a letter" open={Boolean(open.letter)} onToggle={() => toggle("letter")}>
             <input value={subject} maxLength={100} placeholder="Subject" onChange={(e) => setSubject(e.target.value)} style={field} />
