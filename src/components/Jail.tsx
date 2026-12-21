@@ -6,12 +6,22 @@ import { clock } from "@/components/EnergyBar";
 import { GameImage } from "@/components/GameImage";
 import { GOLD_SHOP } from "@/lib/goldshop";
 import { GoldIcon } from "@/components/CurrencyIcons";
+import { SCRIPT_JAIL_REASON } from "@/lib/scripters";
 
 type Inmate = {
   username: string;
   rank: string;
   reason: string;
   security: number;
+  remaining: number;
+  crewName?: string | null;
+  crewColor?: string | null;
+};
+
+type SewerInmate = {
+  username: string;
+  rank: string;
+  offence: number;
   remaining: number;
   crewName?: string | null;
   crewColor?: string | null;
@@ -68,6 +78,9 @@ const hms = (secs: number) =>
 export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () => void; onBrokeOut?: () => void }) {
   const [me, setMe] = useState<Me | null>(null);
   const [inmates, setInmates] = useState<Inmate[]>([]);
+  // The Sewer: accounts the game thinks are scripts. The normal cells load first, and this is a switch to look at them.
+  const [sewer, setSewer] = useState<SewerInmate[]>([]);
+  const [view, setView] = useState<"prison" | "sewer">("prison");
   const [stats, setStats] = useState<BustStats | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -83,6 +96,7 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
       setMe(d.me);
       setStats(d.bustStats ?? null);
       setInmates(d.inmates ?? []);
+      setSewer(d.sewer ?? []);
       setTick(0);
       // Tell the top-bar jail icon who is inside right now (seconds left on each sentence).
       window.dispatchEvent(new CustomEvent("rr-jail", { detail: (d.inmates ?? []).map((i: { remaining: number }) => i.remaining) }));
@@ -178,10 +192,22 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
     .filter((i) => Math.max(0, i.remaining - tick) > 0)
     .sort((a, b) => Number(b.username === me?.username) - Number(a.username === me?.username));
 
+  const sewerVisible = sewer.filter((i) => Math.max(0, i.remaining - tick) > 0);
+  const inSewer = me?.reason === SCRIPT_JAIL_REASON && locked;
+  const tabBtn = (on: boolean): CSSProperties => ({
+    flex: 1,
+    padding: "3px 6px",
+    fontSize: 12,
+    cursor: "pointer",
+    border: "1px solid #6b5d3a",
+    background: on ? "linear-gradient(180deg, #8a7038, #4d3d1c)" : "#1c2621",
+    color: on ? "#f7efdb" : "#b7ad93"
+  });
+
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={bar}>
-        <span style={{ flex: 1, textAlign: "center" }}>Pentonville Prison</span>
+        <span style={{ flex: 1, textAlign: "center" }}>{view === "sewer" ? "The Sewer" : "Pentonville Prison"}</span>
       </div>
 
       {/* The prison picture, with the result of what you just tried sitting on top of it. */}
@@ -211,6 +237,52 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
         )}
       </div>
 
+      <div style={{ display: "flex", gap: 4, marginTop: 4 }}>
+        <button type="button" onClick={() => setView("prison")} style={tabBtn(view === "prison")}>
+          Prison
+        </button>
+        <button type="button" onClick={() => setView("sewer")} style={tabBtn(view === "sewer")}>
+          Scripters ({sewerVisible.length})
+        </button>
+      </div>
+
+      {view === "sewer" && (
+        <>
+          <div style={{ ...bar, marginTop: 4 }}>
+            <span style={{ flex: 1, textAlign: "center" }}>In the Sewer ({sewerVisible.length})</span>
+          </div>
+          <div style={{ border: "1px solid #6b5d3a", borderTop: 0 }}>
+            {sewerVisible.length === 0 && (
+              <div style={{ padding: 10, textAlign: "center", fontSize: 12, color: "#b7ad93" }}>The Sewer is empty.</div>
+            )}
+            {sewerVisible.map((i) => (
+              <div key={i.username} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "3px 8px", borderBottom: "1px solid #2b3630", background: "#1a231d" }}>
+                <span style={{ display: "grid", minWidth: 0 }}>
+                  <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+                    {i.crewColor ? <span title={i.crewName ?? undefined} style={{ width: 9, height: 9, flexShrink: 0, background: i.crewColor }} /> : null}
+                    <Link href={`/profile/${encodeURIComponent(i.username)}`} style={{ color: "#f7efdb", textDecoration: "none", fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {i.username}
+                    </Link>
+                  </span>
+                  <span style={{ fontSize: 10, lineHeight: 1.2, marginTop: 1, color: "#c9a06a" }}>
+                    {SCRIPT_JAIL_REASON}
+                    {i.offence > 1 ? ` · offence ${i.offence}` : ""}
+                  </span>
+                </span>
+                <span style={{ fontSize: 11, color: "#c9bfa6", fontVariantNumeric: "tabular-nums", flexShrink: 0 }}>
+                  {hms(Math.max(0, i.remaining - tick))}
+                </span>
+              </div>
+            ))}
+          </div>
+          <div style={{ marginTop: 6, fontSize: 10, lineHeight: 1.4, color: "#a89f86", textAlign: "center" }}>
+            The game watches for scripts and macros. Nobody can break out of the Sewer or be busted out of it, and gold will not buy a way out. A first offence can be bailed by passing the two human checks. After that, you serve the time.
+          </div>
+        </>
+      )}
+
+      {view === "prison" && (
+      <>
       <div style={{ ...bar, marginTop: 4 }}>
         <span style={{ flex: 1, textAlign: "center" }}>Inmates ({visible.length})</span>
         <button
@@ -300,7 +372,10 @@ export default function JailSection({ onChanged, onBrokeOut }: { onChanged: () =
         ))}
       </div>
 
-      {locked && (
+      </>
+      )}
+
+      {locked && !inSewer && (
         <button
           type="button"
           disabled={busy}
