@@ -8,7 +8,7 @@ import { crewOnDeath, layerBlock } from "@/lib/crew-layers";
 import { levelFromXp } from "@/lib/game";
 import { notifyPromotion } from "@/lib/promotion";
 import { rankFor } from "@/lib/titles";
-import { WHACK_OFF } from "@/lib/testing";
+import { DETECTIVES_OFF, WHACK_OFF } from "@/lib/testing";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
@@ -29,6 +29,7 @@ import { isStoryName } from "@/lib/storynames";
 import { inSafeHouse } from "@/lib/safehouse";
 import { SAFE_SELECT, wakeUp } from "@/lib/safehouse-server";
 import { bossJob, ensureStoryNpcs, fightBoss } from "@/lib/storynpc";
+import { QUICKDRAW_MS, hasPerk, perkUntil } from "@/lib/crew-perks";
 import { TEST_SHOOTOUT_MS, openShootout, settleShootouts, shootoutOf } from "@/lib/shootout";
 
 class Refuse extends Error {}
@@ -212,6 +213,8 @@ export async function POST(req: Request) {
         return;
       }
 
+      if (DETECTIVES_OFF && !admin && ["hire", "hireall", "shoot"].includes(action)) throw new Refuse("The detectives are closed for now.");
+
       if (action === "hire" || action === "hireall") {
         const chosen = action === "hireall" ? DETECTIVES : DETECTIVES.filter((d) => d.key === String(body.tier ?? ""));
         if (chosen.length === 0) throw new Refuse("Choose a detective.");
@@ -225,10 +228,10 @@ export async function POST(req: Request) {
         if (!target) throw new Refuse("There is nobody by that name.");
         const targetUser = await tx.user.findUnique({ where: { id: target.userId }, select: { isAdmin: true, staffRole: true } });
         if (isHiddenStaff(targetUser)) throw new Refuse("There is nobody by that name.");
-        if (isStoryName(target.username)) throw new Refuse("The detectives won't touch that name. If he's your mission target, he's waiting for you on the Whack page.");
+                if (isStoryName(target.username)) throw new Refuse("The detectives won't touch that name. If he's your mission target, he's waiting for you on the Whack page.");
         if (target.id === me.id) throw new Refuse("You can't hire a detective to find yourself.");
         if (target.health <= 0) throw new Refuse("That man is already dead.");
-                if (!admin && isShielded(target, now)) throw new Refuse("That player is new to the city and under protection.");
+        if (!admin && isShielded(target, now)) throw new Refuse("That player is new to the city and under protection.");
         if (!admin && me.crewId && target.crewId === me.crewId) throw new Refuse("He is in your own crew. You can't hire a man to find your own. If you want him dead, betray him from the Crew page.");
 
         // You can have one of each detective on the same man, so all three can work on him at once.
@@ -254,6 +257,8 @@ export async function POST(req: Request) {
           await tx.player.update({ where: { id: me.id }, data: { shieldUntil: null } });
         }
 
+        // Fast detectives: a crew perk that cuts the search time by a quarter.
+        const fastDetectives = await hasPerk(tx, me.crewId, "detectives", now.getTime());
         for (const detective of toHire) {
           await tx.hunt.create({
             data: {
@@ -262,7 +267,7 @@ export async function POST(req: Request) {
               targetName: target.username,
               tier: detective.key,
               cost: detective.price,
-              foundAt: admin ? now : new Date(now.getTime() + Math.round(rollFindMinutes(detective) * 60_000))
+              foundAt: admin ? now : new Date(now.getTime() + Math.round(rollFindMinutes(detective) * (fastDetectives ? 0.75 : 1) * 60_000))
             }
           });
         }
@@ -355,7 +360,7 @@ export async function POST(req: Request) {
         const armourKey = cleanEquipped(target.equipped).protection;
         const armourLevel = equipmentStats(cleanEquipped(target.equipped)).protection;
         // The condition belongs to the particular protection he is wearing.
-              const armourRow = armourKey
+        const armourRow = armourKey
           ? await tx.inventoryItem.findUnique({ where: { playerId_itemType: { playerId: target.id, itemType: armourKey } } })
           : null;
         const armourCondition = armourRow ? armourRow.condition : 0;
@@ -370,7 +375,7 @@ export async function POST(req: Request) {
         if (!admin) {
           if (me.bullets < cost) throw new Refuse(`You need ${cost.toLocaleString("en-GB")} bullets for that and only have ${me.bullets.toLocaleString("en-GB")}.`);
           // Spent whether he dies or not.
-          const spent = await tx.player.updateMany({
+                    const spent = await tx.player.updateMany({
             where: { id: me.id, bullets: { gte: cost } },
             data: { bullets: { decrement: cost } }
           });
@@ -379,13 +384,15 @@ export async function POST(req: Request) {
         // A man with no crew behind him is not shot in one go: it becomes a two minute shootout (see lib/shootout.ts).
         // The bullets are spent now. Crew members are shot as before, behind their layers. Admins get shootouts too, to test them.
         if (!target.crewId) {
-                    await tx.hunt.update({ where: { id: hunt.id }, data: { status: "failed", shots: { increment: 1 } } });
+          await tx.hunt.update({ where: { id: hunt.id }, data: { status: "failed", shots: { increment: 1 } } });
           await tx.player.update({ where: { id: me.id }, data: { lastFiredAt: now } });
           // A test target (see api/testkit) only takes 20 seconds, and fires back.
           const targetUser = await tx.user.findUnique({ where: { id: target.userId }, select: { email: true } });
           const isTest = Boolean(targetUser?.email.endsWith("@dummy.invalid"));
-          await openShootout(tx, me, target, pct, now, isTest ? TEST_SHOOTOUT_MS : undefined);
-          message = `You opened fire on ${target.username} in ${target.currentCity}. It's a shootout: he has ${isTest ? "20 seconds" : "2 minutes"} to run or fire back. Whatever he chooses plays out when the time is up, and you can't travel or hide until then.`;
+          // A crew with Quick draw bought gets a 30 second shootout instead of 2 minutes.
+          const quick = !isTest && me.crewId ? (await perkUntil(tx, me.crewId, "quickdraw", now.getTime())) > 0 : false;
+          await openShootout(tx, me, target, pct, now, isTest ? TEST_SHOOTOUT_MS : quick ? QUICKDRAW_MS : undefined);
+          message = `You opened fire on ${target.username} in ${target.currentCity}. It's a shootout: he has ${isTest ? "20 seconds" : quick ? "30 seconds" : "2 minutes"} to run or fire back. Whatever he chooses plays out when the time is up, and you can't travel or hide until then.`;
           return;
         }
         const killChance = Math.min(95, pct) / 100;
