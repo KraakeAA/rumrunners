@@ -31,6 +31,17 @@ function AllowPair() {
       setMsg("Could not reach the server.");
     }
   }
+  async function reset() {
+    if (!window.confirm("Forget every address seen so far? Players will only be paired from new activity. The admin duplicate-account lists keep their history.")) return;
+    setMsg("");
+    try {
+      const r = await fetch("/api/admin/allowpair", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reset: true }) });
+      const d = await r.json().catch(() => ({}));
+      setMsg(d.message || d.error || "Done.");
+    } catch {
+      setMsg("Could not reach the server.");
+    }
+  }
   const input = { fontSize: 12, padding: "3px 6px", width: "100%", boxSizing: "border-box" as const };
   return (
     <div style={{ border: "1px solid #6b5d3a", background: "#1a1812", padding: 8, marginBottom: 8, fontSize: 12, color: "#e8dcc0" }}>
@@ -52,6 +63,12 @@ function AllowPair() {
           <button type="button" onClick={() => void send(false)} style={{ fontSize: 11, padding: "2px 8px", cursor: "pointer" }}>
             Put back
           </button>
+          <div style={{ marginTop: 8, paddingTop: 6, borderTop: "1px solid #3a3325" }}>
+            <div style={{ color: "#b7ad93", fontSize: 11, marginBottom: 4 }}>Head administrator only. Forgets all addresses seen so far.</div>
+            <button type="button" onClick={() => void reset()} style={{ fontSize: 11, padding: "2px 8px", cursor: "pointer" }}>
+              Reset connection history
+            </button>
+          </div>
           {msg && <div style={{ marginTop: 6, color: "#c9a06a" }}>{msg}</div>}
         </div>
       )}
