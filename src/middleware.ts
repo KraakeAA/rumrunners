@@ -4,7 +4,7 @@ import { jwtVerify } from "jose";
 // Runs before every /api call. It does three cheap jobs:
 //  1. Refuses state-changing calls that come from another website (a cross-site forgery).
 //  2. Caps how fast one player (or one address, if signed out) can call the game, so a script can't hammer it.
-//  3. Tells the route what kind of call it is (x-rr-m), which the bot watcher in lib/botwatch.ts uses.
+//  3. Tells the route what kind of call it is (x-rr-m) and which address it is (x-rr-p), which the bot watcher in lib/botwatch.ts uses.
 // The counters live in this server's memory. That is enough for one server, and it is as fast as it can be.
 
 const secret = process.env.SESSION_SECRET;
@@ -95,11 +95,12 @@ export async function middleware(req: NextRequest) {
     return tooFast();
   }
 
-  // The route reads this to know the call type. It is set here, so a caller can't fake it.
+  // The route reads these to know the call type and address. They are set here, so a caller can't fake them.
   const headers = new Headers(req.headers);
   // Poker tables and the heartbeat call on a timer by design, so they are not judged for robotic rhythm.
   const timed = path.startsWith("/api/poker") || path === "/api/presence" || path === "/api/timers" || path === "/api/pulse";
   headers.set("x-rr-m", writes && !timed ? "W" : "R");
+  headers.set("x-rr-p", path);
   return NextResponse.next({ request: { headers } });
 }
 
