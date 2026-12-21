@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
+import { sharesWithPlayer, SAME_CONNECTION_MESSAGE } from "@/lib/sameconn";
 import { denyIfDead } from "@/lib/alive";
 import { lockPlayer } from "@/lib/lock";
 import { prisma } from "@/lib/prisma";
 import { tooMany } from "@/lib/ratelimit";
 import { getSessionUserId } from "@/lib/session";
-import { act, leave, needsTick, rebuy, seatOf, sit, view, type Room } from "@/lib/holdem/room";
+import { act, leave, needsTick, rebuy, seatOf, seatedIds, sit, view, type Room } from "@/lib/holdem/room";
 import type { Action } from "@/lib/holdem/engine";
 import { debit } from "@/lib/wallet";
 import { deadAt, markSeen, mergeSeen, UserError, withRoom } from "@/lib/holdem/server";
@@ -85,6 +86,9 @@ export async function POST(req: Request, ctx: Ctx) {
           const seat = Number(body.seat);
           if (!Number.isInteger(seat) || seat < 0 || seat > 8) throw new UserError("Choose a seat.");
           if (seatOf(room, pid) >= 0) throw new UserError("You are already sitting here.");
+          for (const other of seatedIds(room)) {
+            if (other !== pid && (await sharesWithPlayer(who.userId, other))) throw new UserError("You can't sit at a table with a player on the same connection as you.");
+          }
           const elsewhere = await tx.pokerRoom.findFirst({ where: { playerIds: { has: pid }, NOT: { id } }, select: { name: true } });
           if (elsewhere) throw new UserError(`You are already sitting at ${elsewhere.name}. Leave that table first.`);
           const err = sit(room, now, seat, pid, who.player.username, amount, { min: row.minBuyIn, max: row.maxBuyIn });
