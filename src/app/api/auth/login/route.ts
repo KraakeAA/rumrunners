@@ -4,7 +4,6 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { createSession } from "@/lib/session";
 import { clientIp, tooMany } from "@/lib/ratelimit";
-import { verifyTurnstile } from "@/lib/turnstile";
 
 // Players can sign in with their username or their email address.
 const schema = z.object({
@@ -36,10 +35,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Too many tries. Wait a few minutes and try again." }, { status: 429 });
   }
 
-  // The "are you a person" check (does nothing until the Turnstile keys are set).
-  if (!(await verifyTurnstile((raw as Record<string, unknown> | null)?.cf, clientIp(req)))) {
-    return NextResponse.json({ error: "The security check failed. Reload the page and try again." }, { status: 400 });
-  }
+  // The login screen has no Turnstile box, so logging in is not checked with it (sign-up is). Guessing is still limited above.
 
   const user = await prisma.user.findFirst({
     where: who.includes("@")
