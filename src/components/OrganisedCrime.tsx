@@ -79,13 +79,14 @@ const bar: CSSProperties = {
   fontSize: 13,
   color: "#f7efdb",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-  borderTop: "1px solid #b0904a",
-  borderBottom: "1px solid #b0904a",
+  border: "1px solid #b0904a",
+  borderRadius: 9,
   textShadow: "0 1px 2px #000"
 };
 
 const box: CSSProperties = {
   border: "1px solid #6b5d3a",
+  borderRadius: 9,
   background: "#1f2a25",
   padding: "6px 8px"
 };
@@ -94,7 +95,7 @@ const input: CSSProperties = {
   height: 30,
   padding: "0 8px",
   border: "1px solid #a08340",
-  borderRadius: 0,
+  borderRadius: 8,
   background: "#0e1411",
   color: "#f7efdb",
   fontSize: 16,
@@ -284,8 +285,7 @@ export default function OrganisedCrimeSection() {
     setGood(true);
     setMessage("");
   }
-
-  // Saves every typed percentage together.
+    // Saves every typed percentage together.
   async function percentClick() {
     if (!oc) return;
     if (unsetSlots.length === 0) {
@@ -372,7 +372,9 @@ export default function OrganisedCrimeSection() {
     minHeight: 92,
     padding: "10px 8px 12px",
     background: "#17201c",
-    border: "1px solid #3d4a41"
+    border: "1px solid #3d4a41",
+    borderRadius: 9,
+    overflow: "hidden"
   };
   const cellRole: CSSProperties = { fontFamily: "Georgia, serif", fontSize: 12, color: "#d9c9a0", lineHeight: 1.2 };
   const cellName: CSSProperties = { fontSize: 13, fontWeight: 700, color: "#f7efdb", lineHeight: 1.2, overflowWrap: "anywhere" };
@@ -387,8 +389,7 @@ export default function OrganisedCrimeSection() {
     color: "#111111",
     border: "1px solid #a08340"
   };
-
-  return (
+    return (
     <div className="oc-wrap" style={{ width: "100%", margin: "0 auto", minWidth: 0 }}>
       <style>{`
         .oc-wrap { max-width: 560px; }
@@ -421,7 +422,8 @@ export default function OrganisedCrimeSection() {
             lineHeight: 1.35,
             color: "#fff",
             background: "#b3261e",
-            border: "1px solid #7a1812"
+            border: "1px solid #7a1812",
+            borderRadius: 9
           }}
                   >
           {message}
@@ -485,11 +487,11 @@ export default function OrganisedCrimeSection() {
           )}
 
           {prefill.trim() !== "" && (
-            <div style={{ margin: "6px 0", padding: "7px 8px", border: "1px solid #6b5d3a", background: "#2a2418", fontSize: 12, color: "#f0d9a0", textAlign: "center", lineHeight: 1.4 }}>
+            <div style={{ margin: "6px 0", padding: "7px 8px", border: "1px solid #6b5d3a", borderRadius: 9, background: "#2a2418", fontSize: 12, color: "#f0d9a0", textAlign: "center", lineHeight: 1.4 }}>
               You need to start an organised crime to invite {prefill.trim()}.
             </div>
           )}
-          <div style={{ border: "1px solid #6b5d3a", background: "#1f2a25" }}>
+          <div style={{ border: "1px solid #6b5d3a", borderRadius: 9, overflow: "hidden", background: "#1f2a25" }}>
             <div style={{ ...subBar, borderTop: 0 }}>Rob the {me.city} City Bank</div>
             <div style={{ padding: "6px 8px", fontSize: 12, color: "#d4cab2", lineHeight: 1.4, textAlign: "center" }}>
               You will need to organise a team of 4, including yourself. Your team will need to get to the bank,
@@ -544,10 +546,9 @@ export default function OrganisedCrimeSection() {
           </div>
         </div>
       )}
-
-      {/* ---------- IN A TEAM: one large box, a box in each corner ---------- */}
+            {/* ---------- IN A TEAM: one large box, a box in each corner ---------- */}
       {oc && (
-        <div style={{ border: "1px solid #6b5d3a", background: "#1f2a25", marginTop: message ? 0 : 6 }}>
+        <div style={{ border: "1px solid #6b5d3a", borderRadius: 9, overflow: "hidden", background: "#1f2a25", marginTop: message ? 0 : 6 }}>
           <div style={{ ...subBar, borderTop: 0 }}>Rob the {oc.city} City Bank</div>
 
           <div className="oc-car">
@@ -673,8 +674,7 @@ export default function OrganisedCrimeSection() {
             })}
           </div>
           </div>
-
-          {/* Bottom of the box, in the middle */}
+                    {/* Bottom of the box, in the middle */}
           <div style={{ display: "grid", gap: 10, justifyItems: "center", padding: "8px 8px 16px" }}>
             {oc.isLeader ? (
               <>
@@ -801,8 +801,8 @@ export default function OrganisedCrimeSection() {
 
       {!oc && (
         <>
-      <div style={{ ...bar, textAlign: "center", marginTop: 8 }}>Recent organised crimes</div>
-      <div style={{ border: "1px solid #6b5d3a", borderTop: 0, fontSize: 11 }}>
+      <div style={{ ...bar, borderRadius: "9px 9px 0 0", textAlign: "center", marginTop: 8 }}>Recent organised crimes</div>
+      <div style={{ border: "1px solid #6b5d3a", borderTop: 0, borderRadius: "0 0 9px 9px", overflow: "hidden", fontSize: 11 }}>
         {(data.history ?? []).length === 0 && (
           <div style={{ padding: 8, textAlign: "center", fontSize: 12, color: "#b7ad93", background: "#222e27" }}>
             No organised crimes yet.
