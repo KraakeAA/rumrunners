@@ -4,7 +4,7 @@ import { jwtVerify } from "jose";
 // Runs before every /api call. It does three cheap jobs:
 //  1. Refuses state-changing calls that come from another website (a cross-site forgery).
 //  2. Caps how fast one player (or one address, if signed out) can call the game, so a script can't hammer it.
-//  3. Tells the route what kind of call it is (x-rr-m) and which address it is (x-rr-p), which the bot watcher in lib/botwatch.ts uses.
+//  3. Tells the route what kind of call it is (x-rr-m), which the bot watcher in lib/botwatch.ts uses.
 // The counters live in this server's memory. That is enough for one server, and it is as fast as it can be.
 
 const secret = process.env.SESSION_SECRET;
@@ -56,6 +56,38 @@ function sameSite(req: NextRequest): boolean {
   return extra.includes(origin.toLowerCase()) || extra.includes(host.toLowerCase());
 }
 
+// The actions a scripter would repeat. The game page sends a signed ticket with each (see lib/actiontoken.ts).
+// For now it is only watched: the result goes to the route in x-rr-tok and nothing is refused here.
+const TOKEN_PATHS = ["/api/game/crime", "/api/game/crime/major", "/api/game/autotheft", "/api/gym"];
+const TOKEN_LIFE_MS = 60 * 60_000;
+let hmacKey: CryptoKey | null = null;
+function b64url(buf: ArrayBuffer): string {
+  let s = "";
+  for (const b of new Uint8Array(buf)) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+async function tokenState(raw: string | null, userId: string): Promise<"ok" | "missing" | "bad" | "old"> {
+  if (!raw) return "missing";
+  const dot = raw.indexOf(".");
+  if (dot < 1) return "bad";
+  const at = Number(raw.slice(0, dot));
+  const sig = raw.slice(dot + 1);
+  if (!Number.isFinite(at)) return "bad";
+  try {
+    if (!hmacKey) hmacKey = await crypto.subtle.importKey("raw", key as unknown as BufferSource, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const mac = b64url(await crypto.subtle.sign("HMAC", hmacKey, new TextEncoder().encode(`rr-act:${userId}:${at}`) as unknown as BufferSource));
+    if (mac.length !== sig.length) return "bad";
+    let diff = 0;
+    for (let i = 0; i < mac.length; i++) diff |= mac.charCodeAt(i) ^ sig.charCodeAt(i);
+    if (diff !== 0) return "bad";
+  } catch {
+    return "bad";
+  }
+  const age = Date.now() - at;
+  if (age > TOKEN_LIFE_MS || age < -60_000) return "old";
+  return "ok";
+}
+
 const tooFast = () =>
   NextResponse.json({ error: "Slow down. You are doing that too fast." }, { status: 429, headers: { "Retry-After": "5" } });
 
@@ -95,12 +127,17 @@ export async function middleware(req: NextRequest) {
     return tooFast();
   }
 
-  // The route reads these to know the call type and address. They are set here, so a caller can't fake them.
+  // The route reads this to know the call type. It is set here, so a caller can't fake it.
   const headers = new Headers(req.headers);
   // Poker tables and the heartbeat call on a timer by design, so they are not judged for robotic rhythm.
   const timed = path.startsWith("/api/poker") || path === "/api/presence" || path === "/api/timers" || path === "/api/pulse";
   headers.set("x-rr-m", writes && !timed ? "W" : "R");
   headers.set("x-rr-p", path);
+  // Always cleared first, so a caller can't send their own. Only set for signed-in calls to the watched actions.
+  headers.delete("x-rr-tok");
+  if (writes && who.startsWith("u:") && TOKEN_PATHS.includes(path)) {
+    headers.set("x-rr-tok", await tokenState(req.headers.get("x-rr-t"), who.slice(2)));
+  }
   return NextResponse.next({ request: { headers } });
 }
 
