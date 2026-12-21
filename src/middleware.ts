@@ -98,7 +98,7 @@ export async function middleware(req: NextRequest) {
   // The route reads this to know the call type. It is set here, so a caller can't fake it.
   const headers = new Headers(req.headers);
   // Poker tables and the heartbeat call on a timer by design, so they are not judged for robotic rhythm.
-  const timed = path.startsWith("/api/poker") || path === "/api/presence" || path === "/api/timers";
+  const timed = path.startsWith("/api/poker") || path === "/api/presence" || path === "/api/timers" || path === "/api/pulse";
   headers.set("x-rr-m", writes && !timed ? "W" : "R");
   return NextResponse.next({ request: { headers } });
 }
