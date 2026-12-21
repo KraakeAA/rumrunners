@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { createSession } from "@/lib/session";
 import { clientIp, tooMany } from "@/lib/ratelimit";
+import { verifyTurnstile } from "@/lib/turnstile";
 import { sendVerification } from "@/lib/verify";
 import { emailKeyOf, isDisposable } from "@/lib/disposable";
 import { ensureEmailKeys } from "@/lib/emailkey";
@@ -50,6 +51,11 @@ export async function POST(req: Request) {
 
   if (tooMany(`register:${ip}`, 5, 60 * 60_000)) {
     return NextResponse.json({ error: "Too many sign-ups from here. Try again later." }, { status: 429 });
+  }
+
+  // The "are you a person" check (does nothing until the Turnstile keys are set).
+  if (!(await verifyTurnstile((raw as Record<string, unknown> | null)?.cf, ip))) {
+    return NextResponse.json({ error: "The security check failed. Reload the page and try again." }, { status: 400 });
   }
 
   if (isDisposable(email)) {
