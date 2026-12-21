@@ -11,8 +11,8 @@ const bar: CSSProperties = {
   fontSize: 15,
   color: "#f7efdb",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-  borderTop: "1px solid #b0904a",
-  borderBottom: "1px solid #b0904a",
+  border: "1px solid #b0904a",
+  borderRadius: "9px 9px 0 0",
   textShadow: "0 1px 2px #000"
 };
 const box: CSSProperties = { border: "1px solid #6b5d3a", background: "#1f2a25", padding: "6px 8px" };
@@ -22,6 +22,7 @@ const input: CSSProperties = {
   boxSizing: "border-box",
   padding: "0 8px",
   border: "1px solid #a08340",
+  borderRadius: 8,
   background: "#0e1411",
   color: "#f7efdb",
   fontSize: 16
@@ -74,7 +75,7 @@ export default function FindPlayerSection() {
       )}
 
       <div style={bar}>Find Player</div>
-      <form onSubmit={find} style={{ ...box, borderTop: 0, display: "grid", gap: 6 }}>
+      <form onSubmit={find} style={{ ...box, borderTop: 0, borderRadius: "0 0 9px 9px", display: "grid", gap: 6 }}>
         <input
           style={input}
           placeholder="Name"
@@ -101,15 +102,17 @@ export default function FindPlayerSection() {
         <div style={{ marginTop: 8 }}>
           <div style={bar}>Results</div>
           {hits.length === 0 ? (
-            <div style={{ ...box, borderTop: 0, fontSize: 13, color: "#c9bfa6" }}>No players found.</div>
+            <div style={{ ...box, borderTop: 0, borderRadius: "0 0 9px 9px", fontSize: 13, color: "#c9bfa6" }}>No players found.</div>
           ) : (
-            hits.map((h) => (
+            <div style={{ border: "1px solid #6b5d3a", borderTop: 0, borderRadius: "0 0 9px 9px", overflow: "hidden" }}>
+            {hits.map((h, idx) => (
               <a
                 key={h.username}
                 href={h.ghost ? undefined : `/profile/${encodeURIComponent(h.username)}`}
                 style={{
                   ...box,
-                  borderTop: 0,
+                  border: 0,
+                  borderTop: idx === 0 ? 0 : "1px solid #2b3630",
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
@@ -127,7 +130,8 @@ export default function FindPlayerSection() {
                   </span>
                 </span>
               </a>
-            ))
+            ))}
+            </div>
           )}
         </div>
       )}
