@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
-import { getSessionUserId } from "@/lib/session";
+import { createSession, getSessionUserId, revokeSessions } from "@/lib/session";
 import { clientIp, tooMany } from "@/lib/ratelimit";
 
 export async function POST(req: Request) {
@@ -30,5 +30,8 @@ export async function POST(req: Request) {
   }
 
   await prisma.user.update({ where: { id: userId }, data: { passwordHash: await bcrypt.hash(next, 12) } });
+  // Every other phone and browser is signed out. This one gets a fresh sign-in so the player stays in.
+  await revokeSessions(userId);
+  await createSession(userId);
   return NextResponse.json({ ok: true, message: "Your password has been changed." });
 }
