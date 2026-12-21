@@ -1,4 +1,5 @@
 import { hasPerk } from "@/lib/crew-perks";
+import { sharesConnection, SAME_CONNECTION_MESSAGE } from "@/lib/sameconn";
 import { agilityBonus, levelOf } from "@/lib/training";
 import { lockPlayer } from "@/lib/lock";
 import { denyIfDead } from "@/lib/alive";
@@ -249,6 +250,7 @@ export async function POST(req: Request) {
           if (jailRemaining(target.jailUntil, now) <= 0) throw new Error("ALREADY_FREE");
           if (target.jailReason === STATION_JAIL_REASON) throw new Error("STATION_CELL_OTHER");
           if (target.jailReason === SCRIPT_JAIL_REASON) throw new Say("Nobody can bust someone out of the Sewer.");
+          if (await sharesConnection(userId, target.userId)) throw new Say(SAME_CONNECTION_MESSAGE);
         }
         const targetName = story ? story.username : target!.username;
 
