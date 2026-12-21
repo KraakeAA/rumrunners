@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 
 type Need = {
   needed: boolean;
+  serving?: boolean;
+  seconds?: number;
   step?: 1 | 2;
   mode?: "turnstile" | "sum" | "cards";
   siteKey?: string;
@@ -30,11 +32,19 @@ export default function HumanCheck() {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  // Serving a repeat sentence in The Sewer: when it ends, and a clock that ticks so the countdown moves.
+  const [endsAt, setEndsAt] = useState(0);
+  const [clockNow, setClockNow] = useState(0);
 
   async function look() {
     try {
       const r = await fetch("/api/human", { cache: "no-store" });
-      if (r.ok) setNeed((await r.json()) as Need);
+      if (r.ok) {
+        const d = (await r.json()) as Need;
+        setNeed(d);
+        if (d.serving && d.seconds) setEndsAt(Date.now() + d.seconds * 1000);
+        else setEndsAt(0);
+      }
     } catch {
       /* try again next time */
     }
@@ -45,6 +55,16 @@ export default function HumanCheck() {
     const t = setInterval(look, 20000);
     return () => clearInterval(t);
   }, []);
+
+  useEffect(() => {
+    if (!endsAt) return;
+    setClockNow(Date.now());
+    const t = setInterval(() => {
+      setClockNow(Date.now());
+      if (Date.now() >= endsAt) void look();
+    }, 1000);
+    return () => clearInterval(t);
+  }, [endsAt]);
 
   // A new puzzle means a fresh set of taps.
   useEffect(() => {
@@ -64,6 +84,7 @@ export default function HumanCheck() {
           setNote(d.message ?? "");
           setNeed({ needed: false });
           window.setTimeout(() => setNote(""), 4000);
+          void look(); // a repeat offender now sees the countdown
         } else {
           await look();
         }
@@ -94,6 +115,22 @@ export default function HumanCheck() {
     document.head.appendChild(s);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [need.needed, mode, siteKey]);
+
+  if (!need.needed && need.serving && endsAt > clockNow) {
+    const left = Math.max(0, Math.ceil((endsAt - clockNow) / 1000));
+    const hms = [Math.floor(left / 3600), Math.floor((left % 3600) / 60), left % 60].map((n) => String(n).padStart(2, "0")).join(":");
+    return (
+      <div role="dialog" aria-modal="true" style={{ position: "fixed", inset: 0, zIndex: 400, background: "rgba(0,0,0,.94)", display: "flex", alignItems: "center", justifyContent: "center", padding: 14 }}>
+        <div style={{ width: "100%", maxWidth: 330, background: "#1b1a16", border: "1px solid #6b5d3a", borderRadius: 10, padding: 16, textAlign: "center", color: "#f4ecd8", fontFamily: "Georgia, serif" }}>
+          <div style={{ fontSize: 16, fontWeight: 700, color: "#f1d58a", marginBottom: 6 }}>The Sewer</div>
+          <div style={{ fontSize: 13, lineHeight: 1.5, marginBottom: 10, color: "#d9cfb4" }}>
+            You were caught using scripts again. You passed the checks, but you serve your time. Nothing can be done until it ends.
+          </div>
+          <div style={{ fontSize: 22, color: "#f1d58a", fontVariantNumeric: "tabular-nums" }}>{hms}</div>
+        </div>
+      </div>
+    );
+  }
 
   if (!need.needed) {
     return note ? (
