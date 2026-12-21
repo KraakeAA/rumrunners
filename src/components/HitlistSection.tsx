@@ -240,8 +240,7 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
   const count = data ? data.targets.length : 0;
   // Only one man can be Public Enemy No. 1: the top of the board, once he has enough on his head. He gets a notice of his own.
   const enemyOne = data && data.targets[0] && data.targets[0].total >= ENEMY_ONE_MIN ? data.targets[0] : null;
-
-  const renderTarget = (g: Target, gi: number) => (
+    const renderTarget = (g: Target, gi: number) => (
               <div key={g.targetId} style={{ ...card, display: "flex", gap: 8 }}>
                 {/* The man's own face, printed as an old sepia mugshot with a WANTED strip and a pin */}
                 <div
@@ -256,7 +255,7 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
                     padding: 3,
                     background: FRAMES[wantedLevel(g.total, gi === 0).level - 1].paper,
                     border: `2px solid ${FRAMES[wantedLevel(g.total, gi === 0).level - 1].border}`,
-                    borderRadius: 2,
+                    borderRadius: 8,
                     boxShadow: wantedLevel(g.total, gi === 0).level >= 5 ? "0 0 8px rgba(209,42,34,0.55), 0 2px 4px rgba(0,0,0,0.6)" : "0 2px 4px rgba(0,0,0,0.6)"
                   }}
                 >
@@ -462,7 +461,7 @@ export default function HitlistSection({ onCash }: { onCash?: (money: number) =>
           </div>
         </div>
       )}
-      <div style={{ borderRadius: "0 0 10px 10px", overflow: "hidden", border: "1px solid #3d4a41", borderTop: "none", boxShadow: "0 2px 6px rgba(0,0,0,0.45)" }}>
+            <div style={{ borderRadius: "0 0 10px 10px", overflow: "hidden", border: "1px solid #3d4a41", borderTop: "none", boxShadow: "0 2px 6px rgba(0,0,0,0.45)" }}>
         <div style={{ margin: "0 -1px -1px" }}>
           <GameImage slot="banners/hitlist" width="calc(100% + 2px)" ratio={1150 / 300} bare />
         </div>
