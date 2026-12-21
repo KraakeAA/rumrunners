@@ -5,6 +5,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { isContactName } from "@/lib/missions";
+import { SCRIPT_JAIL_REASON } from "@/lib/scripters";
 
 import { cancelEscrowsFor } from "@/lib/escrow";
 import { dropPokerSeatsForRebirth } from "@/lib/holdem/server";
@@ -30,6 +31,8 @@ export async function POST(req: Request) {
       const me = await tx.player.findUnique({ where: { userId } });
       if (!me) throw new Refuse("Player not found.");
       if (me.health > 0) throw new Refuse("You are still alive.");
+      // Dying does not get anyone out of The Sewer: a sentence for a suspected scripter carries over to the new life.
+      const sewerKeep = me.jailReason === SCRIPT_JAIL_REASON && !!me.jailUntil && me.jailUntil.getTime() > Date.now();
 
       // Keep the name that just died, so it stays reserved and can be revived later.
       const deathCrew = me.crewId
@@ -190,10 +193,10 @@ export async function POST(req: Request) {
           lastTheftAt: null,
           theftTimes: Prisma.DbNull,
           theftPractice: Prisma.DbNull,
-          jailUntil: null,
-          jailReason: null,
-          jailSecurity: 1,
-          selfBustUsed: false,
+          jailUntil: sewerKeep ? me.jailUntil : null,
+          jailReason: sewerKeep ? me.jailReason : null,
+          jailSecurity: sewerKeep ? me.jailSecurity : 1,
+          selfBustUsed: sewerKeep,
           bustWins: 0,
           bustFails: 0,
           bustStreak: 0,
@@ -246,6 +249,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
     console.error("Rebirth failed:", error);
-        return NextResponse.json({ error: "That could not be completed." }, { status: 500 });
+    return NextResponse.json({ error: "That could not be completed." }, { status: 500 });
   }
 }
