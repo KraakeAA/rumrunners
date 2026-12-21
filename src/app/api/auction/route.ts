@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { sharesWithPlayer, SAME_CONNECTION_MESSAGE } from "@/lib/sameconn";
 import type { AuctionLot, Car, Prisma } from "@prisma/client";
 import { lockPlayer } from "@/lib/lock";
 import { prisma } from "@/lib/prisma";
@@ -470,6 +471,7 @@ export async function POST(req: Request) {
         if (now < lot.startsAt.getTime()) throw new Refuse("Bidding has not opened yet.");
         if (now >= lot.endsAt.getTime()) throw new Refuse("Too late. The hammer has fallen.");
         if (lot.sellerId === me.id) throw new Refuse("You can't bid on your own lot.");
+        if (await sharesWithPlayer(userId, lot.sellerId)) throw new Refuse(SAME_CONNECTION_MESSAGE);
         const cur = curOf(lot);
         const gbp = (n: number) => amountIn(cur, n);
         if (!Number.isSafeInteger(amount) || amount > maxPriceIn(cur)) throw new Refuse("Enter a bid.");
