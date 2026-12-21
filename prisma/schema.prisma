@@ -1463,7 +1463,6 @@ model Tutorial {
   updatedAt  DateTime  @updatedAt
 }
 
-// A note that an account's behaviour looked like a script or macro. Admins review these.
 model SecurityFlag {
   id        String   @id @default(cuid())
   userId    String
@@ -1472,6 +1471,10 @@ model SecurityFlag {
   detail    String
   createdAt DateTime @default(now())
   resolved  Boolean  @default(false)
+  // For a flag that put the player in The Sewer: when the sentence ends, which offence it was (in the last 7 days), and whether they were let out on bail.
+  jailUntil DateTime?
+  offence   Int      @default(1)
+  bailed    Boolean  @default(false)
 
   @@index([resolved, createdAt])
   @@index([userId, kind, createdAt])
