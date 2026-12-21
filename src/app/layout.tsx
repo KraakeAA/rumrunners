@@ -13,6 +13,7 @@ import AppServiceWorker from "@/components/AppServiceWorker";
 import AppPullToRefresh from "@/components/AppPullToRefresh";
 import HumanCheck from "@/components/HumanCheck";
 import ScriptWatch from "@/components/ScriptWatch";
+import Honeypot from "@/components/Honeypot";
 
 export const metadata: Metadata = {
   title: "Rumrunners — A life of crime",
@@ -115,6 +116,7 @@ export default function RootLayout({
         <AppPullToRefresh />
         <HumanCheck />
         <ScriptWatch />
+        <Honeypot />
       </body>
     </html>
   );
