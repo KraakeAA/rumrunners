@@ -1,4 +1,5 @@
 import { denyIfDead } from "@/lib/alive";
+import { sharesConnection, SAME_CONNECTION_MESSAGE } from "@/lib/sameconn";
 import { ocShaveMs } from "@/lib/brothel-server";
 import { userTag } from "@/lib/mailtext";
 import { lockPlayer } from "@/lib/lock";
@@ -297,7 +298,7 @@ export async function POST(req: Request) {
           where: { id: me.id, money: { gte: ocStartCost(me.rankLevel) } },
           data: { money: { decrement: ocStartCost(me.rankLevel) } }
         });
-        if (paid.count !== 1) throw new Error("INSUFFICIENT_FUNDS");
+                if (paid.count !== 1) throw new Error("INSUFFICIENT_FUNDS");
 
         await tx.organisedCrime.create({
           data: {
@@ -617,7 +618,7 @@ export async function POST(req: Request) {
           await notifyPromotion(tx, p.playerId, before?.rankLevel ?? 1, newLevel);
 
           await tx.player.update({
-            where: { id: p.playerId },
+                        where: { id: p.playerId },
             data: {
               money: { increment: Math.max(0, p.amount) - crewTook },
               ocsDone: { increment: 1 },
@@ -772,10 +773,11 @@ export async function POST(req: Request) {
 
         const target = await tx.player.findFirst({
           where: { username: { equals: name, mode: "insensitive" } },
-          select: { id: true, username: true, isNpc: true, jailUntil: true }
+          select: { id: true, userId: true, username: true, isNpc: true, jailUntil: true }
         });
         if (!target) throw new Error("NO_SUCH_PLAYER");
         if (target.id === me.id) throw new Error("SELF_INVITE");
+        if (await sharesConnection(userId, target.userId)) throw new Error("SAME_CONNECTION");
         if (me.currentCity !== led.city) throw new Error("LEADER_AWAY");
         const targetAlive = await tx.player.findUnique({ where: { id: target.id }, select: { health: true } });
         if (!targetAlive || targetAlive.health <= 0) throw new Error("NO_SUCH_PLAYER");
@@ -796,7 +798,7 @@ export async function POST(req: Request) {
         // A position keeps its share once the leader has set it, whoever fills it.
         const percent: number | null = slot.percent;
 
-        // Computer-run players never take part in organised crime: they always look tied up.
+        // Computer-run players never take part in organised crime: they always look tired up.
         if (target.isNpc) throw new Error("TARGET_UNAVAILABLE");
 
         await tx.ocSlot.update({
@@ -900,6 +902,7 @@ export async function POST(req: Request) {
       SLOT_EMPTY: ["That position is empty.", 400],
       SLOT_TAKEN: ["That position is already filled or offered.", 400],
       NO_NAME: ["Type the name of the player to invite.", 400],
+      SAME_CONNECTION: [SAME_CONNECTION_MESSAGE, 400],
       NO_SUCH_PLAYER: ["There is no player with that name.", 404],
       SELF_INVITE: ["You are already the leader.", 400],
       TARGET_BUSY: ["That player is already in a team.", 400],
