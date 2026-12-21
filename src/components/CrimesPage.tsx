@@ -23,14 +23,14 @@ const titleBarStyle = {
   letterSpacing: 0.3,
   color: "#f7efdb",
   background: "linear-gradient(180deg, #8a7038 0%, #4d3d1c 100%)",
-  borderTop: "1px solid #b0904a",
-  borderBottom: "1px solid #b0904a",
+  border: "1px solid #b0904a",
+  borderRadius: 9,
   textShadow: "0 1px 2px #000"
 };
 
 const btn: CSSProperties = {
   border: "1px solid #b0904a",
-  borderRadius: 3,
+  borderRadius: 8,
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
   color: "#f7efdb",
   cursor: "pointer"
@@ -177,7 +177,7 @@ function ChanceBar({ chance }: { chance: number }) {
         height: 14,
         background: "#120d09",
         border: "1px solid #55503f",
-        borderRadius: 3,
+        borderRadius: 7,
         overflow: "hidden"
       }}
     >
@@ -246,7 +246,7 @@ function TallCrime({
   onClick: () => void;
 }) {
   return (
-    <div style={{ borderBottom: "1px solid #3d4a40", margin: "0 0 6px", border: "1px solid #6b5d3a", background: "#1f2a25", opacity: locked ? 0.7 : 1 }}>
+    <div style={{ borderBottom: "1px solid #3d4a40", margin: "0 0 6px", border: "1px solid #6b5d3a", borderRadius: 9, overflow: "hidden", background: "#1f2a25", opacity: locked ? 0.7 : 1 }}>
       <div style={{ padding: "6px 10px", background: "#2a3630", borderBottom: "1px solid #3d4a41" }}>
         <div style={{ fontFamily: "Georgia, serif", fontSize: 15, fontWeight: 700, color: locked ? "#8a8470" : "#f7efdb" }}>{name}</div>
         <div style={{ fontSize: 12, color: "#b7ad93", lineHeight: 1.3 }}>{text}</div>
@@ -287,7 +287,6 @@ function TallCrime({
     </div>
   );
 }
-
 // The Crimes page, at /crimes.
 export default function CrimesPage() {
   const g = useGame();
@@ -407,6 +406,7 @@ export default function CrimesPage() {
                 minWidth: 0,
                 padding: "4px 0",
                 fontSize: 13,
+                borderRadius: 9,
                 border: open ? (on ? "1px solid #f0dfa8" : "1px solid #6b5d3a") : "1px solid rgba(255,255,255,0.18)",
                 background: open
                   ? on
@@ -436,6 +436,7 @@ export default function CrimesPage() {
             minWidth: 0,
             padding: "4px 0",
             fontSize: 13,
+            borderRadius: 9,
             border: onMajor ? "1px solid #f0b3a8" : "1px solid #7a3a30",
             background: onMajor ? "linear-gradient(180deg, #a3392b, #5a1a12)" : "linear-gradient(180deg, #6e2b21, #3d130d)",
             color: "#f7efdb",
@@ -454,6 +455,8 @@ export default function CrimesPage() {
           position: "relative",
           background: "#1f2a25",
           border: "1px solid #6b5d3a",
+          borderRadius: 9,
+          overflow: "hidden",
           color: "#f1e8d3",
           fontSize: 12,
           marginBottom: 6,
@@ -461,7 +464,7 @@ export default function CrimesPage() {
           animation: slide === 0 ? undefined : `${slide > 0 ? "crimeInR" : "crimeInL"} 0.15s ease-out`
         }}
       >
-        {onMajor && (
+                {onMajor && (
           <div>
             {MAJOR_CRIMES.map((m) => {
               const info = majors.find((j) => j.tier === m.tier);
