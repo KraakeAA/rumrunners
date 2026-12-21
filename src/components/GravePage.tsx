@@ -31,8 +31,8 @@ const bar: CSSProperties = {
   fontSize: 14,
   color: "#f7efdb",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
-  borderTop: "1px solid #b0904a",
-  borderBottom: "1px solid #b0904a",
+  border: "1px solid #b0904a",
+  borderRadius: "9px 9px 0 0",
   textShadow: "0 1px 2px #000"
 };
 const box: CSSProperties = { border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25", padding: "6px 8px", fontSize: 12 };
@@ -118,14 +118,14 @@ export default function GravePage({ id, onBack }: { id: string; onBack: () => vo
       <div style={bar}>{grave ? `${grave.name}'s Grave` : "Grave"}</div>
 
       {error && (
-        <div role="alert" style={{ ...box, color: "#fff", background: "#b3261e", textAlign: "center" }}>
+        <div role="alert" style={{ ...box, borderRadius: "0 0 9px 9px", color: "#fff", background: "#b3261e", textAlign: "center" }}>
           {error}
         </div>
       )}
-      {!grave && !error && <div style={{ ...box, color: "#b7ad93" }}>Loading…</div>}
+      {!grave && !error && <div style={{ ...box, borderRadius: "0 0 9px 9px", color: "#b7ad93" }}>Loading…</div>}
             {grave && (
         <>
-          <div style={{ position: "relative", border: "1px solid #6b5d3a", borderTop: 0, overflow: "hidden", aspectRatio: "2 / 1", minHeight: 190, display: "grid", alignItems: "center", background: "#0e1411 url(/images/graveyard.webp) center / cover no-repeat" }}>
+          <div style={{ position: "relative", border: "1px solid #6b5d3a", borderTop: 0, borderRadius: "0 0 9px 9px", overflow: "hidden", aspectRatio: "2 / 1", minHeight: 190, display: "grid", alignItems: "center", background: "#0e1411 url(/images/graveyard.webp) center / cover no-repeat" }}>
             <div style={{ position: "relative", padding: "14px 16px", textAlign: "center", textShadow: "0 1px 3px #000" }}>
               <div style={{ fontSize: 13, color: "#d4cab2" }}>Here lies</div>
               <div style={{ fontFamily: "Georgia, serif", fontSize: 28, fontWeight: 700, color: "#f7efdb", overflowWrap: "anywhere" }}>
@@ -144,8 +144,8 @@ export default function GravePage({ id, onBack }: { id: string; onBack: () => vo
             </div>
           </div>
 
-          <div style={{ ...bar, fontSize: 14 }}>Cause of death</div>
-          <div style={{ ...box, textAlign: "center", display: "grid", gap: 8, justifyItems: "center" }}>
+          <div style={{ ...bar, fontSize: 14, marginTop: 6 }}>Cause of death</div>
+          <div style={{ ...box, borderRadius: "0 0 9px 9px", textAlign: "center", display: "grid", gap: 8, justifyItems: "center" }}>
             <div style={{ color: "#e4dac3", lineHeight: 1.4 }}>
               {grave.killedBy === "suicide" ? (
                 "Retired."
@@ -185,15 +185,15 @@ export default function GravePage({ id, onBack }: { id: string; onBack: () => vo
             )}
           </div>
 
-          <div style={{ ...bar, fontSize: 14 }}>Comment in the guestbook</div>
-          <div style={{ ...box, display: "grid", gap: 8, justifyItems: "center" }}>
+          <div style={{ ...bar, fontSize: 14, marginTop: 6 }}>Comment in the guestbook</div>
+          <div style={{ ...box, borderRadius: "0 0 9px 9px", display: "grid", gap: 8, justifyItems: "center" }}>
             <textarea
               aria-label="Your comment"
               value={text}
               maxLength={MAX}
               rows={6}
               onChange={(e) => setText(e.target.value)}
-              style={{ width: "100%", boxSizing: "border-box", padding: 8, border: "1px solid #a08340", borderRadius: 0, background: "#fff", color: "#111", fontSize: 16, fontFamily: "inherit", resize: "vertical" }}
+              style={{ width: "100%", boxSizing: "border-box", padding: 8, border: "1px solid #a08340", borderRadius: 8, background: "#fff", color: "#111", fontSize: 16, fontFamily: "inherit", resize: "vertical" }}
             />
             <button
               type="button"
@@ -217,6 +217,7 @@ export default function GravePage({ id, onBack }: { id: string; onBack: () => vo
             </button>
           </div>
 
+          <div style={{ marginTop: 6, borderRadius: 9, overflow: "hidden" }}>
           <div style={{ ...bar, fontSize: 14 }}>Comments</div>
           {comments.length === 0 && <div style={{ ...box, color: "#c9bfa6", textAlign: "center" }}>No comments yet.</div>}
           {comments.map((c) => (
@@ -232,6 +233,7 @@ export default function GravePage({ id, onBack }: { id: string; onBack: () => vo
               <div style={{ marginTop: 4, color: "#e4dac3", whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.4 }}>{withSmileys(c.body, c.id)}</div>
             </div>
           ))}
+          </div>
         </>
       )}
 
