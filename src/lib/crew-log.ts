@@ -2,7 +2,7 @@ import type { Prisma } from "@prisma/client";
 
 type Tx = Prisma.TransactionClient;
 
-export type CrewLogKind = "donate" | "tax" | "withdraw" | "pay" | "gear" | "layers";
+export type CrewLogKind = "donate" | "tax" | "withdraw" | "pay" | "gear" | "layers" | "perk";
 
 // Money coming into the crew bank; everything else is money going out.
 export const CREW_LOG_IN: readonly string[] = ["donate", "tax"];
