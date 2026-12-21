@@ -11,6 +11,22 @@ const CROWDED = 6; // an address with more accounts than this is treated as publ
 export const SAME_CONNECTION_MESSAGE = "You can't do that with a player on the same connection as you.";
 
 const pairKey = (a: string, b: string) => `ipallow:${[a, b].sort().join(":")}`;
+const RESET_KEY = "ipreset";
+
+// Wipes the slate: addresses seen before this moment stop counting, so old (or wrongly recorded) addresses cannot pair
+// players up. Nothing is deleted, so the Admin duplicate-account tools still show the full history.
+export async function resetConnectionHistory(): Promise<Date> {
+  const now = new Date();
+  await prisma.setting.upsert({ where: { key: RESET_KEY }, create: { key: RESET_KEY, value: now.toISOString() }, update: { value: now.toISOString() } });
+  return now;
+}
+
+async function countingSince(): Promise<Date> {
+  const month = new Date(Date.now() - 30 * DAY);
+  const row = await prisma.setting.findUnique({ where: { key: RESET_KEY } });
+  const at = row ? new Date(row.value) : null;
+  return at && !Number.isNaN(at.getTime()) && at > month ? at : month;
+}
 
 // An admin can let a real family or a pair of friends through.
 export async function allowPair(a: string, b: string, allowed: boolean): Promise<void> {
@@ -22,7 +38,7 @@ export async function allowPair(a: string, b: string, allowed: boolean): Promise
 export async function sharesConnection(a: string, b: string): Promise<boolean> {
   if (!a || !b || a === b) return false;
   try {
-    const since = new Date(Date.now() - 30 * DAY);
+    const since = await countingSince();
     const mine = await prisma.ipLog.findMany({ where: { userId: a, lastSeen: { gte: since } }, select: { ip: true } });
     if (mine.length === 0) return false;
     const theirs = await prisma.ipLog.findMany({
