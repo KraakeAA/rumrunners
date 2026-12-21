@@ -54,7 +54,7 @@ const pc = (a: number, b: number) => `${b > 0 ? (Math.round((a / b) * 10000) / 1
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div style={{ marginTop: 14 }}>
+    <div style={{ marginTop: 14, borderRadius: 9, overflow: "hidden" }}>
       <div style={bar}>{title}</div>
       {children}
     </div>
@@ -137,6 +137,7 @@ export default function GameStatistics() {
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
+      <div style={{ borderRadius: 9, overflow: "hidden" }}>
       <div style={bar}>Site Statistics</div>
       <table style={table}>
         <tbody>
@@ -149,6 +150,7 @@ export default function GameStatistics() {
           <Row label="Deaths in the past 24 hours:" value={n(s.site.deaths24h)} />
         </tbody>
       </table>
+      </div>
 
       <Block title="Staff">
         <div style={{ border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25", padding: 8 }}>
