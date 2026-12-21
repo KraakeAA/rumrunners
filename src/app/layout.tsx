@@ -12,6 +12,7 @@ import AppSplash from "@/components/AppSplash";
 import AppServiceWorker from "@/components/AppServiceWorker";
 import AppPullToRefresh from "@/components/AppPullToRefresh";
 import HumanCheck from "@/components/HumanCheck";
+import ScriptWatch from "@/components/ScriptWatch";
 
 export const metadata: Metadata = {
   title: "Rumrunners — A life of crime",
@@ -113,6 +114,7 @@ export default function RootLayout({
         <AppServiceWorker />
         <AppPullToRefresh />
         <HumanCheck />
+        <ScriptWatch />
       </body>
     </html>
   );
