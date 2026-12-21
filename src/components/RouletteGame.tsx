@@ -185,6 +185,13 @@ const css = `
 .rl-drawer .rl-pills { grid-template-columns: 1fr 1fr; }
 .rl-drawer .rl-pills .rl-pill { height: 36px; }
 .rl-drawer .rl-rail { width: 100%; margin: 0; }
+/* On a desktop the betting table is not a pull-out tab: it sits open under the wheel, always on show. */
+@media (min-width: 900px) {
+  .rl-drawer { position: static; transform: none; transition: none; display: block; margin: 8px 0 0; }
+  .rl-drawer .rl-drawer-body { opacity: 1; width: 100%; max-width: none; padding: 8px; border: 2px solid rgba(138,20,20,.9); border-radius: 14px; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .rl-drawer .rl-rail { width: 72%; margin: 5px auto 0; }
+  .rl-tab { display: none; }
+}
 .rl-scroll { overflow: visible; border-radius: 6px; }
 .rl-scroll::-webkit-scrollbar { width: 0; height: 0; }
 .rl-scroll { scrollbar-width: none; }
@@ -256,7 +263,7 @@ export default function RouletteGame({
   onCash: (cash: number) => void;
   onPlayed?: (info: Played) => void;
 }) {
-  const [stack, setStack] = useState<PlacedChip[]>([]);
+    const [stack, setStack] = useState<PlacedChip[]>([]);
   const [chip, setChip] = useState(1_000);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -343,7 +350,7 @@ export default function RouletteGame({
     let frame = 0;
     let last = performance.now();
     const loop = (now: number) => {
-            const dt = Math.min(0.05, (now - last) / 1000);
+      const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const m = motion.current;
       m.w += IDLE_SPEED * dt;
@@ -566,7 +573,7 @@ export default function RouletteGame({
         if (u > 0.55) {
           const idx = Math.floor((m.b - m.w) / SEG);
           if (idx !== lastIdx) {
-            lastIdx = idx;
+                        lastIdx = idx;
             rouletteSound.tick();
           }
         }
@@ -685,7 +692,7 @@ export default function RouletteGame({
   }
 
   function toggleFast() {
-        fastRef.current = !fast;
+    fastRef.current = !fast;
     setFast(!fast);
   }
 
@@ -814,7 +821,7 @@ export default function RouletteGame({
                 return (
                   <g key={n}>
                     <path d={arcPath(R_POCKET, R_RIM, mid - SEG / 2, mid + SEG / 2)} fill={fill} />
-                    <text x={tx} y={ty} transform={`rotate(${mid} ${tx} ${ty})`} textAnchor="middle" dominantBaseline="central" fontSize="31" fontWeight="700" fill="#fff" stroke="rgba(0,0,0,.45)" strokeWidth="3" paintOrder="stroke" fontFamily={SERIF}>
+                                        <text x={tx} y={ty} transform={`rotate(${mid} ${tx} ${ty})`} textAnchor="middle" dominantBaseline="central" fontSize="31" fontWeight="700" fill="#fff" stroke="rgba(0,0,0,.45)" strokeWidth="3" paintOrder="stroke" fontFamily={SERIF}>
                       {n}
                     </text>
                   </g>
@@ -902,7 +909,7 @@ export default function RouletteGame({
             <div className="rl-out">
               <div className="rl-scroll">
                 <div className="rl-board">
-                                    {(() => {
+                  {(() => {
                     const cell = (type: string, num: number | undefined, text: string, cls: string, style: CSSProperties) => {
                       const amount = amountOn(keyOf(type, num));
                       return (
@@ -967,7 +974,7 @@ export default function RouletteGame({
                 <div className="rl-cell w">
                   <small>WIN</small>
                   <b className={`${sizeClass(gbp(counted))}${counted > 0 ? " on" : ""}`}>{gbp(counted)}</b>
-                </div>
+                                  </div>
               </div>
               {/* The chips */}
               <div className="rl-rail">
