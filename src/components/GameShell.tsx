@@ -34,6 +34,8 @@ import { Banner, slugify } from "@/components/GameImage";
 import { wealthStatus } from "@/lib/wealth";
 import { isBalanceHeld } from "@/lib/balance-hold";
 import MenuTimers from "@/components/MenuTimers";
+import MenuApp from "@/components/MenuApp";
+import { useIsApp } from "@/lib/useIsApp";
 import { characterSrcs } from "@/lib/character";
 import {
   ENERGY_TICK_MS,
@@ -236,7 +238,7 @@ function StatRow({
               : tone === "bad"
                 ? "#e08f7f"
                 : "#f1e8d3",
-          fontWeight: 400,
+                    fontWeight: 400,
           textAlign: "left",
           padding: "3px 6px",
           minWidth: 0,
@@ -248,6 +250,7 @@ function StatRow({
     </div>
   );
 }
+
 function StatTable({
   columns,
   rows
@@ -475,7 +478,7 @@ function auctionTimer(l: AuctionNew, clock: number): string {
   if (t < l.endsAt) {
     const s = Math.max(0, Math.ceil((l.endsAt - t) / 1000));
     return `Bidding ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-  }
+      }
   return "Hammer down";
 }
 
@@ -497,7 +500,7 @@ function TopIcon({ src, lit, size, fallback, tint = false, own = false }: { src:
   const [bad, setBad] = useState(false);
   if (bad) return <>{fallback}</>;
   return (
-        <>
+    <>
       <style>{`
         @keyframes rrIconGlow {
           0%, 100% { filter: drop-shadow(0 0 3px #e4b822) drop-shadow(0 0 1px #ffd86b); }
@@ -633,6 +636,7 @@ export default function GameShell({
   const [menuOpen, setMenuOpen] = useState(false);
   const [characterOpen, setCharacterOpen] = useState(false);
   const [menuGroup, setMenuGroup] = useState("");
+  const isApp = useIsApp();
   // Tapping a header icon for the page you are already on reloads that page.
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -714,7 +718,7 @@ export default function GameShell({
     };
     keep();
         const t = window.setTimeout(keep, 200);
-    const mo = new MutationObserver(keep);
+        const mo = new MutationObserver(keep);
     mo.observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ["content"] });
     return () => {
       window.clearTimeout(t);
@@ -747,7 +751,7 @@ export default function GameShell({
         .catch(() => {});
     load();
     const t = window.setInterval(load, 30000);
-        return () => {
+    return () => {
       alive = false;
       window.clearInterval(t);
     };
@@ -954,7 +958,7 @@ export default function GameShell({
   const [promotion, setPromotion] = useState<string | null>(null);
   // The story film for the new rank plays first (if there is one), then the promotion star.
   const [promoFilmDone, setPromoFilmDone] = useState(false);
-  const [brokeOut, setBrokeOut] = useState(false);
+    const [brokeOut, setBrokeOut] = useState(false);
   const [experience, setExperience] = useState(player.experience);
   // The highest rank level seen so far, so any rise, from any source, shows the promotion box once.
   const rankSeenRef = useRef(player.rankLevel);
@@ -997,7 +1001,7 @@ export default function GameShell({
           if (auctionSeenRef.current === undefined) auctionSeenRef.current = n?.id ?? "";
           else if (n && n.id !== auctionSeenRef.current) {
             auctionSeenRef.current = n.id;
-                        // At most one banner every two minutes, however busy the auction is.
+            // At most one banner every two minutes, however busy the auction is.
             if (Date.now() - auctionShownAtRef.current > 120000) {
               auctionShownAtRef.current = Date.now();
               setAuctionNew(n);
@@ -1194,7 +1198,7 @@ export default function GameShell({
             {
               crimeType: data.crimeName,
               attempts: 1,
-              successes: won,
+                            successes: won,
               cashEarned: wonCash
             }
           ];
@@ -1247,7 +1251,8 @@ export default function GameShell({
       setNotice("Enter a whole number amount.");
       return;
     }
-          setBusy(true);
+
+    setBusy(true);
     setNotice("");
 
     try {
@@ -1433,7 +1438,7 @@ export default function GameShell({
               <StatRow label="Cash earned" value={gbp(cashEarned)} />
 
               <StatGroup title="Auto theft" />
-              <StatRow label="Cars stolen" value={stats.theftWins.toLocaleString("en-GB")} />
+                            <StatRow label="Cars stolen" value={stats.theftWins.toLocaleString("en-GB")} />
               <StatRow label="Thefts failed" value={stats.theftFails.toLocaleString("en-GB")} />
               <StatRow label="Success percentage" value={pct(stats.theftWins, theftTotal)} />
 
@@ -1496,7 +1501,7 @@ export default function GameShell({
               {localCrimes.length === 0 ? (
                 <StatRow label="No jobs logged yet" value="—" />
               ) : (
-                              localCrimes.map((c, i) => (
+                localCrimes.map((c, i) => (
                   <StatRow
                     key={i}
                     label={`${new Date(c.createdAt).toLocaleTimeString("en-GB", {
@@ -1673,7 +1678,7 @@ export default function GameShell({
             title="Character"
             onClick={() => setCharacterOpen(true)}
             style={{
-              position: "relative",
+                            position: "relative",
               width: 38,
               height: 44,
               flexShrink: 0,
@@ -1746,7 +1751,7 @@ export default function GameShell({
                 <CashIcon width={14} />
                 <strong
                   style={{
-                                        fontSize: 10,
+                    fontSize: 10,
                     lineHeight: 1.15,
                     fontWeight: 400,
                     color: "#f7efdb",
@@ -1913,7 +1918,7 @@ export default function GameShell({
                             cursor: "pointer"
             }}
           >
-            <TopIcon
+                        <TopIcon
               src="/images/icons/mail.webp"
               size={28}
               lit={(liveUnread ?? status.unreadMail) > 0}
@@ -1996,7 +2001,7 @@ export default function GameShell({
           >
             <TopIcon src="/images/icons/jail.webp" size={26} lit={jailCount > 0} tint fallback={<>▥</>} />
             {jailCount > 0 && (
-                          <span
+              <span
                 style={{
                   position: "absolute",
                   top: 1,
@@ -2153,7 +2158,7 @@ export default function GameShell({
               background: "rgba(20,15,8,0.95)",
               boxShadow: "0 4px 14px rgba(0,0,0,0.6)",
               color: "#f1e3b8",
-              fontFamily: "Georgia, serif",
+                            fontFamily: "Georgia, serif",
               fontSize: 12,
               lineHeight: 1.35,
               textAlign: "left",
@@ -2246,7 +2251,7 @@ export default function GameShell({
               style={{
                 display: "flex",
                 alignItems: "center",
-                                gap: 4,
+                gap: 4,
                 whiteSpace: "nowrap",
                 fontSize: 12
               }}
@@ -2283,7 +2288,23 @@ export default function GameShell({
                   <div className="game-layout">
         <main className="main-content">
           {/* MENU SCREEN */}
-          {menuOpen && (
+          {menuOpen && isApp && (
+            <MenuApp
+              groups={groups}
+              group={menuGroup}
+              onGroup={setMenuGroup}
+              onGo={(item, from) => navigate(from === "Messaging" && item === "Crew" ? "Crew Forum" : item)}
+              section={section}
+              mail={liveUnread ?? status.unreadMail}
+              viewLabel={view === "desktop" ? "Mobile view" : "Desktop view"}
+              glowUpdates={hasNewUpdate && section !== "Updates"}
+              glowPolls={pollsOpen.length > 0 && section !== "Polls"}
+              timers={<MenuTimers onGo={navigate} app />}
+              casinos={side.casinos}
+              onManage={setManage}
+            />
+          )}
+          {menuOpen && !isApp && (
             <div className="menu-screen">
               {menuGroup === "" ? (
                 <>
@@ -2377,7 +2398,7 @@ export default function GameShell({
           <>
           {BANNER_PAGES.has(section) && (
             <Banner slot={`banners/${slugify(section)}`} />
-          )}
+                      )}
           {section === "Home" && renderStatistics()}
 
           {section !== "Home" &&
@@ -2425,7 +2446,8 @@ export default function GameShell({
           ) : selectedGroup === "" ? (
             <>
               <p className="side-heading">MENU</p>
-                            <div className="category-grid">
+
+              <div className="category-grid">
                 {groups.map((group) => (
                   <button
                     key={group.title}
