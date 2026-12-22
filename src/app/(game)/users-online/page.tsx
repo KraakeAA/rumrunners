@@ -35,10 +35,10 @@ const ROLE_TITLE = { admin: "Admin", mod: "Moderator", helper: "Help desk", npc:
 
 // Same slim gold bar as the mailbox and forum.
 const bar: CSSProperties = {
-  padding: "4px 8px",
+  padding: "3px 8px",
   textAlign: "center",
   fontFamily: "Arial, Helvetica, sans-serif",
-  fontSize: 15,
+  fontSize: 13,
   fontWeight: 400,
   color: "#ffffff",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
@@ -98,7 +98,7 @@ export default function UsersOnlinePage() {
     return (
     <div style={{ fontSize: 13 }}>
       <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-        <div style={bar}>Users Online · Last 5 Minutes</div>
+        <div style={bar}>Users online</div>
 
         <div style={{ ...box, minHeight: 60 }}>
           {loading ? (
