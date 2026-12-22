@@ -526,6 +526,7 @@ export default function AutoTheftSection({
             return {
               level: l.level,
               name: l.name,
+              blurb: l.blurb,
               locked,
               unlock: rankForLevel(l.minRank),
               energy: levelEnergy,
