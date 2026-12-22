@@ -590,7 +590,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
 
   // Tells the others you are typing (at most once every two seconds).
   const noteTyping = () => {
-    if (!appUi || Date.now() - lastTyped.current < 2000) return;
+    if (Date.now() - lastTyped.current < 2000) return;
     lastTyped.current = Date.now();
     fetch("/api/chat/extras", {
       method: "POST",
@@ -819,7 +819,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     stick.current = true;
     setFresh(0);
     inputRef.current?.focus();
-    if (appUi) {
+    {
       lastTyped.current = 0;
       fetch("/api/chat/extras", {
         method: "POST",
