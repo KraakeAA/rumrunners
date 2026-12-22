@@ -3,11 +3,19 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import CarsPanel from "@/components/CarsPanel";
 import GaragePanel from "@/components/GaragePanel";
+import CarsApp from "@/components/CarsApp";
+import { useIsApp } from "@/lib/useIsApp";
 
 type Counts = { out: number; garaged: number; slots: number; max: number };
 
 // The Cars page: your cars on the street, and the garage where they are kept safe.
+// In the app it is the showroom screen in CarsApp.tsx; the website keeps this page.
 export default function CarsPage({ onCash }: { onCash?: (cash: number) => void }) {
+  const isApp = useIsApp();
+  return isApp ? <CarsApp onCash={onCash} /> : <WebCars onCash={onCash} />;
+}
+
+function WebCars({ onCash }: { onCash?: (cash: number) => void }) {
   const [tab, setTab] = useState<"cars" | "garage">("cars");
   const [counts, setCounts] = useState<Counts>({ out: 0, garaged: 0, slots: 0, max: 0 });
 
