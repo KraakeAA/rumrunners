@@ -136,11 +136,12 @@ const ITEM_ICON: Record<string, IconName> = {
 
 const GROUP_ICON: Record<string, IconName> = { Main: "home", Messaging: "chat", Campaign: "target", Resources: "coins", Casino: "dice", Christmas: "gift" };
 const GROUP_PIC: Record<string, string> = {
-  Main: "/images/skyline.webp",
-  Messaging: "/images/banners/speakeasy.webp",
-  Campaign: "/images/banners/hitlist.webp",
-  Resources: "/images/banners/local-bank.webp",
-  Casino: "/images/casino/roulette-table-card.webp"
+  Main: "/images/menu/main.webp",
+  Messaging: "/images/menu/messaging.webp",
+  Campaign: "/images/menu/campaign.webp",
+  Resources: "/images/menu/resources.webp",
+  Casino: "/images/menu/casino.webp",
+  Christmas: "/images/menu/christmas.webp"
 };
 
 // Start fetching the card pictures as soon as the game loads, so they are already there when the menu opens.
