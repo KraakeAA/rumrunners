@@ -138,7 +138,7 @@ export default function BootleggingApp({
               Commit
             </button>
           </div>
-        )}
+              )}
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 6 }}>
@@ -147,14 +147,20 @@ export default function BootleggingApp({
             {m.spiking && (
               <span style={{ position: "absolute", top: -7, right: 8, padding: "1px 7px", borderRadius: 999, background: "#d6b46a", color: "#1a1208", fontSize: 10, fontWeight: 700, letterSpacing: 1.2 }}>SPIKE</span>
             )}
-            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            <div style={{ display: "flex", gap: 7, alignItems: "center", marginBottom: 6 }}>
               <div style={{ filter: m.sold ? "none" : "grayscale(1)" }}>
-                <Pic k={m.key} />
+                <Pic k={m.key} size={60} />
               </div>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontFamily: "Georgia, serif", fontSize: 13, color: "#f7efdb", lineHeight: 1.1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{m.name}</div>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ fontFamily: "Georgia, serif", fontSize: 14, color: "#f7efdb", lineHeight: 1.15, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{m.name}</div>
                 {m.sold ? (
-                  <div style={{ fontSize: 14, color: "#f0dca0", fontWeight: 700, lineHeight: 1.2 }}>{gbp(m.price)}</div>
+                  <>
+                    <div style={{ fontSize: 15, color: "#f0dca0", fontWeight: 700, lineHeight: 1.25 }}>{gbp(m.price)}</div>
+                    <div style={{ fontSize: 11, color: "#a8935a", lineHeight: 1.3, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+                      Shelf {m.stock} · Have {m.held}
+                    </div>
+                    {m.next && <div style={{ fontSize: 10.5, color: "#a8935a", lineHeight: 1.2, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{m.next}</div>}
+                  </>
                 ) : (
                   <div style={{ fontSize: 11, color: "#9a917b", lineHeight: 1.3 }}>Not sold here</div>
                 )}
@@ -162,10 +168,6 @@ export default function BootleggingApp({
             </div>
             {m.sold ? (
               <>
-                <div style={{ fontSize: 11, color: "#a8935a", margin: "3px 0 5px", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis" }}>
-                  Shelf {m.stock}
-                  {m.next ? ` · ${m.next}` : ""} · Have {m.held}
-                </div>
                 {!jailed && (
                   <div style={{ display: "flex", gap: 4 }}>
                     <input
@@ -258,7 +260,7 @@ export default function BootleggingApp({
                     />
                     <button
                       type="button"
-                                            className="bta-btn"
+                      className="bta-btn"
                       disabled={busy}
                       onClick={() => onDrop(m.key)}
                       style={{ flex: "0 0 58px", background: armed ? "#a0443c" : "#4a2a26", border: "1px solid #a0443c" }}
