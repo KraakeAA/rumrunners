@@ -282,20 +282,24 @@ const CSS = `
   .rr-cv-new { position: absolute; left: 50%; transform: translateX(-50%); bottom: 96px; padding: 4px 13px; font-size: 11px; border-radius: 999px; border: 1px solid #e0c46e; background: linear-gradient(180deg, #d9b95f, #8a6c26); color: #1a1405; font-weight: 700; cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,0.55); }
   .rr-cv-close { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 0; background: transparent; color: #f3e6bd; font-size: 14px; cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
   .rr-cv.app { max-width: none; }
-  .rr-cv.app .rr-cv-head { border-radius: 14px; border-bottom: 1px solid #b0904a; margin-bottom: 6px; padding: 8px 12px 10px; box-shadow: 0 0 12px rgba(176,144,74,0.25); }
-  .rr-cv.app .rr-cv-title { font-size: 15px; letter-spacing: 4px; }
-  .rr-cv.app .rr-cv-tabs { border: 1px solid #a08340; border-radius: 99px; background: #101713; padding: 3px; gap: 3px; margin-bottom: 6px; }
-  .rr-cv.app .rr-cv-tabs button { border: 1px solid transparent; border-radius: 99px; padding: 6px 0; font-family: Arial, Helvetica, sans-serif; font-size: 12.5px; letter-spacing: 0; text-transform: none; color: #b7ad93; }
+  .rr-cv.app .rr-cv-head { border-radius: 14px; border-bottom: 1px solid #b0904a; margin-bottom: 4px; padding: 5px 12px 7px; box-shadow: 0 0 12px rgba(176,144,74,0.25); }
+  .rr-cv.app .rr-cv-title { font-size: 13px; letter-spacing: 3.5px; }
+  .rr-cv.app .rr-cv-tabs { border: 1px solid #a08340; border-radius: 99px; background: #101713; padding: 2px; gap: 2px; margin-bottom: 4px; }
+  .rr-cv.app .rr-cv-tabs button { border: 1px solid transparent; border-radius: 99px; padding: 4px 0; font-family: Arial, Helvetica, sans-serif; font-size: 12px; letter-spacing: 0; text-transform: none; color: #b7ad93; }
   .rr-cv.app .rr-cv-tabs button + button { border-left: 1px solid transparent; }
   .rr-cv.app .rr-cv-tabs button.on { background: linear-gradient(180deg, #9a7f3e, #5a4620); color: #fff8e0; border-color: #e4c482; font-weight: 700; }
   .rr-cv.app .rr-cv-body { border: 1px solid rgba(176,144,74,0.45); border-radius: 16px; }
-  .rr-cv.app .rr-cv-list { font-size: 15px; line-height: 1.36; padding: 6px 10px; }
+  .rr-cv.app .rr-cv-list { font-size: 13.5px; line-height: 1.3; padding: 4px 8px; }
+  .rr-cv.app .rr-cv-row { gap: 5px; }
+  .rr-cv.app .rr-cv-row > div:first-child { width: 22px !important; }
+  .rr-cv.app .rr-cv-row > div:first-child > span { width: 22px !important; height: 22px !important; font-size: 10px !important; }
+  .rr-cv.app .rr-cv-day { margin: 8px 4px 2px; }
   .rr-cv.app .rr-cv-row { align-items: flex-end; }
-  .rr-cv.app .rr-cv-bubble { padding: 7px 12px; }
-  .rr-cv.app .rr-cv-foot { border-top: 0; padding: 6px 8px 8px; }
-  .rr-cv.app .rr-cv-input, .rr-cv.app .rr-cv-pic, .rr-cv.app .rr-cv-send { height: 42px; }
-  .rr-cv.app .rr-cv-pic, .rr-cv.app .rr-cv-send { width: 42px; }
-  .rr-cv.app .rr-cv-pic { font-size: 18px; border-color: #a08340; background: #1a221e; }
+  .rr-cv.app .rr-cv-bubble { padding: 5px 10px; }
+  .rr-cv.app .rr-cv-foot { border-top: 0; padding: 4px 8px 6px; }
+  .rr-cv.app .rr-cv-input, .rr-cv.app .rr-cv-pic, .rr-cv.app .rr-cv-send { height: 36px; }
+  .rr-cv.app .rr-cv-pic, .rr-cv.app .rr-cv-send { width: 36px; }
+  .rr-cv.app .rr-cv-pic { font-size: 16px; border-color: #a08340; background: #1a221e; }
   .rr-cv.app .rr-cv-send { transition: width 0.15s, opacity 0.15s, margin 0.15s, transform 0.1s; }
   .rr-cv.app .rr-cv-send:disabled { width: 0; opacity: 0; border-width: 0; margin-left: -7px; overflow: hidden; pointer-events: none; }
   .rr-cv.app .rr-cv-new { bottom: 64px; }
@@ -1238,11 +1242,11 @@ export default function ChatSection({ height, onClose, glass = false }: { height
               <Fragment key={m.id}>
                 {newDay && <div className="rr-cv-day">{dayLabel(m.at)}</div>}
 
-                <div data-mid={m.id} className={m.id.startsWith("tmp-") ? "rr-cv-row pop" : "rr-cv-row"} style={{ flexDirection: m.mine ? "row-reverse" : "row", marginTop: grouped ? 2 : newDay ? 4 : 10 }}>
+                <div data-mid={m.id} className={m.id.startsWith("tmp-") ? "rr-cv-row pop" : "rr-cv-row"} style={{ flexDirection: m.mine ? "row-reverse" : "row", marginTop: grouped ? (appUi ? 1 : 2) : newDay ? 4 : appUi ? 6 : 10 }}>
                   <div style={{ width: 28, flexShrink: 0 }}>{(appUi ? lastInGroup : !grouped) && !m.mine && <Avatar name={m.name} role={m.role} />}</div>
                                     <div style={{ maxWidth: "80%", minWidth: 0, display: "flex", flexDirection: "column", alignItems: m.mine ? "flex-end" : "flex-start" }}>
                     {!grouped && !m.mine && (
-                      <div style={{ display: "flex", alignItems: "center", gap: 5, margin: "0 5px 2px", fontSize: 11 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 5, margin: "0 5px 1px", fontSize: 10.5 }}>
                         <Link
                           href={`/profile/${encodeURIComponent(m.name)}`}
                           style={{ color: staffLine ? "#f0cf74" : GOLD, fontWeight: 700, textDecoration: "none" }}
@@ -1355,7 +1359,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                       </div>
                     )}
 
-                    {(!appUi || lastInGroup) && <div style={{ margin: "2px 6px 0", fontSize: appUi ? 10 : 9, color: "#7f785f" }}>{clock(m.at)}</div>}
+                    {(!appUi || lastInGroup) && <div style={{ margin: "2px 6px 0", fontSize: 9, color: "#7f785f" }}>{clock(m.at)}</div>}
                     {picker === m.id && !m.mine && (
                       <div style={{ display: "flex", gap: 2, margin: "3px 2px 0", padding: "2px 4px", borderRadius: 999, border: `1px solid ${BORDER}`, background: "rgba(14,20,17,0.95)" }}>
                         {REACTIONS.map((e) => (
