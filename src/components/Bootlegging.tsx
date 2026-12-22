@@ -183,11 +183,11 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
       window.clearInterval(t);
       window.clearInterval(c);
     };
-  }, [load]);
+      }, [load]);
 
   // Buy or sell one booze straight away, using the number typed in its own box.
-  async function trade(action: "buy" | "sell" | "drop", key: string) {
-    const n = whole(qty[key]);
+  async function trade(action: "buy" | "sell" | "drop", key: string, count?: number) {
+    const n = count ?? whole(qty[key]);
     if (n < 1) {
       setGood(false);
       setMessage("Enter how many crates first.");
@@ -268,7 +268,8 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
       </div>
     );
   }
-    return (
+
+  return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       {message && (
         <div
@@ -304,6 +305,8 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
           carName={data.carName ?? null}
           used={data.used}
           capacity={data.capacity}
+          money={data.money}
+          shelfMax={Math.max(0, ...data.market.map((m) => m.stock))}
           jailed={data.jailed}
           busy={busy}
           haggle={!!data.haggle}
@@ -324,11 +327,13 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
                   })()
                 : "",
             held: m.held,
-            spiking: !!data.spike && data.spike.endsAt > now && data.spike.key === m.key && data.spike.city === data.city
+            sellable: m.sellable,
+            spiking: !!data.spike && data.spike.endsAt > now && data.spike.key === m.key && data.spike.city === data.city,
+            spikeMins: data.spike ? Math.max(1, Math.ceil((data.spike.endsAt - now) / 60000)) : 0
           }))}
           qty={qty}
           onQty={(k, v) => setQty((q) => ({ ...q, [k]: v }))}
-          onTrade={(a, k) => trade(a, k)}
+          onTrade={(a, k, n) => trade(a, k, n)}
           sellAll={
             data.carName && !data.jailed && data.market.some((m) => m.sold && m.sellable > 0)
               ? {
@@ -358,7 +363,7 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
         <style>{PLACEHOLDER_CSS}</style>
         <div style={{ padding: "7px 10px 6px", textAlign: "center", color: "#d4cab2" }}>
           <div style={{ fontSize: 11 }}>
-            Carrying <strong style={{ color: "#f7efdb" }}>{data.used} / {data.capacity}</strong> crates
+                        Carrying <strong style={{ color: "#f7efdb" }}>{data.used} / {data.capacity}</strong> crates
           </div>
           <div style={{ fontSize: 10, color: data.carName ? "#9a917b" : "#e0a24f", marginTop: 2 }}>
             {data.carName ? `Booze goes straight into the boot of your ${data.carName}` : "No car equipped here. Equip one on the Cars page to buy booze."}
