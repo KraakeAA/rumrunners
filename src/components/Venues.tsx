@@ -33,7 +33,7 @@ const barStyle: CSSProperties = {
 const btn: CSSProperties = {
   padding: "6px 12px",
   border: "1px solid #b0904a",
-  borderRadius: 3,
+  borderRadius: 8,
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
   color: "#f7efdb",
   fontSize: 13,
@@ -42,7 +42,7 @@ const btn: CSSProperties = {
 const input: CSSProperties = {
   padding: "6px 8px",
   border: "1px solid #5b4d3a",
-  borderRadius: 3,
+  borderRadius: 8,
   background: "#0e1411",
   color: "#f7efdb",
   fontSize: 14,
@@ -248,7 +248,7 @@ export function CasinoSection({
 }) {
   const { data, error, reload } = useVenues();
   const [msg, setMsg] = useState("");
-  const [maxBetInput, setMaxBetInput] = useState("");
+    const [maxBetInput, setMaxBetInput] = useState("");
   const [noLimit, setNoLimit] = useState(false);
   const [chipInput, setChipInput] = useState("");
   const [now, setNow] = useState(() => Date.now());
@@ -268,7 +268,7 @@ export function CasinoSection({
     return () => window.clearInterval(t);
   }, []);
 
-    // The owner's figures (chips, profit, plays) update the moment someone plays, through a live line to the server.
+  // The owner's figures (chips, profit, plays) update the moment someone plays, through a live line to the server.
   // A slow reload every 30 seconds backs it up in case the line drops.
   useEffect(() => {
     if (!casino?.isMine) return;
@@ -292,7 +292,15 @@ export function CasinoSection({
       if (wait !== undefined) window.clearTimeout(wait);
     };
   }, [casino?.isMine, casino?.city, casino?.game, reload]);
-  
+
+  useEffect(() => {
+    if (casino?.isMine) {
+      const unlimited = casino.maxBet >= UNLIMITED_BET;
+      setNoLimit(unlimited);
+      setMaxBetInput(unlimited ? "" : String(casino.game === "Slots" ? snapSlotMaxBet(casino.maxBet) : casino.maxBet));
+    }
+  }, [casino?.isMine, casino?.maxBet]);
+
   async function act(payload: Record<string, unknown>) {
     setBusy(true);
     setMsg("");
@@ -324,7 +332,7 @@ export function CasinoSection({
       {intro && casino && (
         <TakeoverIntro
           city={casino.city}
-                    label={casino.label}
+          label={casino.label}
           win={takenOver.win}
           previousOwner={takenOver.previousOwner}
           onClose={() => setIntro(false)}
@@ -382,7 +390,7 @@ export function CasinoSection({
       height: 30,
       padding: "0 8px",
       border: 0,
-      borderRadius: 4,
+      borderRadius: 8,
       background: "#f1e8d3",
             color: "#1b1b18",
       fontSize: 16,
@@ -490,7 +498,7 @@ export function CasinoSection({
                     <option key={v} value={String(v)}>
                       {v.toLocaleString("en-GB")}
                     </option>
-                  ))}
+                                    ))}
                 </select>
               ) : (
                 <input
@@ -571,7 +579,7 @@ export function CasinoSection({
                     onClick={async () => {
                       await act({ action: "drop", city: casino.city, game });
                       setConfirmDrop(false);
-                                          }}
+                    }}
                   >
                     Yes
                   </button>
@@ -740,7 +748,7 @@ function OwnerLine({
   figure,
   figureNote,
   wealth,
-  best = false
+    best = false
 }: {
   owner: string | null;
   figure: string;
@@ -860,7 +868,8 @@ export function CitiesSection() {
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={{ ...barStyle, padding: "3px 8px", fontSize: 13, borderBottom: 0, border: "1px solid #b0904a" }}>Cities</div>
-            <div style={{ marginTop: 3, border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25" }}>
+
+      <div style={{ marginTop: 3, border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25" }}>
         <TitleRow label="Nation Don" name={data.boss} tone="gold" />
       </div>
 
@@ -897,7 +906,7 @@ export function CitiesSection() {
                       gap: 6,
                       marginBottom: 4,
                       padding: "2px 8px",
-                      borderRadius: 3,
+                      borderRadius: 8,
                       border: "1px solid #6b5d3a",
                       background: "#141210",
                       color: "#f1e8d3",
@@ -989,7 +998,7 @@ export function BulletFactorySection({
   onCash,
   onBullets,
 }: {
-  onCash: (cash: number) => void;
+    onCash: (cash: number) => void;
   onBullets: (bullets: number) => void;
 }) {
   const { data, error, reload } = useVenues();
@@ -1118,7 +1127,8 @@ export function BulletFactorySection({
   if (!data || !factory) return <p className="flavour">Loading the factory...</p>;
 
   const title = `${factory.city} Bullet Factory`;
-    const card: CSSProperties = {
+
+  const card: CSSProperties = {
     marginTop: 6,
     padding: 8,
     borderRadius: 10,
@@ -1238,7 +1248,7 @@ export function BulletFactorySection({
             {mine ? "Your factory" : "Buy bullets"}
           </button>
           <button type="button" style={tabStyle(tab === "melt")} onClick={() => { setMsg(""); setTab("melt"); }}>
-            Melt cars
+                        Melt cars
           </button>
         </div>
       )}
@@ -1363,7 +1373,7 @@ export function BulletFactorySection({
         >
           <div style={{ ...card, width: "100%", maxWidth: 320, marginTop: 0, textAlign: "center" }}>
             <div style={{ fontFamily: "Georgia, serif", fontSize: 15, marginBottom: 6 }}>Are you sure?</div>
-                        <p style={{ margin: "0 0 10px", lineHeight: 1.5 }}>
+            <p style={{ margin: "0 0 10px", lineHeight: 1.5 }}>
               Drop the {factory.city} bullet factory? You will lose ownership, and any bullets in stock, and anyone can buy it.
             </p>
             <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
