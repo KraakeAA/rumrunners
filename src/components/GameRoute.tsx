@@ -9,6 +9,7 @@ import ReferralAdmin from "@/components/ReferralAdmin";
 import BanAppeals from "@/components/BanAppeals";
 import AutoTheftSection from "@/components/AutoTheft";
 import BankSection from "@/components/BankSection";
+import BankApp from "@/components/BankApp";
 import CrewSection from "@/components/CrewSection";
 import EscrowSection from "@/components/EscrowSection";
 import GoldHub, { GoldTabs, type GoldTab } from "@/components/GoldHub";
@@ -113,7 +114,11 @@ export default function GameRoute({ page, tab }: { page: GamePage; tab?: GoldTab
     return (
       <>
         <TesterMoney onMoney={g.setMoney} />
-        <BankSection money={g.money} bank={g.bank} onMoney={g.setMoney} onBank={g.setBank} />
+        {isApp ? (
+          <BankApp money={g.money} bank={g.bank} onMoney={g.setMoney} onBank={g.setBank} onBack={() => g.go("Home")} />
+        ) : (
+          <BankSection money={g.money} bank={g.bank} onMoney={g.setMoney} onBank={g.setBank} />
+        )}
       </>
     );
   }
