@@ -5,6 +5,7 @@ import { getSessionUserId } from "@/lib/session";
 import { BANNED_MESSAGE, hasBannedWord } from "@/lib/filter";
 import { npcMaybeReply } from "@/lib/npc";
 import { denyIfUnverified } from "@/lib/verified";
+import { presenceState } from "@/lib/presence";
 
 export async function GET() {
   const userId = await getSessionUserId();
@@ -32,7 +33,7 @@ export async function GET() {
     where: { fromName: me.username, senderHidden: false, ocId: null, toId: { not: me.id }, createdAt: { lte: new Date() } },
     orderBy: { createdAt: "desc" },
     take: 200,
-    select: { id: true, body: true, createdAt: true, to: { select: { username: true } } }
+    select: { id: true, body: true, createdAt: true, readAt: true, to: { select: { username: true } } }
   });
 
   const blocks = await prisma.mailBlock.findMany({
@@ -48,12 +49,25 @@ export async function GET() {
     : [];
   const isPlayer = new Set(senders.map((p) => p.username));
 
+  // Who you are writing to that is playing right now (an admin who has gone incognito is never shown).
+  const partnerNames = [...new Set([...senderNames, ...sentRows.map((m) => m.to.username)])];
+  const partners = partnerNames.length
+    ? await prisma.player.findMany({
+        where: { username: { in: partnerNames }, incognito: false },
+        select: { username: true, updatedAt: true, lastActive: true }
+      })
+    : [];
+  const nowMs = Date.now();
+  const online = partners.filter((p) => presenceState(p.updatedAt, p.lastActive, nowMs) === "online").map((p) => p.username);
+
   return NextResponse.json({
     blocked: blocks.map((b) => b.blocked.username),
+    online,
     sent: sentRows.map((m) => ({
       id: m.id,
       to: m.to.username,
       body: m.body,
+      read: m.readAt !== null,
       createdAt: m.createdAt.toISOString()
     })),
     messages: rows.map((m) => ({
@@ -104,7 +118,7 @@ export async function POST(req: Request) {
     if (!text) {
       return NextResponse.json({ error: "Write something in the message first." }, { status: 400 });
     }
-    if (text.length > 2000) {
+        if (text.length > 2000) {
       return NextResponse.json({ error: "Messages can be up to 2,000 characters." }, { status: 400 });
     }
 
