@@ -9,6 +9,7 @@ import { denyIfUnverified } from "@/lib/verified";
 import { transferCut } from "@/lib/titles";
 import { splitTransfer, TRANSFER_FEE } from "@/lib/fees";
 import { INTEREST_MS, INTEREST_RATE, interestOn, settleInterest } from "@/lib/interest";
+import { hallOfFame, memberState, tierFor } from "@/lib/bank-member";
 import { contactHandle, missionByNumber, payContactFor } from "@/lib/missions";
 
 class Refuse extends Error {}
@@ -27,8 +28,13 @@ async function history(meId: string, all: boolean) {
     prisma.transfer.aggregate({ where: { fromId: meId, createdAt: { gte: since } }, _sum: { amount: true } }),
     prisma.transfer.aggregate({ where: { toId: meId, createdAt: { gte: since } }, _sum: { received: true } })
   ]);
-  const me = await prisma.player.findUnique({ where: { id: meId }, select: { money: true } });
+  const me = await prisma.player.findUnique({ where: { id: meId }, select: { money: true, username: true } });
+  // Bank membership: the tier whose perks are working, the tier the bank covers now, and the 24 hours if it has dropped.
+  const member = await memberState(prisma, meId, Date.now(), acct.bank);
+  const hall = await hallOfFame(prisma);
   return {
+    name: me?.username ?? "",
+    member: { level: member.t, covers: tierFor(acct.bank), warnUntil: member.w ? new Date(member.w).toISOString() : null, hall },
     money: me?.money ?? 0,
     bank: acct.bank,
     interestPercent: Math.round(INTEREST_RATE * 100),
