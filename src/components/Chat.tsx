@@ -709,13 +709,18 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     };
     const fitNow = () => {
       if (keyboardUp()) return;
+      // While a box is being typed in, the keyboard may be moving the page: wait until it has gone.
+      const ae = document.activeElement as HTMLElement | null;
+      if (ae && (ae.tagName === "TEXTAREA" || ae.tagName === "INPUT")) return;
       const list = listRef.current;
       const root = rootRef.current;
       if (!list || !root) return;
       const bar = document.querySelector(".rr-app-bar, .bb-wrap") as HTMLElement | null;
       const barTop = bar ? bar.getBoundingClientRect().top : window.innerHeight;
+      // Measure from the top of the page, so a page that has been nudged up does not give a short answer.
+      const shift = window.scrollY + (window.visualViewport?.offsetTop ?? 0);
       const below = root.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom;
-      const next = Math.max(160, Math.floor(barTop - 8 - list.getBoundingClientRect().top - below));
+      const next = Math.max(160, Math.floor(barTop - 8 - (list.getBoundingClientRect().top + shift) - below));
       setFit((cur) => (Math.abs(cur - next) > 1 ? next : cur));
     };
     // When the keyboard goes away, put the page back at the top and measure again.
@@ -742,17 +747,18 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     const backHome = () => {
       pageHome();
       fitNow();
-      window.clearTimeout(settle);
+            window.clearTimeout(settle);
       settle = window.setTimeout(() => {
         pageHome();
         fitNow();
       }, 350);
-          };
+    };
     fitNow();
     const t = window.setTimeout(fitNow, 250);
     window.addEventListener("resize", fitNow);
     window.addEventListener("scroll", pageHome, { passive: true });
     window.addEventListener("focus", backHome);
+    document.addEventListener("focusout", backHome);
     window.addEventListener("pageshow", backHome);
     document.addEventListener("visibilitychange", backHome);
     window.visualViewport?.addEventListener("scroll", pageHome);
@@ -770,6 +776,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       window.removeEventListener("resize", fitNow);
       window.removeEventListener("scroll", pageHome);
       window.removeEventListener("focus", backHome);
+      document.removeEventListener("focusout", backHome);
       window.removeEventListener("pageshow", backHome);
       document.removeEventListener("visibilitychange", backHome);
       window.visualViewport?.removeEventListener("scroll", pageHome);
@@ -990,13 +997,14 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                               background: "rgba(0,0,0,0.25)"
                             }}
                           >
-                            {m.crew}
+                                                        {m.crew}
                           </span>
                         )}
                         <span style={{ color: "#8a8268", fontSize: 10 }}>{m.rank}</span>
                       </div>
                     )}
-                                              <div style={{ display: "flex", alignItems: "flex-end", gap: 4, maxWidth: "100%" }}>
+
+                    <div style={{ display: "flex", alignItems: "flex-end", gap: 4, maxWidth: "100%" }}>
                         <div
                           className={tappable ? "rr-cv-bubble tap" : "rr-cv-bubble"}
                           onPointerDown={(e) => {
@@ -1206,4 +1214,4 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       </div>
     </div>
   );
-}            
+}
