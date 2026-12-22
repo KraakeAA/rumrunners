@@ -742,12 +742,15 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     // The page must never stay scrolled on this screen (the photo picker and the keyboard can nudge it).
     const pageHome = () => {
       if (keyboardUp()) return;
+      // While a box is being typed in, iOS moves the page itself to keep the cursor in view. Fighting it on every key made the screen bounce.
+      const ae = document.activeElement as HTMLElement | null;
+      if (ae && (ae.tagName === "TEXTAREA" || ae.tagName === "INPUT")) return;
       if (window.scrollY !== 0 || window.visualViewport?.offsetTop) window.scrollTo(0, 0);
     };
-    const backHome = () => {
+        const backHome = () => {
       pageHome();
       fitNow();
-            window.clearTimeout(settle);
+      window.clearTimeout(settle);
       settle = window.setTimeout(() => {
         pageHome();
         fitNow();
@@ -994,10 +997,10 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                               overflow: "hidden",
                               textOverflow: "ellipsis",
                               whiteSpace: "nowrap",
-                              background: "rgba(0,0,0,0.25)"
+                                                            background: "rgba(0,0,0,0.25)"
                             }}
                           >
-                                                        {m.crew}
+                            {m.crew}
                           </span>
                         )}
                         <span style={{ color: "#8a8268", fontSize: 10 }}>{m.rank}</span>
