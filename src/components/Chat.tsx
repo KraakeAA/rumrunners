@@ -238,7 +238,7 @@ const CSS = `
   }
   .rr-cv-list { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 6px 9px 6px; font-size: 13px; line-height: 1.38; scrollbar-width: thin; scrollbar-color: #4d5a50 transparent; }
   .rr-cv-list::-webkit-scrollbar { width: 5px; }
-    .rr-cv-list::-webkit-scrollbar-thumb { background: #4d5a50; border-radius: 4px; }
+  .rr-cv-list::-webkit-scrollbar-thumb { background: #4d5a50; border-radius: 4px; }
   .rr-cv-row { display: flex; gap: 7px; align-items: flex-start; }
   .rr-cv-bubble { padding: 6px 11px; word-break: break-word; box-shadow: 0 1px 3px rgba(0,0,0,0.35); transition: filter 0.15s; }
   .rr-cv-bubble.tap { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -248,7 +248,7 @@ const CSS = `
   .rr-cv-day::after { transform: scaleX(-1); }
   .rr-cv-opts { display: flex; gap: 5px; margin: 4px 2px 0; }
   .rr-cv-quote { display: block; margin: -2px -5px 5px; padding: 3px 8px; border-left: 3px solid #d9b95f; border-radius: 6px; background: rgba(0,0,0,0.28); font-size: 11px; line-height: 1.3; cursor: pointer; }
-  .rr-cv-quote b { display: block; color: #e4c76f; font-size: 10.5px; }
+    .rr-cv-quote b { display: block; color: #e4c76f; font-size: 10.5px; }
   .rr-cv-quote span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #cfc6ad; }
   .rr-cv-replying { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; padding: 4px 4px 4px 8px; border-left: 3px solid #d9b95f; border-radius: 8px; background: rgba(0,0,0,0.3); font-size: 11px; line-height: 1.3; }
   .rr-cv-replying div { flex: 1; min-width: 0; }
@@ -478,7 +478,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       if (document.visibilityState === "visible") await load();
       if (alive) timer = window.setTimeout(tick, POLL_MS);
     };
-        const wake = () => {
+    const wake = () => {
       if (document.visibilityState === "visible") load();
     };
     tick();
@@ -498,8 +498,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     const el = listRef.current;
     if (el && stick.current) el.scrollTop = el.scrollHeight;
   };
-
-  // Your own line shows at once while it is being sent, then the real one replaces it.
+    // Your own line shows at once while it is being sent, then the real one replaces it.
   const shown = useMemo(() => [...lines, ...pending], [lines, pending]);
 
   // Stay at the newest line, unless the player has scrolled up to read. The first draw jumps, later lines glide.
@@ -718,7 +717,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       const below = root.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom;
       const next = Math.max(160, Math.floor(barTop - 8 - list.getBoundingClientRect().top - below));
       setFit((cur) => (Math.abs(cur - next) > 1 ? next : cur));
-          };
+    };
     // When the keyboard goes away, put the page back at the top and measure again.
     let wasUp = false;
     let settle = 0;
@@ -735,9 +734,28 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       }
       wasUp = up;
     };
+    // The page must never stay scrolled on this screen (the photo picker and the keyboard can nudge it).
+    const pageHome = () => {
+      if (keyboardUp()) return;
+      if (window.scrollY !== 0 || window.visualViewport?.offsetTop) window.scrollTo(0, 0);
+    };
+    const backHome = () => {
+      pageHome();
+      fitNow();
+      window.clearTimeout(settle);
+      settle = window.setTimeout(() => {
+        pageHome();
+        fitNow();
+      }, 350);
+          };
     fitNow();
     const t = window.setTimeout(fitNow, 250);
     window.addEventListener("resize", fitNow);
+    window.addEventListener("scroll", pageHome, { passive: true });
+    window.addEventListener("focus", backHome);
+    window.addEventListener("pageshow", backHome);
+    document.addEventListener("visibilitychange", backHome);
+    window.visualViewport?.addEventListener("scroll", pageHome);
     window.visualViewport?.addEventListener("resize", onViewport);
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(fitNow) : null;
     if (ro && rootRef.current) ro.observe(rootRef.current);
@@ -750,6 +768,11 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       window.clearTimeout(t);
       window.clearTimeout(settle);
       window.removeEventListener("resize", fitNow);
+      window.removeEventListener("scroll", pageHome);
+      window.removeEventListener("focus", backHome);
+      window.removeEventListener("pageshow", backHome);
+      document.removeEventListener("visibilitychange", backHome);
+      window.visualViewport?.removeEventListener("scroll", pageHome);
       window.visualViewport?.removeEventListener("resize", onViewport);
       ro?.disconnect();
       html.style.overflow = prevHtml;
@@ -958,7 +981,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                               letterSpacing: 0.4,
                               color: m.crewColor || GOLD,
                               border: `1px solid ${m.crewColor || "#6b6244"}`,
-                                                            borderRadius: 8,
+                              borderRadius: 8,
                               padding: "0 4px",
                               maxWidth: 110,
                               overflow: "hidden",
@@ -973,8 +996,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                         <span style={{ color: "#8a8268", fontSize: 10 }}>{m.rank}</span>
                       </div>
                     )}
-
-                    <div style={{ display: "flex", alignItems: "flex-end", gap: 4, maxWidth: "100%" }}>
+                                              <div style={{ display: "flex", alignItems: "flex-end", gap: 4, maxWidth: "100%" }}>
                         <div
                           className={tappable ? "rr-cv-bubble tap" : "rr-cv-bubble"}
                           onPointerDown={(e) => {
@@ -1184,4 +1206,4 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       </div>
     </div>
   );
-}
+}            
