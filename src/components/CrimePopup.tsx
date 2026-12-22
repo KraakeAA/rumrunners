@@ -160,7 +160,7 @@ function WebPopup({ outcome, onClose }: { outcome: CrimeOutcome; onClose: () => 
     </div>
   );
 }
-// App only: the same result as a card that sits low on the screen, tinted by how the job went.
+// App only: the same result as a card in the middle of the screen, tinted by how the job went.
 const JAIL_COLOUR = "#9fb4d0";
 const ICON_OK = "M5 12.500l4.500 4.500L19 7.500";
 const ICON_BAD = "M6 6l12 12M18 6L6 18";
@@ -199,9 +199,10 @@ function AppPopup({ outcome, onClose }: { outcome: CrimeOutcome; onClose: () => 
   const bigColour = jailed && !hasMoney ? accent : fined ? "#f09a8c" : good ? "#a8f0b4" : "#f2a89e";
 
   const chips: { v: string; l: string }[] = [];
-  if (outcome.xpGained > 0) chips.push({ v: `+${outcome.xpGained.toLocaleString("en-GB")}`, l: "XP" });
   if (outcome.leveledUp && outcome.rank) chips.push({ v: outcome.rank, l: "Rank up" });
   if (jailed && hasMoney) chips.push({ v: jailText(outcome.jailSeconds), l: "Jail time" });
+
+  const sans = "Arial, Helvetica, sans-serif";
 
   return (
     <div
@@ -213,10 +214,10 @@ function AppPopup({ outcome, onClose }: { outcome: CrimeOutcome; onClose: () => 
         inset: 0,
         zIndex: 300,
         display: "flex",
-        alignItems: "flex-end",
+        alignItems: "center",
         justifyContent: "center",
-        padding: "0 12px calc(96px + env(safe-area-inset-bottom))",
-        background: "rgba(0, 0, 0, 0.6)"
+        padding: 20,
+        background: "rgba(0, 0, 0, 0.62)"
       }}
     >
       <div
@@ -224,70 +225,83 @@ function AppPopup({ outcome, onClose }: { outcome: CrimeOutcome; onClose: () => 
         style={{
           position: "relative",
           width: "100%",
-          maxWidth: 420,
+          maxWidth: 292,
           boxSizing: "border-box",
           border: `2px solid ${accent}`,
-          borderRadius: 24,
-          background: `radial-gradient(ellipse at 50% 0, ${accent}40 0, #101510 55%, #080a08 100%)`,
-          boxShadow: `0 0 28px ${accent}55`,
-          padding: "0 16px 14px",
+          borderRadius: 22,
+          background: `radial-gradient(ellipse at 50% 0, ${accent}45 0, #121712 50%, #070907 100%)`,
+          boxShadow: `0 0 30px ${accent}55, 0 10px 30px rgba(0,0,0,0.7)`,
+          padding: "0 14px 12px",
           overflow: "hidden",
           fontFamily: "Georgia, 'Times New Roman', serif",
           color: "#f1e8d3"
         }}
       >
-        <div style={{ position: "absolute", inset: 4, border: `1px solid ${accent}47`, borderRadius: 20, pointerEvents: "none" }} />
+        <div style={{ position: "absolute", inset: 4, border: `1px solid ${accent}55`, borderRadius: 18, pointerEvents: "none" }} />
+        <div
+          style={{
+            position: "absolute",
+            top: -30,
+            left: -50,
+            width: 90,
+            height: 220,
+            background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.09), transparent)",
+            transform: "rotate(22deg)",
+            pointerEvents: "none"
+          }}
+        />
         <div
           style={{
             position: "relative",
-            top: 14,
-            width: 56,
-            height: 56,
+            top: 12,
+            width: 48,
+            height: 48,
             margin: "0 auto",
             borderRadius: "50%",
             border: `2px solid ${accent}`,
-            background: `radial-gradient(circle at 35% 25%, #fff 0, ${accent} 60%, #1a1408 130%)`,
-            boxShadow: `0 0 14px ${accent}66`,
+            background: `radial-gradient(circle at 35% 25%, #fff 0, ${accent} 58%, #1a1408 135%)`,
+            boxShadow: `0 0 14px ${accent}77`,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
             color: "#10140f"
           }}
         >
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d={jailed ? ICON_JAIL : good ? ICON_OK : ICON_BAD} />
           </svg>
         </div>
-        <div style={{ position: "relative", textAlign: "center", marginTop: 22, fontSize: 21, letterSpacing: 4, textTransform: "uppercase", color: accent }}>
+        <div style={{ position: "relative", textAlign: "center", marginTop: 18, fontSize: 19, letterSpacing: 4, textTransform: "uppercase", color: accent, textShadow: "0 1px 3px #000" }}>
           {outcome.label}
         </div>
-        <div style={{ position: "relative", textAlign: "center", marginTop: 3, fontFamily: "Arial, Helvetica, sans-serif", fontSize: 11, letterSpacing: 1.8, textTransform: "uppercase", color: "#a9a08a" }}>
+        <div style={{ position: "relative", textAlign: "center", marginTop: 2, fontFamily: sans, fontSize: 10, letterSpacing: 1.8, textTransform: "uppercase", color: "#a9a08a" }}>
           {outcome.displayName ?? outcome.crimeName}
         </div>
-        <p style={{ position: "relative", margin: "10px 0 0", textAlign: "center", fontSize: 14.5, lineHeight: 1.4, color: "#e8dcb8" }}>{outcome.result}</p>
+        <div style={{ position: "relative", height: 1, margin: "9px 18px 0", background: `linear-gradient(90deg, transparent, ${accent}, transparent)` }} />
+        <p style={{ position: "relative", margin: "8px 0 0", textAlign: "center", fontSize: 13, lineHeight: 1.4, color: "#e8dcb8" }}>{outcome.result}</p>
         <div
           style={{
             position: "relative",
             textAlign: "center",
             marginTop: 10,
-            fontSize: 40,
+            fontSize: 34,
             lineHeight: 1,
             color: bigColour,
-            textShadow: `0 2px 3px #000, 0 0 18px ${accent}66`,
+            textShadow: `0 2px 3px #000, 0 0 16px ${accent}66`,
             overflowWrap: "anywhere"
           }}
         >
           {big}
         </div>
-        <div style={{ position: "relative", textAlign: "center", marginTop: 3, fontFamily: "Arial, Helvetica, sans-serif", fontSize: 10, letterSpacing: 2, textTransform: "uppercase", color: "#a9a08a" }}>
+        <div style={{ position: "relative", textAlign: "center", marginTop: 3, fontFamily: sans, fontSize: 9.5, letterSpacing: 2, textTransform: "uppercase", color: "#a9a08a" }}>
           {bigLabel}
         </div>
         {chips.length > 0 && (
-          <div style={{ position: "relative", display: "flex", gap: 7, marginTop: 12 }}>
+          <div style={{ position: "relative", display: "flex", gap: 6, marginTop: 10 }}>
             {chips.map((c) => (
-              <div key={c.l} style={{ flex: 1, minWidth: 0, border: "1px solid #3d4a41", borderRadius: 12, background: "rgba(0,0,0,0.35)", padding: "6px 4px", textAlign: "center" }}>
-                <div style={{ fontSize: 16, color: "#f7efdb", overflowWrap: "anywhere" }}>{c.v}</div>
-                <div style={{ fontFamily: "Arial, Helvetica, sans-serif", fontSize: 9.5, letterSpacing: 1.5, textTransform: "uppercase", color: "#a9a08a" }}>{c.l}</div>
+              <div key={c.l} style={{ flex: 1, minWidth: 0, border: `1px solid ${accent}44`, borderRadius: 10, background: "rgba(0,0,0,0.35)", padding: "5px 4px", textAlign: "center" }}>
+                <div style={{ fontSize: 14, color: "#f7efdb", overflowWrap: "anywhere" }}>{c.v}</div>
+                <div style={{ fontFamily: sans, fontSize: 9, letterSpacing: 1.5, textTransform: "uppercase", color: "#a9a08a" }}>{c.l}</div>
               </div>
             ))}
           </div>
@@ -299,14 +313,15 @@ function AppPopup({ outcome, onClose }: { outcome: CrimeOutcome; onClose: () => 
             position: "relative",
             display: "block",
             width: "100%",
-            height: 40,
-            marginTop: 12,
+            height: 34,
+            marginTop: 11,
             borderRadius: 99,
             border: "1px solid #f0d27a",
             background: "linear-gradient(180deg, #a8893f, #5a4620)",
+            boxShadow: "0 2px 6px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.25)",
             color: "#fff8e0",
             fontFamily: "inherit",
-            fontSize: 14,
+            fontSize: 13,
             letterSpacing: 1.5,
             textTransform: "uppercase",
             cursor: "pointer"
@@ -314,7 +329,7 @@ function AppPopup({ outcome, onClose }: { outcome: CrimeOutcome; onClose: () => 
         >
           Continue
         </button>
-        <div style={{ height: 4, background: "#0b100d", margin: "12px -16px -14px" }}>
+        <div style={{ height: 3, background: "#0b100d", margin: "11px -14px -12px" }}>
           <div style={{ height: "100%", width: running ? "0%" : "100%", background: accent, transition: `width ${SHOW_MS}ms linear` }} />
         </div>
       </div>
