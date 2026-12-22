@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSPr
 import Link from "next/link";
 import { markChatSeen, markCrewSeen, seenMoments, setChatOpen } from "@/components/useChatUnread";
 import { IMG_TAG, imgTag } from "@/lib/imgtags";
+import { useIsApp } from "@/lib/useIsApp";
 
 type Line = { id: string; name: string; rank: string; crew?: string; crewColor?: string; role: string; body: string; mine: boolean; alive?: boolean; reply?: { id: string; name: string; body: string; mine: boolean } | null; reports: number; reacts?: { e: string; n: number; mine: boolean }[]; at: string };
 
@@ -110,7 +111,7 @@ const MENTION = /(@[A-Za-z0-9_]+)/g;
 const MENTION_END = /(^|\s)@([A-Za-z0-9_]*)$/;
 
 // A line with its picture (if it has one) shown under the words. Tapping the picture opens it full size.
-function renderLine(body: string, meLower: string, known: Set<string>) {
+function renderLine(body: string, meLower: string, known: Set<string>, onPic?: (id: string) => void) {
   const re = new RegExp(IMG_TAG.source, "gi");
   const out: ReactNode[] = [];
   let last = 0;
@@ -119,8 +120,22 @@ function renderLine(body: string, meLower: string, known: Set<string>) {
   while ((m = re.exec(body))) {
     const before = body.slice(last, m.index).trim();
     if (before) out.push(<Fragment key={`t${k++}`}>{renderBody(before, meLower, known)}</Fragment>);
+    const picId = m[1];
     out.push(
-      <a key={`p${k++}`} href={`/api/img/${m[1]}`} target="_blank" rel="noreferrer" style={{ display: "block", margin: "4px 0 2px" }} onClick={(e) => e.stopPropagation()}>
+      <a
+        key={`p${k++}`}
+        href={`/api/img/${picId}`}
+        target={onPic ? undefined : "_blank"}
+        rel="noreferrer"
+        style={{ display: "block", margin: "4px 0 2px" }}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (onPic) {
+            e.preventDefault();
+            onPic(picId);
+          }
+        }}
+      >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={`/api/img/${m[1]}`}
@@ -233,7 +248,7 @@ const CSS = `
   .rr-cv-day::after { transform: scaleX(-1); }
   .rr-cv-opts { display: flex; gap: 5px; margin: 4px 2px 0; }
   .rr-cv-quote { display: block; margin: -2px -5px 5px; padding: 3px 8px; border-left: 3px solid #d9b95f; border-radius: 6px; background: rgba(0,0,0,0.28); font-size: 11px; line-height: 1.3; cursor: pointer; }
-  .rr-cv-quote b { display: block; color: #e4c76f; font-size: 10.5px; }
+    .rr-cv-quote b { display: block; color: #e4c76f; font-size: 10.5px; }
   .rr-cv-quote span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #cfc6ad; }
   .rr-cv-replying { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; padding: 4px 4px 4px 8px; border-left: 3px solid #d9b95f; border-radius: 8px; background: rgba(0,0,0,0.3); font-size: 11px; line-height: 1.3; }
   .rr-cv-replying div { flex: 1; min-width: 0; }
@@ -248,7 +263,7 @@ const CSS = `
   .rr-cv-ment button { display: block; width: 100%; text-align: left; padding: 8px 12px; font-size: 13px; font-family: inherit; color: #f1e8d3; background: transparent; border: 0; border-top: 1px solid rgba(176,144,74,0.25); cursor: pointer; }
   .rr-cv-ment button:first-child { border-top: 0; }
   .rr-cv-ment button:active { background: rgba(217,185,95,0.2); }
-    .rr-cv-empty { text-align: center; padding-top: 44px; color: #8f8670; }
+  .rr-cv-empty { text-align: center; padding-top: 44px; color: #8f8670; }
   .rr-cv-empty b { display: block; font-family: Georgia, serif; font-weight: 400; font-size: 15px; letter-spacing: 2px; color: #cdbb85; margin: 6px 0 3px; text-transform: uppercase; }
   .rr-cv-foot { border-top: 1px solid rgba(176,144,74,0.45); padding: 8px 9px 6px; }
   .rr-cv-page { height: calc(100dvh - 298px); min-height: 280px; }
@@ -304,6 +319,11 @@ export default function ChatSection({ height, onClose, glass = false }: { height
   // What is waiting in each room since you last looked: new lines, and lines that tag you.
   const [waiting, setWaiting] = useState({ g: 0, gTag: 0, c: 0, cTag: 0, f: 0 });
   const listRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  // App only: a picture opened full screen (with a close button), and a list height worked out to fit the screen.
+  const isApp = useIsApp();
+  const [bigPic, setBigPic] = useState("");
+  const [fit, setFit] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const picRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -478,8 +498,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     const el = listRef.current;
     if (el && stick.current) el.scrollTop = el.scrollHeight;
   };
-
-  // Your own line shows at once while it is being sent, then the real one replaces it.
+    // Your own line shows at once while it is being sent, then the real one replaces it.
   const shown = useMemo(() => [...lines, ...pending], [lines, pending]);
 
   // Stay at the newest line, unless the player has scrolled up to read. The first draw jumps, later lines glide.
@@ -498,7 +517,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
     });
     return () => cancelAnimationFrame(f);
-      }, [shown]);
+  }, [shown]);
     // Names to offer after an @: the people who have spoken lately, newest first.
   const names = useMemo(() => {
     const seen = new Set<string>();
@@ -679,9 +698,87 @@ export default function ChatSection({ height, onClose, glass = false }: { height
 
   const panel = glass ? "rgba(6, 14, 9, 0.55)" : "rgba(10, 15, 12, 0.85)";
 
+  // App only, on the Chat page: the chat fills the space between the top of the page and the bottom bar,
+  // and the page itself does not scroll.
+  useEffect(() => {
+    if (!isApp || height) return;
+    const fitNow = () => {
+      const list = listRef.current;
+      const root = rootRef.current;
+      if (!list || !root) return;
+      const bar = document.querySelector(".rr-app-bar, .bb-wrap") as HTMLElement | null;
+      const barTop = bar ? bar.getBoundingClientRect().top : window.innerHeight;
+      const below = root.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom;
+      const next = Math.max(160, Math.floor(barTop - 8 - list.getBoundingClientRect().top - below));
+      setFit((cur) => (Math.abs(cur - next) > 1 ? next : cur));
+    };
+    fitNow();
+    const t = window.setTimeout(fitNow, 250);
+    window.addEventListener("resize", fitNow);
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(fitNow) : null;
+    if (ro && rootRef.current) ro.observe(rootRef.current);
+    const html = document.documentElement;
+    const prevHtml = html.style.overflow;
+    const prevBody = document.body.style.overflow;
+    html.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("resize", fitNow);
+      ro?.disconnect();
+      html.style.overflow = prevHtml;
+      document.body.style.overflow = prevBody;
+    };
+  }, [isApp, height]);
+
+  // The full-size picture closes with the Escape key too.
+  useEffect(() => {
+    if (!bigPic) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setBigPic("");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [bigPic]);
+
   return (
-    <div className="rr-cv">
+    <div className="rr-cv" ref={rootRef}>
       <style>{CSS}</style>
+      {bigPic && (
+        <div
+          role="dialog"
+                    aria-label="Picture"
+          onClick={() => setBigPic("")}
+          style={{ position: "fixed", inset: 0, zIndex: 2500, background: "rgba(0,0,0,0.94)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/api/img/${bigPic}`} alt="Picture" style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain", borderRadius: 6 }} />
+          <button
+            type="button"
+            aria-label="Close picture"
+            onClick={(e) => {
+              e.stopPropagation();
+              setBigPic("");
+            }}
+            style={{
+              position: "absolute",
+              top: "max(14px, env(safe-area-inset-top))",
+              right: 14,
+              width: 38,
+              height: 38,
+              padding: 0,
+              borderRadius: "50%",
+              border: "1px solid #b0904a",
+              background: "rgba(20,20,16,0.85)",
+              color: "#f3e6bd",
+              fontSize: 16,
+              cursor: "pointer"
+            }}
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       <div className="rr-cv-head" style={glass ? { background: "linear-gradient(180deg, rgba(42,36,23,0.92), rgba(21,19,12,0.88))" } : undefined}>
         <span className="rr-cv-orn" aria-hidden="true">◆</span>
@@ -746,9 +843,9 @@ export default function ChatSection({ height, onClose, glass = false }: { height
             stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
             if (stick.current) setFresh(0);
           }}
-          style={height ? { height, minHeight: 120 } : undefined}
+          style={height ? { height, minHeight: 120 } : isApp && fit ? { height: fit, minHeight: 160 } : undefined}
         >
-                    {channel === "friends" && !friend ? (
+          {channel === "friends" && !friend ? (
                       <div className="rr-cv-flist">
               {friendsLoaded && friendList.length === 0 && (
                 <div className="rr-cv-empty">
@@ -893,14 +990,14 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                               <span>{m.reply.body || "Message not shown"}</span>
                             </span>
                           )}
-                          {renderLine(m.body, meLower, known)}
+                          {renderLine(m.body, meLower, known, isApp ? setBigPic : undefined)}
                           {staff >= 2 && m.reports > 0 && <span style={{ color: "#f0988a", fontSize: 11 }}> ⚑{m.reports}</span>}
                         </div>
                       {!m.mine && !m.id.startsWith("tmp-") && (
                         <button
                           type="button"
                           aria-label="React"
-                          onClick={() => setPicker((cur) => (cur === m.id ? "" : m.id))}
+                                                    onClick={() => setPicker((cur) => (cur === m.id ? "" : m.id))}
                           style={{ flexShrink: 0, width: 20, height: 20, padding: 0, lineHeight: "18px", fontSize: 12, borderRadius: "50%", border: `1px solid ${BORDER}`, background: picker === m.id ? "rgba(120,98,40,0.55)" : "rgba(29,40,35,0.9)", color: "#cfc6ad", cursor: "pointer", fontFamily: "inherit" }}
                         >
                           ☺
@@ -998,7 +1095,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
           ) : canPost ? (
             <form
               onSubmit={(e) => {
-                                e.preventDefault();
+                e.preventDefault();
                 void send();
               }}
               style={{ display: "flex", gap: 7, alignItems: "center" }}
