@@ -36,6 +36,8 @@ import { isBalanceHeld } from "@/lib/balance-hold";
 import MenuTimers from "@/components/MenuTimers";
 import MenuApp from "@/components/MenuApp";
 import { useIsApp } from "@/lib/useIsApp";
+import HomeApp, { type HomeCard } from "@/components/HomeApp";
+import { rankForLevel, TOP_RANK_LEVEL } from "@/lib/ranks";
 import { characterSrcs } from "@/lib/character";
 import {
   ENERGY_TICK_MS,
@@ -238,7 +240,7 @@ function StatRow({
               : tone === "bad"
                 ? "#e08f7f"
                 : "#f1e8d3",
-                    fontWeight: 400,
+          fontWeight: 400,
           textAlign: "left",
           padding: "3px 6px",
           minWidth: 0,
@@ -246,7 +248,7 @@ function StatRow({
         }}
       >
         {value}
-      </span>
+              </span>
     </div>
   );
 }
@@ -478,7 +480,7 @@ function auctionTimer(l: AuctionNew, clock: number): string {
   if (t < l.endsAt) {
     const s = Math.max(0, Math.ceil((l.endsAt - t) / 1000));
     return `Bidding ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-      }
+  }
   return "Hammer down";
 }
 
@@ -718,7 +720,7 @@ export default function GameShell({
     };
     keep();
         const t = window.setTimeout(keep, 200);
-        const mo = new MutationObserver(keep);
+    const mo = new MutationObserver(keep);
     mo.observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ["content"] });
     return () => {
       window.clearTimeout(t);
@@ -746,7 +748,7 @@ export default function GameShell({
             setSide({ gun: d.gun ?? null, vest: d.vest ?? null, casinos: list });
             setManage((m) => (m ? list.find((c) => c.city === m.city && c.gameKey === m.gameKey) ?? null : m));
             if (typeof d.money === "number" && !isBalanceHeld()) setMoney(d.money);
-          }
+                      }
         })
         .catch(() => {});
     load();
@@ -958,7 +960,7 @@ export default function GameShell({
   const [promotion, setPromotion] = useState<string | null>(null);
   // The story film for the new rank plays first (if there is one), then the promotion star.
   const [promoFilmDone, setPromoFilmDone] = useState(false);
-    const [brokeOut, setBrokeOut] = useState(false);
+  const [brokeOut, setBrokeOut] = useState(false);
   const [experience, setExperience] = useState(player.experience);
   // The highest rank level seen so far, so any rise, from any source, shows the promotion box once.
   const rankSeenRef = useRef(player.rankLevel);
@@ -996,7 +998,7 @@ export default function GameShell({
         if ("auctionNew" in d) {
           const raw = d.auctionNew as AuctionNew | null;
           const n = raw ? { ...raw, skew: raw.now - Date.now() } : null;
-          // A banner already showing keeps its timer up to date.
+                    // A banner already showing keeps its timer up to date.
           if (n) setAuctionNew((cur) => (cur && cur.id === n.id ? n : cur));
           if (auctionSeenRef.current === undefined) auctionSeenRef.current = n?.id ?? "";
           else if (n && n.id !== auctionSeenRef.current) {
@@ -1198,7 +1200,7 @@ export default function GameShell({
             {
               crimeType: data.crimeName,
               attempts: 1,
-                            successes: won,
+              successes: won,
               cashEarned: wonCash
             }
           ];
@@ -1246,8 +1248,7 @@ export default function GameShell({
   }
     async function bankAction(action: "deposit" | "withdraw") {
     const amount = Number(bankAmount);
-
-    if (!Number.isSafeInteger(amount) || amount < 1) {
+          if (!Number.isSafeInteger(amount) || amount < 1) {
       setNotice("Enter a whole number amount.");
       return;
     }
@@ -1438,7 +1439,7 @@ export default function GameShell({
               <StatRow label="Cash earned" value={gbp(cashEarned)} />
 
               <StatGroup title="Auto theft" />
-                            <StatRow label="Cars stolen" value={stats.theftWins.toLocaleString("en-GB")} />
+              <StatRow label="Cars stolen" value={stats.theftWins.toLocaleString("en-GB")} />
               <StatRow label="Thefts failed" value={stats.theftFails.toLocaleString("en-GB")} />
               <StatRow label="Success percentage" value={pct(stats.theftWins, theftTotal)} />
 
@@ -1496,8 +1497,7 @@ export default function GameShell({
               <StatRow label="Jobs completed" value={stats.ocsDone.toLocaleString("en-GB")} />
               <StatRow label="Jobs led" value={stats.ocsLed.toLocaleString("en-GB")} />
               <StatRow label="Earned from jobs" value={gbp(stats.ocEarned)} />
-
-              <StatGroup title="Recent jobs" />
+                            <StatGroup title="Recent jobs" />
               {localCrimes.length === 0 ? (
                 <StatRow label="No jobs logged yet" value="—" />
               ) : (
@@ -1591,6 +1591,59 @@ export default function GameShell({
       </div>
     );
   }
+  // The four headline numbers for each tab on the app Home screen.
+  function homeCards(): Record<"Current" | "Crime" | "Economy" | "Casino" | "Social", HomeCard[]> {
+    const n = (v: number) => v.toLocaleString("en-GB");
+    const attempts = crimeByType.reduce((t, c) => t + c.attempts, 0);
+    const succeeded = crimeByType.reduce((t, c) => t + c.successes, 0);
+    const cashEarned = crimeByType.reduce((t, c) => t + c.cashEarned, 0);
+    const pct = (won: number, total: number) => (total > 0 ? `${Math.round((won / total) * 1000) / 10}%` : "0%");
+    const boozeProfit = stats.boozeEarned - stats.boozeSpent;
+    const signed = (v: number) => `${v < 0 ? "-" : v > 0 ? "+" : ""}${gbp(Math.abs(v))}`;
+    const tone = (v: number): "good" | "bad" | undefined => (v > 0 ? "good" : v < 0 ? "bad" : undefined);
+    const casinoPlays = stats.casinoByGame.reduce((t, g) => t + g.plays, 0);
+    const casinoWagered = stats.casinoByGame.reduce((t, g) => t + g.wagered, 0);
+    const casinoReturned = stats.casinoByGame.reduce((t, g) => t + g.returned, 0);
+    const casinoNet = casinoReturned - casinoWagered;
+    const casinoBiggest = stats.casinoByGame.reduce((t, g) => Math.max(t, g.biggestPayout), 0);
+    return {
+      Current: [
+        { label: "Crimes succeeded", value: n(succeeded) },
+        { label: "Success rate", value: pct(succeeded, attempts) },
+        { label: "Cars stolen", value: n(stats.theftWins) },
+        { label: "Booze profit", value: signed(boozeProfit), tone: tone(boozeProfit) }
+      ],
+      Crime: [
+        { label: "Total crimes", value: n(attempts) },
+        { label: "Cash from crimes", value: gbp(cashEarned) },
+        { label: "Thefts failed", value: n(stats.theftFails) },
+        { label: "Jobs completed", value: n(stats.ocsDone) }
+      ],
+      Economy: [
+        { label: "Cash and bank", value: gbp(money + bank) },
+        { label: "Wealth status", value: wealthStatus(money, bank) },
+        { label: "Booze sales", value: gbp(stats.boozeEarned) },
+        { label: "Earned from jobs", value: gbp(stats.ocEarned) }
+      ],
+      Casino: [
+        { label: "Games played", value: n(casinoPlays) },
+        { label: "Total wagered", value: gbp(casinoWagered) },
+        { label: "Net result", value: signed(casinoNet), tone: tone(casinoNet) },
+        { label: "Biggest payout", value: gbp(casinoBiggest) }
+      ],
+      Social: [
+        { label: "Topics started", value: n(stats.forumTopics) },
+        { label: "Posts written", value: n(stats.forumPosts) },
+        {
+          label: "Member since",
+          value: stats.joinedAt
+            ? new Date(stats.joinedAt).toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", year: "numeric" })
+            : "-"
+        },
+        { label: "Rank", value: rankForLevel(rankLevel) }
+      ]
+    };
+  }
     const sky = skyFor(ukClock);
   // Shown under the energy bar only while it is not full: the lump of points coming next, and when (once a minute).
   const energyGain = Math.min(status.nextLump, status.maxEnergy - energy);
@@ -1678,7 +1731,7 @@ export default function GameShell({
             title="Character"
             onClick={() => setCharacterOpen(true)}
             style={{
-                            position: "relative",
+              position: "relative",
               width: 38,
               height: 44,
               flexShrink: 0,
@@ -1693,7 +1746,7 @@ export default function GameShell({
             <FaceIcon gender={player.gender} />
             <span
               aria-label={`Health ${player.health}%`}
-              style={{
+                            style={{
                 position: "absolute",
                 left: 0,
                 right: 0,
@@ -1918,7 +1971,7 @@ export default function GameShell({
                             cursor: "pointer"
             }}
           >
-                        <TopIcon
+            <TopIcon
               src="/images/icons/mail.webp"
               size={28}
               lit={(liveUnread ?? status.unreadMail) > 0}
@@ -2158,7 +2211,7 @@ export default function GameShell({
               background: "rgba(20,15,8,0.95)",
               boxShadow: "0 4px 14px rgba(0,0,0,0.6)",
               color: "#f1e3b8",
-                            fontFamily: "Georgia, serif",
+              fontFamily: "Georgia, serif",
               fontSize: 12,
               lineHeight: 1.35,
               textAlign: "left",
@@ -2193,7 +2246,7 @@ export default function GameShell({
           >
             ✕
           </button>
-        </div>
+                  </div>
       )}
       {!outcome && promotion && !promoFilmDone && (
         <RankFilm key={promotion} level={rankLevel} gender={player.gender} onDone={() => setPromoFilmDone(true)} />
@@ -2398,8 +2451,29 @@ export default function GameShell({
           <>
           {BANNER_PAGES.has(section) && (
             <Banner slot={`banners/${slugify(section)}`} />
-                      )}
-          {section === "Home" && renderStatistics()}
+          )}
+          {section === "Home" &&
+            (isApp ? (
+              <HomeApp
+                name={player.username}
+                gender={player.gender ?? ""}
+                rank={rankForLevel(rankLevel)}
+                nextRank={rankLevel >= TOP_RANK_LEVEL ? "" : rankForLevel(rankLevel + 1)}
+                xpPct={xpProgress}
+                rankLevel={rankLevel}
+                money={money}
+                bank={bank}
+                gold={gold}
+                worth={money + bank}
+                wealth={wealthStatus(money, bank)}
+                newUpdate={hasNewUpdate}
+                onGo={navigate}
+                cards={homeCards()}
+                full={renderStatistics()}
+              />
+            ) : (
+              renderStatistics()
+            ))}
 
           {section !== "Home" &&
             (OWN_ROUTE.test(pathname) || GOLD_SUBPAGE.test(pathname) || slugOf(pathname) === slugOf(section) ? <Fragment key={reloadKey}>{children}</Fragment> : <p className="flavour">Loading...</p>)}
@@ -2422,7 +2496,7 @@ export default function GameShell({
           {view === "desktop" ? (
             <div className="desk-menu">
               {groups.map((group) => (
-                <div key={group.title} className="desk-group">
+                              <div key={group.title} className="desk-group">
                   <p className="desk-title">{group.title}</p>
                   {group.items.map((item) => (
                     <button
