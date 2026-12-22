@@ -98,7 +98,7 @@ export default function UsersOnlinePage() {
     return (
     <div style={{ fontSize: 13 }}>
       <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-        <div style={bar}>Users online</div>
+        <div style={bar}>Users Online</div>
 
         <div style={{ ...box, minHeight: 60 }}>
           {loading ? (
