@@ -73,8 +73,8 @@ const TIER_LOOK = [
   { cls: "c1", icon: "coins" },
   { cls: "c2", icon: "shield" },
   { cls: "", icon: "crown" },
-  { cls: "c4", icon: "gem" },
-  { cls: "c4", icon: "gem" }
+  { cls: "c3", icon: "gem" },
+  { cls: "c5", icon: "gem" }
 ];
 
 const CSS = `
@@ -90,10 +90,26 @@ const CSS = `
   .rr-bk-gold { position: relative; flex: 0 0 auto; border: 2px solid #d9b95f; border-radius: 18px; padding: 11px 12px 10px; background: radial-gradient(ellipse at 85% 0, #6a5a2a 0, #2c2410 45%, #120f08 100%); box-shadow: 0 0 18px rgba(217, 185, 95, 0.3); overflow: hidden; }
   .rr-bk-gold::before { content: ""; position: absolute; inset: 4px; border: 1px solid rgba(240, 210, 122, 0.3); border-radius: 14px; pointer-events: none; }
   .rr-bk-gold::after { content: ""; position: absolute; top: -40px; left: -60px; width: 120px; height: 240px; background: linear-gradient(90deg, transparent, rgba(255, 240, 190, 0.12), transparent); transform: rotate(22deg); pointer-events: none; }
+  .rr-bk-gold.t1 { border-color: #d9a77a; background: radial-gradient(ellipse at 85% 0, #7a4a26 0, #2e1d10 45%, #120b06 100%); box-shadow: 0 0 18px rgba(217, 167, 122, 0.3); }
+  .rr-bk-gold.t1::before { border-color: rgba(217, 167, 122, 0.3); }
+  .rr-bk-gold.t1 .rr-bk-tn { color: #f0c9a4; }
+  .rr-bk-gold.t2 { border-color: #dfe2e5; background: radial-gradient(ellipse at 85% 0, #6b737b 0, #2a2e33 45%, #0f1113 100%); box-shadow: 0 0 18px rgba(223, 226, 229, 0.28); }
+  .rr-bk-gold.t2::before { border-color: rgba(223, 226, 229, 0.3); }
+  .rr-bk-gold.t2 .rr-bk-tn { color: #eef0f2; }
+  .rr-bk-gold.t4 { border-color: #b9c9de; background: radial-gradient(ellipse at 85% 0, #56698a 0, #1f2a3b 45%, #0a0e15 100%); box-shadow: 0 0 20px rgba(185, 201, 222, 0.35); }
+  .rr-bk-gold.t4::before { border-color: rgba(185, 201, 222, 0.35); }
+  .rr-bk-gold.t4 .rr-bk-tn { color: #dde8f6; }
+  .rr-bk-gold.t5 { border-color: #d6f0ff; background: radial-gradient(ellipse at 85% 0, #5db4e0 0, #14486a 40%, #06182a 100%); box-shadow: 0 0 24px rgba(150, 220, 255, 0.5); }
+  .rr-bk-gold.t5::before { border-color: rgba(214, 240, 255, 0.45); }
+  .rr-bk-gold.t5::after { width: 140px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent); }
+  .rr-bk-gold.t5 .rr-bk-tn { color: #eaf8ff; text-shadow: 0 0 10px rgba(150, 220, 255, 0.6); }
+  .rr-bk-gold.t5 .rr-bk-pk, .rr-bk-gold.t4 .rr-bk-pk, .rr-bk-gold.t2 .rr-bk-pk { color: #eaf4fb; border-color: rgba(214, 240, 255, 0.55); }
   .rr-bk-tr { position: relative; display: flex; align-items: center; gap: 9px; }
   .rr-bk-crest { width: 44px; height: 44px; border-radius: 50%; border: 2px solid #f0d27a; background: radial-gradient(circle at 35% 25%, #f8e7a6, #a8893f 60%, #5a4620); display: flex; align-items: center; justify-content: center; color: #2a2210; box-shadow: 0 0 10px rgba(240, 210, 122, 0.5); flex: 0 0 auto; }
   .rr-bk-crest.c1 { background: radial-gradient(circle at 35% 25%, #d9a77a, #8a5a30 60%, #4a2e18); border-color: #d9a77a; }
   .rr-bk-crest.c2 { background: radial-gradient(circle at 35% 25%, #f2f2f2, #9aa0a6 60%, #555a60); border-color: #e6e6e6; }
+  .rr-bk-crest.c3 { background: radial-gradient(circle at 35% 25%, #eef3fa, #8c9db8 60%, #3e4b60); border-color: #cfd9e8; }
+  .rr-bk-crest.c5 { background: radial-gradient(circle at 35% 25%, #ffffff, #8fdcff 50%, #2b7fb0); border-color: #e6f7ff; box-shadow: 0 0 14px rgba(150, 220, 255, 0.8); }
   .rr-bk-crest.c4 { background: radial-gradient(circle at 35% 25%, #e8f6ff, #8fc6e6 55%, #3a6f94); border-color: #cfeaff; }
   .rr-bk-tn { font-size: 17px; letter-spacing: 3px; text-transform: uppercase; color: #f8e7a6; }
   .rr-bk-ts { font-family: Arial, Helvetica, sans-serif; font-size: 11px; color: #cdbb85; margin-top: 1px; }
@@ -103,6 +119,18 @@ const CSS = `
   .rr-bk-pg .l { display: flex; justify-content: space-between; gap: 8px; font-family: Arial, Helvetica, sans-serif; font-size: 10.5px; color: #cdbb85; margin-bottom: 3px; }
   .rr-bk-pgb { height: 7px; border-radius: 5px; background: #0b0905; border: 1px solid #6b5d3a; overflow: hidden; }
   .rr-bk-pgb i { display: block; height: 100%; background: linear-gradient(90deg, #8a7038, #f0d27a); }
+  .rr-bk-gold.t1 .rr-bk-worth { color: #f4cfa8; }
+  .rr-bk-gold.t2 .rr-bk-worth { color: #f2f4f6; }
+  .rr-bk-gold.t4 .rr-bk-worth { color: #e4eefb; }
+  .rr-bk-gold.t5 .rr-bk-worth { color: #f0fbff; text-shadow: 0 0 14px rgba(150, 220, 255, 0.7), 0 2px 3px #000; }
+  .rr-bk-gold.t1 .rr-bk-pgb { border-color: #8a5a30; }
+  .rr-bk-gold.t1 .rr-bk-pgb i { background: linear-gradient(90deg, #8a5a30, #e0b088); }
+  .rr-bk-gold.t2 .rr-bk-pgb { border-color: #7d848b; }
+  .rr-bk-gold.t2 .rr-bk-pgb i { background: linear-gradient(90deg, #7d848b, #f0f2f4); }
+  .rr-bk-gold.t4 .rr-bk-pgb { border-color: #5d708c; }
+  .rr-bk-gold.t4 .rr-bk-pgb i { background: linear-gradient(90deg, #5d708c, #dbe7f6); }
+  .rr-bk-gold.t5 .rr-bk-pgb { border-color: #4a8db4; }
+  .rr-bk-gold.t5 .rr-bk-pgb i { background: linear-gradient(90deg, #2b7fb0, #e6f7ff); }
   .rr-bk-lv { border: 1px solid #4a4128; border-radius: 14px; padding: 8px 11px; background: #15201a; display: flex; gap: 10px; align-items: flex-start; flex: 0 0 auto; }
   .rr-bk-lv.me { border: 2px solid #f0d27a; background: linear-gradient(180deg, #2a2417, #15130c); box-shadow: 0 0 12px rgba(240, 210, 122, 0.25); }
   .rr-bk-lv .rr-bk-crest { width: 34px; height: 34px; }
@@ -170,7 +198,7 @@ export default function BankApp({
   const [fitH, setFitH] = useState<number | null>(null);
   const [hist, setHist] = useState<History | null>(null);
   const [showAll, setShowAll] = useState(false);
-  const [mode, setMode] = useState<Mode>("deposit");
+    const [mode, setMode] = useState<Mode>("deposit");
   const [filter, setFilter] = useState<Filter>("all");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -213,7 +241,7 @@ export default function BankApp({
       ticks.forEach((x) => window.clearTimeout(x));
       ro?.disconnect();
       vv?.removeEventListener("resize", fit);
-            window.removeEventListener("resize", fit);
+      window.removeEventListener("resize", fit);
       window.removeEventListener("orientationchange", fit);
       html.style.overflow = prevHtml;
       body.style.overflow = prevBody;
@@ -364,7 +392,8 @@ export default function BankApp({
   const look = tier > 0 ? TIER_LOOK[tier - 1] : { cls: "c1", icon: "coins" };
   const who = hist?.name ? `${hist.name} · ` : "";
   let cardSub = `${who}Keep ${short(MEMBER_TIERS[0].min)} in the bank for Bronze`;
-  let subColor = "#cdbb85";
+  const tint = tier > 0 ? ["#d9b08c", "#cfd4d9", "#cdbb85", "#c3d2e6", "#bfe6fa"][tier - 1] : "#cdbb85";
+  let subColor = tint;
   if (tier > 0 && warnAt !== null) {
     cardSub = `${who}Put it back in ${left(Math.max(0, warnAt - now))} or lose perks`;
     subColor = "#f09a8c";
@@ -389,7 +418,7 @@ export default function BankApp({
         <div className="rr-bk-scroll">
           <div className="rr-bk-hint" style={{ fontSize: 12, color: "#a9a08a" }}>Perks that help you in the game. Keep the money in the bank.</div>
           {MEMBER_TIERS.map((t, i) => {
-            const lk = TIER_LOOK[i];
+                      const lk = TIER_LOOK[i];
             const me = tier === i + 1;
             return (
               <div key={t.name} className={`rr-bk-lv${me ? " me" : ""}`}>
@@ -410,9 +439,9 @@ export default function BankApp({
           </div>
         </div>
       ) : (
-            <div className="rr-bk-scroll">
+      <div className="rr-bk-scroll">
         {/* ---------- MEMBERSHIP CARD ---------- */}
-        <div className="rr-bk-gold">
+        <div className={`rr-bk-gold${tier > 0 && tier !== 3 ? ` t${tier}` : ""}`}>
           <div className="rr-bk-tr">
             <div className={`rr-bk-crest ${look.cls}`}><Ic n={look.icon} size={19} /></div>
             <div style={{ minWidth: 0 }}>
@@ -421,7 +450,7 @@ export default function BankApp({
             </div>
             <button type="button" className="rr-bk-pk" onClick={() => setPerksOpen(true)}><Ic n="gift" size={12} />Perks</button>
           </div>
-          <div className="rr-bk-worth"><div className="rr-bk-lab" style={{ textAlign: "center", color: "#cdbb85", marginBottom: 2 }}>In the bank</div>{gbp(bank)}</div>
+          <div className="rr-bk-worth"><div className="rr-bk-lab" style={{ textAlign: "center", color: tint, marginBottom: 2 }}>In the bank</div>{gbp(bank)}</div>
           <div className="rr-bk-pg">
             <div className="l">
               <span>{nextTier ? `${short(Math.max(0, nextTier.min - bank))} more to ${nextTier.name}` : "Top tier"}</span>
