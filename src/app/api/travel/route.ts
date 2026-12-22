@@ -1,4 +1,5 @@
 import { hasPerk } from "@/lib/crew-perks";
+import { memberLevel, perksOf } from "@/lib/bank-member";
 import { isAdminUser } from "@/lib/admin-bypass";
 
 import { denyIfDead } from "@/lib/alive";
@@ -236,7 +237,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "You can't take a train from a prison cell." },
         { status: 403 }
-      );
+              );
     }
 
     // No leaving town in the middle of a shootout.
@@ -301,7 +302,8 @@ export async function POST(request: Request) {
           data: { money: { decrement: fuel } },
         });
         if (paid.count !== 1) throw new Error("FUEL:" + fuel);
-                // A rough road can knock the car about; slow, battered cars suffer most.
+
+        // A rough road can knock the car about; slow, battered cars suffer most.
         const crashed = Math.random() * 100 < crashChance(model, car.damage);
         const hurt = crashed
           ? Math.min(MAX_DAMAGE - car.damage, CRASH_DAMAGE_MIN + Math.floor(Math.random() * (CRASH_DAMAGE_MAX - CRASH_DAMAGE_MIN + 1)))
@@ -327,7 +329,7 @@ export async function POST(request: Request) {
         // Admins get border heat too, so it can be tested on an admin account.
         const heated = cargoTotal(cargoOf(me.cargo)) > 0;
         // The Rail pass crew perk: a quarter off the wait, for a drive too.
-        const wait = Math.max(1, Math.round(driveMinutes(model, milesBetween(me.currentCity, destination), damage) * ((await hasPerk(tx, me.crewId, "rail", now.getTime())) ? 0.75 : 1)));
+        const wait = Math.max(1, Math.round(driveMinutes(model, milesBetween(me.currentCity, destination), damage) * ((await hasPerk(tx, me.crewId, "rail", now.getTime())) ? 0.75 : 1) * (1 - (perksOf(await memberLevel(tx, me.id, now.getTime()))?.travel ?? 0))));
         const until = new Date(now.getTime() + wait * 60 * 1000);
         const moved = await tx.player.updateMany({
           where: { id: me.id, currentCity: me.currentCity },
@@ -405,7 +407,7 @@ export async function POST(request: Request) {
     }
 
     // Every railway journey takes the same time.
-    const minutes = Math.max(1, Math.round(RAIL_MINUTES * ((await hasPerk(prisma, player.crewId, "rail", now.getTime())) ? 0.75 : 1)));
+    const minutes = Math.max(1, Math.round(RAIL_MINUTES * ((await hasPerk(prisma, player.crewId, "rail", now.getTime())) ? 0.75 : 1) * (1 - (perksOf(await memberLevel(prisma, player.id, now.getTime()))?.travel ?? 0))));
     const cooldownUntil = new Date(now.getTime() + minutes * 60 * 1000);
     const userId = sessionUser;
     if (!userId) return NextResponse.json({ error: "You must be logged in to travel." }, { status: 401 });
