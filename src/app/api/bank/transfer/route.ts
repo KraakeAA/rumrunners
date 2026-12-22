@@ -33,7 +33,7 @@ async function history(meId: string, all: boolean) {
   const member = await memberState(prisma, meId, Date.now(), acct.bank);
   return {
     name: me?.username ?? "",
-    member: { tier: member.t, level: perkLevel(member), covers: tierFor(acct.bank), activeAt: member.a ? new Date(member.a).toISOString() : null, warnUntil: member.w ? new Date(member.w).toISOString() : null },
+    member: { tier: member.t, level: Math.min(perkLevel(member), tierFor(acct.bank)), covers: tierFor(acct.bank), activeAt: member.a ? new Date(member.a).toISOString() : null, warnUntil: member.w ? new Date(member.w).toISOString() : null },
     money: me?.money ?? 0,
     bank: acct.bank,
     interestPercent: Math.round(INTEREST_RATE * 100),
