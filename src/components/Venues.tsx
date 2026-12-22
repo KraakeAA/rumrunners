@@ -1030,9 +1030,9 @@ export function CitiesSection() {
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       {isApp ? (
         // App only: the same style of title as the Slots page, with the Nation Don underneath.
-        <div style={{ position: "relative", textAlign: "center", margin: "12px 0 10px" }}>
+          <div style={{ position: "relative", textAlign: "center", margin: "4px 0 6px" }}>
           <div style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontSize: 22, lineHeight: 1.05, letterSpacing: 8, textIndent: 8, color: "#f0dca0", fontWeight: 700 }}>CITIES</div>
-          <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 6, marginTop: 9, fontFamily: "system-ui, sans-serif", fontSize: 9.5, letterSpacing: 2.3, color: "#b9ad85" }}>
+          <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 6, marginTop: 6, fontFamily: "system-ui, sans-serif", fontSize: 9.5, letterSpacing: 2.3, color: "#b9ad85" }}>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#e4c04d" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" />
             </svg>
