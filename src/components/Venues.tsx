@@ -12,6 +12,9 @@ import { commas } from "@/lib/commas";
 import { RaidBannerView, raidClock, useRaid } from "@/components/RaidBanner";
 import { useIsApp } from "@/lib/useIsApp";
 import { AppCityCard, CityCarousel, type AppTile } from "@/components/CityApp";
+import CasinoManageApp from "@/components/CasinoManageApp";
+import PlayingNow from "@/components/PlayingNow";
+import { useCasinoHere } from "@/lib/useCasinoHere";
 
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
 
@@ -225,7 +228,7 @@ function TakeoverIntro({
         {city}
       </div>
       <div style={{ margin: "4px 0", fontSize: 28, lineHeight: 1.1, fontWeight: 800, color: "#f7efdb", fontFamily: "Georgia, serif" }}>
-        {label}
+                {label}
       </div>
       <div style={{ fontSize: 12, letterSpacing: 2, textTransform: "uppercase", color: "#b7ad93", marginTop: 8 }}>You won</div>
       <div style={{ fontSize: 30, fontWeight: 800, color: "#7fe08f", fontFamily: "Georgia, serif", lineHeight: 1.15 }}>{gbp(win)}</div>
@@ -248,7 +251,7 @@ export function CasinoSection({
   cash: number;
   onCash: (cash: number) => void;
 }) {
-    const { data, error, reload } = useVenues();
+  const { data, error, reload } = useVenues();
   const [msg, setMsg] = useState("");
   const [maxBetInput, setMaxBetInput] = useState("");
   const [noLimit, setNoLimit] = useState(false);
@@ -263,6 +266,11 @@ export function CasinoSection({
   const casino: CasinoView | undefined = data?.casinos.find(
     (c) => c.city === data.currentCity && c.game === game
   );
+  const isApp = useIsApp();
+
+  // How many players are at this casino right now. A player looking at the game counts; the owner looking at the panel does not.
+  const hereMap = useCasinoHere(casino && !casino.isMine && (casino.ownerId || isHouseOnly(casino.game)) ? { city: casino.city, game: casino.game } : null);
+  const hereNow = casino ? hereMap[`${casino.city}|${casino.game}`] ?? 0 : 0;
 
   // Counts down the opening window of a newly owned casino.
   useEffect(() => {
@@ -359,6 +367,15 @@ export function CasinoSection({
     </>
   ) : null;
 
+  if (casino.isMine && isApp) {
+    return (
+      <>
+        {takeoverPopup}
+        <CasinoManageApp casino={casino} game={game} cash={cash} here={hereNow} busy={busy} msg={msg} openLeft={openLeft} act={act} />
+      </>
+    );
+  }
+
   if (casino.isMine) {
     const profit = casino.profit ?? 0;
     const since = casino.ownedSince ? new Date(casino.ownedSince) : null;
@@ -441,7 +458,7 @@ export function CasinoSection({
           </MRow>
           <MRow label="Games played:">{(casino.plays ?? 0).toLocaleString("en-GB")}</MRow>
           <MRow label="Total wagered:">{gbp(casino.wagered ?? 0)}</MRow>
-          <MRow label="Wealth:">{casino.ownerWealth ?? "Bankrupt"}</MRow>
+                    <MRow label="Wealth:">{casino.ownerWealth ?? "Bankrupt"}</MRow>
           {casino.jackpots && (
             <>
               <div style={subBar}>Jackpots</div>
@@ -498,7 +515,7 @@ export function CasinoSection({
                   {noLimit && <option value="">No limit</option>}
                   {SLOT_MAX_BETS.map((v) => (
                     <option key={v} value={String(v)}>
-                                            {v.toLocaleString("en-GB")}
+                      {v.toLocaleString("en-GB")}
                     </option>
                   ))}
                 </select>
@@ -655,6 +672,10 @@ export function CasinoSection({
         </div>
       )}
 
+      <div style={{ display: "flex", justifyContent: "flex-end", margin: "0 0 6px" }}>
+        <PlayingNow n={hereNow} />
+      </div>
+
       {/* A casino that has just changed hands still shows, with a red bar across it until it opens. */}
       <div style={{ position: "relative" }}>
         <div style={closed ? { pointerEvents: "none", filter: "brightness(0.5)" } : undefined} aria-hidden={closed}>
@@ -667,7 +688,7 @@ export function CasinoSection({
           ownerCrewColor={casino.ownerCrewColor}
           wealth={casino.ownerName ? casino.ownerWealth ?? "Bankrupt" : null}
           maxBet={casino.maxBet}
-          onPlayed={onPlayed}
+                    onPlayed={onPlayed}
         />
       ) : game === "Keno" ? (
         <KenoGame
@@ -748,7 +769,7 @@ const cityRegions: Record<string, string> = {
 function OwnerLine({
   owner,
   figure,
-    figureNote,
+  figureNote,
   wealth,
   best = false
 }: {
@@ -849,6 +870,7 @@ function TitleRow({ label, name, tone }: { label: string; name: string | null; t
 export function CitiesSection() {
   const { data, error } = useVenues();
   const isApp = useIsApp();
+  const hereAll = useCasinoHere();
   const [adminOpen, setAdminOpen] = useState(false);
   // A police raid flashes its city's card red for the 15 minutes it lasts.
   const raidState = useRaid();
@@ -896,7 +918,7 @@ export function CitiesSection() {
                 {raided && (
                   // A police raid here: a small dark badge with two little siren lamps, red and blue, taking turns.
                   <div
-                    style={{
+                                        style={{
                       display: "inline-flex",
                       alignItems: "center",
                       gap: 6,
@@ -992,13 +1014,14 @@ export function CitiesSection() {
             owner: c.ownerId ? c.ownerName : null,
             figure: c.ownerId ? betText(c.maxBet) : `Buy ${gbp(c.price)}`,
             wealth: c.ownerId ? c.ownerWealth : null,
-            best: !!c.ownerId && effBet(c.maxBet) === topBet[c.game]
+            best: !!c.ownerId && effBet(c.maxBet) === topBet[c.game],
+            playing: c.ownerId || isHouseOnly(c.game) ? hereAll[`${c.city}|${c.game}`] ?? 0 : undefined
           });
         };
         casinoTile("Slots", "Slots");
         casinoTile("Roulette", "Roulette");
         if (factory) {
-                    tiles.push({
+          tiles.push({
             key: "Factory",
             label: "Bullet Factory",
             owner: factory.ownerId ? factory.ownerName : null,
@@ -1030,7 +1053,7 @@ export function CitiesSection() {
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       {isApp ? (
         // App only: the same style of title as the Slots page, with the Nation Don underneath.
-          <div style={{ position: "relative", textAlign: "center", margin: "4px 0 6px" }}>
+        <div style={{ position: "relative", textAlign: "center", margin: "4px 0 6px" }}>
           <div style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontSize: 22, lineHeight: 1.05, letterSpacing: 8, textIndent: 8, color: "#f0dca0", fontWeight: 700 }}>CITIES</div>
           <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 6, marginTop: 6, fontFamily: "system-ui, sans-serif", fontSize: 9.5, letterSpacing: 2.3, color: "#b9ad85" }}>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#e4c04d" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -1125,7 +1148,7 @@ export function BulletFactorySection({
   // Where this player stands in the 30 second buying window: bullets still allowed, and when it resets.
   const [win, setWin] = useState<{ limit: number; left: number; resetAt: number; windowMs: number } | null>(null);
   const noteWindow = useCallback((w: { limit?: number; left?: number; resetsIn?: number; windowMs?: number } | undefined) => {
-    if (!w || typeof w.left !== "number") return;
+        if (!w || typeof w.left !== "number") return;
     const t = Date.now();
     setNow(t);
     setWin({ limit: w.limit ?? 100, left: w.left, resetAt: t + (w.resetsIn ?? 0), windowMs: w.windowMs ?? 30000 });
@@ -1248,7 +1271,7 @@ export function BulletFactorySection({
     border: "1px solid #3d4a41",
     background: "linear-gradient(180deg, #1d2823, #151d19)",
     boxShadow: "0 2px 6px rgba(0,0,0,0.35)",
-        color: "#f1e8d3",
+    color: "#f1e8d3",
     fontSize: 12,
   };
   const pill: CSSProperties = {
@@ -1325,7 +1348,7 @@ export function BulletFactorySection({
         }}
       >
         <div style={{ margin: "0 -1px -1px" }}>
-          <GameImage slot="banners/bullet-factory" width="calc(100% + 2px)" ratio={1150 / 300} bare />
+                    <GameImage slot="banners/bullet-factory" width="calc(100% + 2px)" ratio={1150 / 300} bare />
         </div>
       </div>
 
