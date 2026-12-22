@@ -12,6 +12,8 @@ import { energyCostFor } from "@/lib/training";
 import { FREE_ENERGY } from "@/lib/testing";
 import { CRIMES, crimeChance, crimeCooldownSeconds, crimeEnergy as crimeEnergyOf } from "@/lib/game";
 import { MAJOR_CRIMES, majorCooldownText } from "@/lib/major-crimes";
+import { useIsApp } from "@/lib/useIsApp";
+import CrimesApp, { type AppCrime, type AppMajor, type AppTier } from "@/components/CrimesApp";
 
 const titleBarStyle = {
   padding: "3px 8px",
@@ -228,7 +230,7 @@ function TallCrime({
   wait,
   halved,
   needsEnergy,
-  label,
+    label,
   disabled,
   onClick
 }: {
@@ -287,10 +289,12 @@ function TallCrime({
     </div>
   );
 }
+
 // The Crimes page, at /crimes.
 export default function CrimesPage() {
   const g = useGame();
   const desk = useDesktopView();
+  const isApp = useIsApp();
   const half = useHalfTimers().active;
   // The wait shown on each crime: halved (and marked) while Dolly's favour is running.
   const waitShown = (secs: number) => waitWords(half ? secs / 2 : secs);
@@ -364,10 +368,68 @@ export default function CrimesPage() {
     goTier(Math.max(0, Math.min(majorIndex, i)));
   }
 
+  // App only: everything the new Crimes page needs, worked out here so the rules stay in one place.
+  function appTiers(): AppTier[] {
+    return crimeTiers.map((list) => ({
+      open: g.isAdmin || list[0].minRankLevel <= g.rankLevel,
+      unlock: rankForLevel(list[0].minRankLevel),
+      crimes: list.map((baseCrime): AppCrime => {
+        const crime = crimeForCity(baseCrime, g.currentCity);
+        const locked = !g.isAdmin && crime.minRankLevel > g.rankLevel;
+        const wait = g.isAdmin ? 0 : g.crimeLeft(crime.id);
+        const crimeEnergy = FREE_ENERGY ? 0 : energyCostFor(crimeEnergyOf(baseCrime), g.staminaLevel);
+        const needsEnergy = !g.isAdmin && !FREE_ENERGY && g.energy < crimeEnergy;
+        const jailed = !g.isAdmin && g.jailLeft > 0;
+        return {
+          id: crime.id,
+          name: crime.name,
+          locked,
+          unlock: rankForLevel(crime.minRankLevel),
+          energy: crimeEnergy,
+          needsEnergy,
+          wait: waitShown(crimeCooldownSeconds(crime.energyCost)),
+          halved: half,
+          chance: crimeChance(baseCrime, practice[crime.id] ?? 0, gun?.bonus ?? 0),
+          label: jailed ? "Jailed" : wait > 0 ? clock(wait) : needsEnergy ? "No energy" : "Commit",
+          disabled: g.busy || locked || wait > 0 || needsEnergy || jailed
+        };
+      })
+    }));
+  }
+  function appMajors(): AppMajor[] {
+    return MAJOR_CRIMES.map((m): AppMajor => {
+      const info = majors.find((j) => j.tier === m.tier);
+      const open = g.isAdmin || !!info?.open;
+      const wait = g.isAdmin ? 0 : info?.wait ?? 0;
+      const needsEnergy = !g.isAdmin && !FREE_ENERGY && !!info && g.energy < info.minEnergy;
+      const jailed = !g.isAdmin && g.jailLeft > 0;
+      return {
+        id: m.id,
+        name: m.name,
+        tierNo: m.tier + 1,
+        open,
+        energy: info ? info.minEnergy : null,
+        needsEnergy,
+        cooldown: majorCooldownText(m.tier),
+        pay: info ? `Pays about £${info.pay.toLocaleString("en-GB")}` : "",
+        label: jailed ? "Jailed" : wait > 0 ? clock(wait) : needsEnergy ? "No energy" : "Go all in",
+        disabled: g.busy || !open || wait > 0 || needsEnergy || jailed,
+        progress: `Tier ${m.tier + 1}: ${info?.mastered ?? 0} of ${info?.total ?? crimeTiers[m.tier]?.length ?? 0} crimes done`
+      };
+    });
+  }
+
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <style>{`@keyframes crimeInR { from { opacity: 0; } to { opacity: 1; } } @keyframes crimeInL { from { opacity: 0; } to { opacity: 1; } }`}</style>
-      <div style={titleBarStyle}>Crimes</div>
+      {isApp ? (
+        <div style={{ textAlign: "center", margin: "4px 0 8px" }}>
+          <div style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontSize: 22, lineHeight: 1.05, letterSpacing: 8, textIndent: 8, color: "#f0dca0", fontWeight: 700 }}>CRIMES</div>
+          <div style={{ marginTop: 6, fontFamily: "system-ui, sans-serif", fontSize: 9.5, letterSpacing: 2.3, color: "#b9ad85", textTransform: "uppercase" }}>{g.currentCity} streets</div>
+        </div>
+      ) : (
+        <div style={titleBarStyle}>Crimes</div>
+      )}
       <HalfTimerBadge what="crime" />
       {/* A police raid in the city you're in: crimes pay more, but the law is everywhere. */}
       <RaidBanner onlyHere />
@@ -387,6 +449,16 @@ export default function CrimesPage() {
 
       {g.notice && <p className="notice">{g.notice}</p>}
 
+      {isApp ? (
+        <CrimesApp
+          tiers={appTiers()}
+          majors={appMajors()}
+          start={activeTier}
+          onTier={(i) => setCrimeTier(i)}
+          onCommit={(id) => g.commitCrime(id)}
+        />
+      ) : (
+        <>
       <div
         ref={tabsRef}
         onTouchStart={scrub}
@@ -406,7 +478,7 @@ export default function CrimesPage() {
                 minWidth: 0,
                 padding: "4px 0",
                 fontSize: 13,
-                borderRadius: 9,
+                                borderRadius: 9,
                 border: open ? (on ? "1px solid #f0dfa8" : "1px solid #6b5d3a") : "1px solid rgba(255,255,255,0.18)",
                 background: open
                   ? on
@@ -464,7 +536,7 @@ export default function CrimesPage() {
           animation: slide === 0 ? undefined : `${slide > 0 ? "crimeInR" : "crimeInL"} 0.15s ease-out`
         }}
       >
-                {onMajor && (
+        {onMajor && (
           <div>
             {MAJOR_CRIMES.map((m) => {
               const info = majors.find((j) => j.tier === m.tier);
@@ -638,6 +710,8 @@ export default function CrimesPage() {
           </div>
         )}
       </div>
+        </>
+      )}
     </div>
   );
 }
