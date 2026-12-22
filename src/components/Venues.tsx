@@ -10,6 +10,7 @@ import SlotsMachine from "@/components/SlotsMachine";
 import { betText, FACTORY, isHouseOnly, PLINKO_MAX_BET, SLOT_MAX_BETS, snapSlotMaxBet, UNLIMITED_BET, type CasinoGameKey, type CasinoView, type FactoryView, type VenueData } from "@/lib/venues";
 import { commas } from "@/lib/commas";
 import { RaidBannerView, raidClock, useRaid } from "@/components/RaidBanner";
+import { useIsApp } from "@/lib/useIsApp";
 
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
 
@@ -247,8 +248,8 @@ export function CasinoSection({
   onCash: (cash: number) => void;
 }) {
   const { data, error, reload } = useVenues();
-  const [msg, setMsg] = useState("");
-    const [maxBetInput, setMaxBetInput] = useState("");
+    const [msg, setMsg] = useState("");
+  const [maxBetInput, setMaxBetInput] = useState("");
   const [noLimit, setNoLimit] = useState(false);
   const [chipInput, setChipInput] = useState("");
   const [now, setNow] = useState(() => Date.now());
@@ -497,8 +498,8 @@ export function CasinoSection({
                   {SLOT_MAX_BETS.map((v) => (
                     <option key={v} value={String(v)}>
                       {v.toLocaleString("en-GB")}
-                    </option>
-                                    ))}
+                                          </option>
+                  ))}
                 </select>
               ) : (
                 <input
@@ -747,8 +748,8 @@ function OwnerLine({
   owner,
   figure,
   figureNote,
-  wealth,
-    best = false
+    wealth,
+  best = false
 }: {
   owner: string | null;
   figure: string;
@@ -844,8 +845,142 @@ function TitleRow({ label, name, tone }: { label: string; name: string | null; t
   );
 }
 
+// App only: one city at a time. Swipe sideways (each swipe lands on exactly one city), tap the arrows or tap a dot.
+function CityCarousel({ names, cards, jumpTo }: { names: string[]; cards: ReactNode[]; jumpTo: string | null }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState(0);
+  const last = names.length - 1;
+
+  const go = useCallback(
+    (i: number, smooth = true) => {
+      const el = scroller.current;
+      if (!el) return;
+      const n = Math.max(0, Math.min(last, i));
+      el.scrollTo({ left: n * el.clientWidth, behavior: smooth ? "smooth" : "auto" });
+    },
+    [last]
+  );
+
+  // Open on the city you were last looking at.
+  useEffect(() => {
+    try {
+      const saved = Number(sessionStorage.getItem("rr-city-at"));
+      if (saved > 0 && saved <= last) {
+        go(saved, false);
+        setAt(saved);
+      }
+    } catch {}
+  }, [go, last]);
+
+  // A police raid starts somewhere: take the player straight to that city.
+  useEffect(() => {
+    if (!jumpTo) return;
+    const i = names.indexOf(jumpTo);
+    if (i >= 0) go(i);
+  }, [jumpTo, names, go]);
+
+  function onScroll() {
+    const el = scroller.current;
+    if (!el || !el.clientWidth) return;
+    const i = Math.max(0, Math.min(last, Math.round(el.scrollLeft / el.clientWidth)));
+    if (i !== at) {
+      setAt(i);
+      try {
+        sessionStorage.setItem("rr-city-at", String(i));
+      } catch {}
+    }
+  }
+
+  const arrow = (off: boolean): CSSProperties => ({
+    flex: "0 0 30px",
+    alignSelf: "stretch",
+    padding: 0,
+    border: 0,
+    background: "transparent",
+    color: off ? "#3a3f3a" : "#e4c04d",
+    fontSize: 26,
+    lineHeight: 1,
+    cursor: "pointer",
+    WebkitTapHighlightColor: "transparent"
+  });
+
+  return (
+    <div style={{ marginTop: 6 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+        <button type="button" aria-label="Previous city" disabled={at === 0} onClick={() => go(at - 1)} style={arrow(at === 0)}>
+          ‹
+        </button>
+        <div
+          ref={scroller}
+          onScroll={onScroll}
+          className="rr-city-scroll"
+          style={{
+            flex: 1,
+            minWidth: 0,
+            display: "flex",
+            overflowX: "auto",
+            scrollSnapType: "x mandatory",
+            overscrollBehaviorX: "contain",
+            scrollbarWidth: "none",
+            WebkitOverflowScrolling: "touch"
+          }}
+        >
+          {cards.map((card, i) => (
+            <div
+              key={names[i]}
+              aria-hidden={i !== at}
+              style={{
+                flex: "0 0 100%",
+                minWidth: 0,
+                scrollSnapAlign: "start",
+                scrollSnapStop: "always",
+                boxSizing: "border-box",
+                padding: "0 1px",
+                opacity: i === at ? 1 : 0.55,
+                transform: i === at ? "none" : "scale(0.97)",
+                transition: "opacity 0.25s ease, transform 0.25s ease"
+              }}
+            >
+              {card}
+            </div>
+          ))}
+        </div>
+        <button type="button" aria-label="Next city" disabled={at === last} onClick={() => go(at + 1)} style={arrow(at === last)}>
+          ›
+        </button>
+      </div>
+      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", marginTop: 4 }}>
+        {names.map((n, i) => (
+          <button
+            key={n}
+            type="button"
+            aria-label={`Go to ${n}`}
+            onClick={() => go(i)}
+            style={{ padding: "8px 4px", border: 0, background: "transparent", cursor: "pointer", WebkitTapHighlightColor: "transparent" }}
+          >
+            <span
+              style={{
+                display: "block",
+                height: 6,
+                width: i === at ? 18 : 6,
+                borderRadius: 3,
+                background: i === at ? "#e4c04d" : "#4a4f49",
+                transition: "width 0.25s ease, background 0.25s ease"
+              }}
+            />
+          </button>
+        ))}
+      </div>
+      <div style={{ textAlign: "center", fontSize: 11, color: "#8f8873", paddingBottom: 6 }}>
+        {names[at]}, {at + 1} of {names.length}. Swipe or tap the arrows.
+      </div>
+    </div>
+  );
+}
+
 export function CitiesSection() {
   const { data, error } = useVenues();
+  const isApp = useIsApp();
   // A police raid flashes its city's card red for the 15 minutes it lasts.
   const raidState = useRaid();
   const raid = raidState.raid;
@@ -863,20 +998,9 @@ export function CitiesSection() {
   for (const c of data.casinos) {
     if (!c.ownerId) continue;
     if (effBet(c.maxBet) > (topBet[c.game] ?? 0)) topBet[c.game] = effBet(c.maxBet);
-  }
+      }
 
-  return (
-    <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-      <div style={{ ...barStyle, padding: "3px 8px", fontSize: 13, borderBottom: 0, border: "1px solid #b0904a" }}>Cities</div>
-
-      <div style={{ marginTop: 3, border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25" }}>
-        <TitleRow label="Nation Don" name={data.boss} tone="gold" />
-      </div>
-
-      <RaidBannerView state={raidState} noBanner />
-
-      <div style={{ display: "grid", gap: 3, marginTop: 3 }}>
-        {cities.map((city) => {
+  const cards = cities.map((city) => {
           const rows = data.casinos.filter((c) => c.city === city);
           const factory = data.factories.find((f) => f.city === city);
           const raided = raid?.city === city;
@@ -979,8 +1103,23 @@ export function CitiesSection() {
 
             </div>
           );
-        })}
+  });
+
+  return (
+    <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
+      <div style={{ ...barStyle, padding: "3px 8px", fontSize: 13, borderBottom: 0, border: "1px solid #b0904a" }}>Cities</div>
+
+      <div style={{ marginTop: 3, border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25" }}>
+        <TitleRow label="Nation Don" name={data.boss} tone="gold" />
       </div>
+
+      <RaidBannerView state={raidState} noBanner />
+
+      {isApp ? (
+        <CityCarousel names={cities} cards={cards} jumpTo={raid?.city ?? null} />
+      ) : (
+        <div style={{ display: "grid", gap: 3, marginTop: 3 }}>{cards}</div>
+      )}
 
     </div>
   );
@@ -998,7 +1137,7 @@ export function BulletFactorySection({
   onCash,
   onBullets,
 }: {
-    onCash: (cash: number) => void;
+  onCash: (cash: number) => void;
   onBullets: (bullets: number) => void;
 }) {
   const { data, error, reload } = useVenues();
@@ -1109,7 +1248,7 @@ export function BulletFactorySection({
     const { ok, body } = await post("/api/venues/bullets", {
       city: factory.city,
       quantity: Number(qty),
-    });
+          });
     if (ok) {
       onCash(body.money);
       onBullets(body.bullets);
@@ -1248,7 +1387,7 @@ export function BulletFactorySection({
             {mine ? "Your factory" : "Buy bullets"}
           </button>
           <button type="button" style={tabStyle(tab === "melt")} onClick={() => { setMsg(""); setTab("melt"); }}>
-                        Melt cars
+            Melt cars
           </button>
         </div>
       )}
@@ -1259,7 +1398,7 @@ export function BulletFactorySection({
             {line("Cash on hand (pays for steel)", <strong>{gbp(factory.ownerCash ?? 0)}</strong>)}
             {line("Steel cost per batch", gbp(factory.steelCost))}
             {line("Total bullets made", (factory.totalProduced ?? 0).toLocaleString("en-GB"))}
-            {line("Sales revenue", <strong style={{ color: GREEN }}>{gbp(factory.revenue ?? 0)}</strong>)}
+                        {line("Sales revenue", <strong style={{ color: GREEN }}>{gbp(factory.revenue ?? 0)}</strong>)}
             {line(`Melt cut earned (${FACTORY.meltOwnerPercent}%)`, <strong style={{ color: GREEN }}>{gbp(factory.meltEarned ?? 0)}</strong>)}
           </div>
           <div style={card}>
