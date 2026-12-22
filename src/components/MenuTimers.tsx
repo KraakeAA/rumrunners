@@ -108,7 +108,7 @@ export default function MenuTimers({ onGo, desktop = false, active = true, app =
   if (app) {
     return (
       <>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "15px 4px 8px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "9px 4px 6px" }}>
           <span style={{ fontFamily: "Georgia, serif", fontSize: 15, color: "#f7efdb" }}>Timers</span>
           <span style={{ flex: 1, height: 1, background: "rgba(247,239,219,0.5)" }} />
         </div>
@@ -127,20 +127,20 @@ export default function MenuTimers({ onGo, desktop = false, active = true, app =
                   onClick={() => go(t)}
                   style={{
                     minWidth: 0,
-                    padding: "7px 9px",
+                    padding: "4px 8px",
                     border: "1px solid #a08340",
                     borderRadius: 10,
                     background: "linear-gradient(180deg, rgba(255,255,255,0.05), rgba(0,0,0,0.3)), #1b2822",
                     color: "#b7ad93",
                     fontFamily: "Georgia, serif",
-                    fontSize: 12,
+                    fontSize: 11,
                     textAlign: "left",
                     cursor: t.page ? "pointer" : "default",
                     WebkitAppearance: "none"
                   }}
                 >
                   <span style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.name}</span>
-                  <strong style={{ display: "block", marginTop: 1, fontSize: 16, color: s > 0 ? "#e4c04d" : "#6fcf6f" }}>{s > 0 ? timerClock(s) : t.ready}</strong>
+                  <strong style={{ display: "block", marginTop: 0, fontSize: 14, color: s > 0 ? "#e4c04d" : "#6fcf6f" }}>{s > 0 ? timerClock(s) : t.ready}</strong>
                 </button>
               );
             })}
