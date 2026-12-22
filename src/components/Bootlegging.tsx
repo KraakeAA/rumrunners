@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { Banner } from "@/components/GameImage";
+import { useIsApp } from "@/lib/useIsApp";
+import BootleggingApp from "@/components/BootleggingApp";
 
 type Row = {
   key: string;
@@ -143,6 +145,7 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
   const [fetchedAt, setFetchedAt] = useState(() => Date.now());
   const [dropArm, setDropArm] = useState("");
   const [way, setWay] = useState<"up" | "down">("down");
+  const isApp = useIsApp();
 
   // A result appears in the middle of the screen, then fades away.
   useEffect(() => {
@@ -228,7 +231,7 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
       setMessage(String(r.ok ? j.message ?? "Done." : j.error ?? "That did not work."));
       await load();
     } catch {
-            setGood(false);
+      setGood(false);
       setMessage("Could not reach the server.");
     } finally {
       setBusy(false);
@@ -265,8 +268,7 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
       </div>
     );
   }
-
-  return (
+    return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       {message && (
         <div
@@ -296,6 +298,52 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
           {message}
         </div>
       )}
+      {isApp ? (
+        <BootleggingApp
+          city={data.city}
+          carName={data.carName ?? null}
+          used={data.used}
+          capacity={data.capacity}
+          jailed={data.jailed}
+          busy={busy}
+          haggle={!!data.haggle}
+          way={way}
+          onWay={setWay}
+          onHaggle={haggle}
+          rows={data.market.map((m) => ({
+            key: m.key,
+            name: m.name,
+            sold: m.sold,
+            price: m.price,
+            stock: m.stock,
+            next:
+              m.nextInSec > 0
+                ? (() => {
+                    const left = Math.max(0, m.nextInSec - Math.floor((now - fetchedAt) / 1000));
+                    return `+1 in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+                  })()
+                : "",
+            held: m.held,
+            spiking: !!data.spike && data.spike.endsAt > now && data.spike.key === m.key && data.spike.city === data.city
+          }))}
+          qty={qty}
+          onQty={(k, v) => setQty((q) => ({ ...q, [k]: v }))}
+          onTrade={(a, k) => trade(a, k)}
+          sellAll={
+            data.carName && !data.jailed && data.market.some((m) => m.sold && m.sellable > 0)
+              ? {
+                  crates: data.market.reduce((n, m) => n + (m.sold ? m.sellable : 0), 0),
+                  total: data.market.reduce((n, m) => n + (m.sold ? m.sellable * m.price : 0), 0)
+                }
+              : null
+          }
+          onSellAll={sellAll}
+          dropArm={dropArm}
+          onDropArm={setDropArm}
+          onDrop={(k) => (dropArm === k ? trade("drop", k) : whole(qty[k]) > 0 ? setDropArm(k) : trade("drop", k))}
+        />
+      ) : (
+      <>
       <div style={bar}>Bootlegging · {data.city}</div>
       <div style={{ marginBottom: -6 }}>
         <Banner slot="banners/bootlegging" />
@@ -480,6 +528,8 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
         Prices differ in every city, and not every city deals in every booze. Work out your routes.
         Crates can&apos;t be sold in the city where you bought them.
       </p>
+      </>
+      )}
     </div>
   );
 }
