@@ -395,7 +395,7 @@ export default function BankApp({
   const tint = tier > 0 ? ["#d9b08c", "#cfd4d9", "#cdbb85", "#c3d2e6", "#bfe6fa"][tier - 1] : "#cdbb85";
   let subColor = tint;
   if (tier > 0 && warnAt !== null) {
-    cardSub = `${who}Put it back in ${left(Math.max(0, warnAt - now))} or lose perks`;
+  cardSub = `${who}Perks off · put it back in ${left(Math.max(0, warnAt - now))} to keep ${MEMBER_TIERS[tier - 1].name}`;
     subColor = "#f09a8c";
   } else if (tier > 0 && onAt !== null && onAt > now) {
     cardSub = `${who}${MEMBER_TIERS[tier - 1].name} perks on in ${left(onAt - now)}`;
@@ -435,7 +435,7 @@ export default function BankApp({
             );
           })}
           <div className="rr-bk-hint" style={{ fontSize: 11.5, padding: "4px 6px" }}>
-            Tiers use the money in the bank, not cash. You become a member the moment you deposit, and the perks switch on 24 hours later. If the money drops below your tier, you have 24 hours to put it back or the perks are lost.
+           Tiers use the money in the bank, not cash. You become a member the moment you deposit, and the perks switch on 24 hours later. If the money drops below your tier, the perks stop straight away. You have 24 hours to put it back and they come straight back, or you fall to the tier your bank covers.
           </div>
         </div>
       ) : (
