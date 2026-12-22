@@ -2,12 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { commas } from "@/lib/commas";
+import { MEMBER_TIERS } from "@/lib/bank-member";
 
 // App only. The Local Bank screen: balances, interest, one form for deposit / withdraw / transfer, and a statement.
 // Same data and same actions as the website bank (components/BankSection.tsx); this only draws them differently.
 
 type Row = { id: string; at: string; who: string; player: boolean; amount: number; reference: string };
 type History = {
+  name?: string;
+  member?: { level: number; covers: number; warnUntil: string | null; hall: string[] };
   money: number;
   bank: number;
   interestPercent: number;
@@ -44,6 +47,36 @@ function left(ms: number) {
   return `${h}h ${m}m ${s}s`;
 }
 
+// £51.8m, £100m, £1.2bn
+function short(n: number) {
+  if (n >= 1_000_000_000) return `£${+(n / 1_000_000_000).toFixed(1)}bn`;
+  if (n >= 1_000_000) return `£${+(n / 1_000_000).toFixed(1)}m`;
+  return `£${n.toLocaleString("en-GB")}`;
+}
+
+const ICONS: Record<string, string> = {
+  crown: "M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z",
+  gift: "M3 8h18v4H3zM4 13h16v8H4zM11 8h2v13h-2zM12 8C9 8 6.500 6.500 7.500 4.800 8.800 3.200 11.500 4.500 12 8zm0 0c3 0 5.500-1.500 4.500-3.200C15.200 3.200 12.500 4.500 12 8z",
+  coins: "M12 3c4.400 0 8 1.100 8 2.500S16.400 8 12 8 4 6.900 4 5.500 7.600 3 12 3zM4 9c0 1.400 3.600 2.500 8 2.500S20 10.400 20 9v3c0 1.400-3.600 2.500-8 2.500S4 13.400 4 12V9zm0 5c0 1.400 3.600 2.500 8 2.500s8-1.100 8-2.500v3c0 1.400-3.600 2.500-8 2.500S4 18.400 4 17v-3z",
+  shield: "M12 2l8 3v6c0 5-3.500 9-8 11C7.500 20 4 16 4 11V5l8-3z",
+  gem: "M6 3h12l4 6-10 12L2 9l4-6zm1.500 6l4.500 9 4.500-9h-9z",
+  vault: "M3 4h18v14H3zM5 6v10h14V6zm7 2a3 3 0 100 6 3 3 0 000-6zM6 18h2v2H6zm10 0h2v2h-2z"
+};
+function Ic({ n, size = 14 }: { n: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" aria-hidden="true" style={{ flex: "0 0 auto" }}>
+      <path d={ICONS[n]} />
+    </svg>
+  );
+}
+const TIER_LOOK = [
+  { cls: "c1", icon: "coins" },
+  { cls: "c2", icon: "shield" },
+  { cls: "", icon: "crown" },
+  { cls: "c4", icon: "gem" },
+  { cls: "c4", icon: "gem" }
+];
+
 const CSS = `
   .rr-bk { display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden; font-family: Georgia, "Times New Roman", serif; color: #f1e8d3; }
   .rr-bk-hd { position: relative; display: flex; align-items: center; justify-content: center; padding: 7px 12px 9px; margin-bottom: 6px; border: 1px solid #b0904a; border-radius: 14px; background: linear-gradient(180deg, #34291a, #14110a); box-shadow: 0 0 12px rgba(176, 144, 74, 0.25); flex: 0 0 auto; min-height: 34px; box-sizing: border-box; }
@@ -54,6 +87,28 @@ const CSS = `
   .rr-bk-vault { position: relative; flex: 0 0 auto; border: 2px solid #b0904a; border-radius: 18px; padding: 8px 12px 9px; background: radial-gradient(ellipse at 15% 0, #2f8a5a 0, #14442b 55%, #0b2216 100%); box-shadow: 0 0 16px rgba(176, 144, 74, 0.25); overflow: hidden; }
   .rr-bk-vault::before { content: ""; position: absolute; inset: 4px; border: 1px solid rgba(228, 196, 130, 0.3); border-radius: 14px; pointer-events: none; }
   .rr-bk-vault .wm { position: absolute; right: -14px; top: -16px; font-size: 100px; line-height: 1; color: rgba(228, 196, 130, 0.07); pointer-events: none; }
+  .rr-bk-gold { position: relative; flex: 0 0 auto; border: 2px solid #d9b95f; border-radius: 18px; padding: 11px 12px 10px; background: radial-gradient(ellipse at 85% 0, #6a5a2a 0, #2c2410 45%, #120f08 100%); box-shadow: 0 0 18px rgba(217, 185, 95, 0.3); overflow: hidden; }
+  .rr-bk-gold::before { content: ""; position: absolute; inset: 4px; border: 1px solid rgba(240, 210, 122, 0.3); border-radius: 14px; pointer-events: none; }
+  .rr-bk-gold::after { content: ""; position: absolute; top: -40px; left: -60px; width: 120px; height: 240px; background: linear-gradient(90deg, transparent, rgba(255, 240, 190, 0.12), transparent); transform: rotate(22deg); pointer-events: none; }
+  .rr-bk-tr { position: relative; display: flex; align-items: center; gap: 9px; }
+  .rr-bk-crest { width: 44px; height: 44px; border-radius: 50%; border: 2px solid #f0d27a; background: radial-gradient(circle at 35% 25%, #f8e7a6, #a8893f 60%, #5a4620); display: flex; align-items: center; justify-content: center; color: #2a2210; box-shadow: 0 0 10px rgba(240, 210, 122, 0.5); flex: 0 0 auto; }
+  .rr-bk-crest.c1 { background: radial-gradient(circle at 35% 25%, #d9a77a, #8a5a30 60%, #4a2e18); border-color: #d9a77a; }
+  .rr-bk-crest.c2 { background: radial-gradient(circle at 35% 25%, #f2f2f2, #9aa0a6 60%, #555a60); border-color: #e6e6e6; }
+  .rr-bk-crest.c4 { background: radial-gradient(circle at 35% 25%, #e8f6ff, #8fc6e6 55%, #3a6f94); border-color: #cfeaff; }
+  .rr-bk-tn { font-size: 17px; letter-spacing: 3px; text-transform: uppercase; color: #f8e7a6; }
+  .rr-bk-ts { font-family: Arial, Helvetica, sans-serif; font-size: 11px; color: #cdbb85; margin-top: 1px; }
+  .rr-bk-pk { margin-left: auto; font-family: Arial, Helvetica, sans-serif; font-size: 11px; font-weight: 700; color: #f8e7a6; border: 1px solid #a08340; background: rgba(0, 0, 0, 0.35); border-radius: 99px; padding: 5px 10px; display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  .rr-bk-worth { position: relative; text-align: center; font-size: 30px; color: #ffe08a; text-shadow: 0 2px 3px #000; line-height: 1.05; margin-top: 7px; overflow-wrap: anywhere; }
+  .rr-bk-pg { position: relative; margin-top: 8px; }
+  .rr-bk-pg .l { display: flex; justify-content: space-between; gap: 8px; font-family: Arial, Helvetica, sans-serif; font-size: 10.5px; color: #cdbb85; margin-bottom: 3px; }
+  .rr-bk-pgb { height: 7px; border-radius: 5px; background: #0b0905; border: 1px solid #6b5d3a; overflow: hidden; }
+  .rr-bk-pgb i { display: block; height: 100%; background: linear-gradient(90deg, #8a7038, #f0d27a); }
+  .rr-bk-lv { border: 1px solid #4a4128; border-radius: 14px; padding: 8px 11px; background: #15201a; display: flex; gap: 10px; align-items: flex-start; flex: 0 0 auto; }
+  .rr-bk-lv.me { border: 2px solid #f0d27a; background: linear-gradient(180deg, #2a2417, #15130c); box-shadow: 0 0 12px rgba(240, 210, 122, 0.25); }
+  .rr-bk-lv .rr-bk-crest { width: 34px; height: 34px; }
+  .rr-bk-lv h4 { margin: 0; font-size: 14px; font-weight: 400; letter-spacing: 2px; text-transform: uppercase; color: #f3e6bd; }
+  .rr-bk-lv small { display: block; font-family: Arial, Helvetica, sans-serif; font-size: 11.5px; line-height: 1.35; color: #b7ad93; margin-top: 1px; }
+  .rr-bk-lv .req { margin-left: auto; font-family: Arial, Helvetica, sans-serif; font-weight: 700; font-size: 11px; color: #e4c482; text-align: right; white-space: nowrap; }
   .rr-bk-lab { font-family: Arial, Helvetica, sans-serif; font-size: 9.5px; letter-spacing: 1.6px; text-transform: uppercase; color: #a9a08a; }
   .rr-bk-vault .rr-bk-lab { color: #b9d6c0; }
   .rr-bk-n { text-align: center; font-size: 28px; color: #ffe08a; text-shadow: 0 2px 3px #000; line-height: 1.05; margin-top: 2px; overflow-wrap: anywhere; }
@@ -78,7 +133,7 @@ const CSS = `
   .rr-bk-pv { display: flex; justify-content: space-between; gap: 8px; font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #a9a08a; padding: 0 2px; }
   .rr-bk-pv b { color: #e8dcb8; font-weight: 400; }
   .rr-bk-fee { display: flex; justify-content: space-between; gap: 8px; background: #2a2417; border: 1px solid #6b5d3a; border-radius: 10px; padding: 5px 10px; font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #ddc18d; }
-  .rr-bk-go { height: 42px; border-radius: 99px; border: 1px solid #f0d27a; background: linear-gradient(180deg, #a8893f, #5a4620); color: #fff8e0; font-family: Georgia, serif; font-size: 16px; letter-spacing: 1.5px; text-transform: uppercase; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25); cursor: pointer; }
+  .rr-bk-go { display: flex; align-items: center; justify-content: center; gap: 8px; height: 42px; border-radius: 99px; border: 1px solid #f0d27a; background: linear-gradient(180deg, #a8893f, #5a4620); color: #fff8e0; font-family: Georgia, serif; font-size: 16px; letter-spacing: 1.5px; text-transform: uppercase; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25); cursor: pointer; }
   .rr-bk-go:disabled { opacity: 0.5; cursor: default; }
   .rr-bk-msg { font-family: Arial, Helvetica, sans-serif; font-size: 12.5px; text-align: center; line-height: 1.35; }
   .rr-bk-hint { font-family: Arial, Helvetica, sans-serif; font-size: 11px; color: #8c846e; text-align: center; line-height: 1.4; flex: 0 0 auto; }
@@ -125,6 +180,7 @@ export default function BankApp({
   const [sendAmount, setSendAmount] = useState("");
   const [reference, setReference] = useState("");
   const [now, setNow] = useState(() => Date.now());
+  const [perksOpen, setPerksOpen] = useState(false);
 
   // Fills the space between the top of the page and the bottom tab bar, and the page itself does not scroll.
   useEffect(() => {
@@ -157,13 +213,14 @@ export default function BankApp({
       ticks.forEach((x) => window.clearTimeout(x));
       ro?.disconnect();
       vv?.removeEventListener("resize", fit);
-      window.removeEventListener("resize", fit);
+            window.removeEventListener("resize", fit);
       window.removeEventListener("orientationchange", fit);
       html.style.overflow = prevHtml;
       body.style.overflow = prevBody;
     };
   }, []);
-    // /localbank?send=Name opens Transfer with that player filled in.
+
+  // /localbank?send=Name opens Transfer with that player filled in.
   useEffect(() => {
     const who = new URLSearchParams(window.location.search).get("send");
     if (who) {
@@ -297,31 +354,98 @@ export default function BankApp({
     { id: "statement", label: "Statement" }
   ];
 
+  // Bank membership: the tier working now, the tier the bank covers, and the countdowns.
+  const level = hist?.member?.level ?? 0;
+  const covers = Math.max(hist?.member?.covers ?? 0, 0);
+  const warnAt = hist?.member?.warnUntil ? new Date(hist.member.warnUntil).getTime() : null;
+  const reach = Math.max(level, covers);
+  const nextTier = reach < MEMBER_TIERS.length ? MEMBER_TIERS[reach] : null;
+  const shownLevel = level > 0 ? level : 0;
+  const look = shownLevel > 0 ? TIER_LOOK[shownLevel - 1] : { cls: "c1", icon: "coins" };
+  const who = hist?.name ? `${hist.name} · ` : "";
+  let cardSub = `${who}Keep ${short(MEMBER_TIERS[0].min)} in the bank for Bronze`;
+  let subColor = "#cdbb85";
+  if (warnAt !== null && level > 0) {
+    cardSub = `${who}Put it back in ${left(Math.max(0, warnAt - now))} or lose perks`;
+    subColor = "#f09a8c";
+  } else if (level > 0) {
+    cardSub = `${who}Perks active`;
+  } else if (covers > 0) {
+    cardSub = nextAt !== null ? `${who}${MEMBER_TIERS[covers - 1].name} perks on in ${left(remaining)}` : `${who}Leave it in the bank for a day`;
+  }
+  const worthNow = money + bank;
+  const barPct = nextTier ? Math.min(100, Math.max(0, (bank / nextTier.min) * 100)) : 100;
+  const hall = hist?.member?.hall ?? [];
+
   let lastDay = "";
 
   return (
     <div ref={rootRef} className="rr-bk" style={{ height: fitH ?? undefined, opacity: fitH ? 1 : 0, transition: "opacity 0.15s ease-out" }}>
       <style>{CSS}</style>
       <div className="rr-bk-hd">
-        <button type="button" onClick={onBack}>‹ Home</button>
-        <span className="t">Local Bank</span>
+        <button type="button" onClick={perksOpen ? () => setPerksOpen(false) : onBack}>{perksOpen ? "‹ Bank" : "‹ Home"}</button>
+        <span className="t">{perksOpen ? "Bank Perks" : "Local Bank"}</span>
       </div>
 
-      <div className="rr-bk-scroll">
-        {/* ---------- BALANCE ---------- */}
-        <div className="rr-bk-vault">
-          <i className="wm" aria-hidden="true">🏛</i>
-          <div className="rr-bk-lab" style={{ textAlign: "center" }}>Total worth</div>
-          <div className="rr-bk-n">{gbp(money + bank)}</div>
-          <div className="rr-bk-two">
+      {perksOpen ? (
+        <div className="rr-bk-scroll">
+          <div className="rr-bk-hint" style={{ fontSize: 12, color: "#a9a08a" }}>Perks that help you in the game. Keep the money in the bank.</div>
+          {MEMBER_TIERS.map((t, i) => {
+            const lk = TIER_LOOK[i];
+            const me = level === i + 1;
+            return (
+              <div key={t.name} className={`rr-bk-lv${me ? " me" : ""}`}>
+                <div className={`rr-bk-crest ${lk.cls}`}><Ic n={lk.icon} size={15} /></div>
+                <div style={{ minWidth: 0 }}>
+                  <h4>
+                    {t.name}
+                    {me && <span style={{ font: "700 10px Arial", color: "#8fe3a1", letterSpacing: 1 }}> · YOU</span>}
+                  </h4>
+                  <small>{t.perks}</small>
+                </div>
+                <div className="req">{short(t.min)}</div>
+              </div>
+            );
+          })}
+          <div className="rr-bk-hint" style={{ fontSize: 11.5, padding: "4px 6px" }}>
+            Tiers use the money in the bank, not cash. Earn a day&apos;s interest at a tier to switch its perks on. If the money drops below the tier, you have 24 hours to put it back or the perks are lost.
+          </div>
+          {hall.length > 0 && (
+            <div className="rr-bk-card">
+              <div className="rr-bk-lab" style={{ marginBottom: 3 }}>Bank hall of fame</div>
+              <div style={{ fontSize: 14, color: "#f3e6bd", lineHeight: 1.5 }}>{hall.join(" · ")}</div>
+            </div>
+          )}
+        </div>
+      ) : (
+            <div className="rr-bk-scroll">
+        {/* ---------- MEMBERSHIP CARD ---------- */}
+        <div className="rr-bk-gold">
+          <div className="rr-bk-tr">
+            <div className={`rr-bk-crest ${look.cls}`}><Ic n={look.icon} size={19} /></div>
+            <div style={{ minWidth: 0 }}>
+              <div className="rr-bk-tn">{shownLevel > 0 ? `${MEMBER_TIERS[shownLevel - 1].name} Member` : "Standard"}</div>
+              <div className="rr-bk-ts" style={{ color: subColor }}>{cardSub}</div>
+            </div>
+            <button type="button" className="rr-bk-pk" onClick={() => setPerksOpen(true)}><Ic n="gift" size={12} />Perks</button>
+          </div>
+          <div className="rr-bk-worth">{gbp(worthNow)}</div>
+          <div className="rr-bk-two" style={{ position: "relative" }}>
             <div className="rr-bk-t2">
-              <div className="rr-bk-lab">💷 On hand</div>
+              <div className="rr-bk-lab">£ On hand</div>
               <div className="v">{gbp(money)}</div>
             </div>
             <div className="rr-bk-t2">
-              <div className="rr-bk-lab">🏦 In bank</div>
+              <div className="rr-bk-lab" style={{ display: "flex", alignItems: "center", gap: 5 }}><Ic n="vault" size={11} /> In bank</div>
               <div className="v">{gbp(bank)}</div>
             </div>
+          </div>
+          <div className="rr-bk-pg">
+            <div className="l">
+              <span>{nextTier ? `${short(Math.max(0, nextTier.min - bank))} more to ${nextTier.name}` : "Top tier"}</span>
+              <span>{nextTier ? `${short(bank)} / ${short(nextTier.min)}` : short(bank)}</span>
+            </div>
+            <div className="rr-bk-pgb"><i style={{ width: `${barPct}%` }} /></div>
           </div>
         </div>
 
@@ -329,13 +453,13 @@ export default function BankApp({
         <div className="rr-bk-card">
           <div className="rr-bk-int">
             <div style={{ minWidth: 0 }}>
-              <div className="rr-bk-lab">Interest · {interest}% a day</div>
+              <div className="rr-bk-lab">Bank interest · {interest}% a day</div>
               <div style={{ fontSize: 17, color: nextAt !== null ? "#8fe3a1" : "#f7efdb", marginTop: 2 }}>
-                                {nextAt !== null ? `+${gbp(hist?.nextInterest ?? 0)}` : "Not earning yet"}
+                {nextAt !== null ? `+${gbp(hist?.nextInterest ?? 0)}` : "Not earning yet"}
               </div>
             </div>
             <div style={{ textAlign: "right" }}>
-              <div className="rr-bk-lab">{nextAt !== null ? "Paid in" : "Transfer fee"}</div>
+              <div className="rr-bk-lab">{nextAt !== null ? "Next payment" : "Transfer fee"}</div>
               <div style={{ fontSize: 16, color: "#f0d27a", marginTop: 1 }}>{nextAt !== null ? left(remaining) : `${fee}%`}</div>
             </div>
           </div>
@@ -419,7 +543,7 @@ export default function BankApp({
                 disabled={!canGo}
                 onClick={() => (isTransfer ? send() : deposit(mode as "deposit" | "withdraw"))}
               >
-                {mode === "deposit" ? "Deposit" : mode === "withdraw" ? "Withdraw" : "Send money"}
+                {mode === "deposit" ? <><Ic n="vault" size={16} /> Deposit</> : mode === "withdraw" ? "Withdraw" : "Send money"}
               </button>
             </div>
             <div className="rr-bk-hint">
@@ -485,6 +609,7 @@ export default function BankApp({
           </>
         )}
       </div>
+      )}
     </div>
   );
 }
