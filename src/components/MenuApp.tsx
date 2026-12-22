@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 // App only. The phone menu drawn as picture cards and medallion tiles. GameShell.tsx still owns which group is open,
 // where each page goes, the timers and the casinos: this only draws them.
@@ -164,36 +164,40 @@ function Medal({ name, size, icon, style }: { name: IconName; size: number; icon
   );
 }
 const CSS = `
-  .rr-mn { padding: 2px 0 6px; font-family: Georgia, "Times New Roman", serif; color: #f1e8d3; }
-  .rr-mn-hd { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 10px 12px 12px; margin-bottom: 10px; border: 1px solid #b0904a; border-radius: 14px; background: linear-gradient(180deg, #2a2417, #15130c); }
+  .rr-mn { display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden; padding: 2px 0 4px; font-family: Georgia, "Times New Roman", serif; color: #f1e8d3; }
+  .rr-mn > * { flex-shrink: 0; }
+  .rr-mn > .rr-mn-grow { flex: 1 1 0; min-height: 0; flex-shrink: 1; }
+  .rr-mn-hd { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 6px 12px 8px; margin-bottom: 8px; border: 1px solid #b0904a; border-radius: 14px; background: linear-gradient(180deg, #2a2417, #15130c); }
   .rr-mn-hd::after { content: ""; position: absolute; left: 16px; right: 16px; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, #d9b95f 20%, #f3e0a0 50%, #d9b95f 80%, transparent); }
   .rr-mn-hd span.t { font-size: 16px; letter-spacing: 5px; color: #f3e6bd; text-transform: uppercase; text-shadow: 0 1px 3px #000; }
   .rr-mn-hd span.o { color: #b0904a; font-size: 10px; }
   .rr-mn-med { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; border: 2px solid ${GOLD}; background: radial-gradient(circle at 50% 30%, #4a3d1c, #14110a); color: #f0dca0; box-shadow: inset 0 0 0 2px #14110a; box-sizing: border-box; }
-  .rr-mn-srch { display: flex; align-items: center; gap: 9px; background: #15130c; border: 1px solid #6b5d3a; border-radius: 999px; padding: 0 14px; height: 38px; color: #8b8470; }
+  .rr-mn-srch { display: flex; align-items: center; gap: 9px; background: #15130c; border: 1px solid #6b5d3a; border-radius: 999px; padding: 0 14px; height: 34px; color: #8b8470; }
   .rr-mn-srch input { flex: 1; min-width: 0; height: 100%; background: transparent; border: 0; outline: none; color: #f6eedb; font-family: inherit; font-size: 16px; -webkit-appearance: none; }
   .rr-mn-srch input::placeholder { color: #8b8470; font-style: italic; }
-  .rr-mn-sec { display: flex; align-items: center; gap: 10px; margin: 15px 4px 8px; font-size: 15px; color: #f7efdb; }
+  .rr-mn-sec { display: flex; align-items: center; gap: 10px; margin: 9px 4px 6px; font-size: 14px; color: #f7efdb; }
   .rr-mn-sec::after { content: ""; flex: 1; height: 1px; background: rgba(247, 239, 219, 0.5); }
   .rr-mn-fav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-  .rr-mn-fav button { background: none; border: 0; padding: 0; font-family: inherit; font-size: 12px; color: #d4cab2; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .rr-mn-fav .rr-mn-med { display: flex; margin: 0 auto 5px; }
-  .rr-mn-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-  .rr-mn-cat { position: relative; height: 108px; border: 2px solid ${GOLD}; border-radius: 12px; overflow: hidden; background-color: #1b2822; background-size: cover; background-position: center; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); padding: 0; text-align: left; font-family: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .rr-mn-fav button { background: none; border: 0; padding: 0; font-family: inherit; font-size: 11.5px; color: #d4cab2; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .rr-mn-fav .rr-mn-med { display: flex; margin: 0 auto 3px; }
+  .rr-mn-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .rr-mn-fill { height: 100%; grid-auto-rows: minmax(0, 1fr); }
+  .rr-mn-scroll { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .rr-mn-cat { position: relative; min-height: 0; border: 2px solid ${GOLD}; border-radius: 12px; overflow: hidden; background-color: #1b2822; background-size: cover; background-position: center; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); padding: 0; text-align: left; font-family: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .rr-mn-cat::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 12, 10, 0.35), rgba(8, 12, 10, 0.92)); }
-  .rr-mn-cat.wide { grid-column: span 2; height: 92px; }
-  .rr-mn-cat .in { position: absolute; left: 0; right: 0; bottom: 0; padding: 9px 12px; }
-  .rr-mn-cat .n { font-size: 19px; color: #f7efdb; text-shadow: 0 1px 3px #000; line-height: 1.1; }
-  .rr-mn-cat .s { font-size: 11.5px; font-style: italic; color: #d9c9a0; margin-top: 2px; }
-  .rr-mn-cat .rr-mn-med { position: absolute; top: 9px; left: 10px; z-index: 1; }
+  .rr-mn-cat.wide { grid-column: span 2; }
+  .rr-mn-cat .in { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 10px 0 52px; }
+  .rr-mn-cat .n { font-size: 17px; color: #f7efdb; text-shadow: 0 1px 3px #000; line-height: 1.1; }
+  .rr-mn-cat .s { font-size: 11px; font-style: italic; color: #d9c9a0; margin-top: 1px; }
+  .rr-mn-cat .rr-mn-med { position: absolute; top: 50%; left: 10px; transform: translateY(-50%); z-index: 1; }
   .rr-mn-badge { position: absolute; top: 9px; right: 9px; z-index: 2; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: #c0392b; color: #fff; font: 700 12px/20px system-ui, sans-serif; text-align: center; box-shadow: 0 0 8px rgba(192, 57, 43, 0.7); }
-  .rr-mn-back { display: flex; align-items: center; gap: 8px; width: 100%; margin: 0 0 12px; padding: 4px 6px; background: none; border: 0; font-family: inherit; font-size: 15px; color: #e4c76f; cursor: pointer; text-align: left; }
-  .rr-mn-tile { position: relative; border: 2px solid ${GOLD}; border-radius: 11px; padding: 13px 6px 10px; text-align: center; font-family: inherit; font-size: 14.5px; color: #f7efdb; background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.3)), #25382e; text-shadow: 0 1px 2px #000; cursor: pointer; -webkit-tap-highlight-color: transparent; min-width: 0; }
-  .rr-mn-tile .rr-mn-med { display: flex; margin: 0 auto 7px; }
+  .rr-mn-back { display: flex; align-items: center; gap: 8px; width: 100%; margin: 0 0 8px; padding: 2px 6px; background: none; border: 0; font-family: inherit; font-size: 15px; color: #e4c76f; cursor: pointer; text-align: left; }
+  .rr-mn-tile { position: relative; border: 2px solid ${GOLD}; border-radius: 11px; padding: 4px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; overflow: hidden; text-align: center; font-family: inherit; font-size: 13.5px; color: #f7efdb; background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.3)), #25382e; text-shadow: 0 1px 2px #000; cursor: pointer; -webkit-tap-highlight-color: transparent; min-width: 0; }
+  .rr-mn-tile .rr-mn-med { display: flex; margin: 0 auto 5px; }
   .rr-mn-tile.on { border-color: #e4c482; background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.2)), #35503f; }
   .rr-mn-tile.out { background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(0, 0, 0, 0.3)), #2b1d1b; border-color: #8c4a42; }
   .rr-mn-tile:active, .rr-mn-cat:active { filter: brightness(1.2); }
-  .rr-mn-gold { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.3)), #1b2822; border: 1px solid ${GOLD}; border-radius: 10px; padding: 9px 14px; font-size: 15px; color: #f7efdb; }
+  .rr-mn-gold { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.3)), #1b2822; border: 1px solid ${GOLD}; border-radius: 10px; padding: 6px 14px; font-size: 14px; color: #f7efdb; }
 `;
 
 export default function MenuApp<C extends CasinoRow>({
@@ -224,6 +228,42 @@ export default function MenuApp<C extends CasinoRow>({
   onManage: (c: C) => void;
 }) {
   const [q, setQ] = useState("");
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [fitH, setFitH] = useState<number | null>(null);
+
+  // The menu fills the space between the top of the page and the bottom tab bar, and the page itself does not scroll.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtml = html.style.overflow;
+    const prevBody = body.style.overflow;
+    html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+    const fit = () => {
+      const a = document.activeElement;
+      if (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA")) return;
+      if (window.scrollY !== 0) window.scrollTo(0, 0);
+      const bar = document.querySelector(".rr-app-bar");
+      const barTop = bar ? bar.getBoundingClientRect().top : window.innerHeight;
+      const top = root.getBoundingClientRect().top;
+      setFitH(Math.max(260, Math.floor(barTop - top - 4)));
+    };
+    fit();
+    const t = window.setTimeout(fit, 150);
+    window.addEventListener("resize", fit);
+    window.addEventListener("orientationchange", fit);
+    document.addEventListener("focusout", fit);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("resize", fit);
+      window.removeEventListener("orientationchange", fit);
+      document.removeEventListener("focusout", fit);
+      html.style.overflow = prevHtml;
+      body.style.overflow = prevBody;
+    };
+  }, []);
   const open = groups.find((g) => g.title === group) ?? null;
 
   const label = (item: string): ReactNode =>
@@ -235,7 +275,7 @@ export default function MenuApp<C extends CasinoRow>({
       item
     );
 
-  const tile = (item: string, from: string, key: string) => (
+  const tile = (item: string, from: string, key: string, small = false) => (
     <button
       key={key}
       type="button"
@@ -243,7 +283,7 @@ export default function MenuApp<C extends CasinoRow>({
       onClick={() => onGo(item, from)}
     >
       {item === "Mailbox" && mail > 0 && <span className="rr-mn-badge">{mail > 99 ? "99+" : mail}</span>}
-      <Medal name={iconOf(item)} size={44} />
+      <Medal name={iconOf(item)} size={small ? 34 : 40} />
       {label(item)}
     </button>
   );
@@ -271,7 +311,7 @@ export default function MenuApp<C extends CasinoRow>({
 
   // The class name menu-screen is what the bottom bar looks for to know the menu is showing.
   return (
-    <div className="menu-screen rr-mn">
+    <div ref={rootRef} className="menu-screen rr-mn" style={fitH ? { height: fitH } : undefined}>
       <style>{CSS}</style>
 
       {open ? (
@@ -284,7 +324,11 @@ export default function MenuApp<C extends CasinoRow>({
           <button type="button" className="rr-mn-back" onClick={() => onGroup("")}>
             « Menu
           </button>
-          <div className="rr-mn-grid">{open.items.map((item) => tile(item, open.title, item))}</div>
+          <div className="rr-mn-grow">
+            <div className="rr-mn-grid rr-mn-fill" style={{ gridTemplateColumns: `repeat(${open.items.length > 8 ? 3 : 2}, minmax(0, 1fr))` }}>
+              {open.items.map((item) => tile(item, open.title, item, open.items.length > 8))}
+            </div>
+          </div>
         </>
       ) : (
         <>
@@ -302,11 +346,13 @@ export default function MenuApp<C extends CasinoRow>({
           {query ? (
             <>
               <div className="rr-mn-sec">Results</div>
-              {found.length === 0 ? (
-                <p style={{ margin: "6px 0", textAlign: "center", fontSize: 13, fontStyle: "italic", color: "#b7ad93" }}>No page called that</p>
-              ) : (
-                <div className="rr-mn-grid">{found.map((f) => tile(f.item, f.from, `${f.from}-${f.item}`))}</div>
-              )}
+              <div className="rr-mn-grow rr-mn-scroll">
+                {found.length === 0 ? (
+                  <p style={{ margin: "6px 0", textAlign: "center", fontSize: 13, fontStyle: "italic", color: "#b7ad93" }}>No page called that</p>
+                ) : (
+                  <div className="rr-mn-grid" style={{ gridAutoRows: 84 }}>{found.map((f) => tile(f.item, f.from, `${f.from}-${f.item}`, true))}</div>
+                )}
+              </div>
             </>
           ) : (
             <>
@@ -314,7 +360,7 @@ export default function MenuApp<C extends CasinoRow>({
               <div className="rr-mn-fav">
                 {FAVS.map((f) => (
                   <button key={f.item} type="button" onClick={() => onGo(f.item, "")}>
-                    <Medal name={iconOf(f.item)} size={56} icon={24} />
+                    <Medal name={iconOf(f.item)} size={46} icon={21} />
                     {f.text}
                   </button>
                 ))}
@@ -323,7 +369,8 @@ export default function MenuApp<C extends CasinoRow>({
               {timers}
 
               <div className="rr-mn-sec">Browse</div>
-              <div className="rr-mn-grid">
+              <div className="rr-mn-grow">
+              <div className="rr-mn-grid rr-mn-fill">
                 {groups.map((g, i) => {
                   const last = i === groups.length - 1 && groups.length % 2 === 1;
                   const pic = GROUP_PIC[g.title];
@@ -340,7 +387,7 @@ export default function MenuApp<C extends CasinoRow>({
                       style={pic ? { backgroundImage: `url(${pic})` } : undefined}
                     >
                       {g.title === "Messaging" && mail > 0 && <span className="rr-mn-badge">{mail > 99 ? "99+" : mail}</span>}
-                      <Medal name={GROUP_ICON[g.title] ?? "diamond"} size={34} icon={16} />
+                      <Medal name={GROUP_ICON[g.title] ?? "diamond"} size={32} icon={15} />
                       <span className="in">
                         <span className="n" style={{ display: "block" }}>{g.title}</span>
                         <span className="s" style={{ display: "block" }}>{note}</span>
@@ -349,12 +396,11 @@ export default function MenuApp<C extends CasinoRow>({
                   );
                 })}
               </div>
+              </div>
 
-              <div className="rr-mn-sec">Casinos</div>
-              {casinos.length === 0 ? (
-                <p style={{ margin: "4px 0 0", textAlign: "center", fontSize: 13, fontStyle: "italic", color: "#b7ad93" }}>You do not own any casinos</p>
-              ) : (
-                <div style={{ display: "grid", gap: 6 }}>
+              {casinos.length > 0 && <div className="rr-mn-sec">Casinos</div>}
+              {casinos.length > 0 && (
+                <div className="rr-mn-scroll" style={{ display: "grid", gap: 5, maxHeight: 74, alignContent: "start" }}>
                   {casinos.map((c) => (
                     <div key={`${c.city}-${c.game}`} className="rr-mn-gold">
                       <span>
