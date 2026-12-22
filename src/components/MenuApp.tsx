@@ -181,7 +181,7 @@ const CSS = `
   .rr-mn-fav button { background: none; border: 0; padding: 0; font-family: inherit; font-size: 11.5px; color: #d4cab2; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .rr-mn-fav .rr-mn-med { display: flex; margin: 0 auto 3px; }
   .rr-mn-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .rr-mn-fill { height: 100%; grid-auto-rows: minmax(0, 1fr); }
+  .rr-mn-fill { height: 100%; grid-auto-rows: minmax(40px, 1fr); }
   .rr-mn-scroll { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
   .rr-mn-cat { position: relative; min-height: 0; border: 2px solid ${GOLD}; border-radius: 12px; overflow: hidden; background-color: #1b2822; background-size: cover; background-position: center; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); padding: 0; text-align: left; font-family: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .rr-mn-cat::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 12, 10, 0.35), rgba(8, 12, 10, 0.92)); }
@@ -400,17 +400,33 @@ export default function MenuApp<C extends CasinoRow>({
 
               {casinos.length > 0 && <div className="rr-mn-sec">Casinos</div>}
               {casinos.length > 0 && (
-                <div className="rr-mn-scroll" style={{ display: "grid", gap: 5, maxHeight: 74, alignContent: "start" }}>
+                <div
+                  className="rr-mn-scroll"
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: casinos.length >= 5 ? "repeat(2, minmax(0, 1fr))" : "minmax(0, 1fr)",
+                    gap: casinos.length >= 3 ? 3 : 5,
+                    maxHeight: 104,
+                    alignContent: "start"
+                  }}
+                >
                   {casinos.map((c) => (
-                    <div key={`${c.city}-${c.game}`} className="rr-mn-gold">
-                      <span>
+                    <div
+                      key={`${c.city}-${c.game}`}
+                      className="rr-mn-gold"
+                      style={{
+                        padding: casinos.length >= 5 ? "3px 8px" : casinos.length >= 3 ? "3px 12px" : "6px 14px",
+                        fontSize: casinos.length >= 5 ? 11.5 : casinos.length >= 3 ? 13 : 14
+                      }}
+                    >
+                      <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         <span aria-hidden="true" style={{ color: "#4aa8ff", marginRight: 8, fontSize: 11, textShadow: "0 0 6px rgba(74,168,255,0.7)" }}>◆</span>
                         {c.city} {c.game}
                       </span>
                       <button
                         type="button"
                         onClick={() => onManage(c)}
-                        style={{ background: "none", border: 0, padding: 0, fontFamily: "inherit", fontSize: 15, fontStyle: "italic", textDecoration: "underline", cursor: "pointer", color: c.profit < 0 ? "#e0584f" : "#6fcf6f" }}
+                        style={{ background: "none", border: 0, padding: 0, fontFamily: "inherit", fontSize: "inherit", fontStyle: "italic", textDecoration: "underline", cursor: "pointer", flexShrink: 0, color: c.profit < 0 ? "#e0584f" : "#6fcf6f" }}
                       >
                         {c.profit < 0 ? "-" : "+"}£{Math.abs(Math.round(c.profit)).toLocaleString("en-GB")}
                       </button>
