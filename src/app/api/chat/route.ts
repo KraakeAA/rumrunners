@@ -198,7 +198,7 @@ export async function GET(req: Request) {
                 id: m.replyTo.id,
                 name: m.replyTo.author.username,
                 body: (() => {
-                  const b = picWords(m.replyTo.body);
+                                    const b = picWords(m.replyTo.body);
                   return b.length > 90 ? `${b.slice(0, 90)}…` : b;
                 })(),
                 mine: m.replyTo.author.id === me.id
@@ -323,6 +323,34 @@ export async function POST(req: Request) {
     // The picture is kept as a short tag after the words, e.g. "look at this [img]/api/img/abc123[/img]".
     const stored = pics.length ? `${text}${text ? " " : ""}[img]/api/img/${pics[0]}[/img]` : text;
     await prisma.chatMessage.create({ data: { authorId: me.id, body: stored, crewId: room, dmKey, ...(replyTo ? { replyToId: replyTo.id } : {}) } });
+
+    // Pictures in lines that have scrolled out of view (past the newest SHOWN in this chat) are thrown away for good.
+    // A picture that is also in a forum post, a letter, a profile or a line still on screen is kept.
+    try {
+      const gone = await prisma.chatMessage.findMany({
+        where: { crewId: room, dmKey },
+        orderBy: { createdAt: "desc" },
+        skip: SHOWN,
+        take: 20,
+        select: { id: true, body: true }
+      });
+      const goneIds = gone.map((g) => g.id);
+      const goneImgs = new Set<string>();
+      for (const g of gone) for (const m of g.body.matchAll(/\/api\/img\/([A-Za-z0-9_-]+)/g)) goneImgs.add(m[1]);
+      for (const pid of goneImgs) {
+        const needle = { contains: `/api/img/${pid}` };
+        const [a, b, c, d, e] = await Promise.all([
+          prisma.forumPost.count({ where: { body: needle } }),
+          prisma.forumTopic.count({ where: { body: needle } }),
+          prisma.message.count({ where: { body: needle } }),
+          prisma.player.count({ where: { OR: [{ profilePictureUrl: needle }, { profileQuote: needle }] } }),
+          prisma.chatMessage.count({ where: { body: needle, id: { notIn: goneIds } } })
+        ]);
+        if (a + b + c + d + e === 0) await prisma.userImage.deleteMany({ where: { id: pid } });
+      }
+    } catch {
+      /* tidying up must never stop a chat line going out */
+    }
 
     // Now and then, clear out old lines so the table stays small.
     if (Math.random() < 0.02) {
