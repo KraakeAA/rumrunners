@@ -849,6 +849,7 @@ function TitleRow({ label, name, tone }: { label: string; name: string | null; t
 export function CitiesSection() {
   const { data, error } = useVenues();
   const isApp = useIsApp();
+  const [adminOpen, setAdminOpen] = useState(false);
   // A police raid flashes its city's card red for the 15 minutes it lasts.
   const raidState = useRaid();
   const raid = raidState.raid;
@@ -868,7 +869,7 @@ export function CitiesSection() {
     if (effBet(c.maxBet) > (topBet[c.game] ?? 0)) topBet[c.game] = effBet(c.maxBet);
   }
 
-    const cards = cities.map((city, idx) => {
+  const cards = cities.map((city, idx) => {
           const rows = data.casinos.filter((c) => c.city === city);
           const factory = data.factories.find((f) => f.city === city);
           const raided = raid?.city === city;
@@ -876,7 +877,7 @@ export function CitiesSection() {
           return (
             <div
               key={city}
-                style={{
+              style={{
                 border: "1px solid #6b5d3a",
                 borderTop: idx === 0 ? 0 : "1px solid #6b5d3a",
                 background: "#1f2a25",
@@ -997,11 +998,11 @@ export function CitiesSection() {
         casinoTile("Slots", "Slots");
         casinoTile("Roulette", "Roulette");
         if (factory) {
-          tiles.push({
+                    tiles.push({
             key: "Factory",
             label: "Bullet Factory",
             owner: factory.ownerId ? factory.ownerName : null,
-                        figure: factory.ownerId ? `${gbp(factory.pricePerBullet)} each` : `Buy ${gbp(factory.price)}`,
+            figure: factory.ownerId ? `${gbp(factory.pricePerBullet)} each` : `Buy ${gbp(factory.price)}`,
             note: factory.ownerId ? `${factory.stock.toLocaleString("en-GB")} in stock` : undefined,
             wealth: null
           });
@@ -1027,17 +1028,63 @@ export function CitiesSection() {
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-      <div style={{ ...barStyle, padding: "3px 8px", fontSize: 13, borderBottom: 0, border: "1px solid #b0904a", borderRadius: "10px 10px 0 0" }}>Cities</div>
+      {isApp ? (
+        // App only: the same style of title as the Slots page, with the Nation Don underneath.
+        <div style={{ position: "relative", textAlign: "center", margin: "12px 0 10px" }}>
+          <div style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontSize: 22, lineHeight: 1.05, letterSpacing: 8, textIndent: 8, color: "#f0dca0", fontWeight: 700 }}>CITIES</div>
+          <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 6, marginTop: 9, fontFamily: "system-ui, sans-serif", fontSize: 9.5, letterSpacing: 2.3, color: "#b9ad85" }}>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#e4c04d" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" />
+            </svg>
+            <span>NATION DON ·</span>
+            {data.boss ? (
+              <Link href={`/profile/${encodeURIComponent(data.boss)}`} style={{ color: "#f0dca0", textDecoration: "none", textTransform: "uppercase" }}>
+                {data.boss}
+              </Link>
+            ) : (
+              <span style={{ fontStyle: "italic" }}>NOBODY YET</span>
+            )}
+          </div>
+          {raidState.staff && (
+            <button
+              type="button"
+              aria-label="Head admin: police raids"
+              onClick={() => setAdminOpen((o) => !o)}
+              style={{
+                position: "absolute",
+                right: 0,
+                top: 0,
+                width: 30,
+                height: 30,
+                padding: 0,
+                borderRadius: "50%",
+                border: adminOpen ? "1px solid #e4c04d" : "1px solid #3a3a2a",
+                background: adminOpen ? "#2a2410" : "#1c2420",
+                color: adminOpen ? "#e4c04d" : "#b7ad93",
+                fontSize: 13,
+                fontWeight: 700,
+                cursor: "pointer",
+                WebkitTapHighlightColor: "transparent"
+              }}
+            >
+              !
+            </button>
+          )}
+        </div>
+      ) : (
+        <>
+          <div style={{ ...barStyle, padding: "3px 8px", fontSize: 13, borderBottom: 0, border: "1px solid #b0904a", borderRadius: "10px 10px 0 0" }}>Cities</div>
 
-      <div style={{ marginTop: 0, border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25", borderRadius: isApp ? "0 0 10px 10px" : 0, overflow: "hidden" }}>
-        <TitleRow label="Nation Don" name={data.boss} tone="gold" />
-      </div>
+          <div style={{ marginTop: 0, border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25", borderRadius: 0, overflow: "hidden" }}>
+            <TitleRow label="Nation Don" name={data.boss} tone="gold" />
+          </div>
+        </>
+      )}
 
       {isApp && raidState.staff ? (
-        <details style={{ margin: "6px 0" }}>
-          <summary style={{ cursor: "pointer", fontSize: 12, color: "#b7ad93", padding: "4px 2px" }}>Head admin: police raids</summary>
+        <div style={{ display: adminOpen ? "block" : "none", marginBottom: 8, padding: "2px 8px", borderRadius: 14, border: "1px solid #3a3a2a", background: "#161e1a" }}>
           <RaidBannerView state={raidState} noBanner />
-        </details>
+        </div>
       ) : (
         <RaidBannerView state={raidState} noBanner />
       )}
@@ -1201,7 +1248,7 @@ export function BulletFactorySection({
     border: "1px solid #3d4a41",
     background: "linear-gradient(180deg, #1d2823, #151d19)",
     boxShadow: "0 2px 6px rgba(0,0,0,0.35)",
-    color: "#f1e8d3",
+        color: "#f1e8d3",
     fontSize: 12,
   };
   const pill: CSSProperties = {
@@ -1251,7 +1298,7 @@ export function BulletFactorySection({
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, color: "#f1e8d3" }}>
-            <div
+      <div
         style={{
           padding: "3px 8px",
           textAlign: "center",
