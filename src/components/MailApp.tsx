@@ -264,10 +264,19 @@ export default function MailApp({
     };
     fit();
     const t = window.setTimeout(fit, 150);
+    // Keep re-measuring for a moment and whenever the page above shifts, so the screen always ends at the tab bar.
+    const ticks = [400, 900, 1800].map((ms) => window.setTimeout(fit, ms));
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(fit) : null;
+    ro?.observe(body);
+    const vv = window.visualViewport;
+    vv?.addEventListener("resize", fit);
     window.addEventListener("resize", fit);
     window.addEventListener("orientationchange", fit);
     return () => {
       window.clearTimeout(t);
+      ticks.forEach((x) => window.clearTimeout(x));
+      ro?.disconnect();
+      vv?.removeEventListener("resize", fit);
       window.removeEventListener("resize", fit);
       window.removeEventListener("orientationchange", fit);
       html.style.overflow = prevHtml;
@@ -407,17 +416,27 @@ export default function MailApp({
     if (el) el.scrollTop = el.scrollHeight;
   }, [view, openName, openCount]);
 
+  // Re-measure when the screen changes, since the header above can change height between views.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const bar = document.querySelector(".rr-app-bar");
+    const barTop = bar ? bar.getBoundingClientRect().top : window.innerHeight;
+    const top = root.getBoundingClientRect().top;
+    setFitH(Math.max(260, Math.floor(barTop - top - 4)));
+  }, [view, showPic, note]);
+
   const q = query.trim().toLowerCase();
   const newNotices = notices.filter((m) => fresh.includes(m.id));
   const unreadTotal = threads.reduce((n, t) => n + t.lines.filter((l) => l.unread).length, 0) + newNotices.length;
   const shownNotices = notices.filter((m) => !q || m.from.toLowerCase().includes(q) || m.subject.toLowerCase().includes(q) || m.body.toLowerCase().includes(q));
-    const shownThreads = threads.filter((t) => {
+  const shownThreads = threads.filter((t) => {
     if (q && !(t.name.toLowerCase().includes(q) || t.lines.some((l) => l.body.toLowerCase().includes(q)))) return false;
     if (filter === "unread") return t.anyNew;
     if (filter === "requests") return friendAsks.includes(t.name);
     if (filter === "notices") return false;
     return true;
-  });
+      });
   const showNoticeRow = shownNotices.length > 0 && (filter === "all" || filter === "notices" || (filter === "unread" && newNotices.length > 0));
   const asksToShow = filter === "all" || filter === "requests" ? friendAsks : [];
 
@@ -621,8 +640,8 @@ export default function MailApp({
         <div className="rr-ml-scroll">
           {notices.length === 0 ? (
             <div className="rr-ml-empty">No notifications.</div>
-                  ) : (
-            <div className="rr-ml-list">
+          ) : (
+                    <div className="rr-ml-list">
               {notices.map((m) => {
                 const k = dayKey(m.createdAt);
                 const head = k !== lastDay;
