@@ -6,6 +6,7 @@ import { staffLevel } from "@/lib/staff";
 import { settleHunts } from "@/lib/whack";
 import { carModel } from "@/lib/era";
 import { describeItem } from "@/lib/tradeitems";
+import { activeSpike } from "@/lib/booze";
 
 // A tiny read so the top bar can keep cash, bank, gold and bullets current
 // when other people's actions change them (a gambler at your casino, a sale).
@@ -15,7 +16,7 @@ export async function GET() {
 
   const me = await prisma.player.findUnique({
     where: { userId },
-    select: { id: true, money: true, bank: true, gold: true, bullets: true, health: true, rank: true, rankLevel: true, experience: true, auctionBanner: true, user: { select: { isAdmin: true, staffRole: true } } }
+    select: { id: true, currentCity: true, money: true, bank: true, gold: true, bullets: true, health: true, rank: true, rankLevel: true, experience: true, auctionBanner: true, user: { select: { isAdmin: true, staffRole: true } } }
   });
   if (!me) return NextResponse.json({ error: "Player not found." }, { status: 404 });
 
@@ -78,6 +79,10 @@ export async function GET() {
   const jailLeft = inmates.map((p) => Math.max(0, (p.jailUntil?.getTime() ?? 0) - nowMs));
   const jailCount = jailLeft.length;
 
-  const { id: _id, user, auctionBanner: _banner, ...cash } = me;
-  return NextResponse.json({ ...cash, staff: staffLevel(user), unreadMail, jailCount, jailLeft, latestMailId: latest?.id ?? "", auctionLots, auctionLive: auctionLive > 0, auctionNew }, { headers: { "Cache-Control": "no-store" } });
+  // Is a booze spiking in the city this player is standing in? (Only that city is ever revealed.)
+  const spikeNow = activeSpike(nowMs);
+  const bootSpike = !!spikeNow && spikeNow.city === me.currentCity;
+
+  const { id: _id, user, auctionBanner: _banner, currentCity: _city, ...cash } = me;
+  return NextResponse.json({ ...cash, staff: staffLevel(user), unreadMail, jailCount, jailLeft, latestMailId: latest?.id ?? "", bootSpike, auctionLots, auctionLive: auctionLive > 0, auctionNew }, { headers: { "Cache-Control": "no-store" } });
 }
