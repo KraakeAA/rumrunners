@@ -62,7 +62,8 @@ const bar: CSSProperties = {
   color: "#fff",
   background: "linear-gradient(180deg,#8a7038,#4d3d1c)",
   border: "1px solid #6b5d3a",
-  borderBottom: "1px solid #b0904a"
+  borderBottom: "1px solid #b0904a",
+  borderRadius: "9px 9px 0 0"
 };
 // The room around the poker table: dark wooden floorboards under a warm lamp, darker towards the corners.
 // A picture at public/images/poker/room.webp, if one is uploaded, is laid over the top and fills the space instead.
@@ -78,7 +79,7 @@ const ROOM_BG: CSSProperties = {
   backgroundSize: "cover, auto, auto, auto, auto",
   backgroundPosition: "center"
 };
-const panel: CSSProperties = { background: "#1a1f1c", border: "1px solid #3d4a41", borderTop: 0, padding: 8, color: "#f1e8d3", fontSize: 13 };
+const panel: CSSProperties = { background: "#1a1f1c", border: "1px solid #3d4a41", borderTop: 0, borderRadius: "0 0 9px 9px", padding: 8, color: "#f1e8d3", fontSize: 13 };
 const input: CSSProperties = { background: "#fff", color: "#111", border: 0, borderRadius: 8, padding: "5px 8px", fontSize: 16, minWidth: 0 };
 const btn: CSSProperties = {
   border: 0,
@@ -304,7 +305,7 @@ function Card({ c, w }: { c: number | null; w: number }) {
   return (
     <PlayingCard
       src={cardSrc(rank === 14 ? 1 : rank, suit)}
-      style={{ position: "relative", width: w, height: h, borderRadius: 3, background: "#fff", flexShrink: 0, color: red ? "#c0202a" : "#111", fontWeight: 700, fontSize: Math.round(w * 0.5), textAlign: "center", lineHeight: 1.1, paddingTop: 2 }}
+      style={{ position: "relative", width: w, height: h, borderRadius: 8, background: "#fff", flexShrink: 0, color: red ? "#c0202a" : "#111", fontWeight: 700, fontSize: Math.round(w * 0.5), textAlign: "center", lineHeight: 1.1, paddingTop: 2 }}
     >
       {RANK_LETTERS[rank]}
       <br />
@@ -496,8 +497,7 @@ function TableChat({ id }: { id: string }) {
     }
     setSending(false);
   }
-
-  // A see-through tab in the bottom left corner of the table. Tap it and the chat pops out.
+    // A see-through tab in the bottom left corner of the table. Tap it and the chat pops out.
   return (
     <div style={{ position: "absolute", left: 6, bottom: 6, zIndex: 8, maxWidth: "70%", width: open ? 250 : undefined, fontSize: 12, color: "#f6eedb" }}>
       {!open ? (
@@ -550,6 +550,7 @@ function TableChat({ id }: { id: string }) {
     </div>
   );
 }
+
 function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; onCash: (n: number) => void }) {
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [error, setError] = useState("");
@@ -745,8 +746,7 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
       clearTimeout(timer);
     };
   }, [id, take, onCash]);
-
-  useEffect(() => {
+    useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 250);
     return () => {
       clearInterval(t);
@@ -895,7 +895,8 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
   const sitMax = room.maxBuyIn;
   const typed = Number(amount.replace(/[^0-9]/g, "")) || 0;
   const topMax = me ? Math.max(0, sitMax - me.stack) : 0;
-    return (
+
+  return (
     <div style={{ fontFamily: "Arial, sans-serif" }} onPointerDown={unlockSound}>
       <div style={{ ...bar, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
         <button style={{ ...btn, padding: "2px 8px", fontSize: 12 }} onClick={onExit}>
@@ -995,14 +996,14 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
                     "--dx": `${(2 - i) * 44}px`,
                     "--dy": "-140px",
                     filter: "drop-shadow(0 2px 3px rgba(0,0,0,.6))",
-                    ...lit(t.board[i])
+                                        ...lit(t.board[i])
                   } as CSSProperties
                 }
               >
                 <Card c={t.board[i]} w={40} />
               </div>
             ) : (
-              <div key={i} style={{ width: 40, height: 56, borderRadius: 4, border: "1px dashed rgba(255,255,255,.14)", background: "rgba(0,0,0,.12)", boxSizing: "border-box" }} />
+              <div key={i} style={{ width: 40, height: 56, borderRadius: 8, border: "1px dashed rgba(255,255,255,.14)", background: "rgba(0,0,0,.12)", boxSizing: "border-box" }} />
             )
           )}
         </div>
@@ -1245,7 +1246,7 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
                   </div>
                   <button
                     style={{ ...btn, background: "linear-gradient(180deg,#3f7a4a,#245230)" }}
-                    disabled={busy}
+                                        disabled={busy}
                     onClick={() => send({ action: "act", move: { type: "raise", amount: Math.min(Math.max(raiseTo, legal.minRaiseTo), legal.maxRaiseTo) } })}
                   >
                     {t.currentBet > 0 ? "Raise to" : "Bet"} {short(Math.min(Math.max(raiseTo, legal.minRaiseTo), legal.maxRaiseTo))}
