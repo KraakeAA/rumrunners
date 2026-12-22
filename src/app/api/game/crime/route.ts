@@ -1,4 +1,5 @@
 import { hasPerk } from "@/lib/crew-perks";
+import { memberLevel, perksOf } from "@/lib/bank-member";
 import { energyCostFor, levelOf } from "@/lib/training";
 import { factorAt, halfWindow, timerFactor } from "@/lib/brothel-server";
 import { isAdminUser, strengthFor } from "@/lib/admin-bypass";
@@ -197,8 +198,7 @@ export async function POST(req: Request) {
         now,
         levelOf(player.staminaPts)
       );
-
-      // Testing switch: with FREE_ENERGY on, jobs cost nothing.
+            // Testing switch: with FREE_ENERGY on, jobs cost nothing.
       const energyCost = FREE_ENERGY
         ? 0
         : energyCostFor(crimeEnergy(crime), levelOf(player.staminaPts));
@@ -232,6 +232,8 @@ export async function POST(req: Request) {
       const crewCrimes = await hasPerk(tx, player.crewId, "crimes", now.getTime());
       const crewTakes = await hasPerk(tx, player.crewId, "takes", now.getTime());
       const crewFinds = await hasPerk(tx, player.crewId, "finds", now.getTime());
+      // Bank membership: Gold and up add points to the chance.
+      const memberCrime = (perksOf(await memberLevel(tx, player.id, now.getTime()))?.crime ?? 0) / 100;
       const roll = playCrime(
         local,
         player.rankLevel,
@@ -239,7 +241,7 @@ export async function POST(req: Request) {
         player.money,
         attempts,
         Math.random,
-        gunBonus + (crewCrimes ? 0.05 : 0),
+        gunBonus + (crewCrimes ? 0.05 : 0) + memberCrime,
         raided ? RAID_CAUGHT_SHARE : undefined
       );
       // A Dutch Courage (rum) or Single Malt (whisky) from the Speakeasy that is still working: more cash or more XP.
@@ -251,7 +253,7 @@ export async function POST(req: Request) {
       if (raided && roll.tier === "caught") roll.result = `${roll.result} The raid squad had the streets sealed off.`;
       // Guv'nor of the city and the Boss of Britain take a cut of a successful crime, out of the criminal's cash.
       const titlesCut = roll.cash > 0 ? await crimeCut(tx, player.id, player.currentCity, roll.cash) : 0;
-            // The crew takes its tax off what is left, into the crew bank.
+      // The crew takes its tax off what is left, into the crew bank.
       const crewTook = roll.cash > 0 ? await crewTax(tx, player.id, roll.cash - titlesCut) : 0;
       const cutTaken = titlesCut + crewTook;
       const newXp = player.experience + roll.xp;
