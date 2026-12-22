@@ -260,7 +260,7 @@ export default function BankSection({
   let memberSub = `Keep ${short(MEMBER_TIERS[0].min)} in the bank to become a Bronze member.`;
   let memberSubColour = "#b7ad93";
   if (tier > 0 && warnAt !== null) {
-    memberSub = `Put the money back in ${left(Math.max(0, warnAt - now))} or lose your perks.`;
+    memberSub = `Perks off. Put the money back in ${left(Math.max(0, warnAt - now))} to keep ${MEMBER_TIERS[tier - 1].name}.`;
     memberSubColour = "#f09a8c";
   } else if (tier > 0 && onAt !== null && onAt > now) {
     memberSub = `${MEMBER_TIERS[tier - 1].name} perks switch on in ${left(onAt - now)}.`;
@@ -440,7 +440,7 @@ export default function BankSection({
               </div>
             ))}
             <div style={{ fontSize: 10.5, lineHeight: 1.4, color: "#7d7663", textAlign: "center" }}>
-              Tiers use the money in the bank, not cash. You become a member the moment you deposit, and the perks switch on 24 hours later. If the money drops below your tier, you have 24 hours to put it back or the perks are lost.
+              Tiers use the money in the bank, not cash. You become a member the moment you deposit, and the perks switch on 24 hours later. If the money drops below your tier, the perks stop straight away. You have 24 hours to put it back and they come straight back, or you fall to the tier your bank covers.
             </div>
           </div>
         )}
