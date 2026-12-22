@@ -76,7 +76,7 @@ const field: CSSProperties = {
   boxSizing: "border-box",
   padding: "6px 8px",
   border: "1px solid #6b5d3a",
-  borderRadius: 3,
+  borderRadius: 8,
   background: "#0e1411",
   color: "#f7efdb",
   fontSize: 16,
@@ -85,7 +85,7 @@ const field: CSSProperties = {
 const goldBtn: CSSProperties = {
   padding: "6px 14px",
   border: "1px solid #b0904a",
-  borderRadius: 3,
+  borderRadius: 8,
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
   color: "#f7efdb",
   fontSize: 13,
@@ -96,7 +96,7 @@ const goldBtn: CSSProperties = {
 const ghostBtn: CSSProperties = {
   padding: "6px 14px",
   border: "1px solid #6b5d3a",
-  borderRadius: 3,
+  borderRadius: 8,
   background: "transparent",
   color: "#d4cab2",
   fontSize: 13,
@@ -112,7 +112,7 @@ function Card({ title, accent, children }: { title?: string; accent?: string; ch
       style={{
         marginBottom: 8,
         border: "1px solid #6b5d3a",
-        borderRadius: 4,
+        borderRadius: 9,
         background: "#1f2a25",
         overflow: "hidden",
         boxShadow: "0 1px 6px rgba(0,0,0,.45)"
@@ -158,7 +158,7 @@ function Swatches({ value, onPick, taken = [] }: { value: string; onPick: (c: st
               height: 26,
               padding: 0,
               background: c,
-              borderRadius: 3,
+              borderRadius: 8,
               border: value === c ? "2px solid #f7efdb" : "1px solid #3a3a34",
               boxShadow: value === c ? "0 0 0 1px #000" : "none",
               cursor: used ? "not-allowed" : "pointer",
@@ -197,7 +197,7 @@ function Crest({ name, color, size = 34 }: { name: string; color: string; size?:
 
 function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div style={{ flex: 1, minWidth: 0, padding: "6px 4px", textAlign: "center", background: "rgba(0,0,0,.28)", border: "1px solid #3a3a2c", borderRadius: 3 }}>
+    <div style={{ flex: 1, minWidth: 0, padding: "6px 4px", textAlign: "center", background: "rgba(0,0,0,.28)", border: "1px solid #3a3a2c", borderRadius: 8 }}>
       <div style={{ fontSize: 9, letterSpacing: 1, textTransform: "uppercase", color: "#b7ad93" }}>{label}</div>
       <div style={{ fontFamily: "Georgia, serif", fontSize: 14, color: "#f7efdb", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{value}</div>
     </div>
@@ -248,7 +248,7 @@ function CrewLedger() {
     setError("");
     try {
       const r = await fetch("/api/crew?log=1", { cache: "no-store" });
-      const d = await r.json().catch(() => ({}));
+            const d = await r.json().catch(() => ({}));
       if (!r.ok) {
         setError(d.error ?? "The ledger could not be loaded.");
         return;
@@ -272,7 +272,7 @@ function CrewLedger() {
     padding: "4px 0",
     fontSize: 12,
     fontFamily: "inherit",
-    borderRadius: 3,
+    borderRadius: 8,
     cursor: "pointer",
     border: `1px solid ${on ? "#b0904a" : "#6b5d3a"}`,
     background: on ? "linear-gradient(180deg, #8a7038, #4d3d1c)" : "#17201c",
@@ -313,13 +313,13 @@ function CrewLedger() {
                   background: "rgba(0,0,0,.25)",
                   border: "1px solid #3a3a2c",
                   borderLeft: `3px solid ${r.into ? "#4fa83a" : "#a04a3c"}`,
-                  borderRadius: 3
+                  borderRadius: 8
                 }}
               >
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 9, letterSpacing: 1, textTransform: "uppercase", color: "#c69a48" }}>{LEDGER_WORDS[r.kind] ?? r.kind}</div>
                   <div style={{ fontSize: 12, color: "#f1e8d3", overflowWrap: "anywhere" }}>{ledgerLine(r)}</div>
-                                    <div style={{ fontSize: 10, color: "#8f8873" }}>
+                  <div style={{ fontSize: 10, color: "#8f8873" }}>
                     {new Date(r.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                   </div>
                 </div>
@@ -488,8 +488,8 @@ export default function CrewSection({
                 </div>
               </div>
             </div>
-            {applyInfo.alreadyApplied ? (
-              <p style={{ margin: 0 }}>You have already applied to this crew. The leader will get back to you by letter.</p>
+                        {applyInfo.alreadyApplied ? (
+                        <p style={{ margin: 0 }}>You have already applied to this crew. The leader will get back to you by letter.</p>
             ) : applyInfo.members >= applyInfo.maxMembers ? (
               <p style={{ margin: 0 }}>This crew is full.</p>
             ) : applyInfo.questions.length === 0 ? (
@@ -497,8 +497,7 @@ export default function CrewSection({
             ) : (
               <p style={{ margin: 0 }}>Answer the leader&apos;s questions below.</p>
             )}
-
-            {open && (
+                        {open && (
               <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
                 {applyInfo.questions.map((q, i) => (
                   <label key={i} style={{ display: "grid", gap: 3 }}>
@@ -540,7 +539,7 @@ export default function CrewSection({
         </div>
       );
     }
-    return (
+        return (
       <div style={wrap}>
         {/* Title */}
         <div style={{ textAlign: "center", margin: "2px 0 10px" }}>
@@ -591,7 +590,7 @@ export default function CrewSection({
                         background: "rgba(0,0,0,.25)",
                         border: "1px solid #3a3a2c",
                         borderLeft: `5px solid ${c.color}`,
-                        borderRadius: 3
+                        borderRadius: 8
                       }}
                     >
                       <Crest name={c.name} color={c.color} size={28} />
@@ -613,7 +612,7 @@ export default function CrewSection({
                       </button>
                     </div>
                   );
-                              })}
+                })}
               </div>
             </>
           )}
@@ -656,7 +655,7 @@ export default function CrewSection({
                   background: "rgba(0,0,0,.25)",
                   border: "1px solid #3a3a2c",
                   borderLeft: `5px solid ${color}`,
-                  borderRadius: 3
+                  borderRadius: 8
                 }}
               >
                 <Crest name={name || "?"} color={color} size={28} />
@@ -704,7 +703,7 @@ export default function CrewSection({
     fontSize: 13,
     lineHeight: 1.2,
     border: "1px solid #6b5d3a",
-    borderRadius: 3,
+    borderRadius: 8,
     background: active ? "linear-gradient(180deg, #8a7038, #4d3d1c)" : "#17201c",
     borderColor: active ? "#b0904a" : "#6b5d3a",
     color: active ? "#f7efdb" : "#b7ad93",
@@ -721,7 +720,7 @@ export default function CrewSection({
           marginBottom: 8,
           border: "1px solid #6b5d3a",
           borderLeft: `6px solid ${crew.color}`,
-          borderRadius: 4,
+          borderRadius: 8,
           background: "linear-gradient(180deg, #26332d, #1b2520)",
           padding: "10px 10px 8px",
           boxShadow: "0 1px 6px rgba(0,0,0,.45)"
@@ -731,7 +730,7 @@ export default function CrewSection({
           <Crest name={crew.name} color={crew.color} size={40} />
           <div style={{ minWidth: 0 }}>
             <div style={{ fontFamily: "Georgia, serif", fontSize: 19, lineHeight: 1.15, color: "#f7efdb", textShadow: "0 1px 3px #000", overflowWrap: "anywhere" }}>
-              {crew.name}
+                            {crew.name}
             </div>
             <div style={sub}>
               Led by <strong style={{ color: "#e4c04d", fontWeight: 600 }}>{crew.leaderName}</strong>
@@ -748,7 +747,7 @@ export default function CrewSection({
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 4, marginBottom: 8 }}>
         {tabs.map((t) => (
           <button
-            key={t.key}
+                        key={t.key}
             type="button"
             onClick={() => {
               setTab(t.key);
@@ -781,7 +780,7 @@ export default function CrewSection({
           leader={crew.isLeader}
         />
       )}
-      {tab === "overview" && (
+            {tab === "overview" && (
         <>
           <Card title="About the crew">
             {crew.motto ? (
@@ -836,8 +835,8 @@ export default function CrewSection({
                     gap: 8,
                     padding: "5px 6px",
                     background: m.dead ? "rgba(120,20,16,.28)" : "rgba(0,0,0,.25)",
-                                        border: m.dead ? "1px solid #7a2a24" : "1px solid #3a3a2c",
-                    borderRadius: 3
+                    border: m.dead ? "1px solid #7a2a24" : "1px solid #3a3a2c",
+                    borderRadius: 8
                   }}
                 >
                   <Crest name={m.username} color={crew.color} size={26} />
@@ -847,7 +846,7 @@ export default function CrewSection({
                     </Link>
                     {m.dead && <span style={{ marginLeft: 6, fontSize: 10, color: "#e0584c" }}>dead</span>}
                     {m.role !== "member" && (
-                      <span style={{ marginLeft: 6, padding: "0 5px", fontSize: 9, letterSpacing: 1, textTransform: "uppercase", color: m.role === "leader" ? "#2a1d05" : "#e4c04d", background: m.role === "leader" ? "#e4c04d" : "transparent", border: m.role === "leader" ? "0" : "1px solid #a08340", borderRadius: 2 }}>
+                      <span style={{ marginLeft: 6, padding: "0 5px", fontSize: 9, letterSpacing: 1, textTransform: "uppercase", color: m.role === "leader" ? "#2a1d05" : "#e4c04d", background: m.role === "leader" ? "#e4c04d" : "transparent", border: m.role === "leader" ? "0" : "1px solid #a08340", borderRadius: 8 }}>
                         {m.role === "leader" ? "Leader" : m.role === "enforcer" ? "Enforcer" : "Council"}
                       </span>
                     )}
@@ -919,7 +918,7 @@ export default function CrewSection({
                   )}
                 </div>
               ))}
-            </div>
+                          </div>
           </Card>
 
           {!crew.isLeader && (
@@ -998,7 +997,7 @@ export default function CrewSection({
                     .filter((m) => !m.isLeader)
                     .map((m) => (
                       <option key={m.username} value={m.username}>
-                        {m.username}
+                                                {m.username}
                       </option>
                     ))}
                 </select>
@@ -1044,7 +1043,7 @@ export default function CrewSection({
                 >
                   <option value="">Choose a member</option>
                   {crew.members.map((m) => (
-                                      <option key={m.username} value={m.username}>
+                    <option key={m.username} value={m.username}>
                       {m.username}
                     </option>
                   ))}
@@ -1057,7 +1056,7 @@ export default function CrewSection({
                     return (
                       <div
                         key={id}
-                        style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 6px", background: "rgba(0,0,0,.25)", border: "1px solid #3a3a2c", borderRadius: 3 }}
+                        style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 6px", background: "rgba(0,0,0,.25)", border: "1px solid #3a3a2c", borderRadius: 8 }}
                       >
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontSize: 13, color: "#f7efdb" }}>{i.name}</div>
@@ -1068,7 +1067,7 @@ export default function CrewSection({
                         <button
                           type="button"
                           disabled={off}
-                          onClick={() =>
+                                                    onClick={() =>
                             confirm === id
                               ? act({ action: "gear", kind: i.kind, key: i.key, username: gearTo }, () => setConfirm(""))
                               : setConfirm(id)
@@ -1089,32 +1088,32 @@ export default function CrewSection({
       {tab === "perks" && (
         <>
           <Card title="Perk store">
-            <p style={{ ...sub, margin: "0 0 6px" }}>Bought once from the crew bank for the whole crew. Each lasts 7 days and everyone in the crew gets it, including anyone who joins while it runs. Leave the crew and you lose it. Buying one that is running adds 7 more days.</p>
-            {(crew.perks ?? []).map((p) => {
-              const on = p.until && new Date(p.until).getTime() > Date.now();
-              return (
-                <div key={p.key} style={{ borderTop: "1px solid #3a3a2c", paddingTop: 6, marginTop: 6 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 13 }}>
-                    <strong>{p.name}</strong>
-                    <span style={{ color: on ? "#7fe08f" : "#8f8873" }}>
-                      {on ? `On until ${new Date(p.until!).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : "Off"}
-                    </span>
+              <p style={{ ...sub, margin: "0 0 6px" }}>Bought once from the crew bank for the whole crew. Each lasts 7 days and everyone in the crew gets it, including anyone who joins while it runs. Leave the crew and you lose it. Buying one that is running adds 7 more days.</p>
+              {(crew.perks ?? []).map((p) => {
+                const on = p.until && new Date(p.until).getTime() > Date.now();
+                return (
+                  <div key={p.key} style={{ borderTop: "1px solid #3a3a2c", paddingTop: 6, marginTop: 6 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 13 }}>
+                      <strong>{p.name}</strong>
+                      <span style={{ color: on ? "#7fe08f" : "#8f8873" }}>
+                        {on ? `On until ${new Date(p.until!).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : "Off"}
+                      </span>
+                    </div>
+                    <p style={{ ...sub, margin: "3px 0 0" }}>{p.text}</p>
+                    {crew.canManage && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => act({ action: "perk", key: p.key })}
+                        style={{ ...goldBtn, width: "100%", marginTop: 6, ...dim(busy) }}
+                      >
+                        {on ? `Add 7 days (${gbp(p.price)})` : `Buy for 7 days (${gbp(p.price)})`}
+                      </button>
+                    )}
                   </div>
-                  <p style={{ ...sub, margin: "3px 0 0" }}>{p.text}</p>
-                  {crew.canManage && (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => act({ action: "perk", key: p.key })}
-                      style={{ ...goldBtn, width: "100%", marginTop: 6, ...dim(busy) }}
-                    >
-                      {on ? `Add 7 days (${gbp(p.price)})` : `Buy for 7 days (${gbp(p.price)})`}
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </Card>
+                );
+              })}
+            </Card>
         </>
       )}
 
@@ -1248,7 +1247,7 @@ export default function CrewSection({
                 <div style={{ display: "grid", gap: 4 }}>
                   <strong style={{ fontSize: 12, color: "#e4c04d" }}>Crew name</strong>
                   <input value={newName} maxLength={24} placeholder={crew.name} onChange={(e) => setNewName(e.target.value)} style={field} />
-                  <button
+                                    <button
                     type="button"
                     disabled={busy || !newName.trim() || newName.trim() === crew.name}
                     onClick={() => act({ action: "rename", name: newName }, () => setNewName(""))}
@@ -1321,19 +1320,19 @@ export default function CrewSection({
           )}
 
           {crew.isLeader && (
-            <Card title="Disband">
-              <div style={{ textAlign: "center" }}>
-                <p style={{ ...sub, margin: "0 0 8px" }}>Disbanding ends the crew for everyone. What is left in the crew bank comes to you.</p>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => (confirm === "disband" ? act({ action: "disband" }, () => setConfirm("")) : setConfirm("disband"))}
-                  style={{ ...ghostBtn, borderColor: "#b3584c", color: "#f09a8c" }}
-                >
-                  {confirm === "disband" ? "Press again to disband" : "Disband crew"}
-                </button>
-              </div>
-            </Card>
+          <Card title="Disband">
+            <div style={{ textAlign: "center" }}>
+                            <p style={{ ...sub, margin: "0 0 8px" }}>Disbanding ends the crew for everyone. What is left in the crew bank comes to you.</p>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => (confirm === "disband" ? act({ action: "disband" }, () => setConfirm("")) : setConfirm("disband"))}
+                style={{ ...ghostBtn, borderColor: "#b3584c", color: "#f09a8c" }}
+              >
+                {confirm === "disband" ? "Press again to disband" : "Disband crew"}
+              </button>
+            </div>
+          </Card>
           )}
         </>
       )}
