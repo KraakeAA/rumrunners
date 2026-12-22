@@ -295,7 +295,7 @@ export default function CrimesApp({
             aria-hidden={n !== at}
             style={{ flex: "0 0 100%", width: "100%", minWidth: 0, scrollSnapAlign: "start", scrollSnapStop: "always", boxSizing: "border-box", position: "relative", opacity: n === at ? 1 : 0.45, transition: "opacity 0.25s ease" }}
           >
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, minHeight: 388 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, gridAutoRows: "minmax(190px, auto)", alignContent: "start" }}>
               {t.crimes.map((c) => (
                 <CrimeCard key={c.id} c={c} onCommit={onCommit} />
               ))}
@@ -311,7 +311,7 @@ export default function CrimesApp({
           aria-hidden={at !== last}
           style={{ flex: "0 0 100%", width: "100%", minWidth: 0, scrollSnapAlign: "start", scrollSnapStop: "always", boxSizing: "border-box", opacity: at === last ? 1 : 0.45, transition: "opacity 0.25s ease" }}
         >
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, minHeight: 388 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, gridAutoRows: "minmax(190px, auto)", alignContent: "start" }}>
             {majors.map((m) => (
               <MajorCard key={m.id} m={m} onCommit={onCommit} />
             ))}
