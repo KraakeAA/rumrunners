@@ -876,9 +876,11 @@ export function CitiesSection() {
           return (
             <div
               key={city}
-              style={{
+                            style={{
                 border: "1px solid #6b5d3a",
-                background: "#1f2a25"
+                background: "#1f2a25",
+                borderRadius: 14,
+                overflow: "hidden"
               }}
             >
               <div
@@ -1042,7 +1044,7 @@ export function CitiesSection() {
       {isApp ? (
         <CityCarousel names={cities} cards={appCards} jumpTo={raid?.city ?? null} raidCity={raid?.city ?? null} />
       ) : (
-        <div style={{ display: "grid", gap: 3, marginTop: 3 }}>{cards}</div>
+                <div style={{ display: "grid", gap: 10, marginTop: 8 }}>{cards}</div>
       )}
 
     </div>
