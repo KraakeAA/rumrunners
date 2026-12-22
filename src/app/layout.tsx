@@ -100,7 +100,7 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: 'try{var v=localStorage.getItem("rr-view");if(v!=="desktop"&&v!=="mobile")v=Math.min(screen.width,screen.height)<600?"mobile":window.innerWidth>=900?"desktop":"mobile";document.documentElement.setAttribute("data-view",v)}catch(e){}'
+            __html: 'try{var v=localStorage.getItem("rr-view");if(v!=="desktop"&&v!=="mobile")v=Math.min(screen.width,screen.height)<600?"mobile":window.innerWidth>=900?"desktop":"mobile";document.documentElement.setAttribute("data-view",v)}catch(e){}try{var q=new URLSearchParams(location.search).get("app");if(q==="1")localStorage.setItem("rr-app","1");if(q==="0")localStorage.removeItem("rr-app");if(/RumrunnersApp/.test(navigator.userAgent)||localStorage.getItem("rr-app")==="1")document.documentElement.setAttribute("data-app","1")}catch(e){}'
           }}
         />
       </head>
