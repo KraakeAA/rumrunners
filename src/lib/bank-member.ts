@@ -1,6 +1,6 @@
 // Bank membership: perks for keeping a lot of money in the bank. Five tiers, set by the money in the bank (not cash).
 //  - You become a member the moment the bank holds the money; the perks switch on 24 hours later.
-//  - If the bank drops below the tier you hold, you have 24 hours to put it back or the perks are lost.
+//  - If the bank drops below the tier you hold, the perks stop at once; you have 24 hours to put the money back (perks return straight away) or you fall to the tier the bank covers.
 // Kept as one row in the Settings table per player (key bank-member-<playerId>), so no database change is needed.
 
 export type MemberTier = {
@@ -123,9 +123,14 @@ export async function memberState(db: Db, playerId: string, now = Date.now(), ba
 }
 
 // The tier whose perks are working for this player right now (0 = none). Cheap for a man with no membership.
+// Perks only work while the bank actually holds the tier's money: drop below it and they stop at once.
+// (The 24 hours only protects the membership, so putting the money back brings the perks straight back.)
 export async function memberLevel(db: Db, playerId: string, now = Date.now()): Promise<number> {
   try {
-    return perkLevel(await memberState(db, playerId, now), now);
+    const level = perkLevel(await memberState(db, playerId, now), now);
+    if (level < 1) return 0;
+    const p = await db.player.findUnique({ where: { id: playerId }, select: { bank: true } });
+    return Math.min(level, tierFor(Number(p?.bank ?? 0)));
   } catch {
     return 0;
   }
