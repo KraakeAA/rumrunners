@@ -868,7 +868,7 @@ export function CitiesSection() {
     if (effBet(c.maxBet) > (topBet[c.game] ?? 0)) topBet[c.game] = effBet(c.maxBet);
   }
 
-  const cards = cities.map((city) => {
+    const cards = cities.map((city, idx) => {
           const rows = data.casinos.filter((c) => c.city === city);
           const factory = data.factories.find((f) => f.city === city);
           const raided = raid?.city === city;
@@ -876,10 +876,11 @@ export function CitiesSection() {
           return (
             <div
               key={city}
-                            style={{
+                style={{
                 border: "1px solid #6b5d3a",
+                borderTop: idx === 0 ? 0 : "1px solid #6b5d3a",
                 background: "#1f2a25",
-                borderRadius: 14,
+                borderRadius: idx === 0 ? "0 0 14px 14px" : 14,
                 overflow: "hidden"
               }}
             >
@@ -1028,7 +1029,7 @@ export function CitiesSection() {
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={{ ...barStyle, padding: "3px 8px", fontSize: 13, borderBottom: 0, border: "1px solid #b0904a", borderRadius: "10px 10px 0 0" }}>Cities</div>
 
-      <div style={{ marginTop: 3, border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25", borderRadius: "0 0 10px 10px", overflow: "hidden" }}>
+      <div style={{ marginTop: 0, border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25", borderRadius: isApp ? "0 0 10px 10px" : 0, overflow: "hidden" }}>
         <TitleRow label="Nation Don" name={data.boss} tone="gold" />
       </div>
 
@@ -1044,7 +1045,7 @@ export function CitiesSection() {
       {isApp ? (
         <CityCarousel names={cities} cards={appCards} jumpTo={raid?.city ?? null} raidCity={raid?.city ?? null} />
       ) : (
-                <div style={{ display: "grid", gap: 10, marginTop: 8 }}>{cards}</div>
+        <div style={{ display: "grid", gap: 10, marginTop: 0 }}>{cards}</div>
       )}
 
     </div>
