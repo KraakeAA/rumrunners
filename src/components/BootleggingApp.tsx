@@ -232,23 +232,30 @@ export default function BootleggingApp({
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gridAutoRows: fit > 0 ? "minmax(0, 1fr)" : undefined, gap: 7, flex: "1 1 0", minHeight: 0 }}>
         {rows.map((m) => {
-          const bg = m.spiking ? "linear-gradient(160deg, #33290f, #121a16)" : "linear-gradient(160deg, #1b2a22, #121a16)";
+          const bg = m.spiking
+            ? "radial-gradient(circle at 22% 45%, rgba(240,200,100,0.28), transparent 55%), linear-gradient(160deg, #33290f, #121a16)"
+            : m.sold
+              ? "radial-gradient(circle at 22% 45%, rgba(214,180,106,0.14), transparent 55%), linear-gradient(160deg, #1d2d24, #111814)"
+              : "linear-gradient(160deg, #1b2a22, #121a16)";
           const inner = (
             <>
               {m.spiking && (
                 <span style={{ position: "absolute", top: -8, right: 10, padding: "1px 8px", borderRadius: 999, background: "#d6b46a", color: "#1a1208", fontSize: 10, fontWeight: 700, letterSpacing: 1.2 }}>SPIKE</span>
               )}
-              <Bottle k={m.key} size={64} radius={12} badge={m.held} dim={!m.sold} />
+              <Bottle k={m.key} size={70} radius={13} dim={!m.sold} />
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div style={{ fontFamily: "Georgia, serif", fontSize: 14, color: "#f7efdb", lineHeight: 1.1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{m.name}</div>
                 {m.sold ? (
                   <>
-                    <div style={{ fontSize: 18, fontWeight: 700, color: "#f0dca0", lineHeight: 1.2 }}>{gbp(m.price)}</div>
-                    <div style={{ height: 4, borderRadius: 2, background: "#0a0f0c", marginTop: 5, overflow: "hidden" }}>
-                      <div style={{ width: `${Math.max(m.stock > 0 ? 6 : 0, Math.min(100, (m.stock / top) * 100))}%`, height: "100%", background: "#c9a24a" }} />
+                    <div style={{ lineHeight: 1.15, whiteSpace: "nowrap" }}>
+                      <span style={{ fontSize: 19, fontWeight: 700, color: "#f4e0a2", textShadow: "0 0 10px rgba(228,196,130,0.35)" }}>{gbp(m.price)}</span>
                     </div>
-                    <div style={{ fontSize: 10.5, color: "#a8935a", marginTop: 2, whiteSpace: "nowrap" }}>{m.stock} on shelf</div>
-                  </>
+                    <div style={{ height: 5, borderRadius: 3, background: "#0a0f0c", marginTop: 5, overflow: "hidden", boxShadow: "inset 0 1px 2px rgba(0,0,0,0.6)" }}>
+                      <div style={{ width: `${Math.max(m.stock > 0 ? 6 : 0, Math.min(100, (m.stock / top) * 100))}%`, height: "100%", background: "linear-gradient(90deg, #8a7038, #e4c482)", borderRadius: 3 }} />
+                    </div>
+                    <div style={{ fontSize: 10.5, color: m.stock > 0 ? "#a8935a" : "#c0634f", marginTop: 3, whiteSpace: "nowrap" }}>{m.stock > 0 ? `${m.stock} on the shelf` : "Sold out"}</div>
+                    {m.held > 0 && <div style={{ fontSize: 10.5, fontWeight: 700, color: "#f0dca0", marginTop: 1, whiteSpace: "nowrap" }}>{m.held} in your boot</div>}
+                    </>
                 ) : (
                   <div style={{ fontSize: 11, color: "#9a917b", marginTop: 4 }}>Not sold here</div>
                 )}
