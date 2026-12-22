@@ -118,29 +118,29 @@ export function AppCityCard({
     ? "linear-gradient(135deg, #ff6a55, #7a1f16 45%, #e0453a)"
     : "linear-gradient(135deg, #f1d98a, #6b5a2a 42%, #b0904a)";
   return (
-    <div style={{ padding: "2px 4px 4px" }}>
+    <div style={{ padding: "2px 4px 2px" }}>
       <div
         style={{
           position: "relative",
           overflow: "hidden",
-          borderRadius: 20,
-          padding: 13,
+          borderRadius: 16,
+          padding: "9px 10px",
           border: "1px solid transparent",
           background: `radial-gradient(120% 95% at 0% 0%, ${raided ? "rgba(224,69,58,0.22)" : "rgba(228,192,77,0.20)"}, rgba(0,0,0,0) 58%) padding-box, linear-gradient(180deg, #2c3932, #161e1a) padding-box, ${edge} border-box`,
-          boxShadow: raided ? "0 8px 22px rgba(224,69,58,0.25)" : "0 8px 22px rgba(0,0,0,0.5), 0 0 0 1px rgba(0,0,0,0.4)"
+          boxShadow: raided ? "0 6px 16px rgba(224,69,58,0.25)" : "0 6px 16px rgba(0,0,0,0.5), 0 0 0 1px rgba(0,0,0,0.4)"
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 13 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           {!noImg && (
             <div
               style={{
                 flex: "0 0 auto",
-                width: 78,
-                height: 78,
-                borderRadius: 20,
+                width: 50,
+                height: 50,
+                borderRadius: 14,
                 background: "radial-gradient(circle at 50% 38%, rgba(228,192,77,0.30), rgba(0,0,0,0) 72%), #151c18",
                 border: "1px solid rgba(228,192,77,0.35)",
-                boxShadow: "inset 0 1px 0 rgba(255,255,255,0.08), 0 4px 10px rgba(0,0,0,0.45)",
+                boxShadow: "inset 0 1px 0 rgba(255,255,255,0.08), 0 3px 8px rgba(0,0,0,0.45)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center"
@@ -151,40 +151,55 @@ export function AppCityCard({
                 src={`/images/cities/${city.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.webp`}
                 alt=""
                 onError={() => setNoImg(true)}
-                style={{ display: "block", height: 58, width: 58, objectFit: "contain", filter: "drop-shadow(0 2px 4px rgba(0,0,0,0.6))" }}
+                style={{ display: "block", height: 36, width: 36, objectFit: "contain", filter: "drop-shadow(0 2px 3px rgba(0,0,0,0.6))" }}
               />
             </div>
           )}
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div
-              style={{
-                fontFamily: "Georgia, serif",
-                fontSize: 26,
-                fontWeight: 700,
-                lineHeight: 1.1,
-                background: "linear-gradient(180deg, #fff4c8 0%, #e4c04d 100%)",
-                WebkitBackgroundClip: "text",
-                backgroundClip: "text",
-                WebkitTextFillColor: "transparent",
-                color: "transparent",
-                filter: "drop-shadow(0 2px 3px rgba(0,0,0,0.6))"
-              }}
-            >
-              {city}
+            <div style={{ display: "flex", alignItems: "baseline", gap: 7, minWidth: 0 }}>
+              <span
+                style={{
+                  fontFamily: "Georgia, serif",
+                  fontSize: 21,
+                  fontWeight: 700,
+                  lineHeight: 1.1,
+                  background: "linear-gradient(180deg, #fff4c8 0%, #e4c04d 100%)",
+                  WebkitBackgroundClip: "text",
+                  backgroundClip: "text",
+                  WebkitTextFillColor: "transparent",
+                  color: "transparent",
+                  filter: "drop-shadow(0 2px 3px rgba(0,0,0,0.6))"
+                }}
+              >
+                {city}
+              </span>
+              <span style={{ fontSize: 9, letterSpacing: 1.3, textTransform: "uppercase", color: MUTED, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{region}</span>
             </div>
-            <div style={{ marginTop: 2, fontSize: 11, letterSpacing: 1.6, textTransform: "uppercase", color: MUTED }}>{region}</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 3, fontSize: 11.5, minWidth: 0 }}>
+              <span style={{ color: GOLD, display: "flex", flex: "0 0 auto" }}>
+                <Crown />
+              </span>
+              <span style={{ flex: "0 0 auto", color: MUTED }}>City Don</span>
+              <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {don ? (
+                  <Link href={`/profile/${encodeURIComponent(don)}`} style={{ color: CREAM, fontWeight: 700, textDecoration: "none" }}>
+                    {don}
+                  </Link>
+                ) : (
+                  <span style={{ color: "#8a8470", fontStyle: "italic" }}>Nobody yet</span>
+                )}
+              </span>
+            </div>
           </div>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 12 }}>
           <div
             style={{
+              flex: "0 0 auto",
               display: "flex",
               alignItems: "center",
-              gap: 6,
-              padding: "5px 11px",
+              gap: 5,
+              padding: "3px 9px",
               borderRadius: 999,
-              fontSize: 11,
+              fontSize: 10.5,
               fontWeight: 700,
               fontVariantNumeric: "tabular-nums",
               background: raided ? "rgba(224,69,58,0.18)" : "rgba(111,207,111,0.14)",
@@ -194,132 +209,91 @@ export function AppCityCard({
           >
             {raided ? (
               <>
-                <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: "50%", background: "#e0453a", boxShadow: "0 0 8px #e0453a", animation: "rrSirenRed 1.4s ease-in-out infinite" }} />
-                Police raid {raidLeft}
-                <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: "50%", background: "#4a8fe0", boxShadow: "0 0 8px #4a8fe0", animation: "rrSirenBlue 1.4s ease-in-out infinite" }} />
+                <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: "50%", background: "#e0453a", boxShadow: "0 0 8px #e0453a", animation: "rrSirenRed 1.4s ease-in-out infinite" }} />
+                Raid {raidLeft}
+                <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: "50%", background: "#4a8fe0", boxShadow: "0 0 8px #4a8fe0", animation: "rrSirenBlue 1.4s ease-in-out infinite" }} />
               </>
             ) : (
               <>
-                <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: "50%", background: "#6fcf6f", boxShadow: "0 0 8px #6fcf6f" }} />
+                <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: "50%", background: "#6fcf6f", boxShadow: "0 0 8px #6fcf6f" }} />
                 Calm
               </>
             )}
           </div>
-          <div
-            style={{
-              flex: 1,
-              minWidth: 0,
-              display: "flex",
-              alignItems: "center",
-              gap: 7,
-              padding: "5px 11px",
-              borderRadius: 999,
-              fontSize: 12,
-              background: "rgba(0,0,0,0.32)",
-              border: "1px solid rgba(228,192,77,0.28)"
-            }}
-          >
-            <span style={{ color: GOLD, display: "flex", flex: "0 0 auto" }}>
-              <Crown />
-            </span>
-            <span style={{ flex: "0 0 auto", color: MUTED }}>City Don</span>
-            <span style={{ marginLeft: "auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {don ? (
-                <Link href={`/profile/${encodeURIComponent(don)}`} style={{ color: CREAM, fontWeight: 700, textDecoration: "none" }}>
-                  {don}
-                </Link>
-              ) : (
-                <span style={{ color: "#8a8470", fontStyle: "italic" }}>Nobody yet</span>
-              )}
-            </span>
-          </div>
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 9, marginTop: 10 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 6, marginTop: 7 }}>
         {tiles.map((t) => {
           const forSale = !t.owner;
+          const sub = t.note || t.wealth;
           return (
             <div
               key={t.key}
               style={{
                 position: "relative",
                 minWidth: 0,
-                borderRadius: 16,
-                padding: "10px 11px 11px",
+                borderRadius: 13,
+                padding: "7px 9px 8px",
                 border: "1px solid transparent",
-                                background: t.best
+                background: t.best
                   ? "linear-gradient(180deg, #213a29, #17241c) padding-box, linear-gradient(135deg, #8fe08a, #2f5a30 50%, #6fcf6f) border-box"
-                  : forSale
+                                    : forSale
                     ? "linear-gradient(180deg, #2a2a1f, #1a1d17) padding-box, linear-gradient(135deg, #e4c04d, #5a4d28 50%, #b0904a) border-box"
                     : "linear-gradient(180deg, #25312b, #181f1b) padding-box, linear-gradient(135deg, #4a5a4f, #262e29 55%, #3d4a41) border-box",
-                boxShadow: t.best ? "0 4px 14px rgba(111,207,111,0.18)" : "0 4px 12px rgba(0,0,0,0.4)"
+                boxShadow: t.best ? "0 3px 10px rgba(111,207,111,0.18)" : "0 3px 8px rgba(0,0,0,0.4)"
               }}
             >
-              {t.best && (
-                <span
-                  style={{
-                    position: "absolute",
-                    top: 9,
-                    right: 9,
-                    padding: "1px 6px",
-                    borderRadius: 999,
-                    background: "#6fcf6f",
-                    color: "#0e2a14",
-                    fontSize: 9,
-                    fontWeight: 800,
-                    letterSpacing: 0.8
-                  }}
-                >
-                  TOP
-                </span>
-              )}
-              <div style={{ display: "flex", alignItems: "center", gap: 8, paddingRight: t.best ? 34 : 0 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <span
                   style={{
                     flex: "0 0 auto",
-                    width: 27,
-                    height: 27,
-                    borderRadius: 9,
+                    width: 20,
+                    height: 20,
+                    borderRadius: 7,
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
                     color: "#1a1608",
                     background: "linear-gradient(180deg, #f1d98a, #b0904a)",
-                    boxShadow: "inset 0 1px 0 rgba(255,255,255,0.5), 0 2px 5px rgba(0,0,0,0.45)"
+                    boxShadow: "inset 0 1px 0 rgba(255,255,255,0.5), 0 1px 3px rgba(0,0,0,0.45)"
                   }}
                 >
-                  <VenueIcon k={t.key} />
+                  <span style={{ display: "flex", transform: "scale(0.78)" }}>
+                    <VenueIcon k={t.key} />
+                  </span>
                 </span>
-                <span style={{ minWidth: 0, fontSize: 11, color: MUTED, lineHeight: 1.2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.label}</span>
-              </div>
-              <div style={{ marginTop: 9, fontSize: 15, fontWeight: 700, lineHeight: 1.2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                {t.owner ? (
-                  t.owner === "Rumrunners" ? (
-                    <span style={{ color: CREAM }}>{t.owner}</span>
-                  ) : (
-                    <Link href={`/profile/${encodeURIComponent(t.owner)}`} style={{ color: CREAM, textDecoration: "none" }}>
-                      {t.owner}
-                    </Link>
-                  )
-                ) : (
-                  <span style={{ color: "#f1d98a", fontFamily: "Georgia, serif", fontStyle: "italic", fontWeight: 400 }}>For sale</span>
+                <span style={{ minWidth: 0, flex: 1, fontSize: 10.5, color: MUTED, lineHeight: 1.2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.label}</span>
+                {t.best && (
+                  <span style={{ flex: "0 0 auto", padding: "0 5px", borderRadius: 999, background: "#6fcf6f", color: "#0e2a14", fontSize: 8.5, fontWeight: 800, letterSpacing: 0.7, lineHeight: "13px" }}>TOP</span>
                 )}
               </div>
-              <div style={{ marginTop: 6 }}>
+              <div style={{ marginTop: 5, display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+                <span style={{ minWidth: 0, flex: "1 1 auto", fontSize: 13.5, fontWeight: 700, lineHeight: 1.2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {t.owner ? (
+                    t.owner === "Rumrunners" ? (
+                      <span style={{ color: CREAM }}>{t.owner}</span>
+                    ) : (
+                      <Link href={`/profile/${encodeURIComponent(t.owner)}`} style={{ color: CREAM, textDecoration: "none" }}>
+                        {t.owner}
+                      </Link>
+                    )
+                  ) : (
+                    <span style={{ color: "#f1d98a", fontFamily: "Georgia, serif", fontStyle: "italic", fontWeight: 400 }}>For sale</span>
+                  )}
+                </span>
+              </div>
+              <div style={{ marginTop: 4, display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
                 <span
                   style={{
-                    display: "inline-block",
-                    maxWidth: "100%",
+                    flex: "0 0 auto",
                     boxSizing: "border-box",
-                    padding: "2px 9px",
+                    padding: "1px 7px",
                     borderRadius: 999,
-                    fontSize: 11.5,
+                    fontSize: 10.5,
                     fontWeight: 700,
                     fontVariantNumeric: "tabular-nums",
                     whiteSpace: "nowrap",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
                     background: t.best ? "rgba(111,207,111,0.16)" : "rgba(228,192,77,0.12)",
                     border: t.best ? "1px solid rgba(111,207,111,0.45)" : "1px solid rgba(228,192,77,0.30)",
                     color: t.best ? "#a6f09c" : "#efdf9e"
@@ -327,9 +301,8 @@ export function AppCityCard({
                 >
                   {t.figure}
                 </span>
+                {sub && <span style={{ minWidth: 0, fontSize: 9.5, color: "#8f8a76", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{sub}</span>}
               </div>
-              {t.note && <div style={{ marginTop: 5, fontSize: 10.5, color: "#8f8a76", lineHeight: 1.2 }}>{t.note}</div>}
-              {t.wealth && <div style={{ marginTop: 5, fontSize: 10.5, color: "#8f8a76", lineHeight: 1.2 }}>{t.wealth}</div>}
             </div>
           );
         })}
@@ -414,7 +387,7 @@ export function CityCarousel({ names, cards, jumpTo, raidCity }: { names: string
 
   return (
     <div style={{ marginTop: 6 }}>
-      <div ref={chips} className="rr-city-scroll" style={{ position: "relative", display: "flex", gap: 7, overflowX: "auto", scrollbarWidth: "none", padding: "3px 3px 10px" }}>
+      <div ref={chips} className="rr-city-scroll" style={{ position: "relative", display: "flex", gap: 7, overflowX: "auto", scrollbarWidth: "none", padding: "2px 3px 6px" }}>
         {names.map((n, i) => {
           const on = i === at;
           return (
@@ -427,13 +400,13 @@ export function CityCarousel({ names, cards, jumpTo, raidCity }: { names: string
                 display: "flex",
                 alignItems: "center",
                 gap: 6,
-                padding: "7px 15px",
+                padding: "5px 13px",
                 borderRadius: 999,
                 border: on ? "1px solid #fff0b0" : "1px solid rgba(228,192,77,0.22)",
                 background: on ? "linear-gradient(180deg, #f6dc7e, #c9a43a)" : "linear-gradient(180deg, #232d28, #19211d)",
                 boxShadow: on ? "0 4px 12px rgba(228,192,77,0.35), inset 0 1px 0 rgba(255,255,255,0.5)" : "0 2px 6px rgba(0,0,0,0.35)",
                 color: on ? "#1a1608" : MUTED,
-                fontSize: 12.5,
+                fontSize: 12,
                 fontWeight: on ? 800 : 500,
                 cursor: "pointer",
                 WebkitTapHighlightColor: "transparent",
@@ -479,14 +452,14 @@ export function CityCarousel({ names, cards, jumpTo, raidCity }: { names: string
           </div>
         ))}
       </div>
-      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", marginTop: 2, paddingBottom: 6 }}>
+      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", marginTop: 0, paddingBottom: 0 }}>
         {names.map((n, i) => (
           <button
             key={n}
             type="button"
             aria-label={`Go to ${n}`}
             onClick={() => go(i)}
-            style={{ padding: "8px 4px", border: 0, background: "transparent", cursor: "pointer", WebkitTapHighlightColor: "transparent" }}
+            style={{ padding: "5px 4px", border: 0, background: "transparent", cursor: "pointer", WebkitTapHighlightColor: "transparent" }}
           >
             <span
               style={{
