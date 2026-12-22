@@ -1,8 +1,8 @@
 "use client";
 
-// The app-only Auto Theft page: one big job card at a time, swipe or tap the pills to change job.
+// The app-only Auto Theft page: one big job card at a time, swiped like the Cities page. Jobs you have not unlocked yet are not cards; the next one shows as a note.
 // AutoTheft.tsx works out the rows and handles the stealing; this only draws them.
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { MAX_THEFT_CHANCE } from "@/lib/era";
 import HalfTimerBadge from "@/components/HalfTimerBadge";
@@ -90,61 +90,11 @@ function Tile({ label, value, warn }: { label: string; value: string; warn?: boo
   );
 }
 
-export default function AutoTheftApp({ rows, currentCity, onSteal }: { rows: AppTheftRow[]; currentCity: string; onSteal: (level: number) => void }) {
-  const [idx, setIdx] = useState(0);
-  const touchX = useRef<number | null>(null);
-  const i = Math.min(idx, rows.length - 1);
-  const r = rows[i];
-  if (!r) return null;
+function JobCard({ r, onSteal }: { r: AppTheftRow; onSteal: (level: number) => void }) {
   const special = r.level === 4;
-
-  function go(n: number) {
-    setIdx(Math.max(0, Math.min(rows.length - 1, n)));
-  }
-
   return (
-    <div>
-      <div style={{ textAlign: "center", margin: "4px 0 8px" }}>
-        <div style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontSize: 22, lineHeight: 1.05, letterSpacing: 8, textIndent: 8, color: "#f0dca0", fontWeight: 700 }}>AUTO THEFT</div>
-        <div style={{ marginTop: 6, fontFamily: "system-ui, sans-serif", fontSize: 9.5, letterSpacing: 2.3, color: "#b9ad85", textTransform: "uppercase" }}>{currentCity} streets</div>
-      </div>
-      <HalfTimerBadge what="auto theft" />
-
-      <div style={{ display: "flex", gap: 6, justifyContent: "center", margin: "0 0 10px", fontFamily: "system-ui, sans-serif", fontSize: 11 }}>
-        {rows.map((row, n) => (
-          <button
-            key={row.level}
-            type="button"
-            onClick={() => go(n)}
-            style={{
-              padding: "6px 11px",
-              borderRadius: 999,
-              border: n === i ? "1px solid #b0904a" : "1px solid #3d4a41",
-              background: n === i ? "#3a2f16" : "transparent",
-              color: n === i ? "#f0dca0" : "#9a9275",
-              fontSize: 11,
-              opacity: row.locked ? 0.6 : 1,
-              cursor: "pointer",
-            }}
-          >
-            {PILLS[n] ?? row.name}
-          </button>
-        ))}
-      </div>
-
-      <div
-        onTouchStart={(e) => {
-          touchX.current = e.touches[0].clientX;
-        }}
-        onTouchEnd={(e) => {
-          const start = touchX.current;
-          touchX.current = null;
-          if (start === null) return;
-          const dx = e.changedTouches[0].clientX - start;
-          if (dx < -45) go(i + 1);
-          else if (dx > 45) go(i - 1);
-        }}
-        style={{ borderRadius: 18, overflow: "hidden", border: special ? "1px solid #b0904a" : "1px solid #5a4d28", background: "#141c18", boxShadow: "0 4px 14px rgba(0,0,0,0.5)" }}
+    <div
+      style={{ borderRadius: 18, overflow: "hidden", border: special ? "1px solid #b0904a" : "1px solid #5a4d28", background: "#141c18", boxShadow: "0 4px 14px rgba(0,0,0,0.5)" }}
       >
         <div style={{ position: "relative", height: 210, background: "linear-gradient(160deg,#4a3d28,#2a261c 60%,#14130f)" }}>
           <div style={{ position: "absolute", inset: 0, opacity: r.locked ? 0.4 : 1 }}>
@@ -201,12 +151,150 @@ export default function AutoTheftApp({ rows, currentCity, onSteal }: { rows: App
           </button>
         </div>
       </div>
+  );
+}
 
-      <div style={{ display: "flex", justifyContent: "center", gap: 7, margin: "10px 0 8px" }}>
-        {rows.map((row, n) => (
-          <span key={row.level} style={{ width: n === i ? 18 : 6, height: 6, borderRadius: 3, background: n === i ? "#d9b24a" : "#4a4636" }} />
+export default function AutoTheftApp({ rows, currentCity, onSteal }: { rows: AppTheftRow[]; currentCity: string; onSteal: (level: number) => void }) {
+  // Only jobs you can do are cards. If somehow none are open, show the first so the page is never empty.
+  const open = rows.filter((x) => !x.locked);
+  const shown = open.length > 0 ? open : rows.slice(0, 1);
+    const nextLocked = rows.find((x) => x.locked);
+  const last = shown.length - 1;
+
+  const scroller = useRef<HTMLDivElement>(null);
+  const chips = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState(0);
+  const atRef = useRef(0);
+
+  useEffect(() => {
+    atRef.current = at;
+  }, [at]);
+
+  const place = useCallback((i: number, smooth: boolean) => {
+    const el = scroller.current;
+    const slide = el?.children[i] as HTMLElement | undefined;
+    if (!el || !slide) return;
+    el.scrollTo({ left: slide.offsetLeft, behavior: smooth ? "smooth" : "auto" });
+  }, []);
+
+  const go = useCallback((i: number) => place(Math.max(0, Math.min(last, i)), true), [place, last]);
+
+  // Open on the job you were last looking at.
+  useEffect(() => {
+    try {
+      const saved = Number(sessionStorage.getItem("rr-theft-at"));
+      if (saved > 0 && saved <= last) {
+        setAt(saved);
+        atRef.current = saved;
+        place(saved, false);
+      }
+    } catch {}
+  }, [place, last]);
+
+  // Stay lined up on the same job if the screen changes size.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => place(atRef.current, false));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [place]);
+
+  // Keep the chosen pill in the middle of the pill row.
+  useEffect(() => {
+    const row = chips.current;
+    const chip = row?.children[at] as HTMLElement | undefined;
+    if (!row || !chip) return;
+    row.scrollTo({ left: chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2, behavior: "smooth" });
+  }, [at]);
+
+  function onScroll() {
+    const el = scroller.current;
+    if (!el || !el.clientWidth) return;
+    const i = Math.max(0, Math.min(last, Math.round(el.scrollLeft / el.clientWidth)));
+    if (i !== at) {
+      setAt(i);
+      try {
+        sessionStorage.setItem("rr-theft-at", String(i));
+      } catch {}
+    }
+  }
+
+  return (
+    <div>
+      <div style={{ textAlign: "center", margin: "4px 0 8px" }}>
+        <div style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontSize: 22, lineHeight: 1.05, letterSpacing: 8, textIndent: 8, color: "#f0dca0", fontWeight: 700 }}>AUTO THEFT</div>
+        <div style={{ marginTop: 6, fontFamily: "system-ui, sans-serif", fontSize: 9.5, letterSpacing: 2.3, color: "#b9ad85", textTransform: "uppercase" }}>{currentCity} streets</div>
+      </div>
+      <HalfTimerBadge what="auto theft" />
+
+      <div ref={chips} className="rr-city-scroll" style={{ display: "flex", gap: 7, justifyContent: shown.length < 4 ? "center" : undefined, overflowX: "auto", scrollbarWidth: "none", padding: "2px 3px 8px" }}>
+        {shown.map((row, n) => {
+          const on = n === at;
+          return (
+            <button
+              key={row.level}
+              type="button"
+              onClick={() => go(n)}
+              style={{
+                flex: "0 0 auto",
+                padding: "5px 13px",
+                borderRadius: 999,
+                border: on ? "1px solid #fff0b0" : "1px solid rgba(228,192,77,0.22)",
+                background: on ? "linear-gradient(180deg, #f6dc7e, #c9a43a)" : "linear-gradient(180deg, #232d28, #19211d)",
+                boxShadow: on ? "0 4px 12px rgba(228,192,77,0.35), inset 0 1px 0 rgba(255,255,255,0.5)" : "0 2px 6px rgba(0,0,0,0.35)",
+                color: on ? "#1a1608" : "#9a9275",
+                fontSize: 12,
+                fontWeight: on ? 800 : 500,
+                cursor: "pointer",
+                WebkitTapHighlightColor: "transparent",
+                transition: "background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease",
+              }}
+            >
+              {PILLS[row.level - 1] ?? row.name}
+            </button>
+          );
+        })}
+      </div>
+
+      <div
+        ref={scroller}
+        onScroll={onScroll}
+        className="rr-city-scroll"
+        style={{ display: "flex", paddingBottom: 6, overflowX: "auto", scrollSnapType: "x mandatory", overscrollBehaviorX: "contain", scrollbarWidth: "none", WebkitOverflowScrolling: "touch" }}
+      >
+        {shown.map((row, n) => (
+          <div
+            key={row.level}
+            aria-hidden={n !== at}
+            style={{ flex: "0 0 100%", width: "100%", minWidth: 0, scrollSnapAlign: "start", scrollSnapStop: "always", boxSizing: "border-box", opacity: n === at ? 1 : 0.45, transition: "opacity 0.25s ease" }}
+          >
+            <JobCard r={row} onSteal={onSteal} />
+          </div>
         ))}
       </div>
+
+      {shown.length > 1 && (
+        <div style={{ display: "flex", justifyContent: "center", alignItems: "center", margin: "6px 0 2px" }}>
+          {shown.map((row, n) => (
+            <button
+              key={row.level}
+              type="button"
+              aria-label={`Go to ${row.name}`}
+              onClick={() => go(n)}
+              style={{ padding: "5px 4px", border: 0, background: "transparent", cursor: "pointer", WebkitTapHighlightColor: "transparent" }}
+            >
+              <span style={{ display: "block", width: n === at ? 18 : 6, height: 6, borderRadius: 3, background: n === at ? "#d9b24a" : "#4a4636", transition: "width 0.2s ease" }} />
+            </button>
+          ))}
+        </div>
+      )}
+
+      {nextLocked && open.length > 0 && (
+        <div style={{ textAlign: "center", margin: "6px 0 8px", fontFamily: "system-ui, sans-serif", fontSize: 11, color: "#e0a24f" }}>
+          Next job: {nextLocked.name}, unlocks at {nextLocked.unlock}
+        </div>
+      )}
       <Link
         href="/cars"
         style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "9px", borderRadius: 12, border: "1px solid #3d4a41", background: "#141c18", fontFamily: "system-ui, sans-serif", fontSize: 12, color: "#b7ad93", textDecoration: "none" }}
