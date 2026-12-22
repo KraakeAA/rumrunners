@@ -22,9 +22,12 @@ const CSS = `
   .rr-hm-hd::after { content: ""; position: absolute; left: 16px; right: 16px; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, #d9b95f 20%, #f3e0a0 50%, #d9b95f 80%, transparent); }
   .rr-hm-hd span.t { font-size: 16px; letter-spacing: 5px; color: #f3e6bd; text-transform: uppercase; text-shadow: 0 1px 3px #000; }
   .rr-hm-hd span.o { color: #b0904a; font-size: 10px; }
-  .rr-hm-hero { position: relative; height: 226px; border: 2px solid ${GOLD}; border-radius: 14px; overflow: hidden; background: #1b2822 url(/images/skyline.webp) center 30% / cover; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.7); flex: 0 0 auto; }
+  .rr-hm-hero { position: relative; flex: 1 1 150px; min-height: 140px; max-height: 240px; border: 2px solid ${GOLD}; border-radius: 14px; overflow: hidden; background: #1b2822 url(/images/skyline.webp) center 30% / cover; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.7); }
+  .rr-hm-fit { display: flex; flex-direction: column; overflow: hidden; }
+  .rr-hm-fit > * { flex-shrink: 0; }
+  .rr-hm-fit > .rr-hm-hero { flex-shrink: 1; }
   .rr-hm-hero::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(6, 10, 8, 0.92) 0%, rgba(6, 10, 8, 0.55) 55%, rgba(6, 10, 8, 0.1) 100%), linear-gradient(180deg, transparent 55%, rgba(6, 10, 8, 0.85)); }
-  .rr-hm-man { position: absolute; right: 6px; bottom: 2px; height: 218px; width: auto; filter: drop-shadow(0 4px 8px #000); pointer-events: none; }
+  .rr-hm-man { position: absolute; right: 6px; bottom: 2px; height: calc(100% - 4px); width: auto; filter: drop-shadow(0 4px 8px #000); pointer-events: none; }
   .rr-hm-tx { position: absolute; left: 14px; top: 12px; right: 128px; }
   .rr-hm-tx small { display: block; font-style: italic; font-size: 12px; color: #d9c9a0; }
   .rr-hm-tx h1 { margin: 0; font-weight: 400; font-size: 27px; line-height: 1.1; color: #f7efdb; text-shadow: 0 2px 4px #000; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -33,14 +36,15 @@ const CSS = `
   .rr-hm-xp .t { display: flex; justify-content: space-between; gap: 6px; font-size: 10.5px; color: #d9c9a0; margin-bottom: 3px; white-space: nowrap; }
   .rr-hm-xp .b { height: 8px; border-radius: 5px; background: rgba(0, 0, 0, 0.65); border: 1px solid #6b5d3a; overflow: hidden; }
   .rr-hm-xp .b i { display: block; height: 100%; background: linear-gradient(90deg, #8a6c26, #f0d682); }
-  .rr-hm-sec { display: flex; align-items: center; gap: 10px; margin: 11px 4px 6px; font-size: 14px; color: #f7efdb; }
+  .rr-hm-sec { display: flex; align-items: center; gap: 10px; margin: 8px 4px 5px; font-size: 14px; color: #f7efdb; }
   .rr-hm-sec::after { content: ""; flex: 1; height: 1px; background: rgba(247, 239, 219, 0.5); }
   .rr-hm-med { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; border: 2px solid ${GOLD}; background: radial-gradient(circle at 50% 30%, #4a3d1c, #14110a); color: #f0dca0; box-shadow: inset 0 0 0 2px #14110a; box-sizing: border-box; flex: 0 0 auto; }
-  .rr-hm-ledger { margin-top: 9px; border: 2px solid ${GOLD}; border-radius: 13px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.3)), #25382e; display: grid; grid-template-columns: 1.25fr 1.25fr 0.8fr; }
+  .rr-hm-ledger { margin-top: 9px; border: 2px solid ${GOLD}; border-radius: 13px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.3)), #25382e; display: grid; grid-template-columns: 1.8fr 0.8fr 0.9fr; }
   .rr-hm-l { position: relative; padding: 8px 4px 8px 10px; text-align: left; background: none; border: 0; font-family: inherit; color: inherit; cursor: pointer; min-width: 0; -webkit-tap-highlight-color: transparent; }
   .rr-hm-l + .rr-hm-l::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 1px; background: linear-gradient(180deg, transparent, ${GOLD}, transparent); }
   .rr-hm-l small { display: flex; align-items: center; gap: 5px; font-size: 10.5px; color: #b7ad93; text-transform: uppercase; letter-spacing: 1px; }
-  .rr-hm-l b { display: block; margin-top: 2px; font-size: 17px; color: #e4c04d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rr-hm-l b { display: block; margin-top: 2px; font-size: 16px; color: #f7efdb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rr-hm-l:nth-child(3) b { color: #e4c04d; }
   .rr-hm-tot { grid-column: 1 / 4; display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid rgba(160, 131, 64, 0.4); padding: 5px 10px; font-size: 11px; color: #b7ad93; }
   .rr-hm-tot b { color: #f7efdb; font-size: 12px; font-weight: 700; }
   .rr-hm-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
@@ -155,7 +159,7 @@ export default function HomeApp({
       window.removeEventListener("resize", fit);
       window.removeEventListener("orientationchange", fit);
       html.style.overflow = prevHtml;
-      body.style.overflow = prevBody;
+            body.style.overflow = prevBody;
     };
   }, []);
 
@@ -198,7 +202,7 @@ export default function HomeApp({
       <style>{CSS}</style>
       <div className="rr-hm-hd">
         <span className="o" aria-hidden="true">◆</span>
-                <span className="t">{showAll ? "Statistics" : "Home"}</span>
+        <span className="t">{showAll ? "Statistics" : "Home"}</span>
         <span className="o" aria-hidden="true">◆</span>
       </div>
 
@@ -210,7 +214,7 @@ export default function HomeApp({
           {full}
         </div>
       ) : (
-        <div className="rr-hm-scroll">
+        <div className="rr-hm-scroll rr-hm-fit">
           <div className="rr-hm-hero">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="rr-hm-man" src={gender === "woman" ? "/images/characters/select/woman.webp" : "/images/characters/select/man.webp"} alt="" />
@@ -225,7 +229,7 @@ export default function HomeApp({
             <div className="rr-hm-xp">
               <div className="t">
                 <span>Rank {rankLevel}</span>
-                <span>{nextRank ? `${xpPct}% to ${nextRank}` : "Top rank"}</span>
+                <span>{nextRank ? `${nextRank}: ${xpPct}% there` : "Top rank"}</span>
               </div>
               <div className="b"><i style={{ width: `${nextRank ? Math.max(0, Math.min(100, xpPct)) : 100}%` }} /></div>
             </div>
