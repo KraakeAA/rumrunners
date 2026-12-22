@@ -163,6 +163,7 @@ function Medal({ name, size, icon, style }: { name: IconName; size: number; icon
     </span>
   );
 }
+
 const CSS = `
   .rr-mn { display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden; padding: 2px 0 4px; font-family: Georgia, "Times New Roman", serif; color: #f1e8d3; }
   .rr-mn > * { flex-shrink: 0; }
@@ -194,9 +195,13 @@ const CSS = `
   .rr-mn-tile.on { border-color: #e4c482; background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.2)), #35503f; }
   .rr-mn-tile.out { background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(0, 0, 0, 0.3)), #2b1d1b; border-color: #8c4a42; }
   .rr-mn-tile:active, .rr-mn-cat:active { filter: brightness(1.2); }
+  .rr-mn-favhd { display: flex; align-items: center; justify-content: space-between; }
+  .rr-mn-edit { background: none; border: 1px solid ${GOLD}; border-radius: 999px; color: #e4c482; font: inherit; font-size: 11px; padding: 1px 10px; cursor: pointer; letter-spacing: 0; text-transform: none; }
+  .rr-mn-fav .editing .rr-mn-med { border-style: dashed; border-color: #f2cf5a; }
+  .rr-mn-pick { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; background: #101a15; padding: 4px; overflow: hidden; }
+  .rr-mn-pickgrid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 74px; gap: 7px; padding-bottom: 6px; }
   .rr-mn-gold { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.3)), #1b2822; border: 1px solid ${GOLD}; border-radius: 10px; padding: 6px 14px; font-size: 14px; color: #f7efdb; }
 `;
-
 export default function MenuApp<C extends CasinoRow>({
   groups,
   group,
@@ -280,17 +285,69 @@ export default function MenuApp<C extends CasinoRow>({
     </button>
   );
 
-  const FAVS: { item: string; text: string }[] = [
-    { item: "Crimes", text: "Crimes" },
-    { item: "Auto Theft", text: "Auto theft" },
-    { item: "Bootlegging", text: "Bootlegging" },
-    { item: "Local Bank", text: "Bank" }
-  ];
+  // The four shortcuts at the top. Each player picks their own; the choice is kept on this phone.
+  const DEFAULT_FAVS = ["Crimes", "Auto Theft", "Bootlegging", "Local Bank"];
+  const FAV_KEY = "rr-menu-favs";
+  const shortName = (item: string) => (item === "Local Bank" ? "Bank" : item);
+  // Every page that can be a shortcut: anything in the menu except logging out and the view switch.
+  const allItems = Array.from(new Set(groups.flatMap((g) => g.items))).filter((i) => i !== "Logout" && i !== "Full Site");
+  const [saved, setSaved] = useState<string[] | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [slot, setSlot] = useState<number | null>(null);
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(FAV_KEY);
+      const list = raw ? JSON.parse(raw) : null;
+      if (Array.isArray(list)) setSaved(list.filter((x): x is string => typeof x === "string"));
+    } catch {
+      // No storage: the default four are used.
+    }
+  }, []);
+  // A saved page that is not in the menu any more (a staff page, say) falls back to the default for that spot.
+  const favs: string[] = [0, 1, 2, 3].map((i) => {
+    const want = saved?.[i];
+    return want && allItems.includes(want) ? want : DEFAULT_FAVS[i];
+  });
+  const setFav = (i: number, item: string) => {
+    const next = [...favs];
+    // Picking a page that is already a favourite swaps the two, so there are never doubles.
+    const at = next.indexOf(item);
+    if (at >= 0) next[at] = next[i];
+    next[i] = item;
+    setSaved(next);
+    try {
+      window.localStorage.setItem(FAV_KEY, JSON.stringify(next));
+    } catch {
+      // Not saved, but it still works until the app is closed.
+    }
+    setSlot(null);
+  };
 
   // The class name menu-screen is what the bottom bar looks for to know the menu is showing.
   return (
-    <div ref={rootRef} className="menu-screen rr-mn" style={fitH ? { height: fitH } : undefined}>
+    <div ref={rootRef} className="menu-screen rr-mn" style={fitH ? { height: fitH, position: "relative" } : { position: "relative" }}>
       <style>{CSS}</style>
+
+      {slot !== null && (
+        <div className="rr-mn-pick">
+          <div className="rr-mn-hd">
+            <span className="o" aria-hidden="true">◆</span>
+            <span className="t">Pick a shortcut</span>
+            <span className="o" aria-hidden="true">◆</span>
+          </div>
+          <button type="button" className="rr-mn-back" onClick={() => setSlot(null)}>
+            « Cancel
+          </button>
+          <div className="rr-mn-pickgrid">
+            {allItems.map((item) => (
+              <button key={item} type="button" className={favs[slot] === item ? "rr-mn-tile on" : "rr-mn-tile"} onClick={() => setFav(slot, item)}>
+                <Medal name={iconOf(item)} size={34} />
+                {shortName(item)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {open ? (
         <>
@@ -316,12 +373,22 @@ export default function MenuApp<C extends CasinoRow>({
             <span className="o" aria-hidden="true">◆</span>
           </div>
 
-              <div className="rr-mn-sec">Favourites</div>
+              <div className="rr-mn-sec rr-mn-favhd">
+                Favourites
+                <button type="button" className="rr-mn-edit" onClick={() => { setEditing((e) => !e); setSlot(null); }}>
+                  {editing ? "Done" : "Edit"}
+                </button>
+              </div>
               <div className="rr-mn-fav">
-                {FAVS.map((f) => (
-                  <button key={f.item} type="button" onClick={() => onGo(f.item, "")}>
-                    <Medal name={iconOf(f.item)} size={46} icon={21} />
-                    {f.text}
+                {favs.map((f, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    className={editing ? "editing" : undefined}
+                    onClick={() => (editing ? setSlot(i) : onGo(f, ""))}
+                  >
+                    <Medal name={iconOf(f)} size={46} icon={21} />
+                    {shortName(f)}
                   </button>
                 ))}
               </div>
