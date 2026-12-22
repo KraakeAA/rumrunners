@@ -9,9 +9,10 @@ type Props = {
   onGo: (page: string) => void;
   desktop?: boolean;
   active?: boolean; // false stops it loading (e.g. the desktop box while on the phone view)
+  app?: boolean; // the app menu: timers drawn as little gold cards
 };
 
-export default function MenuTimers({ onGo, desktop = false, active = true }: Props) {
+export default function MenuTimers({ onGo, desktop = false, active = true, app = false }: Props) {
   const [rows, setRows] = useState<TimerRow[] | null>(null);
   const [loadedAt, setLoadedAt] = useState(0);
   const [, setTick] = useState(0);
@@ -101,6 +102,51 @@ export default function MenuTimers({ onGo, desktop = false, active = true }: Pro
           })
         )}
       </div>
+    );
+  }
+
+  if (app) {
+    return (
+      <>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "15px 4px 8px" }}>
+          <span style={{ fontFamily: "Georgia, serif", fontSize: 15, color: "#f7efdb" }}>Timers</span>
+          <span style={{ flex: 1, height: 1, background: "rgba(247,239,219,0.5)" }} />
+        </div>
+        {rows.length === 0 ? (
+          <p style={{ margin: "4px 0 0", textAlign: "center", fontSize: 13, fontStyle: "italic", color: "#b7ad93" }}>
+            No timers picked. Choose them in Profile, on the Timers tab.
+          </p>
+        ) : (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 7 }}>
+            {rows.map((t) => {
+              const s = t.seconds - spent;
+              return (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => go(t)}
+                  style={{
+                    minWidth: 0,
+                    padding: "7px 9px",
+                    border: "1px solid #a08340",
+                    borderRadius: 10,
+                    background: "linear-gradient(180deg, rgba(255,255,255,0.05), rgba(0,0,0,0.3)), #1b2822",
+                    color: "#b7ad93",
+                    fontFamily: "Georgia, serif",
+                    fontSize: 12,
+                    textAlign: "left",
+                    cursor: t.page ? "pointer" : "default",
+                    WebkitAppearance: "none"
+                  }}
+                >
+                  <span style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.name}</span>
+                  <strong style={{ display: "block", marginTop: 1, fontSize: 16, color: s > 0 ? "#e4c04d" : "#6fcf6f" }}>{s > 0 ? timerClock(s) : t.ready}</strong>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </>
     );
   }
 
