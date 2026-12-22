@@ -238,7 +238,7 @@ const CSS = `
   }
   .rr-cv-list { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 6px 9px 6px; font-size: 13px; line-height: 1.38; scrollbar-width: thin; scrollbar-color: #4d5a50 transparent; }
   .rr-cv-list::-webkit-scrollbar { width: 5px; }
-  .rr-cv-list::-webkit-scrollbar-thumb { background: #4d5a50; border-radius: 4px; }
+    .rr-cv-list::-webkit-scrollbar-thumb { background: #4d5a50; border-radius: 4px; }
   .rr-cv-row { display: flex; gap: 7px; align-items: flex-start; }
   .rr-cv-bubble { padding: 6px 11px; word-break: break-word; box-shadow: 0 1px 3px rgba(0,0,0,0.35); transition: filter 0.15s; }
   .rr-cv-bubble.tap { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -248,7 +248,7 @@ const CSS = `
   .rr-cv-day::after { transform: scaleX(-1); }
   .rr-cv-opts { display: flex; gap: 5px; margin: 4px 2px 0; }
   .rr-cv-quote { display: block; margin: -2px -5px 5px; padding: 3px 8px; border-left: 3px solid #d9b95f; border-radius: 6px; background: rgba(0,0,0,0.28); font-size: 11px; line-height: 1.3; cursor: pointer; }
-    .rr-cv-quote b { display: block; color: #e4c76f; font-size: 10.5px; }
+  .rr-cv-quote b { display: block; color: #e4c76f; font-size: 10.5px; }
   .rr-cv-quote span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #cfc6ad; }
   .rr-cv-replying { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; padding: 4px 4px 4px 8px; border-left: 3px solid #d9b95f; border-radius: 8px; background: rgba(0,0,0,0.3); font-size: 11px; line-height: 1.3; }
   .rr-cv-replying div { flex: 1; min-width: 0; }
@@ -478,7 +478,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       if (document.visibilityState === "visible") await load();
       if (alive) timer = window.setTimeout(tick, POLL_MS);
     };
-    const wake = () => {
+        const wake = () => {
       if (document.visibilityState === "visible") load();
     };
     tick();
@@ -498,7 +498,8 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     const el = listRef.current;
     if (el && stick.current) el.scrollTop = el.scrollHeight;
   };
-    // Your own line shows at once while it is being sent, then the real one replaces it.
+
+  // Your own line shows at once while it is being sent, then the real one replaces it.
   const shown = useMemo(() => [...lines, ...pending], [lines, pending]);
 
   // Stay at the newest line, unless the player has scrolled up to read. The first draw jumps, later lines glide.
@@ -702,7 +703,13 @@ export default function ChatSection({ height, onClose, glass = false }: { height
   // and the page itself does not scroll.
   useEffect(() => {
     if (!isApp || height) return;
+    // The keyboard is up when the visible area is much shorter than the window.
+    const keyboardUp = () => {
+      const vv = window.visualViewport;
+      return !!vv && vv.height < window.innerHeight - 120;
+    };
     const fitNow = () => {
+      if (keyboardUp()) return;
       const list = listRef.current;
       const root = rootRef.current;
       if (!list || !root) return;
@@ -711,10 +718,27 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       const below = root.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom;
       const next = Math.max(160, Math.floor(barTop - 8 - list.getBoundingClientRect().top - below));
       setFit((cur) => (Math.abs(cur - next) > 1 ? next : cur));
+          };
+    // When the keyboard goes away, put the page back at the top and measure again.
+    let wasUp = false;
+    let settle = 0;
+    const onViewport = () => {
+      const up = keyboardUp();
+      if (wasUp && !up) {
+        window.scrollTo(0, 0);
+        fitNow();
+        window.clearTimeout(settle);
+        settle = window.setTimeout(() => {
+          window.scrollTo(0, 0);
+          fitNow();
+        }, 300);
+      }
+      wasUp = up;
     };
     fitNow();
     const t = window.setTimeout(fitNow, 250);
     window.addEventListener("resize", fitNow);
+    window.visualViewport?.addEventListener("resize", onViewport);
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(fitNow) : null;
     if (ro && rootRef.current) ro.observe(rootRef.current);
     const html = document.documentElement;
@@ -724,7 +748,9 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     document.body.style.overflow = "hidden";
     return () => {
       window.clearTimeout(t);
+      window.clearTimeout(settle);
       window.removeEventListener("resize", fitNow);
+      window.visualViewport?.removeEventListener("resize", onViewport);
       ro?.disconnect();
       html.style.overflow = prevHtml;
       document.body.style.overflow = prevBody;
@@ -747,7 +773,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       {bigPic && (
         <div
           role="dialog"
-                    aria-label="Picture"
+          aria-label="Picture"
           onClick={() => setBigPic("")}
           style={{ position: "fixed", inset: 0, zIndex: 2500, background: "rgba(0,0,0,0.94)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }}
         >
@@ -932,7 +958,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                               letterSpacing: 0.4,
                               color: m.crewColor || GOLD,
                               border: `1px solid ${m.crewColor || "#6b6244"}`,
-                              borderRadius: 8,
+                                                            borderRadius: 8,
                               padding: "0 4px",
                               maxWidth: 110,
                               overflow: "hidden",
@@ -997,7 +1023,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                         <button
                           type="button"
                           aria-label="React"
-                                                    onClick={() => setPicker((cur) => (cur === m.id ? "" : m.id))}
+                          onClick={() => setPicker((cur) => (cur === m.id ? "" : m.id))}
                           style={{ flexShrink: 0, width: 20, height: 20, padding: 0, lineHeight: "18px", fontSize: 12, borderRadius: "50%", border: `1px solid ${BORDER}`, background: picker === m.id ? "rgba(120,98,40,0.55)" : "rgba(29,40,35,0.9)", color: "#cfc6ad", cursor: "pointer", fontFamily: "inherit" }}
                         >
                           ☺
