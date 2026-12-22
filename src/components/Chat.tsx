@@ -232,7 +232,7 @@ const CSS = `
   .rr-cv-tabs button.on { color: #f3e6bd; background: linear-gradient(180deg, #4a3d1c, #2a2314); border-bottom-color: #e4c04d; }
   .rr-cv-body { position: relative; border: 1px solid #b0904a; border-top: 0; border-radius: 0 0 12px 12px; overflow: hidden; color: #f1e8d3; }
   .rr-cv-body.solid {
-    background:
+      background:
       radial-gradient(ellipse at 50% 0%, rgba(176,144,74,0.10), transparent 60%),
       linear-gradient(180deg, #1b2621, #121915);
   }
@@ -248,7 +248,7 @@ const CSS = `
   .rr-cv-day::after { transform: scaleX(-1); }
   .rr-cv-opts { display: flex; gap: 5px; margin: 4px 2px 0; }
   .rr-cv-quote { display: block; margin: -2px -5px 5px; padding: 3px 8px; border-left: 3px solid #d9b95f; border-radius: 6px; background: rgba(0,0,0,0.28); font-size: 11px; line-height: 1.3; cursor: pointer; }
-    .rr-cv-quote b { display: block; color: #e4c76f; font-size: 10.5px; }
+  .rr-cv-quote b { display: block; color: #e4c76f; font-size: 10.5px; }
   .rr-cv-quote span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #cfc6ad; }
   .rr-cv-replying { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; padding: 4px 4px 4px 8px; border-left: 3px solid #d9b95f; border-radius: 8px; background: rgba(0,0,0,0.3); font-size: 11px; line-height: 1.3; }
   .rr-cv-replying div { flex: 1; min-width: 0; }
@@ -281,6 +281,36 @@ const CSS = `
   .rr-cv-pic:disabled { opacity: 0.5; cursor: default; }
   .rr-cv-new { position: absolute; left: 50%; transform: translateX(-50%); bottom: 96px; padding: 4px 13px; font-size: 11px; border-radius: 999px; border: 1px solid #e0c46e; background: linear-gradient(180deg, #d9b95f, #8a6c26); color: #1a1405; font-weight: 700; cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,0.55); }
   .rr-cv-close { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 0; background: transparent; color: #f3e6bd; font-size: 14px; cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
+  .rr-cv.app { max-width: none; }
+  .rr-cv.app .rr-cv-head { border-radius: 14px; border-bottom: 1px solid #b0904a; margin-bottom: 6px; padding: 8px 12px 10px; box-shadow: 0 0 12px rgba(176,144,74,0.25); }
+  .rr-cv.app .rr-cv-title { font-size: 15px; letter-spacing: 4px; }
+  .rr-cv.app .rr-cv-tabs { border: 1px solid #a08340; border-radius: 99px; background: #101713; padding: 3px; gap: 3px; margin-bottom: 6px; }
+  .rr-cv.app .rr-cv-tabs button { border: 1px solid transparent; border-radius: 99px; padding: 6px 0; font-family: Arial, Helvetica, sans-serif; font-size: 12.5px; letter-spacing: 0; text-transform: none; color: #b7ad93; }
+  .rr-cv.app .rr-cv-tabs button + button { border-left: 1px solid transparent; }
+  .rr-cv.app .rr-cv-tabs button.on { background: linear-gradient(180deg, #9a7f3e, #5a4620); color: #fff8e0; border-color: #e4c482; font-weight: 700; }
+  .rr-cv.app .rr-cv-body { border: 1px solid rgba(176,144,74,0.45); border-radius: 16px; }
+  .rr-cv.app .rr-cv-list { font-size: 15px; line-height: 1.36; padding: 6px 10px; }
+  .rr-cv.app .rr-cv-row { align-items: flex-end; }
+  .rr-cv.app .rr-cv-bubble { padding: 7px 12px; }
+  .rr-cv.app .rr-cv-foot { border-top: 0; padding: 6px 8px 8px; }
+  .rr-cv.app .rr-cv-input, .rr-cv.app .rr-cv-pic, .rr-cv.app .rr-cv-send { height: 42px; }
+  .rr-cv.app .rr-cv-pic, .rr-cv.app .rr-cv-send { width: 42px; }
+  .rr-cv.app .rr-cv-pic { font-size: 18px; border-color: #a08340; background: #1a221e; }
+  .rr-cv.app .rr-cv-send { transition: width 0.15s, opacity 0.15s, margin 0.15s, transform 0.1s; }
+  .rr-cv.app .rr-cv-send:disabled { width: 0; opacity: 0; border-width: 0; margin-left: -7px; overflow: hidden; pointer-events: none; }
+  .rr-cv.app .rr-cv-new { bottom: 64px; }
+  .rr-cv-tos { margin: 0 4px 6px; padding: 7px 11px; border: 1px solid #6b5d3a; border-radius: 10px; background: rgba(42,36,23,0.85); font-size: 11px; line-height: 1.4; color: #cfc6ad; font-family: Arial, Helvetica, sans-serif; }
+  .rr-cv-tos a { color: #e4c76f; }
+  .rr-cv-sheet { position: fixed; inset: 0; z-index: 3000; background: rgba(0,0,0,0.65); display: flex; align-items: center; justify-content: center; padding: 18px; }
+  .rr-cv-sheet-in { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 10px; animation: rr-pop 0.16s ease-out; }
+  .rr-cv-rx { display: flex; justify-content: center; gap: 2px; background: #15201a; border: 1px solid #b0904a; border-radius: 99px; padding: 6px 8px; box-shadow: 0 6px 18px rgba(0,0,0,0.8); }
+  .rr-cv-rx button { font-size: 26px; line-height: 1; border: 0; background: none; padding: 2px 5px; cursor: pointer; }
+  .rr-cv-sheet-msg { background: #1e2a24; border: 1px solid #3a4a41; border-radius: 16px; padding: 9px 13px; font-size: 14px; line-height: 1.35; color: #f1e8d3; max-height: 110px; overflow: hidden; font-family: Arial, Helvetica, sans-serif; }
+  .rr-cv-sheet-msg b { display: block; color: #e4c76f; font-size: 11.5px; }
+  .rr-cv-act { background: #15201a; border: 1px solid #b0904a; border-radius: 14px; overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,0.8); }
+  .rr-cv-act button { display: block; width: 100%; text-align: left; padding: 12px 16px; font: 15px Arial, Helvetica, sans-serif; color: #f1e8d3; background: none; border: 0; border-top: 1px solid rgba(176,144,74,0.25); cursor: pointer; }
+  .rr-cv-act button:first-child { border-top: 0; }
+  .rr-cv-act button.danger { color: #f09a8c; }
   .rr-cv-close span { width: 22px; height: 22px; border-radius: 50%; border: 1px solid #b0904a; background: rgba(0,0,0,0.35); display: grid; place-items: center; font-size: 11px; }
 `;
 
@@ -323,6 +353,10 @@ export default function ChatSection({ height, onClose, glass = false }: { height
   // App only: a picture opened full screen (with a close button), and a list height worked out to fit the screen.
   const isApp = useIsApp();
   const [bigPic, setBigPic] = useState("");
+  // App only, on the Chat page itself: the Speakeasy look. Tapping a line opens a sheet (reactions and actions) instead of the little inline buttons.
+  const appUi = isApp && !height;
+  const [sheet, setSheet] = useState<Line | null>(null);
+  const [showTos, setShowTos] = useState(false);
   const [fit, setFit] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const picRef = useRef<HTMLInputElement>(null);
@@ -428,7 +462,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     let timer: number | undefined;
     const peek = async () => {
       if (document.visibilityState !== "visible") return;
-      let { since, crewSince } = seenMoments();
+            let { since, crewSince } = seenMoments();
       const friendsSince = friendsSeenAt();
       // Never looked at one of the rooms yet: count from now on, and remember that moment.
       if (!since) {
@@ -498,7 +532,8 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     const el = listRef.current;
     if (el && stick.current) el.scrollTop = el.scrollHeight;
   };
-    // Your own line shows at once while it is being sent, then the real one replaces it.
+
+  // Your own line shows at once while it is being sent, then the real one replaces it.
   const shown = useMemo(() => [...lines, ...pending], [lines, pending]);
 
   // Stay at the newest line, unless the player has scrolled up to read. The first draw jumps, later lines glide.
@@ -512,11 +547,18 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       const f = requestAnimationFrame(pinToBottom);
       return () => cancelAnimationFrame(f);
     }
-    const f = requestAnimationFrame(() => {
-      autoUntil.current = Date.now() + 500;
-      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-    });
-    return () => cancelAnimationFrame(f);
+    // Jump straight to the newest line. A smooth glide could be cut short by the scroll listener, which then
+    // decided you had scrolled up and stopped following. Pictures can change the height a moment later, so pin again.
+    autoUntil.current = Date.now() + 400;
+    el.scrollTop = el.scrollHeight;
+    const f = requestAnimationFrame(pinToBottom);
+    const t1 = window.setTimeout(pinToBottom, 120);
+    const t2 = window.setTimeout(pinToBottom, 400);
+    return () => {
+      cancelAnimationFrame(f);
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
   }, [shown]);
     // Names to offer after an @: the people who have spoken lately, newest first.
   const names = useMemo(() => {
@@ -650,7 +692,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     if (picRef.current) picRef.current.value = "";
     if (!file || uploading) return;
     setUploading(true);
-    setNote("");
+        setNote("");
     try {
       const form = new FormData();
       form.append("file", await shrinkPicture(file), file.name || "picture.jpg");
@@ -747,7 +789,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       if (ae && (ae.tagName === "TEXTAREA" || ae.tagName === "INPUT")) return;
       if (window.scrollY !== 0 || window.visualViewport?.offsetTop) window.scrollTo(0, 0);
     };
-        const backHome = () => {
+    const backHome = () => {
       pageHome();
       fitNow();
       window.clearTimeout(settle);
@@ -801,7 +843,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
   }, [bigPic]);
 
   return (
-    <div className="rr-cv" ref={rootRef}>
+    <div className={appUi ? "rr-cv app" : "rr-cv"} ref={rootRef}>
       <style>{CSS}</style>
       {bigPic && (
         <div
@@ -839,6 +881,111 @@ export default function ChatSection({ height, onClose, glass = false }: { height
         </div>
       )}
 
+      {appUi && sheet && (
+        <div role="dialog" aria-label="Message options" className="rr-cv-sheet" onClick={() => setSheet(null)}>
+          <div className="rr-cv-sheet-in" onClick={(e) => e.stopPropagation()}>
+            {!sheet.mine && (
+              <div className="rr-cv-rx">
+                {REACTIONS.map((e) => (
+                  <button
+                    key={e}
+                    type="button"
+                    onClick={() => {
+                      const id = sheet.id;
+                      setSheet(null);
+                      void act({ action: "react", id, emoji: e }, "");
+                    }}
+                  >
+                    {e}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="rr-cv-sheet-msg">
+              <b>{sheet.mine ? "You" : sheet.name}</b>
+              {picWords(sheet.body).length > 140 ? `${picWords(sheet.body).slice(0, 140)}…` : picWords(sheet.body)}
+            </div>
+            <div className="rr-cv-act">
+              <button
+                type="button"
+                onClick={() => {
+                  startReply(sheet);
+                  setSheet(null);
+                }}
+              >
+                Reply
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    void navigator.clipboard?.writeText(picWords(sheet.body));
+                    setNote("Copied.");
+                  } catch {
+                                        setNote("");
+                  }
+                  setSheet(null);
+                }}
+              >
+                Copy
+              </button>
+              {!sheet.mine && canPost && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const tag = `@${sheet.name} `;
+                    setText((t) => (t && !t.endsWith(" ") ? `${t} ` : t) + tag);
+                    setSheet(null);
+                    inputRef.current?.focus();
+                  }}
+                >
+                  Mention
+                </button>
+              )}
+              {!sheet.mine && (
+                <button
+                  type="button"
+                  className="danger"
+                  onClick={() => {
+                    const id = sheet.id;
+                    setSheet(null);
+                    void act({ action: "report", id }, "Reported. A moderator will look.");
+                  }}
+                >
+                  Report
+                </button>
+              )}
+              {!sheet.mine && sheet.role === "" && (
+                <button
+                  type="button"
+                  className="danger"
+                  onClick={() => {
+                    const n = sheet.name;
+                    setSheet(null);
+                    void act({ action: "block", name: n }, `${n} is blocked. Their chat lines and letters are hidden from you.`);
+                  }}
+                >
+                  Block
+                </button>
+              )}
+              {staff >= 2 && (
+                <button
+                  type="button"
+                  className="danger"
+                  onClick={() => {
+                    const id = sheet.id;
+                    setSheet(null);
+                    void act({ action: "delete", id }, "Removed.");
+                  }}
+                >
+                  Delete
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="rr-cv-head" style={glass ? { background: "linear-gradient(180deg, rgba(42,36,23,0.92), rgba(21,19,12,0.88))" } : undefined}>
         <span className="rr-cv-orn" aria-hidden="true">◆</span>
         <div>
@@ -862,7 +1009,17 @@ export default function ChatSection({ height, onClose, glass = false }: { height
             <span>✕</span>
           </button>
         )}
+        {appUi && (
+          <button type="button" className="rr-cv-close" onClick={() => setShowTos((v) => !v)} aria-label="About this chat">
+            <span>i</span>
+          </button>
+        )}
       </div>
+      {appUi && showTos && (
+        <div className="rr-cv-tos">
+          By chatting you agree to the <Link href="/termsofservice">Terms of Service</Link>. No abuse, hate or spam. Reported lines are reviewed and offenders are banned.
+        </div>
+      )}
 
       <div className="rr-cv-tabs">
         <button
@@ -957,8 +1114,10 @@ export default function ChatSection({ height, onClose, glass = false }: { height
             const prev = shown[i - 1];
             const newDay = !prev || dayKey(prev.at) !== dayKey(m.at);
             const grouped = !newDay && prev.name === m.name && new Date(m.at).getTime() - new Date(prev.at).getTime() < GROUP_MS;
-            const showOptions = open === m.id;
-            const tappable = !m.mine || staff >= 2;
+            const showOptions = open === m.id && !appUi;
+            const nxt = shown[i + 1];
+            const lastInGroup = !(nxt && dayKey(nxt.at) === dayKey(m.at) && nxt.name === m.name && new Date(nxt.at).getTime() - new Date(m.at).getTime() < GROUP_MS);
+            const tappable = appUi ? !m.id.startsWith("tmp-") : !m.mine || staff >= 2;
             const staffLine = m.role !== "";
             const pointsAtMe =
               !m.mine && (Boolean(m.reply?.mine) || (meLower !== "" && (m.body.toLowerCase().match(/@[a-z0-9_]+/g) ?? ([] as string[])).includes(`@${meLower}`)));
@@ -968,7 +1127,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                 {newDay && <div className="rr-cv-day">{dayLabel(m.at)}</div>}
 
                 <div data-mid={m.id} className={m.id.startsWith("tmp-") ? "rr-cv-row pop" : "rr-cv-row"} style={{ flexDirection: m.mine ? "row-reverse" : "row", marginTop: grouped ? 2 : newDay ? 4 : 10 }}>
-                  <div style={{ width: 28, flexShrink: 0 }}>{!grouped && !m.mine && <Avatar name={m.name} role={m.role} />}</div>
+                  <div style={{ width: 28, flexShrink: 0 }}>{(appUi ? lastInGroup : !grouped) && !m.mine && <Avatar name={m.name} role={m.role} />}</div>
                                     <div style={{ maxWidth: "80%", minWidth: 0, display: "flex", flexDirection: "column", alignItems: m.mine ? "flex-end" : "flex-start" }}>
                     {!grouped && !m.mine && (
                       <div style={{ display: "flex", alignItems: "center", gap: 5, margin: "0 5px 2px", fontSize: 11 }}>
@@ -997,13 +1156,13 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                               overflow: "hidden",
                               textOverflow: "ellipsis",
                               whiteSpace: "nowrap",
-                                                            background: "rgba(0,0,0,0.25)"
+                              background: "rgba(0,0,0,0.25)"
                             }}
                           >
                             {m.crew}
                           </span>
                         )}
-                        <span style={{ color: "#8a8268", fontSize: 10 }}>{m.rank}</span>
+                                                <span style={{ color: "#8a8268", fontSize: 10 }}>{m.rank}</span>
                       </div>
                     )}
 
@@ -1020,10 +1179,15 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                             if (!t || t.id !== m.id) return;
                             if (Math.abs(e.clientX - t.x) > 10 || Math.abs(e.clientY - t.y) > 10) return;
                             if (Date.now() - lastScroll.current < 250) return;
-                            setOpen((cur) => (cur === m.id ? "" : m.id));
+                            if (appUi) setSheet(m);
+                            else setOpen((cur) => (cur === m.id ? "" : m.id));
                           }}
                           style={{
-                            borderRadius: m.mine ? (grouped ? "15px 6px 6px 15px" : "15px 15px 4px 15px") : grouped ? "6px 15px 15px 6px" : "15px 15px 15px 4px",
+                            borderRadius: appUi
+                              ? m.mine
+                                ? `18px ${grouped ? 6 : 18}px ${lastInGroup ? 18 : 6}px 18px`
+                                : `${grouped ? 6 : 18}px 18px 18px ${lastInGroup ? 18 : 6}px`
+                              : m.mine ? (grouped ? "15px 6px 6px 15px" : "15px 15px 4px 15px") : grouped ? "6px 15px 15px 6px" : "15px 15px 15px 4px",
                             background: glass
                               ? m.mine
                                 ? "linear-gradient(180deg, rgba(74,108,60,0.88), rgba(52,80,42,0.86))"
@@ -1052,7 +1216,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                           {renderLine(m.body, meLower, known, isApp ? setBigPic : undefined)}
                           {staff >= 2 && m.reports > 0 && <span style={{ color: "#f0988a", fontSize: 11 }}> ⚑{m.reports}</span>}
                         </div>
-                      {!m.mine && !m.id.startsWith("tmp-") && (
+                      {!appUi && !m.mine && !m.id.startsWith("tmp-") && (
                         <button
                           type="button"
                           aria-label="React"
@@ -1065,7 +1229,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                     </div>
 
                     {(m.reacts ?? []).length > 0 && (
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 3, margin: "2px 4px 0", justifyContent: m.mine ? "flex-end" : "flex-start" }}>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 3, margin: appUi ? "-5px 8px 0" : "2px 4px 0", position: "relative", justifyContent: m.mine ? "flex-end" : "flex-start" }}>
                         {(m.reacts ?? []).map((r) => (
                           <button
                             key={r.e}
@@ -1079,7 +1243,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                       </div>
                     )}
 
-                    <div style={{ margin: "2px 6px 0", fontSize: 9, color: "#7f785f" }}>{clock(m.at)}</div>
+                    {(!appUi || lastInGroup) && <div style={{ margin: "2px 6px 0", fontSize: appUi ? 10 : 9, color: "#7f785f" }}>{clock(m.at)}</div>}
                     {picker === m.id && !m.mine && (
                       <div style={{ display: "flex", gap: 2, margin: "3px 2px 0", padding: "2px 4px", borderRadius: 999, border: `1px solid ${BORDER}`, background: "rgba(14,20,17,0.95)" }}>
                         {REACTIONS.map((e) => (
@@ -1183,6 +1347,13 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                   aria-label="Chat message"
                   autoComplete="off"
                   enterKeyHint="send"
+                  onKeyDown={(e) => {
+                    // The keyboard's Send / Return key sends the message and keeps the keyboard up.
+                    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      void send();
+                    }
+                  }}
                   onFocus={() => {
                     stick.current = true;
                     window.setTimeout(pinToBottom, 300);
@@ -1206,13 +1377,15 @@ export default function ChatSection({ height, onClose, glass = false }: { height
               You can read the chat, but you need a verified e-mail address to post. Open the Account tab in your profile to get the link.
             </div>
           )}
-          <div style={{ fontSize: 9, color: "#7f785f", textAlign: "center", marginTop: 6, lineHeight: 1.3 }}>
-            By chatting you agree to the{" "}
-            <Link href="/termsofservice" style={{ color: "#9d9577" }}>
-              Terms of Service
-            </Link>
-            . No abuse, hate or spam. Reported lines are reviewed and offenders are banned.
-          </div>
+          {!appUi && (
+            <div style={{ fontSize: 9, color: "#7f785f", textAlign: "center", marginTop: 6, lineHeight: 1.3 }}>
+              By chatting you agree to the{" "}
+              <Link href="/termsofservice" style={{ color: "#9d9577" }}>
+                Terms of Service
+              </Link>
+              . No abuse, hate or spam. Reported lines are reviewed and offenders are banned.
+            </div>
+          )}
         </div>
       </div>
     </div>
