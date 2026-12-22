@@ -12,9 +12,12 @@ type Props = {
   app?: boolean; // the app menu: timers drawn as little gold cards
 };
 
+// The last timers fetched, kept while the game is open, so the menu shows them the moment it opens instead of popping in.
+let cache: { rows: TimerRow[]; at: number } | null = null;
+
 export default function MenuTimers({ onGo, desktop = false, active = true, app = false }: Props) {
-  const [rows, setRows] = useState<TimerRow[] | null>(null);
-  const [loadedAt, setLoadedAt] = useState(0);
+  const [rows, setRows] = useState<TimerRow[] | null>(cache ? cache.rows : null);
+  const [loadedAt, setLoadedAt] = useState(cache ? cache.at : 0);
   const [, setTick] = useState(0);
 
   const load = useCallback(async () => {
@@ -24,8 +27,11 @@ export default function MenuTimers({ onGo, desktop = false, active = true, app =
       const j = await r.json();
       const show: string[] = Array.isArray(j.show) ? j.show : [];
       const all: TimerRow[] = Array.isArray(j.timers) ? j.timers : [];
-      setRows(all.filter((t) => show.includes(t.key)));
-      setLoadedAt(Date.now());
+      const picked = all.filter((t) => show.includes(t.key));
+      const at = Date.now();
+      cache = { rows: picked, at };
+      setRows(picked);
+      setLoadedAt(at);
     } catch {
       /* keep what is on screen */
     }
