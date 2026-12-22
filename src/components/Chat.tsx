@@ -346,6 +346,8 @@ export default function ChatSection({ height, onClose, glass = false }: { height
   // Otherwise a tap that stops a scroll, or a line that slides under your thumb, opened menus you never touched.
   const tapStart = useRef<{ x: number; y: number; id: string } | null>(null);
   const lastScroll = useRef(0);
+  // When the player last put a finger (or wheel) on the list. Only scrolling by hand can mean "I'm reading older lines".
+  const lastTouch = useRef(0);
   const [me, setMe] = useState("");
   const [pending, setPending] = useState<Line[]>([]);
   const [fresh, setFresh] = useState(0);
@@ -553,12 +555,19 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     if (!appUi) return;
     let alive = true;
     let timer: number | undefined;
+    let n = 0;
     const tick = async () => {
       if (document.visibilityState === "visible") {
         try {
           const q = `channel=${channel}${channel === "friends" && friend ? `&with=${encodeURIComponent(friend)}` : ""}`;
-          const r = await fetch(`/api/chat/extras?${q}`, { cache: "no-store" });
-          if (r.ok && alive) {
+          // Every tick asks who is typing (cheap); every fifth also asks who is online and what is pinned.
+          const light = n++ % 5 !== 0;
+          const r = await fetch(`/api/chat/extras?${q}${light ? "&light=1" : ""}`, { cache: "no-store" });
+          if (r.ok && alive && light) {
+            const d = await r.json();
+            const typing: string[] = Array.isArray(d.typing) ? d.typing.filter((x: unknown): x is string => typeof x === "string") : [];
+            setExtras((x) => (x.typing.join("|") === typing.join("|") ? x : { ...x, typing }));
+          } else if (r.ok && alive) {
             const d = await r.json();
             setExtras({
               online: d.online && typeof d.online.count === "number" ? { count: d.online.count, people: Array.isArray(d.online.people) ? d.online.people : [] } : { count: 0, people: [] },
@@ -570,7 +579,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
           // Try again on the next tick.
         }
       }
-      if (alive) timer = window.setTimeout(tick, 3000);
+      if (alive) timer = window.setTimeout(tick, 1200);
     };
     tick();
     return () => {
@@ -579,9 +588,9 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     };
   }, [appUi, channel, friend]);
 
-  // Tells the others you are typing (at most once every three seconds).
+  // Tells the others you are typing (at most once every two seconds).
   const noteTyping = () => {
-    if (!appUi || Date.now() - lastTyped.current < 3000) return;
+    if (!appUi || Date.now() - lastTyped.current < 2000) return;
     lastTyped.current = Date.now();
     fetch("/api/chat/extras", {
       method: "POST",
@@ -810,6 +819,14 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     stick.current = true;
     setFresh(0);
     inputRef.current?.focus();
+    if (appUi) {
+      lastTyped.current = 0;
+      fetch("/api/chat/extras", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "stop", channel, with: channel === "friends" ? friend : "" })
+      }).catch(() => {});
+    }
     const extraArgs: Record<string, string> = channel === "friends" ? { with: friend } : {};
     const ok = await act(quoted ? { action: "send", body: t, channel, replyTo: quoted.id, ...extraArgs } : { action: "send", body: t, channel, ...extraArgs }, "");
     setPending((p) => p.filter((x) => x.id !== tmp));
@@ -1172,9 +1189,19 @@ export default function ChatSection({ height, onClose, glass = false }: { height
             lastScroll.current = Date.now();
             if (Date.now() < autoUntil.current) return;
             const el = e.currentTarget;
-            stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
-            if (stick.current) setFresh(0);
+            const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+            // A scroll nobody touched (new lines, pictures loading, the box resizing) never counts as reading back.
+            if (atBottom) {
+              stick.current = true;
+              setFresh(0);
+            } else if (Date.now() - lastTouch.current < 1500) {
+              stick.current = false;
+            }
           }}
+          onTouchStart={() => (lastTouch.current = Date.now())}
+          onTouchMove={() => (lastTouch.current = Date.now())}
+          onTouchEnd={() => (lastTouch.current = Date.now())}
+          onWheel={() => (lastTouch.current = Date.now())}
           style={height ? { height, minHeight: 120 } : isApp && fit ? { height: fit, minHeight: 160 } : undefined}
         >
           {channel === "friends" && !friend ? (
