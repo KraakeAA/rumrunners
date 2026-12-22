@@ -26,7 +26,7 @@ const PILLS = ["Back-Street", "Hot-Wire", "Garage", "Special"];
 
 function JobPicture({ level }: { level: number }) {
   const [attempt, setAttempt] = useState(0);
-  const files = [`level-${level}.webp`, `level-${level}.jpg`, `level-${level}.png`];
+  const files = [`app-level-${level}.webp`, `level-${level}.webp`, `level-${level}.jpg`, `level-${level}.png`];
   if (attempt >= files.length) return null;
   return (
     // eslint-disable-next-line @next/next/no-img-element
