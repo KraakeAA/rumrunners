@@ -7,6 +7,8 @@ import { energyCostFor } from "@/lib/training";
 import { theftEnergy } from "@/lib/game";
 import { FREE_ENERGY } from "@/lib/testing";
 import HalfTimerBadge, { useHalfTimers } from "@/components/HalfTimerBadge";
+import { useIsApp } from "@/lib/useIsApp";
+import AutoTheftApp from "@/components/AutoTheftApp";
 
 type TheftResult = {
   success: boolean;
@@ -250,7 +252,7 @@ function LevelBanner({ level, name, locked, unlock }: { level: number; name: str
           justifyContent: "space-between",
           gap: 8,
           padding: "0 8px",
-          background: "linear-gradient(90deg, rgba(0,0,0,0.7), rgba(0,0,0,0.15))",
+                    background: "linear-gradient(90deg, rgba(0,0,0,0.7), rgba(0,0,0,0.15))",
         }}
       >
         <span
@@ -335,6 +337,7 @@ export default function AutoTheftSection({
   onResult,
 }: Props) {
   const half = useHalfTimers().active;
+  const isApp = useIsApp();
   const [notices, setNotices] = useState<string[]>([]);
   const [practice, setPractice] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState(false);
@@ -424,8 +427,7 @@ export default function AutoTheftSection({
       setBusy(false);
     }
   }
-
-  return (
+    return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       {result && <TheftPopup result={result} onClose={() => setResult(null)} />}
 
@@ -512,6 +514,32 @@ export default function AutoTheftSection({
         <div style={{ ...panel, padding: 8, textAlign: "center", color: "#e0584f" }}>{error}</div>
       )}
 
+      {isApp ? (
+        <AutoTheftApp
+          currentCity={currentCity}
+          rows={THEFT_LEVELS.map((l) => {
+            const locked = !isAdmin && rankLevel < l.minRank;
+            const wait = isAdmin ? 0 : theftLeft(l.level);
+            const levelEnergy = FREE_ENERGY ? 0 : energyCostFor(theftEnergy(l.minRank, l.level), staminaLevel);
+            const tired = !isAdmin && !FREE_ENERGY && energy < levelEnergy;
+            const jailed = !isAdmin && jailLeft > 0;
+            return {
+              level: l.level,
+              name: l.name,
+              locked,
+              unlock: rankForLevel(l.minRank),
+              energy: levelEnergy,
+              tired,
+              wait: waitWords((THEFT_COOLDOWNS[l.level] ?? 180) / (half ? 2 : 1)),
+              half,
+              chance: theftChance(l, practice[String(l.level)] ?? 0),
+              label: jailed ? "Jailed" : wait > 0 ? countdown(wait) : tired ? "No energy" : "Steal",
+              disabled: busy || locked || wait > 0 || tired || jailed || CARS.length === 0,
+            };
+          })}
+          onSteal={steal}
+        />
+      ) : (
       <div style={{ ...panel, marginBottom: 6 }}>
         <div style={barStyle}>Auto Theft</div>
         <HalfTimerBadge what="auto theft" />
@@ -564,6 +592,7 @@ export default function AutoTheftSection({
           {currentCity} streets · your cars are on the Cars page
         </div>
       </div>
+      )}
     </div>
   );
 }
