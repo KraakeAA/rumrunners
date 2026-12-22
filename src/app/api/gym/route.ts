@@ -1,4 +1,5 @@
 import { hasPerk } from "@/lib/crew-perks";
+import { memberLevel, perksOf } from "@/lib/bank-member";
 import { NextResponse } from "next/server";
 import { gymFactor } from "@/lib/brothel-server";
 import { boostNow } from "@/lib/speakeasy";
@@ -92,7 +93,7 @@ export async function POST(req: Request) {
       if (regen.energy < energyCost) throw new Refuse("You don't have enough energy for that session.");
 
       // Fighter's Brandy from the Speakeasy: 20% more XP while it lasts.
-      const xp = Math.round(session.xp * (1 + boostNow(me.suppliesUsedAt, "gym", now.getTime()) + ((await hasPerk(tx, me.crewId, "gym", now.getTime())) ? 0.1 : 0))); // the Gym deal crew perk
+      const xp = Math.round(session.xp * (1 + boostNow(me.suppliesUsedAt, "gym", now.getTime()) + ((await hasPerk(tx, me.crewId, "gym", now.getTime())) ? 0.1 : 0) + (perksOf(await memberLevel(tx, me.id, now.getTime()))?.gym ?? 0))); // the Gym deal crew perk, and bank membership
       const updated = await tx.player.update({
         where: { id: me.id },
         data: {
