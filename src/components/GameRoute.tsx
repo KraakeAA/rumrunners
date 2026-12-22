@@ -1,5 +1,7 @@
 "use client";
 
+import TesterMoney from "@/components/TesterMoney";
+import TesterKit from "@/components/TesterKit";
 import { useGame } from "@/components/GameContext";
 
 import AdminSection from "@/components/AdminSection";
@@ -7,7 +9,6 @@ import ReferralAdmin from "@/components/ReferralAdmin";
 import BanAppeals from "@/components/BanAppeals";
 import AutoTheftSection from "@/components/AutoTheft";
 import BankSection from "@/components/BankSection";
-import TesterMoney from "@/components/TesterMoney";
 import CrewSection from "@/components/CrewSection";
 import EscrowSection from "@/components/EscrowSection";
 import GoldHub, { GoldTabs, type GoldTab } from "@/components/GoldHub";
@@ -17,10 +18,11 @@ import GymnasiumSection from "@/components/Gymnasium";
 import JailSection from "@/components/Jail";
 import ChatSection from "@/components/Chat";
 import MailboxSection from "@/components/Mailbox";
+import MailApp from "@/components/MailApp";
+import { useIsApp } from "@/lib/useIsApp";
 import OrganisedCrimeSection from "@/components/OrganisedCrime";
 import SendLetterSection from "@/components/SendLetter";
 import WhackSection from "@/components/WhackSection";
-import TesterKit from "@/components/TesterKit";
 import { TravelSection } from "@/components/Travel";
 import { BulletFactorySection } from "@/components/Venues";
 import StockMarketSection from "@/components/StockMarket";
@@ -48,6 +50,7 @@ export type GamePage =
 // A page that needs more from the game frame than cash, for example /travel.
 export default function GameRoute({ page, tab }: { page: GamePage; tab?: GoldTab }) {
   const g = useGame();
+  const isApp = useIsApp();
 
   if (page === "Auto Theft") {
     return (
@@ -86,6 +89,9 @@ export default function GameRoute({ page, tab }: { page: GamePage; tab?: GoldTab
   if (page === "Crew") return <CrewSection onCash={g.setMoney} isAdmin={g.isAdmin} playerId={g.playerId} />;
   if (page === "Chat") return <ChatSection />;
   if (page === "Mailbox") {
+    if (isApp) {
+      return <MailApp onOpenOc={() => g.go("Organised Crime")} refreshKey={g.latestMailId} onChanged={g.mailChanged} />;
+    }
     return (
       <MailboxSection
         onOpenOc={() => g.go("Organised Crime")}
