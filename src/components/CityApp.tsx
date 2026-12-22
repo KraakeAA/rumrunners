@@ -4,6 +4,7 @@
 // Venues.tsx builds the data and hands it over; nothing here talks to the server.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import PlayingNow from "@/components/PlayingNow";
 
 export type AppTile = {
   key: string;
@@ -13,6 +14,8 @@ export type AppTile = {
   note?: string;
   wealth: string | null;
   best?: boolean;
+  // How many players are at this casino right now (casinos only).
+  playing?: number;
 };
 
 const GOLD = "#e4c04d";
@@ -238,9 +241,9 @@ export function AppCityCard({
                 border: "1px solid transparent",
                 background: t.best
                   ? "linear-gradient(180deg, #213a29, #17241c) padding-box, linear-gradient(135deg, #8fe08a, #2f5a30 50%, #6fcf6f) border-box"
-                                    : forSale
+                  : forSale
                     ? "linear-gradient(180deg, #2a2a1f, #1a1d17) padding-box, linear-gradient(135deg, #e4c04d, #5a4d28 50%, #b0904a) border-box"
-                    : "linear-gradient(180deg, #25312b, #181f1b) padding-box, linear-gradient(135deg, #4a5a4f, #262e29 55%, #3d4a41) border-box",
+                                      : "linear-gradient(180deg, #25312b, #181f1b) padding-box, linear-gradient(135deg, #4a5a4f, #262e29 55%, #3d4a41) border-box",
                 boxShadow: t.best ? "0 3px 10px rgba(111,207,111,0.18)" : "0 3px 8px rgba(0,0,0,0.4)"
               }}
             >
@@ -264,6 +267,7 @@ export function AppCityCard({
                   </span>
                 </span>
                 <span style={{ minWidth: 0, flex: 1, fontSize: 10.5, color: MUTED, lineHeight: 1.2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.label}</span>
+                {t.playing !== undefined && <PlayingNow n={t.playing} short />}
                 {t.best && (
                   <span style={{ flex: "0 0 auto", padding: "0 5px", borderRadius: 999, background: "#6fcf6f", color: "#0e2a14", fontSize: 8.5, fontWeight: 800, letterSpacing: 0.7, lineHeight: "13px" }}>TOP</span>
                 )}
