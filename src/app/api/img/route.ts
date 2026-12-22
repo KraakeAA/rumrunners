@@ -19,7 +19,7 @@ function sniff(b: Buffer): string | null {
 type Row = { id: string; size: number; createdAt: Date };
 
 // Of these pictures, the ones not used in any post, topic, letter or chat line of this player's.
-async function unused(userId: string, rows: Row[]): Promise<Row[]> {
+async function unused(userId: string, rows: Row[], ignoreChat = false): Promise<Row[]> {
   if (rows.length === 0) return [];
   const me = await prisma.player.findUnique({ where: { userId }, select: { id: true, username: true, profilePictureUrl: true, profileQuote: true } });
   if (!me) return rows;
@@ -31,7 +31,7 @@ async function unused(userId: string, rows: Row[]): Promise<Row[]> {
     prisma.chatMessage.findMany({ where: { authorId: me.id, OR: any }, select: { body: true } })
   ]);
   // A picture set as the profile picture, or shown in the profile quote, counts as used too.
-  const used = [...posts, ...topics, ...mails, ...chats].map((x) => x.body).join("\n") + "\n" + (me.profilePictureUrl ?? "") + "\n" + (me.profileQuote ?? "");
+  const used = [...posts, ...topics, ...mails, ...(ignoreChat ? [] : chats)].map((x) => x.body).join("\n") + "\n" + (me.profilePictureUrl ?? "") + "\n" + (me.profileQuote ?? "");
   return rows.filter((r) => !used.includes(`/api/img/${r.id}`));
 }
 
@@ -91,14 +91,18 @@ export async function POST(req: Request) {
   }
 
   // Tidy up: pictures that were uploaded over a day ago and never used are thrown away.
+  // A picture that was only ever sent in chat is thrown away after a day too, so chat pictures do not pile up.
   const old = await prisma.userImage.findMany({
     where: { ownerId: userId, createdAt: { lt: new Date(Date.now() - 24 * 3600 * 1000) } },
     select: { id: true, size: true, createdAt: true }
   });
-  const stale = await unused(userId, old);
+  const stale = await unused(userId, old, true);
   if (stale.length) await prisma.userImage.deleteMany({ where: { id: { in: stale.map((r) => r.id) }, ownerId: userId } });
 
-  const count = await prisma.userImage.count({ where: { ownerId: userId } });
+  // Only pictures kept in a post, letter or profile count towards the limit. Chat-only pictures do not.
+  const all = await prisma.userImage.findMany({ where: { ownerId: userId }, select: { id: true, size: true, createdAt: true } });
+  const chatOnly = await unused(userId, all, true);
+  const count = all.length - chatOnly.length;
   if (count >= MAX_IMAGES) {
     return NextResponse.json({ error: `You can keep ${MAX_IMAGES} pictures. Delete one first.` }, { status: 400 });
   }
