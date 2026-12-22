@@ -70,6 +70,7 @@ export default function AppTabBar() {
   const router = useRouter();
   const [signedIn, setSignedIn] = useState(false);
   const [unread, setUnread] = useState(0);
+  const [bootSpike, setBootSpike] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
   const show = signedIn && !NO_BAR.test(pathname);
@@ -97,6 +98,7 @@ export default function AppTabBar() {
         const d = await r.json();
         setSignedIn(true);
         setUnread(Number(d.unreadMail) || 0);
+        setBootSpike(!!d.bootSpike);
       } catch {
         /* try again next time */
       }
@@ -135,6 +137,8 @@ export default function AppTabBar() {
     };
   }, []);
 
+  // A booze is spiking where you stand: the Bootlegging tab glows gold until you open it.
+  const spikeTab = bootSpike && pathname !== "/bootlegging";
   const activeKey = menuOpen ? "menu" : (TABS.find((t) => t.href === pathname)?.key ?? "menu");
   const activeIndex = TABS.findIndex((t) => t.key === activeKey);
 
@@ -154,7 +158,7 @@ export default function AppTabBar() {
       <style>{`
         .rr-app-bar { display: none; }
         @keyframes rr-tab-glow {
-          0%, 100% { filter: drop-shadow(0 0 1px rgba(255, 224, 138, 0.5)); }
+                  0%, 100% { filter: drop-shadow(0 0 1px rgba(255, 224, 138, 0.5)); }
           50% { filter: drop-shadow(0 0 7px rgba(255, 224, 138, 1)); }
         }
         .rr-tab-chat-new svg { animation: rr-tab-glow 1.5s ease-in-out infinite; }
@@ -167,6 +171,11 @@ export default function AppTabBar() {
           0%, 100% { filter: drop-shadow(0 0 1px rgba(90, 170, 255, 0.5)); }
           50% { filter: drop-shadow(0 0 8px rgba(90, 170, 255, 1)); }
         }
+        @keyframes rr-tab-glow-spike {
+          0%, 100% { filter: drop-shadow(0 0 1px rgba(240, 200, 100, 0.5)); }
+          50% { filter: drop-shadow(0 0 8px rgba(240, 200, 100, 1)); }
+        }
+        .rr-tab-spike svg { animation: rr-tab-glow-spike 1.3s ease-in-out infinite; }
         .rr-tab-chat-crew svg { animation: rr-tab-glow-crew 1.1s ease-in-out infinite; }
         @media (display-mode: standalone) and (max-width: 900px) {
           body.rr-app-bar-on .rr-app-bar { display: block; }
@@ -218,7 +227,7 @@ export default function AppTabBar() {
                 type="button"
                 aria-label={t.label}
                 aria-current={active ? "page" : undefined}
-                className={t.key === "chat" && crewAt > 0 ? "rr-tab-chat-new rr-tab-chat-crew" : t.key === "chat" && chatAt > 0 ? "rr-tab-chat-new rr-tab-chat-at" : t.key === "chat" && chatNew > 0 ? "rr-tab-chat-new" : undefined}
+                className={t.key === "chat" && crewAt > 0 ? "rr-tab-chat-new rr-tab-chat-crew" : t.key === "chat" && chatAt > 0 ? "rr-tab-chat-new rr-tab-chat-at" : t.key === "chat" && chatNew > 0 ? "rr-tab-chat-new" : t.key === "bootlegging" && spikeTab ? "rr-tab-spike" : undefined}
                 onClick={() => tap(t.key, t.href)}
                 style={{
                   position: "relative",
@@ -230,7 +239,7 @@ export default function AppTabBar() {
                   padding: 0,
                   border: 0,
                   background: "transparent",
-                  color: t.key === "chat" && crewAt > 0 ? "#8cc8ff" : t.key === "chat" && chatAt > 0 ? "#ff8a78" : t.key === "chat" && chatNew > 0 ? "#ffe08a" : active ? "#f4d77a" : "#b7ad93",
+                  color: t.key === "chat" && crewAt > 0 ? "#8cc8ff" : t.key === "chat" && chatAt > 0 ? "#ff8a78" : t.key === "chat" && chatNew > 0 ? "#ffe08a" : t.key === "bootlegging" && spikeTab ? "#f0c864" : active ? "#f4d77a" : "#b7ad93",
                   fontSize: 9.5,
                   lineHeight: 1.1,
                   cursor: "pointer"
@@ -261,6 +270,12 @@ export default function AppTabBar() {
                   >
                     {crewAt > 0 || chatAt > 0 ? "@" : chatNew > 9 ? "9+" : chatNew}
                   </span>
+                )}
+                {t.key === "bootlegging" && spikeTab && (
+                  <span
+                    aria-hidden="true"
+                    style={{ position: "absolute", top: 5, left: "calc(50% + 7px)", width: 9, height: 9, borderRadius: "50%", background: "#f0c864", boxShadow: "0 0 7px rgba(240, 200, 100, 0.95)" }}
+                  />
                 )}
                 {t.key === "mailbox" && unread > 0 && (
                   <span
