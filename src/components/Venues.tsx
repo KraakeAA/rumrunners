@@ -1026,9 +1026,9 @@ export function CitiesSection() {
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
-      <div style={{ ...barStyle, padding: "3px 8px", fontSize: 13, borderBottom: 0, border: "1px solid #b0904a" }}>Cities</div>
+      <div style={{ ...barStyle, padding: "3px 8px", fontSize: 13, borderBottom: 0, border: "1px solid #b0904a", borderRadius: "10px 10px 0 0" }}>Cities</div>
 
-      <div style={{ marginTop: 3, border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25" }}>
+      <div style={{ marginTop: 3, border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25", borderRadius: "0 0 10px 10px", overflow: "hidden" }}>
         <TitleRow label="Nation Don" name={data.boss} tone="gold" />
       </div>
 
