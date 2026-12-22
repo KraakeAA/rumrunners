@@ -105,3 +105,8 @@
     pointer-events: none;
   }
 }
+
+/* App only (used by the swipeable city cards): hide the sideways scroll bar. */
+.rr-city-scroll::-webkit-scrollbar {
+  display: none;
+}
