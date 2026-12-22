@@ -7,7 +7,7 @@ import { staffLevel } from "@/lib/staff";
 // Typing is kept in memory only (it lasts a few seconds), so it resets on a deploy and costs the database nothing.
 
 const ONLINE_MS = 5 * 60 * 1000;
-const TYPING_MS = 5_000;
+const TYPING_MS = 4_000;
 const PIN_KEY = "chatPinned";
 const PIN_MAX = 140;
 
@@ -57,6 +57,9 @@ export async function GET(req: Request) {
     }
   }
 
+  // The quick poll only wants who is typing, which is held in memory, so the database is left alone.
+  if (params.get("light") === "1") return NextResponse.json({ typing }, { headers: { "Cache-Control": "no-store" } });
+
   const since = new Date(Date.now() - ONLINE_MS);
   const where = { updatedAt: { gte: since }, incognito: false, health: { gt: 0 } };
   const [count, rows, pin] = await Promise.all([
@@ -88,6 +91,13 @@ export async function POST(req: Request) {
     const people = store.get(room) ?? new Map<string, number>();
     people.set(player.username, Date.now());
     store.set(room, people);
+    return NextResponse.json({ ok: true });
+  }
+
+  if (body?.action === "stop") {
+    const channel = typeof body.channel === "string" ? body.channel : "global";
+    const room = roomOf(channel, player.username, typeof body.with === "string" ? body.with : "", player.crewId);
+    if (room) store.get(room)?.delete(player.username);
     return NextResponse.json({ ok: true });
   }
 
