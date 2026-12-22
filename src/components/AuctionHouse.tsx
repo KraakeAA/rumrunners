@@ -88,7 +88,7 @@ function Plate({ text }: { text: string }) {
         maxWidth: "100%",
         boxSizing: "border-box",
         padding: "0 5px 1px",
-        borderRadius: 2,
+        borderRadius: 8,
         background: "linear-gradient(180deg, #1c1c1a, #0b0b0a)",
         border: "1.5px solid #d9d3bb",
         color: "#f4eed8",
@@ -248,7 +248,7 @@ const heatWord = (z: string) => (z === "red" ? "Hot" : z === "amber" ? "Warm" : 
 function useAuction<T extends { page: number; money: number }>(url: string, onCash: (money: number) => void) {
   const [data, setData] = useState<T | null>(null);
   const [page, setPage] = useState(1);
-  const [busy, setBusy] = useState(false);
+    const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [good, setGood] = useState(false);
 
@@ -498,7 +498,7 @@ function ItemsTab({ onCash }: { onCash: (money: number) => void }) {
                 )
               }
             >
-              <div style={lotName}>{l.name}</div>
+                            <div style={lotName}>{l.name}</div>
               <div style={lotLine}>
                 {l.line}
                 <br />
@@ -748,7 +748,7 @@ function Scene({ speech, cur, enter, children }: { speech: string; cur: LiveLot 
         <div style={{ position: "absolute", left: "12%", right: "12%", bottom: 4, height: "clamp(96px, 46%, 190px)" }}>
           <div style={{ position: "absolute", left: "6%", right: "6%", bottom: 0, height: "46%", borderRadius: "50%", background: "radial-gradient(ellipse, rgba(255,226,160,0.5), rgba(255,226,160,0) 70%)" }} />
           {cur && (
-            <Slide key={cur.id} enter={enter}>
+                  <Slide key={cur.id} enter={enter}>
               <LotArt lot={cur} size={104} />
             </Slide>
           )}
@@ -998,7 +998,7 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
                   <button type="button" onClick={() => setShowCustom(!showCustom)} style={chipBtn(true, showCustom)}>
                     <span style={{ fontSize: 8, letterSpacing: 0.5, opacity: 0.8 }}>{showCustom ? "Close" : "Your"}</span>
                     <span>Own bid</span>
-                  </button>
+                                      </button>
                 </div>
                 {showCustom && (
                   <div style={{ display: "flex", gap: 5, marginTop: 5 }}>
