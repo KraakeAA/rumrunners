@@ -166,7 +166,7 @@ function renderBody(body: string, meLower: string, known: Set<string>) {
       const n = part.slice(1).toLowerCase();
       if (n === meLower) {
         return (
-          <span key={i} style={{ color: "#ffe9a8", fontWeight: 700, background: "rgba(217,185,95,0.25)", borderRadius: 4, padding: "0 3px" }}>
+          <span key={i} style={{ color: "#ffe9a8", fontWeight: 700, background: "rgba(217,185,95,0.25)", borderRadius: 8, padding: "0 3px" }}>
             {part}
           </span>
         );
@@ -248,7 +248,7 @@ const CSS = `
   .rr-cv-ment button { display: block; width: 100%; text-align: left; padding: 8px 12px; font-size: 13px; font-family: inherit; color: #f1e8d3; background: transparent; border: 0; border-top: 1px solid rgba(176,144,74,0.25); cursor: pointer; }
   .rr-cv-ment button:first-child { border-top: 0; }
   .rr-cv-ment button:active { background: rgba(217,185,95,0.2); }
-  .rr-cv-empty { text-align: center; padding-top: 44px; color: #8f8670; }
+    .rr-cv-empty { text-align: center; padding-top: 44px; color: #8f8670; }
   .rr-cv-empty b { display: block; font-family: Georgia, serif; font-weight: 400; font-size: 15px; letter-spacing: 2px; color: #cdbb85; margin: 6px 0 3px; text-transform: uppercase; }
   .rr-cv-foot { border-top: 1px solid rgba(176,144,74,0.45); padding: 8px 9px 6px; }
   .rr-cv-page { height: calc(100dvh - 298px); min-height: 280px; }
@@ -268,6 +268,7 @@ const CSS = `
   .rr-cv-close { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 0; background: transparent; color: #f3e6bd; font-size: 14px; cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
   .rr-cv-close span { width: 22px; height: 22px; border-radius: 50%; border: 1px solid #b0904a; background: rgba(0,0,0,0.35); display: grid; place-items: center; font-size: 11px; }
 `;
+
 // The global chat: everyone in the game, one room. Lines are fetched every few seconds while the page is open.
 export default function ChatSection({ height, onClose, glass = false }: { height?: string; onClose?: () => void; glass?: boolean } = {}) {
   const [lines, setLines] = useState<Line[]>([]);
@@ -497,7 +498,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
     });
     return () => cancelAnimationFrame(f);
-  }, [shown]);
+      }, [shown]);
     // Names to offer after an @: the people who have spoken lately, newest first.
   const names = useMemo(() => {
     const seen = new Set<string>();
@@ -667,7 +668,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     setFresh(0);
     inputRef.current?.focus();
     const extraArgs: Record<string, string> = channel === "friends" ? { with: friend } : {};
-        const ok = await act(quoted ? { action: "send", body: t, channel, replyTo: quoted.id, ...extraArgs } : { action: "send", body: t, channel, ...extraArgs }, "");
+    const ok = await act(quoted ? { action: "send", body: t, channel, replyTo: quoted.id, ...extraArgs } : { action: "send", body: t, channel, ...extraArgs }, "");
     setPending((p) => p.filter((x) => x.id !== tmp));
     // If it didn't go, put the words back so nothing is lost.
     if (!ok) {
@@ -747,7 +748,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
           }}
           style={height ? { height, minHeight: 120 } : undefined}
         >
-          {channel === "friends" && !friend ? (
+                    {channel === "friends" && !friend ? (
                       <div className="rr-cv-flist">
               {friendsLoaded && friendList.length === 0 && (
                 <div className="rr-cv-empty">
@@ -822,7 +823,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                           {m.name}
                         </Link>
                         {staffLine && (
-                          <span style={{ fontSize: 8, letterSpacing: 0.8, color: "#2a2210", background: "linear-gradient(180deg, #f0d682, #c19a3a)", borderRadius: 3, padding: "1px 4px", fontWeight: 700 }}>
+                          <span style={{ fontSize: 8, letterSpacing: 0.8, color: "#2a2210", background: "linear-gradient(180deg, #f0d682, #c19a3a)", borderRadius: 8, padding: "1px 4px", fontWeight: 700 }}>
                             {m.role.toUpperCase()}
                           </span>
                         )}
@@ -834,7 +835,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                               letterSpacing: 0.4,
                               color: m.crewColor || GOLD,
                               border: `1px solid ${m.crewColor || "#6b6244"}`,
-                              borderRadius: 4,
+                              borderRadius: 8,
                               padding: "0 4px",
                               maxWidth: 110,
                               overflow: "hidden",
@@ -932,7 +933,8 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                         ))}
                       </div>
                     )}
-                                                  {showOptions && (
+
+                    {showOptions && (
                       <div className="rr-cv-opts">
                         <button type="button" style={tiny} onClick={() => startReply(m)}>
                           Reply
@@ -996,7 +998,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
           ) : canPost ? (
             <form
               onSubmit={(e) => {
-                e.preventDefault();
+                                e.preventDefault();
                 void send();
               }}
               style={{ display: "flex", gap: 7, alignItems: "center" }}
@@ -1059,4 +1061,4 @@ export default function ChatSection({ height, onClose, glass = false }: { height
       </div>
     </div>
   );
-}        
+}
