@@ -10,7 +10,7 @@ import { MEMBER_TIERS } from "@/lib/bank-member";
 type Row = { id: string; at: string; who: string; player: boolean; amount: number; reference: string };
 type History = {
   name?: string;
-  member?: { level: number; covers: number; warnUntil: string | null; hall: string[] };
+  member?: { tier: number; level: number; covers: number; activeAt: string | null; warnUntil: string | null };
   money: number;
   bank: number;
   interestPercent: number;
@@ -354,28 +354,26 @@ export default function BankApp({
     { id: "statement", label: "Statement" }
   ];
 
-  // Bank membership: the tier working now, the tier the bank covers, and the countdowns.
-  const level = hist?.member?.level ?? 0;
+  // Bank membership: the tier you are a member of, when its perks come on, and the countdowns.
+  const tier = hist?.member?.tier ?? 0;
   const covers = Math.max(hist?.member?.covers ?? 0, 0);
   const warnAt = hist?.member?.warnUntil ? new Date(hist.member.warnUntil).getTime() : null;
-  const reach = Math.max(level, covers);
+  const onAt = hist?.member?.activeAt ? new Date(hist.member.activeAt).getTime() : null;
+  const reach = Math.max(tier, covers);
   const nextTier = reach < MEMBER_TIERS.length ? MEMBER_TIERS[reach] : null;
-  const shownLevel = level > 0 ? level : 0;
-  const look = shownLevel > 0 ? TIER_LOOK[shownLevel - 1] : { cls: "c1", icon: "coins" };
+  const look = tier > 0 ? TIER_LOOK[tier - 1] : { cls: "c1", icon: "coins" };
   const who = hist?.name ? `${hist.name} · ` : "";
   let cardSub = `${who}Keep ${short(MEMBER_TIERS[0].min)} in the bank for Bronze`;
   let subColor = "#cdbb85";
-  if (warnAt !== null && level > 0) {
+  if (tier > 0 && warnAt !== null) {
     cardSub = `${who}Put it back in ${left(Math.max(0, warnAt - now))} or lose perks`;
     subColor = "#f09a8c";
-  } else if (level > 0) {
+  } else if (tier > 0 && onAt !== null && onAt > now) {
+    cardSub = `${who}${MEMBER_TIERS[tier - 1].name} perks on in ${left(onAt - now)}`;
+  } else if (tier > 0) {
     cardSub = `${who}Perks active`;
-  } else if (covers > 0) {
-    cardSub = nextAt !== null ? `${who}${MEMBER_TIERS[covers - 1].name} perks on in ${left(remaining)}` : `${who}Leave it in the bank for a day`;
   }
-  const worthNow = money + bank;
   const barPct = nextTier ? Math.min(100, Math.max(0, (bank / nextTier.min) * 100)) : 100;
-  const hall = hist?.member?.hall ?? [];
 
   let lastDay = "";
 
@@ -392,7 +390,7 @@ export default function BankApp({
           <div className="rr-bk-hint" style={{ fontSize: 12, color: "#a9a08a" }}>Perks that help you in the game. Keep the money in the bank.</div>
           {MEMBER_TIERS.map((t, i) => {
             const lk = TIER_LOOK[i];
-            const me = level === i + 1;
+            const me = tier === i + 1;
             return (
               <div key={t.name} className={`rr-bk-lv${me ? " me" : ""}`}>
                 <div className={`rr-bk-crest ${lk.cls}`}><Ic n={lk.icon} size={15} /></div>
@@ -408,14 +406,8 @@ export default function BankApp({
             );
           })}
           <div className="rr-bk-hint" style={{ fontSize: 11.5, padding: "4px 6px" }}>
-            Tiers use the money in the bank, not cash. Earn a day&apos;s interest at a tier to switch its perks on. If the money drops below the tier, you have 24 hours to put it back or the perks are lost.
+            Tiers use the money in the bank, not cash. You become a member the moment you deposit, and the perks switch on 24 hours later. If the money drops below your tier, you have 24 hours to put it back or the perks are lost.
           </div>
-          {hall.length > 0 && (
-            <div className="rr-bk-card">
-              <div className="rr-bk-lab" style={{ marginBottom: 3 }}>Bank hall of fame</div>
-              <div style={{ fontSize: 14, color: "#f3e6bd", lineHeight: 1.5 }}>{hall.join(" · ")}</div>
-            </div>
-          )}
         </div>
       ) : (
             <div className="rr-bk-scroll">
@@ -424,22 +416,12 @@ export default function BankApp({
           <div className="rr-bk-tr">
             <div className={`rr-bk-crest ${look.cls}`}><Ic n={look.icon} size={19} /></div>
             <div style={{ minWidth: 0 }}>
-              <div className="rr-bk-tn">{shownLevel > 0 ? `${MEMBER_TIERS[shownLevel - 1].name} Member` : "Standard"}</div>
+              <div className="rr-bk-tn">{tier > 0 ? `${MEMBER_TIERS[tier - 1].name} Member` : "Standard"}</div>
               <div className="rr-bk-ts" style={{ color: subColor }}>{cardSub}</div>
             </div>
             <button type="button" className="rr-bk-pk" onClick={() => setPerksOpen(true)}><Ic n="gift" size={12} />Perks</button>
           </div>
-          <div className="rr-bk-worth">{gbp(worthNow)}</div>
-          <div className="rr-bk-two" style={{ position: "relative" }}>
-            <div className="rr-bk-t2">
-              <div className="rr-bk-lab">£ On hand</div>
-              <div className="v">{gbp(money)}</div>
-            </div>
-            <div className="rr-bk-t2">
-              <div className="rr-bk-lab" style={{ display: "flex", alignItems: "center", gap: 5 }}><Ic n="vault" size={11} /> In bank</div>
-              <div className="v">{gbp(bank)}</div>
-            </div>
-          </div>
+          <div className="rr-bk-worth"><div className="rr-bk-lab" style={{ textAlign: "center", color: "#cdbb85", marginBottom: 2 }}>In the bank</div>{gbp(bank)}</div>
           <div className="rr-bk-pg">
             <div className="l">
               <span>{nextTier ? `${short(Math.max(0, nextTier.min - bank))} more to ${nextTier.name}` : "Top tier"}</span>
@@ -493,7 +475,7 @@ export default function BankApp({
                   </div>
                 </>
               )}
-              <div className="rr-bk-lab">Amount · {mode === "withdraw" ? "from your bank" : "from your cash"}</div>
+              <div className="rr-bk-lab">Amount · {mode === "withdraw" ? "from your bank" : `from your cash (${gbp(money)})`}</div>
               <div className="rr-bk-inp">
                 <small>£</small>
                 <input
