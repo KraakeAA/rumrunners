@@ -140,8 +140,16 @@ const GROUP_PIC: Record<string, string> = {
   Messaging: "/images/banners/speakeasy.webp",
   Campaign: "/images/banners/hitlist.webp",
   Resources: "/images/banners/local-bank.webp",
-  Casino: "/images/casino/roulette-table-wide.webp"
+  Casino: "/images/casino/roulette-table-card.webp"
 };
+
+// Start fetching the card pictures as soon as the game loads, so they are already there when the menu opens.
+if (typeof window !== "undefined") {
+  for (const src of Object.values(GROUP_PIC)) {
+    const img = new Image();
+    img.src = src;
+  }
+}
 
 function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   return (
@@ -325,7 +333,7 @@ export default function MenuApp<C extends CasinoRow>({
 
   // The class name menu-screen is what the bottom bar looks for to know the menu is showing.
   return (
-    <div ref={rootRef} className="menu-screen rr-mn" style={fitH ? { height: fitH, position: "relative" } : { position: "relative" }}>
+    <div ref={rootRef} className="menu-screen rr-mn" style={{ position: "relative", height: fitH ?? undefined, opacity: fitH ? 1 : 0, transition: "opacity 0.15s ease-out" }}>
       <style>{CSS}</style>
 
       {slot !== null && (
