@@ -172,9 +172,6 @@ const CSS = `
   .rr-mn-hd span.t { font-size: 16px; letter-spacing: 5px; color: #f3e6bd; text-transform: uppercase; text-shadow: 0 1px 3px #000; }
   .rr-mn-hd span.o { color: #b0904a; font-size: 10px; }
   .rr-mn-med { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; border: 2px solid ${GOLD}; background: radial-gradient(circle at 50% 30%, #4a3d1c, #14110a); color: #f0dca0; box-shadow: inset 0 0 0 2px #14110a; box-sizing: border-box; }
-  .rr-mn-srch { display: flex; align-items: center; gap: 9px; background: #15130c; border: 1px solid #6b5d3a; border-radius: 999px; padding: 0 14px; height: 34px; color: #8b8470; }
-  .rr-mn-srch input { flex: 1; min-width: 0; height: 100%; background: transparent; border: 0; outline: none; color: #f6eedb; font-family: inherit; font-size: 16px; -webkit-appearance: none; }
-  .rr-mn-srch input::placeholder { color: #8b8470; font-style: italic; }
   .rr-mn-sec { display: flex; align-items: center; gap: 10px; margin: 9px 4px 6px; font-size: 14px; color: #f7efdb; }
   .rr-mn-sec::after { content: ""; flex: 1; height: 1px; background: rgba(247, 239, 219, 0.5); }
   .rr-mn-fav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
@@ -227,7 +224,6 @@ export default function MenuApp<C extends CasinoRow>({
   casinos: C[];
   onManage: (c: C) => void;
 }) {
-  const [q, setQ] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
   const [fitH, setFitH] = useState<number | null>(null);
 
@@ -242,8 +238,6 @@ export default function MenuApp<C extends CasinoRow>({
     html.style.overflow = "hidden";
     body.style.overflow = "hidden";
     const fit = () => {
-      const a = document.activeElement;
-      if (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA")) return;
       if (window.scrollY !== 0) window.scrollTo(0, 0);
       const bar = document.querySelector(".rr-app-bar");
       const barTop = bar ? bar.getBoundingClientRect().top : window.innerHeight;
@@ -254,12 +248,10 @@ export default function MenuApp<C extends CasinoRow>({
     const t = window.setTimeout(fit, 150);
     window.addEventListener("resize", fit);
     window.addEventListener("orientationchange", fit);
-    document.addEventListener("focusout", fit);
     return () => {
       window.clearTimeout(t);
       window.removeEventListener("resize", fit);
       window.removeEventListener("orientationchange", fit);
-      document.removeEventListener("focusout", fit);
       html.style.overflow = prevHtml;
       body.style.overflow = prevBody;
     };
@@ -287,20 +279,6 @@ export default function MenuApp<C extends CasinoRow>({
       {label(item)}
     </button>
   );
-
-  const query = q.trim().toLowerCase();
-  const found: { item: string; from: string }[] = [];
-  if (query) {
-    const seen = new Set<string>();
-    for (const g of groups) {
-      for (const item of g.items) {
-        if (item.toLowerCase().includes(query) && !seen.has(item)) {
-          seen.add(item);
-          found.push({ item, from: g.title });
-        }
-      }
-    }
-  }
 
   const FAVS: { item: string; text: string }[] = [
     { item: "Crimes", text: "Crimes" },
@@ -338,24 +316,6 @@ export default function MenuApp<C extends CasinoRow>({
             <span className="o" aria-hidden="true">◆</span>
           </div>
 
-          <label className="rr-mn-srch">
-            <Icon name="search" size={18} />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a page" aria-label="Find a page" autoComplete="off" autoCorrect="off" />
-          </label>
-
-          {query ? (
-            <>
-              <div className="rr-mn-sec">Results</div>
-              <div className="rr-mn-grow rr-mn-scroll">
-                {found.length === 0 ? (
-                  <p style={{ margin: "6px 0", textAlign: "center", fontSize: 13, fontStyle: "italic", color: "#b7ad93" }}>No page called that</p>
-                ) : (
-                  <div className="rr-mn-grid" style={{ gridAutoRows: 84 }}>{found.map((f) => tile(f.item, f.from, `${f.from}-${f.item}`, true))}</div>
-                )}
-              </div>
-            </>
-          ) : (
-            <>
               <div className="rr-mn-sec">Favourites</div>
               <div className="rr-mn-fav">
                 {FAVS.map((f) => (
@@ -434,8 +394,6 @@ export default function MenuApp<C extends CasinoRow>({
                   ))}
                 </div>
               )}
-            </>
-          )}
         </>
       )}
     </div>
