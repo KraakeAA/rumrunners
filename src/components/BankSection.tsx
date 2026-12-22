@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { GameImage } from "@/components/GameImage";
 import { commas } from "@/lib/commas";
+import { MEMBER_TIERS } from "@/lib/bank-member";
 
 type Row = { id: string; at: string; who: string; player: boolean; amount: number; reference: string };
 type History = {
+  member?: { tier: number; level: number; covers: number; activeAt: string | null; warnUntil: string | null };
   money: number;
   bank: number;
   interestPercent: number;
@@ -76,6 +78,25 @@ const chip: CSSProperties = {
   flexShrink: 0
 };
 
+// £51.8m, £100m, £1.2bn
+function short(n: number) {
+  if (n >= 1_000_000_000) return `£${+(n / 1_000_000_000).toFixed(1)}bn`;
+  if (n >= 1_000_000) return `£${+(n / 1_000_000).toFixed(1)}m`;
+  return `£${n.toLocaleString("en-GB")}`;
+}
+
+// The colour of each tier's badge: Bronze, Silver, Gold, Platinum, Diamond.
+const TIER_COLOUR = ["#c98a55", "#c4c9ce", "#e4c04d", "#9fd0ee", "#cfeaff"];
+
+// Card look for each tier: border, gradient top, gradient bottom, glow.
+const TIER_CARD = [
+  ["#d9a77a", "#4a2e18", "#22150b", "rgba(217,167,122,0.22)"],
+  ["#dfe2e5", "#4a5057", "#202326", "rgba(223,226,229,0.2)"],
+  ["#c9a54e", "#3a2f14", "#231c0b", "rgba(228,192,77,0.22)"],
+  ["#b9c9de", "#3b4b66", "#161e2c", "rgba(185,201,222,0.28)"],
+  ["#d6f0ff", "#1f6590", "#0a2235", "rgba(150,220,255,0.4)"]
+];
+
 function left(ms: number) {
   const total = Math.max(0, Math.ceil(ms / 1000));
   const h = Math.floor(total / 3600);
@@ -115,6 +136,7 @@ export default function BankSection({
   const [sendAmount, setSendAmount] = useState("");
   const [reference, setReference] = useState("");
   const [now, setNow] = useState(() => Date.now());
+  const [perksOpen, setPerksOpen] = useState(false);
 
   // /localbank?send=Name opens Transfer with that player filled in.
   useEffect(() => {
@@ -191,7 +213,7 @@ export default function BankSection({
         body: JSON.stringify({ to: to.trim(), amount, reference })
       });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) {
+            if (!res.ok) {
         setError(String(d.error ?? "That could not be completed."));
       } else {
         onMoney(d.money);
@@ -226,6 +248,28 @@ export default function BankSection({
   const nextAt = hist?.nextInterestAt ? new Date(hist.nextInterestAt).getTime() : null;
   const remaining = nextAt !== null ? Math.max(0, nextAt - now) : DAY_MS;
   const progress = nextAt !== null ? Math.min(100, Math.max(0, (1 - remaining / DAY_MS) * 100)) : 0;
+
+  // Bank membership: the tier you are a member of, when its perks come on, and the countdowns.
+  const tier = hist?.member?.tier ?? 0;
+  const covers = Math.max(hist?.member?.covers ?? 0, 0);
+  const warnAt = hist?.member?.warnUntil ? new Date(hist.member.warnUntil).getTime() : null;
+  const onAt = hist?.member?.activeAt ? new Date(hist.member.activeAt).getTime() : null;
+  const reach = Math.max(tier, covers);
+  const nextTier = reach < MEMBER_TIERS.length ? MEMBER_TIERS[reach] : null;
+  const tierColour = tier > 0 ? TIER_COLOUR[tier - 1] : "#8a7a5a";
+  let memberSub = `Keep ${short(MEMBER_TIERS[0].min)} in the bank to become a Bronze member.`;
+  let memberSubColour = "#b7ad93";
+  if (tier > 0 && warnAt !== null) {
+    memberSub = `Put the money back in ${left(Math.max(0, warnAt - now))} or lose your perks.`;
+    memberSubColour = "#f09a8c";
+  } else if (tier > 0 && onAt !== null && onAt > now) {
+    memberSub = `${MEMBER_TIERS[tier - 1].name} perks switch on in ${left(onAt - now)}.`;
+    memberSubColour = "#ddc18d";
+  } else if (tier > 0) {
+    memberSub = "Your perks are active.";
+    memberSubColour = GREEN;
+  }
+  const memberPct = nextTier ? Math.min(100, Math.max(0, (bank / nextTier.min) * 100)) : 100;
 
   // Sent and received together, newest first.
   const ledger = [
@@ -310,6 +354,96 @@ export default function BankSection({
             <div style={bigFigure}>{gbp(bank)}</div>
           </div>
         </div>
+      </div>
+
+      {/* ---------- MEMBERSHIP ---------- */}
+      <div
+        style={{
+          ...card,
+          border: `1px solid ${tier > 0 ? TIER_CARD[tier - 1][0] : "#3d4a41"}`,
+          background:
+            tier > 0
+              ? `linear-gradient(180deg, ${TIER_CARD[tier - 1][1]}, ${TIER_CARD[tier - 1][2]})`
+              : "linear-gradient(180deg, #1d2823, #151d19)",
+          boxShadow: tier > 0 ? `0 2px 8px rgba(0,0,0,0.5), 0 0 12px ${TIER_CARD[tier - 1][3]}` : card.boxShadow
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <span
+            aria-hidden="true"
+            style={{
+              width: 30,
+              height: 30,
+              borderRadius: "50%",
+              flexShrink: 0,
+              display: "grid",
+              placeItems: "center",
+              fontFamily: "Georgia, serif",
+              fontSize: 14,
+              color: "#1a1408",
+              background: tierColour,
+              border: "2px solid rgba(255,255,255,0.35)"
+            }}
+          >
+            {tier > 0 ? MEMBER_TIERS[tier - 1].name[0] : "·"}
+          </span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontFamily: "Georgia, serif", fontSize: 15, letterSpacing: 1.5, textTransform: "uppercase", color: "#f3e6bd" }}>
+              {tier > 0 ? `${MEMBER_TIERS[tier - 1].name} Member` : "Standard Account"}
+            </div>
+            <div style={{ fontSize: 11, lineHeight: 1.35, color: memberSubColour }}>{memberSub}</div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPerksOpen((v) => !v)}
+            style={{ ...chip, height: 26, padding: "0 10px", fontSize: 11 }}
+          >
+            {perksOpen ? "Hide perks" : "Perks"}
+          </button>
+        </div>
+        <div style={{ marginTop: 8 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 10, color: "#a9a08a", marginBottom: 3 }}>
+            <span>{nextTier ? `${short(Math.max(0, nextTier.min - bank))} more to ${nextTier.name}` : "Top tier"}</span>
+            <span>{nextTier ? `${short(bank)} / ${short(nextTier.min)}` : short(bank)}</span>
+          </div>
+          <div style={{ height: 5, borderRadius: 3, background: "#0b100d", border: "1px solid #3d4a41", overflow: "hidden" }}>
+            <div style={{ width: `${memberPct}%`, height: "100%", background: "linear-gradient(90deg, #8a7038, #e4c04d)" }} />
+          </div>
+        </div>
+        {perksOpen && (
+          <div style={{ marginTop: 8, display: "grid", gap: 6 }}>
+            {MEMBER_TIERS.map((t, i) => (
+              <div
+                key={t.name}
+                style={{
+                  display: "flex",
+                  gap: 8,
+                  alignItems: "flex-start",
+                  padding: "6px 8px",
+                  borderRadius: 8,
+                  border: tier === i + 1 ? "1px solid #e4c04d" : "1px solid #2f3b34",
+                  background: tier === i + 1 ? "#2a2417" : "#111915"
+                }}
+              >
+                <span
+                  aria-hidden="true"
+                  style={{ width: 18, height: 18, borderRadius: "50%", flexShrink: 0, marginTop: 1, background: TIER_COLOUR[i], border: "1px solid rgba(255,255,255,0.35)" }}
+                                  />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontFamily: "Georgia, serif", fontSize: 12, letterSpacing: 1, textTransform: "uppercase", color: "#f3e6bd" }}>
+                    {t.name}
+                    {tier === i + 1 && <span style={{ marginLeft: 6, fontSize: 9, color: GREEN, letterSpacing: 1 }}>YOU</span>}
+                  </div>
+                  <div style={{ fontSize: 11, lineHeight: 1.35, color: "#b7ad93" }}>{t.perks}</div>
+                </div>
+                <div style={{ flexShrink: 0, fontSize: 11, fontWeight: 700, color: "#e4c482" }}>{short(t.min)}</div>
+              </div>
+            ))}
+            <div style={{ fontSize: 10.5, lineHeight: 1.4, color: "#7d7663", textAlign: "center" }}>
+              Tiers use the money in the bank, not cash. You become a member the moment you deposit, and the perks switch on 24 hours later. If the money drops below your tier, you have 24 hours to put it back or the perks are lost.
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ---------- INTEREST ---------- */}
