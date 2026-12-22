@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useIsApp } from "@/lib/useIsApp";
 
 export type CrimeOutcome = {
   crimeName: string;
@@ -31,7 +32,7 @@ const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
 const SHOW_MS = 6000;
 
 // The small box that pops up after a job: what happened and whether it worked.
-export default function CrimePopup({ outcome, onClose }: { outcome: CrimeOutcome; onClose: () => void }) {
+function WebPopup({ outcome, onClose }: { outcome: CrimeOutcome; onClose: () => void }) {
   const [running, setRunning] = useState(false);
   // Kept in a ref so the page re-drawing (energy ticks, balance checks) never restarts the timer.
   const closeRef = useRef(onClose);
@@ -158,4 +159,170 @@ export default function CrimePopup({ outcome, onClose }: { outcome: CrimeOutcome
       </div>
     </div>
   );
+}
+// App only: the same result as a card that sits low on the screen, tinted by how the job went.
+const JAIL_COLOUR = "#9fb4d0";
+const ICON_OK = "M5 12.500l4.500 4.500L19 7.500";
+const ICON_BAD = "M6 6l12 12M18 6L6 18";
+const ICON_JAIL = "M6 3v18M12 3v18M18 3v18M3 7h18M3 17h18";
+
+function jailText(sec: number) {
+  if (sec >= 3600) return `${Math.floor(sec / 3600)}h ${Math.ceil((sec % 3600) / 60)}m`;
+  if (sec >= 60) return `${Math.floor(sec / 60)}m ${sec % 60}s`;
+  return `${sec}s`;
+}
+
+function AppPopup({ outcome, onClose }: { outcome: CrimeOutcome; onClose: () => void }) {
+  const [running, setRunning] = useState(false);
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  });
+  const jailed = outcome.jailSeconds > 0;
+  const good = outcome.success;
+  const accent = jailed ? JAIL_COLOUR : COLOURS[outcome.tier] ?? (good ? "#7fe08f" : "#e06b5e");
+  const fined = outcome.cashChange < 0;
+  const hasMoney = outcome.cashChange !== 0;
+
+  useEffect(() => {
+    const start = window.setTimeout(() => setRunning(true), 60);
+    const end = window.setTimeout(() => closeRef.current(), SHOW_MS);
+    return () => {
+      window.clearTimeout(start);
+      window.clearTimeout(end);
+    };
+  }, [outcome]);
+
+  // The big figure: the cash, or the jail time when there was no cash.
+  const big = hasMoney ? `${fined ? "−" : "+"}${gbp(Math.abs(outcome.cashChange))}` : jailed ? jailText(outcome.jailSeconds) : gbp(0);
+  const bigLabel = hasMoney ? (fined ? "Fined" : "Cash") : jailed ? "Jail time" : "Cash";
+  const bigColour = jailed && !hasMoney ? accent : fined ? "#f09a8c" : good ? "#a8f0b4" : "#f2a89e";
+
+  const chips: { v: string; l: string }[] = [];
+  if (outcome.xpGained > 0) chips.push({ v: `+${outcome.xpGained.toLocaleString("en-GB")}`, l: "XP" });
+  if (outcome.leveledUp && outcome.rank) chips.push({ v: outcome.rank, l: "Rank up" });
+  if (jailed && hasMoney) chips.push({ v: jailText(outcome.jailSeconds), l: "Jail time" });
+
+  return (
+    <div
+      onClick={onClose}
+      role="dialog"
+      aria-label={outcome.label}
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 300,
+        display: "flex",
+        alignItems: "flex-end",
+        justifyContent: "center",
+        padding: "0 12px calc(96px + env(safe-area-inset-bottom))",
+        background: "rgba(0, 0, 0, 0.6)"
+      }}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          position: "relative",
+          width: "100%",
+          maxWidth: 420,
+          boxSizing: "border-box",
+          border: `2px solid ${accent}`,
+          borderRadius: 24,
+          background: `radial-gradient(ellipse at 50% 0, ${accent}40 0, #101510 55%, #080a08 100%)`,
+          boxShadow: `0 0 28px ${accent}55`,
+          padding: "0 16px 14px",
+          overflow: "hidden",
+          fontFamily: "Georgia, 'Times New Roman', serif",
+          color: "#f1e8d3"
+        }}
+      >
+        <div style={{ position: "absolute", inset: 4, border: `1px solid ${accent}47`, borderRadius: 20, pointerEvents: "none" }} />
+        <div
+          style={{
+            position: "relative",
+            top: 14,
+            width: 56,
+            height: 56,
+            margin: "0 auto",
+            borderRadius: "50%",
+            border: `2px solid ${accent}`,
+            background: `radial-gradient(circle at 35% 25%, #fff 0, ${accent} 60%, #1a1408 130%)`,
+            boxShadow: `0 0 14px ${accent}66`,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            color: "#10140f"
+          }}
+        >
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={jailed ? ICON_JAIL : good ? ICON_OK : ICON_BAD} />
+          </svg>
+        </div>
+        <div style={{ position: "relative", textAlign: "center", marginTop: 22, fontSize: 21, letterSpacing: 4, textTransform: "uppercase", color: accent }}>
+          {outcome.label}
+        </div>
+        <div style={{ position: "relative", textAlign: "center", marginTop: 3, fontFamily: "Arial, Helvetica, sans-serif", fontSize: 11, letterSpacing: 1.8, textTransform: "uppercase", color: "#a9a08a" }}>
+          {outcome.displayName ?? outcome.crimeName}
+        </div>
+        <p style={{ position: "relative", margin: "10px 0 0", textAlign: "center", fontSize: 14.5, lineHeight: 1.4, color: "#e8dcb8" }}>{outcome.result}</p>
+        <div
+          style={{
+            position: "relative",
+            textAlign: "center",
+            marginTop: 10,
+            fontSize: 40,
+            lineHeight: 1,
+            color: bigColour,
+            textShadow: `0 2px 3px #000, 0 0 18px ${accent}66`,
+            overflowWrap: "anywhere"
+          }}
+        >
+          {big}
+        </div>
+        <div style={{ position: "relative", textAlign: "center", marginTop: 3, fontFamily: "Arial, Helvetica, sans-serif", fontSize: 10, letterSpacing: 2, textTransform: "uppercase", color: "#a9a08a" }}>
+          {bigLabel}
+        </div>
+        {chips.length > 0 && (
+          <div style={{ position: "relative", display: "flex", gap: 7, marginTop: 12 }}>
+            {chips.map((c) => (
+              <div key={c.l} style={{ flex: 1, minWidth: 0, border: "1px solid #3d4a41", borderRadius: 12, background: "rgba(0,0,0,0.35)", padding: "6px 4px", textAlign: "center" }}>
+                <div style={{ fontSize: 16, color: "#f7efdb", overflowWrap: "anywhere" }}>{c.v}</div>
+                <div style={{ fontFamily: "Arial, Helvetica, sans-serif", fontSize: 9.5, letterSpacing: 1.5, textTransform: "uppercase", color: "#a9a08a" }}>{c.l}</div>
+              </div>
+            ))}
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={onClose}
+          style={{
+            position: "relative",
+            display: "block",
+            width: "100%",
+            height: 40,
+            marginTop: 12,
+            borderRadius: 99,
+            border: "1px solid #f0d27a",
+            background: "linear-gradient(180deg, #a8893f, #5a4620)",
+            color: "#fff8e0",
+            fontFamily: "inherit",
+            fontSize: 14,
+            letterSpacing: 1.5,
+            textTransform: "uppercase",
+            cursor: "pointer"
+          }}
+        >
+          Continue
+        </button>
+        <div style={{ height: 4, background: "#0b100d", margin: "12px -16px -14px" }}>
+          <div style={{ height: "100%", width: running ? "0%" : "100%", background: accent, transition: `width ${SHOW_MS}ms linear` }} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function CrimePopup({ outcome, onClose }: { outcome: CrimeOutcome; onClose: () => void }) {
+  const isApp = useIsApp();
+  return isApp ? <AppPopup outcome={outcome} onClose={onClose} /> : <WebPopup outcome={outcome} onClose={onClose} />;
 }
