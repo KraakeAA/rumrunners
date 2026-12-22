@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { settleInterest } from "@/lib/interest";
+import { memberState } from "@/lib/bank-member";
 
 export async function POST(req: Request) {
   const __dead = await denyIfDead();
@@ -67,6 +68,7 @@ export async function POST(req: Request) {
             bankSince: now
           }
         });
+        await memberState(tx, player.id, now.getTime(), updated.bank);
         return { money: updated.money, bank: updated.bank };
       }
 
@@ -82,6 +84,7 @@ export async function POST(req: Request) {
           bankSince: now
         }
       });
+      await memberState(tx, player.id, now.getTime(), updated.bank); // starts the 24 hours if this took the bank under the tier
       return { money: updated.money, bank: updated.bank };
     });
 
