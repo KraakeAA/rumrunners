@@ -1,4 +1,5 @@
 import { hasPerk } from "@/lib/crew-perks";
+import { memberLevel, perksOf } from "@/lib/bank-member";
 import type { Prisma } from "@prisma/client";
 import { jailShareNow } from "@/lib/supplies";
 
@@ -43,6 +44,9 @@ export async function sendToJail(
   if (share < 1) seconds = Math.max(1, Math.ceil(seconds * share));
   // The Short stretch crew perk: a quarter off every sentence.
   if (await hasPerk(tx, p?.crewId, "stretch", now.getTime())) seconds = Math.max(1, Math.ceil(seconds * 0.75));
+  // Bank membership: Bronze to Diamond take 5 to 25 percent off every sentence.
+  const memberJail = perksOf(await memberLevel(tx, playerId, now.getTime()))?.jail ?? 0;
+  if (memberJail > 0) seconds = Math.max(1, Math.ceil(seconds * (1 - memberJail)));
   await tx.player.update({
     where: { id: playerId },
     data: {
