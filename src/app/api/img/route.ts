@@ -91,12 +91,12 @@ export async function POST(req: Request) {
   }
 
   // Tidy up: pictures that were uploaded over a day ago and never used are thrown away.
-  // A picture that was only ever sent in chat is thrown away after a day too, so chat pictures do not pile up.
+  // Pictures sent in chat are thrown away by the chat itself, once their line scrolls out of view (see /api/chat).
   const old = await prisma.userImage.findMany({
     where: { ownerId: userId, createdAt: { lt: new Date(Date.now() - 24 * 3600 * 1000) } },
     select: { id: true, size: true, createdAt: true }
   });
-  const stale = await unused(userId, old, true);
+  const stale = await unused(userId, old);
   if (stale.length) await prisma.userImage.deleteMany({ where: { id: { in: stale.map((r) => r.id) }, ownerId: userId } });
 
   // Only pictures kept in a post, letter or profile count towards the limit. Chat-only pictures do not.
