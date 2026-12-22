@@ -248,7 +248,6 @@ function StatRow({
     </div>
   );
 }
-
 function StatTable({
   columns,
   rows
@@ -407,7 +406,7 @@ const SKY_POINTS: [number, string, string, string, number][] = [
   [390, "#2a2440", "#8a5a5a", "#e0a070", 0.4],
   [510, "#44546a", "#6c7c8c", "#a9b3b7", 0],
   [960, "#44546a", "#6c7c8c", "#a9b3b7", 0],
-    [1080, "#1a1620", "#4a2f30", "#9a6240", 0.6],
+  [1080, "#1a1620", "#4a2f30", "#9a6240", 0.6],
   [1200, "#0b0f1c", "#141a2c", "#222a3e", 1],
   [1440, "#070a14", "#0e1424", "#1a2236", 1]
 ];
@@ -498,7 +497,7 @@ function TopIcon({ src, lit, size, fallback, tint = false, own = false }: { src:
   const [bad, setBad] = useState(false);
   if (bad) return <>{fallback}</>;
   return (
-    <>
+        <>
       <style>{`
         @keyframes rrIconGlow {
           0%, 100% { filter: drop-shadow(0 0 3px #e4b822) drop-shadow(0 0 1px #ffd86b); }
@@ -671,7 +670,7 @@ export default function GameShell({
   const [view, setView] = useState<"mobile" | "desktop">("mobile");
   useEffect(() => {
     // A phone is always mobile, even turned sideways. (Desktop view forces a 1200px page width, which would
-        // otherwise make a phone turned back upright still look wide.) Judge by the device's short side instead.
+    // otherwise make a phone turned back upright still look wide.) Judge by the device's short side instead.
     const wide = () =>
       Math.min(window.screen.width, window.screen.height) < 600 ? "mobile" : window.innerWidth >= 900 ? "desktop" : "mobile";
     const saved = () => {
@@ -748,7 +747,7 @@ export default function GameShell({
         .catch(() => {});
     load();
     const t = window.setInterval(load, 30000);
-    return () => {
+        return () => {
       alive = false;
       window.clearInterval(t);
     };
@@ -924,7 +923,7 @@ export default function GameShell({
           const at = Date.now();
           jailEndsRef.current = left.map((ms: number) => at + Number(ms));
           setJailCount(jailEndsRef.current.filter((e) => e > Date.now()).length);
-                            }
+                  }
       } catch {
         /* try again next time */
       }
@@ -998,7 +997,7 @@ export default function GameShell({
           if (auctionSeenRef.current === undefined) auctionSeenRef.current = n?.id ?? "";
           else if (n && n.id !== auctionSeenRef.current) {
             auctionSeenRef.current = n.id;
-            // At most one banner every two minutes, however busy the auction is.
+                        // At most one banner every two minutes, however busy the auction is.
             if (Date.now() - auctionShownAtRef.current > 120000) {
               auctionShownAtRef.current = Date.now();
               setAuctionNew(n);
@@ -1221,7 +1220,7 @@ export default function GameShell({
         displayName: data.displayName ?? data.crimeName,
         label: data.label ?? (data.success ? "Job done" : "Job failed"),
         tier: data.tier ?? (data.success ? "clean" : "got_away"),
-                sceneTitle: data.sceneTitle ?? data.crimeName,
+        sceneTitle: data.sceneTitle ?? data.crimeName,
         setup: data.setup ?? "",
         result: data.result ?? "",
         success: Boolean(data.success),
@@ -1248,8 +1247,7 @@ export default function GameShell({
       setNotice("Enter a whole number amount.");
       return;
     }
-
-    setBusy(true);
+          setBusy(true);
     setNotice("");
 
     try {
@@ -1385,6 +1383,7 @@ export default function GameShell({
           .stat-scroll .stat-row:nth-of-type(odd) { background: #1c2621; }
           .stat-scroll .stat-row:nth-of-type(even) { background: #151d19; }
         `}</style>
+        <div style={{ borderRadius: 9, overflow: "hidden" }}>
         <TitleBar>Welcome to Rumrunners</TitleBar>
         <TitleBar>Statistics</TitleBar>
 
@@ -1497,7 +1496,7 @@ export default function GameShell({
               {localCrimes.length === 0 ? (
                 <StatRow label="No jobs logged yet" value="—" />
               ) : (
-                localCrimes.map((c, i) => (
+                              localCrimes.map((c, i) => (
                   <StatRow
                     key={i}
                     label={`${new Date(c.createdAt).toLocaleTimeString("en-GB", {
@@ -1506,7 +1505,7 @@ export default function GameShell({
                       minute: "2-digit"
                     })} · ${c.crimeType}`}
                     value={c.success ? `+${gbp(c.cashChange)}` : "Failed"}
-                                        tone={c.success ? "good" : "bad"}
+                    tone={c.success ? "good" : "bad"}
                   />
                 ))
               )}
@@ -1582,6 +1581,7 @@ export default function GameShell({
               />
             </>
           )}
+        </div>
         </div>
       </div>
     );
@@ -1680,7 +1680,7 @@ export default function GameShell({
               padding: 0,
               overflow: "hidden",
               border: "1px solid #7d7a70",
-              borderRadius: 2,
+              borderRadius: 8,
               background: "linear-gradient(180deg, #393126, #211c16)",
               cursor: "pointer"
             }}
@@ -1733,7 +1733,7 @@ export default function GameShell({
                 gap: 1,
                 padding: "1px 6px",
                 background: "rgba(0, 0, 0, 0.55)",
-                borderRadius: 2,
+                borderRadius: 8,
                 color: "#f1e8d3"
               }}
             >
@@ -1746,7 +1746,7 @@ export default function GameShell({
                 <CashIcon width={14} />
                 <strong
                   style={{
-                    fontSize: 10,
+                                        fontSize: 10,
                     lineHeight: 1.15,
                     fontWeight: 400,
                     color: "#f7efdb",
@@ -1780,7 +1780,7 @@ export default function GameShell({
                 marginTop: 3,
                 background: "rgba(0, 0, 0, 0.55)",
                 border: "1px solid #6b5d3a",
-                borderRadius: 3,
+                borderRadius: 7,
                 overflow: "hidden"
               }}
             >
@@ -1804,7 +1804,7 @@ export default function GameShell({
                   fontWeight: 600,
                   color: "#fff",
                   textShadow: "0 0 2px #000, 0 1px 2px #000, 0 1px 3px #000"
-                                  }}
+                }}
               >
                 {energy} / {status.maxEnergy}
               </div>
@@ -1996,7 +1996,7 @@ export default function GameShell({
           >
             <TopIcon src="/images/icons/jail.webp" size={26} lit={jailCount > 0} tint fallback={<>▥</>} />
             {jailCount > 0 && (
-              <span
+                          <span
                 style={{
                   position: "absolute",
                   top: 1,
@@ -2030,7 +2030,7 @@ export default function GameShell({
               height: 38,
               padding: "0 6px",
                             border: "1px solid #b9b6ad",
-              borderRadius: 2,
+              borderRadius: 8,
               background: "rgba(0, 0, 0, 0.6)",
               color: "#f7efdb",
               fontSize: 12,
@@ -2079,7 +2079,7 @@ export default function GameShell({
                   <span>New at the Auction House</span>
                   <span style={{ color: "#ffd48a", fontWeight: 700 }}>{auctionTimer(auctionNew, auctionClock)}</span>
                 </span>
-                                {auctionNew.name} · opening {auctionNew.currency === "gold" ? `${auctionNew.price.toLocaleString("en-GB")} gold` : `£${auctionNew.price.toLocaleString("en-GB")}`} · {auctionNew.seller}. Tap to view.
+                {auctionNew.name} · opening {auctionNew.currency === "gold" ? `${auctionNew.price.toLocaleString("en-GB")} gold` : `£${auctionNew.price.toLocaleString("en-GB")}`} · {auctionNew.seller}. Tap to view.
               </span>
             </span>
           </button>
@@ -2246,7 +2246,7 @@ export default function GameShell({
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: 4,
+                                gap: 4,
                 whiteSpace: "nowrap",
                 fontSize: 12
               }}
@@ -2365,7 +2365,8 @@ export default function GameShell({
                   </div>
                 </div>
               )}
-                          </div>
+
+            </div>
           )}
 
           {!menuOpen && (
@@ -2424,8 +2425,7 @@ export default function GameShell({
           ) : selectedGroup === "" ? (
             <>
               <p className="side-heading">MENU</p>
-
-              <div className="category-grid">
+                            <div className="category-grid">
                 {groups.map((group) => (
                   <button
                     key={group.title}
