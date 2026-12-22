@@ -218,7 +218,7 @@ const CSS = `
   .rr-cv-tabs button { flex: 1; padding: 5px 0 4px; font-family: Georgia, serif; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: #a89a6d; background: transparent; border: 0; border-bottom: 2px solid transparent; cursor: pointer; }
   .rr-cv-tabs button { display: flex; align-items: center; justify-content: center; gap: 5px; }
   .rr-cv-tabs button + button { border-left: 1px solid rgba(176,144,74,0.55); }
-  .rr-cv-badge { min-width: 15px; height: 15px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: #c0392b; color: #fff; font-family: system-ui, sans-serif; font-size: 9px; font-weight: 700; letter-spacing: 0; line-height: 15px; text-align: center; box-shadow: 0 0 6px rgba(192,57,43,0.7); }
+    .rr-cv-badge { min-width: 15px; height: 15px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: #c0392b; color: #fff; font-family: system-ui, sans-serif; font-size: 9px; font-weight: 700; letter-spacing: 0; line-height: 15px; text-align: center; box-shadow: 0 0 6px rgba(192,57,43,0.7); }
   .rr-cv-badge.crew { background: #2f7fd1; box-shadow: 0 0 6px rgba(47,127,209,0.7); }
   .rr-cv-tabs button.glow { color: #ffe9a6; animation: rr-cv-pulse 1.6s ease-in-out infinite; --g: 228, 192, 77; }
   .rr-cv-tabs button.glow.tag { color: #ffb4a8; --g: 224, 80, 60; }
@@ -232,7 +232,7 @@ const CSS = `
   .rr-cv-tabs button.on { color: #f3e6bd; background: linear-gradient(180deg, #4a3d1c, #2a2314); border-bottom-color: #e4c04d; }
   .rr-cv-body { position: relative; border: 1px solid #b0904a; border-top: 0; border-radius: 0 0 12px 12px; overflow: hidden; color: #f1e8d3; }
   .rr-cv-body.solid {
-      background:
+    background:
       radial-gradient(ellipse at 50% 0%, rgba(176,144,74,0.10), transparent 60%),
       linear-gradient(180deg, #1b2621, #121915);
   }
@@ -299,6 +299,20 @@ const CSS = `
   .rr-cv.app .rr-cv-send { transition: width 0.15s, opacity 0.15s, margin 0.15s, transform 0.1s; }
   .rr-cv.app .rr-cv-send:disabled { width: 0; opacity: 0; border-width: 0; margin-left: -7px; overflow: hidden; pointer-events: none; }
   .rr-cv.app .rr-cv-new { bottom: 64px; }
+  .rr-cv-online { display: flex; align-items: center; gap: 8px; margin: 0 4px 6px; overflow: hidden; }
+  .rr-cv-ou { position: relative; display: block; flex-shrink: 0; line-height: 0; }
+  .rr-cv-ou::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 9px; height: 9px; border-radius: 50%; background: #4fd37a; border: 2px solid #0a0d0b; }
+  .rr-cv-online .more { font-family: Arial, Helvetica, sans-serif; font-size: 11.5px; color: #a89a6d; white-space: nowrap; margin-left: 2px; }
+  .rr-cv-pin { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; padding: 5px 6px 5px 10px; border: 1px solid #6b5d3a; border-left: 3px solid #d9b95f; border-radius: 10px; background: rgba(42,36,23,0.8); font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #e8dcb8; }
+  .rr-cv-pin b { flex-shrink: 0; color: #e4c76f; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; }
+  .rr-cv-pin span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rr-cv-pin button { flex-shrink: 0; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #cfc6ad; font-size: 12px; cursor: pointer; }
+  .rr-cv-typing { display: flex; align-items: center; gap: 7px; height: 20px; padding: 0 12px; font-family: Arial, Helvetica, sans-serif; font-size: 11.5px; color: #a89a6d; }
+  .rr-cv-typing i { display: inline-flex; gap: 3px; background: #1e2a24; border: 1px solid #3a4a41; border-radius: 99px; padding: 4px 7px; }
+  .rr-cv-typing i b { width: 4px; height: 4px; border-radius: 50%; background: #a89a6d; animation: rr-cv-dots 1.2s infinite; }
+  .rr-cv-typing i b:nth-child(2) { animation-delay: 0.2s; }
+  .rr-cv-typing i b:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes rr-cv-dots { 0%, 60%, 100% { opacity: 0.3; } 30% { opacity: 1; } }
   .rr-cv-tos { margin: 0 4px 6px; padding: 7px 11px; border: 1px solid #6b5d3a; border-radius: 10px; background: rgba(42,36,23,0.85); font-size: 11px; line-height: 1.4; color: #cfc6ad; font-family: Arial, Helvetica, sans-serif; }
   .rr-cv-tos a { color: #e4c76f; }
   .rr-cv-sheet { position: fixed; inset: 0; z-index: 3000; background: rgba(0,0,0,0.65); display: flex; align-items: center; justify-content: center; padding: 18px; }
@@ -357,6 +371,9 @@ export default function ChatSection({ height, onClose, glass = false }: { height
   const appUi = isApp && !height;
   const [sheet, setSheet] = useState<Line | null>(null);
   const [showTos, setShowTos] = useState(false);
+  // App only: who is online, the line staff have pinned, and who is typing in this room right now.
+  const [extras, setExtras] = useState<{ online: { count: number; people: string[] }; pinned: string; typing: string[] }>({ online: { count: 0, people: [] }, pinned: "", typing: [] });
+  const lastTyped = useRef(0);
   const [fit, setFit] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const picRef = useRef<HTMLInputElement>(null);
@@ -421,7 +438,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     } catch {
       // Try again on the next tick.
     } finally {
-      window.clearTimeout(timeout);
+            window.clearTimeout(timeout);
       loading.current = false;
       if (again.current) {
         again.current = false;
@@ -462,7 +479,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     let timer: number | undefined;
     const peek = async () => {
       if (document.visibilityState !== "visible") return;
-            let { since, crewSince } = seenMoments();
+      let { since, crewSince } = seenMoments();
       const friendsSince = friendsSeenAt();
       // Never looked at one of the rooms yet: count from now on, and remember that moment.
       if (!since) {
@@ -528,6 +545,67 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     };
   }, [load]);
 
+  useEffect(() => {
+    if (!appUi) return;
+    let alive = true;
+    let timer: number | undefined;
+    const tick = async () => {
+      if (document.visibilityState === "visible") {
+        try {
+          const q = `channel=${channel}${channel === "friends" && friend ? `&with=${encodeURIComponent(friend)}` : ""}`;
+          const r = await fetch(`/api/chat/extras?${q}`, { cache: "no-store" });
+          if (r.ok && alive) {
+            const d = await r.json();
+            setExtras({
+              online: d.online && typeof d.online.count === "number" ? { count: d.online.count, people: Array.isArray(d.online.people) ? d.online.people : [] } : { count: 0, people: [] },
+              pinned: typeof d.pinned === "string" ? d.pinned : "",
+              typing: Array.isArray(d.typing) ? d.typing.filter((n: unknown): n is string => typeof n === "string") : []
+            });
+          }
+        } catch {
+          // Try again on the next tick.
+        }
+      }
+      if (alive) timer = window.setTimeout(tick, 3000);
+    };
+    tick();
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, [appUi, channel, friend]);
+
+  // Tells the others you are typing (at most once every three seconds).
+  const noteTyping = () => {
+    if (!appUi || Date.now() - lastTyped.current < 3000) return;
+    lastTyped.current = Date.now();
+    fetch("/api/chat/extras", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "typing", channel, with: channel === "friends" ? friend : "" })
+    }).catch(() => {});
+  };
+
+  // Staff only: pin a line to the top of the Global chat, or clear it with empty text.
+  const setPin = async (text: string) => {
+    try {
+      const r = await fetch("/api/chat/extras", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "pin", text })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        setNote(d.error ?? "Could not pin that.");
+        return;
+      }
+      setExtras((x) => ({ ...x, pinned: typeof d.pinned === "string" ? d.pinned : "" }));
+      setNote(text ? "Pinned." : "Unpinned.");
+    } catch {
+      setNote("Couldn't reach the game. Try again.");
+    }
+  };
+
   const pinToBottom = () => {
     const el = listRef.current;
     if (el && stick.current) el.scrollTop = el.scrollHeight;
@@ -580,7 +658,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
   const meLower = me.toLowerCase();
 
   const mention = MENTION_END.exec(text);
-  const query = mention ? mention[2] : null;
+    const query = mention ? mention[2] : null;
 
   // Any living player, not just the ones in the last 60 lines: ask the server once a few letters are typed.
   useEffect(() => {
@@ -692,7 +770,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     if (picRef.current) picRef.current.value = "";
     if (!file || uploading) return;
     setUploading(true);
-        setNote("");
+    setNote("");
     try {
       const form = new FormData();
       form.append("file", await shrinkPicture(file), file.name || "picture.jpg");
@@ -800,7 +878,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
     };
     fitNow();
     const t = window.setTimeout(fitNow, 250);
-    window.addEventListener("resize", fitNow);
+        window.addEventListener("resize", fitNow);
     window.addEventListener("scroll", pageHome, { passive: true });
     window.addEventListener("focus", backHome);
     document.addEventListener("focusout", backHome);
@@ -922,7 +1000,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                     void navigator.clipboard?.writeText(picWords(sheet.body));
                     setNote("Copied.");
                   } catch {
-                                        setNote("");
+                    setNote("");
                   }
                   setSheet(null);
                 }}
@@ -968,6 +1046,18 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                   Block
                 </button>
               )}
+              {staff >= 2 && channel === "global" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const words = picWords(sheet.body);
+                    setSheet(null);
+                    void setPin(words);
+                  }}
+                >
+                  Pin to top
+                </button>
+              )}
               {staff >= 2 && (
                 <button
                   type="button"
@@ -992,7 +1082,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
           <div className="rr-cv-title">The Speakeasy</div>
           <div className="rr-cv-sub">
             <span className="rr-cv-dot" aria-hidden="true" />
-            {channel === "crew" ? `Crew chat · ${crewName || "your crew"} only` : channel === "friends" ? (friend ? `Private chat · ${friend}` : "Friends · private chats") : "Global chat · everyone"}
+            {channel === "crew" ? `Crew chat · ${crewName || "your crew"} only` : channel === "friends" ? (friend ? `Private chat · ${friend}` : "Friends · private chats") : `Global chat · everyone${appUi && extras.online.count > 0 ? ` · ${extras.online.count} online` : ""}`}
           </div>
         </div>
         <span className="rr-cv-orn" aria-hidden="true">◆</span>
@@ -1008,7 +1098,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
           >
             <span>✕</span>
           </button>
-        )}
+              )}
         {appUi && (
           <button type="button" className="rr-cv-close" onClick={() => setShowTos((v) => !v)} aria-label="About this chat">
             <span>i</span>
@@ -1047,6 +1137,28 @@ export default function ChatSection({ height, onClose, glass = false }: { height
           {channel !== "friends" && waiting.f > 0 && <span className="rr-cv-badge friend">{waiting.f > 9 ? "9+" : waiting.f}</span>}
         </button>
       </div>
+
+      {appUi && channel === "global" && extras.online.count > 0 && (
+        <div className="rr-cv-online">
+          {extras.online.people.slice(0, 7).map((n) => (
+            <Link key={n} href={`/profile/${encodeURIComponent(n)}`} className="rr-cv-ou" aria-label={n}>
+              <Avatar name={n} role="" />
+            </Link>
+          ))}
+          <span className="more">{extras.online.count > 7 ? `+${extras.online.count - 7} online` : `${extras.online.count} online`}</span>
+        </div>
+      )}
+      {appUi && channel === "global" && extras.pinned && (
+        <div className="rr-cv-pin">
+          <b>📌 Pinned</b>
+          <span>{extras.pinned}</span>
+          {staff >= 2 && (
+            <button type="button" aria-label="Unpin" onClick={() => void setPin("")}>
+              ✕
+            </button>
+          )}
+        </div>
+      )}
 
       <div className={glass ? "rr-cv-body" : "rr-cv-body solid"}>
         <div
@@ -1162,7 +1274,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                             {m.crew}
                           </span>
                         )}
-                                                <span style={{ color: "#8a8268", fontSize: 10 }}>{m.rank}</span>
+                        <span style={{ color: "#8a8268", fontSize: 10 }}>{m.rank}</span>
                       </div>
                     )}
 
@@ -1206,7 +1318,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                               role="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                if (m.reply) jumpTo(m.reply.id);
+                                                                if (m.reply) jumpTo(m.reply.id);
                               }}
                             >
                               <b>{m.reply.mine ? "You" : m.reply.name}</b>
@@ -1299,6 +1411,25 @@ export default function ChatSection({ height, onClose, glass = false }: { height
           </div>
         )}
 
+        {appUi && (
+          <div className="rr-cv-typing" style={{ background: panel }}>
+            {extras.typing.length > 0 && (
+              <>
+                <i>
+                  <b />
+                  <b />
+                  <b />
+                </i>
+                {extras.typing.length === 1
+                  ? `${extras.typing[0]} is typing…`
+                  : extras.typing.length === 2
+                    ? `${extras.typing[0]} and ${extras.typing[1]} are typing…`
+                    : "Several people are typing…"}
+              </>
+            )}
+          </div>
+        )}
+
         <div className="rr-cv-foot" style={{ background: panel }}>
           {canPost && replying && (
             <div className="rr-cv-replying">
@@ -1341,7 +1472,10 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                   ref={inputRef}
                   className="rr-cv-input"
                   value={text}
-                  onChange={(e) => setText(e.target.value)}
+                  onChange={(e) => {
+                    setText(e.target.value);
+                    if (e.target.value.trim()) noteTyping();
+                  }}
                   maxLength={MAX_LEN}
                   placeholder={channel === "crew" ? "Message your crew..." : channel === "friends" ? `Message ${friend}...` : "Say something..."}
                   aria-label="Chat message"
