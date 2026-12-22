@@ -41,5 +41,5 @@ export function cleanCountry(v: unknown): string | null {
 
 export const countryName = (code: string) => BY_CODE.get(code) ?? "";
 
-// A 40px-wide flag picture (shown at about 26px, so it stays sharp on phone screens).
-export const flagUrl = (code: string) => `https://flagcdn.com/w40/${code}.png`;
+// England, Scotland, Wales and Northern Ireland all show the Union Jack, so every player in Britain has the same flag.
+export const flagUrl = (code: string) => `https://flagcdn.com/w40/${code.startsWith("gb-") ? "gb" : code}.png`;
