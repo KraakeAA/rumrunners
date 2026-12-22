@@ -228,7 +228,7 @@ function TakeoverIntro({
       </div>
       <div style={{ fontSize: 12, letterSpacing: 2, textTransform: "uppercase", color: "#b7ad93", marginTop: 8 }}>You won</div>
       <div style={{ fontSize: 30, fontWeight: 800, color: "#7fe08f", fontFamily: "Georgia, serif", lineHeight: 1.15 }}>{gbp(win)}</div>
-      <div style={{ marginTop: 6, fontSize: 13, color: "#d9cfb4" }}>
+            <div style={{ marginTop: 6, fontSize: 13, color: "#d9cfb4" }}>
         Taken from {previousOwner ? <strong style={{ color: "#ffe08a" }}>{previousOwner}</strong> : <strong>the house</strong>}
       </div>
       <div style={{ marginTop: 18, fontSize: 11, color: "#7d765f" }}>Tap to continue</div>
@@ -248,7 +248,7 @@ export function CasinoSection({
   onCash: (cash: number) => void;
 }) {
   const { data, error, reload } = useVenues();
-    const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useState("");
   const [maxBetInput, setMaxBetInput] = useState("");
   const [noLimit, setNoLimit] = useState(false);
   const [chipInput, setChipInput] = useState("");
@@ -468,7 +468,7 @@ export function CasinoSection({
                   await act({ action: "deposit", city: casino.city, game, amount: Number(chipInput) });
                   setChipInput("");
                 }}
-              >
+                              >
                 Deposit!
               </button>
               <button
@@ -498,7 +498,7 @@ export function CasinoSection({
                   {SLOT_MAX_BETS.map((v) => (
                     <option key={v} value={String(v)}>
                       {v.toLocaleString("en-GB")}
-                                          </option>
+                    </option>
                   ))}
                 </select>
               ) : (
@@ -708,7 +708,7 @@ export function CasinoSection({
           <div role="alert" style={{ position: "absolute", left: 0, right: 0, top: 90, zIndex: 5, padding: "0 8px" }}>
             <div
               style={{
-                maxWidth: 560,
+                                maxWidth: 560,
                 margin: "0 auto",
                 padding: "14px 12px",
                 fontSize: 14,
@@ -748,7 +748,7 @@ function OwnerLine({
   owner,
   figure,
   figureNote,
-    wealth,
+  wealth,
   best = false
 }: {
   owner: string | null;
@@ -845,9 +845,240 @@ function TitleRow({ label, name, tone }: { label: string; name: string | null; t
   );
 }
 
-// App only: one city at a time. Swipe sideways (each swipe lands on exactly one city), tap the arrows or tap a dot.
-function CityCarousel({ names, cards, jumpTo }: { names: string[]; cards: ReactNode[]; jumpTo: string | null }) {
+// App only: the look of one venue tile on a city card.
+type AppTile = {
+  key: string;
+  label: string;
+  owner: string | null;
+  figure: string;
+  note?: string;
+  wealth: string | null;
+  best?: boolean;
+};
+
+function VenueIcon({ k }: { k: string }) {
+  const p = { width: 17, height: 17, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+  switch (k) {
+    case "Slots":
+      return (
+        <svg {...p}>
+          <rect x="3" y="6" width="18" height="12" rx="2.5" />
+          <path d="M9 6v12M15 6v12" />
+        </svg>
+      );
+    case "Roulette":
+      return (
+        <svg {...p}>
+          <circle cx="12" cy="12" r="8.5" />
+          <circle cx="12" cy="12" r="2.5" />
+          <path d="M12 3.5v6M12 14.5v6M3.5 12h6M14.5 12h6" />
+        </svg>
+      );
+    case "Factory":
+      return (
+        <svg {...p}>
+          <path d="M10 21V9.5C10 6.5 11 4.5 12 3c1 1.5 2 3.5 2 6.5V21zM8.5 21h7" />
+        </svg>
+      );
+    case "Racetrack":
+      return (
+        <svg {...p}>
+          <path d="M5 21V4M5 4h13l-2.5 4L18 12H5" />
+        </svg>
+      );
+    case "Blackjack":
+      return (
+        <svg {...p}>
+          <rect x="6" y="3.5" width="12" height="17" rx="2.5" />
+          <path d="M12 9c-2 2-3 3-3 4.2a1.6 1.6 0 0 0 3 .8 1.6 1.6 0 0 0 3-.8C15 12 14 11 12 9zM12 14v3" />
+        </svg>
+      );
+    case "Keno":
+      return (
+        <svg {...p}>
+          <circle cx="6" cy="6" r="1.4" />
+          <circle cx="12" cy="6" r="1.4" />
+          <circle cx="18" cy="6" r="1.4" />
+          <circle cx="6" cy="12" r="1.4" />
+          <circle cx="12" cy="12" r="1.4" />
+          <circle cx="18" cy="12" r="1.4" />
+          <circle cx="6" cy="18" r="1.4" />
+          <circle cx="12" cy="18" r="1.4" />
+          <circle cx="18" cy="18" r="1.4" />
+        </svg>
+      );
+    case "Poker":
+      return (
+        <svg {...p}>
+          <path d="M12 3.5l6 8.5-6 8.5-6-8.5z" />
+        </svg>
+      );
+    default:
+      return (
+        <svg {...p}>
+          <circle cx="12" cy="5" r="1.4" />
+          <circle cx="8.5" cy="11" r="1.4" />
+          <circle cx="15.5" cy="11" r="1.4" />
+          <circle cx="5" cy="17" r="1.4" />
+          <circle cx="12" cy="17" r="1.4" />
+          <circle cx="19" cy="17" r="1.4" />
+        </svg>
+      );
+  }
+}
+
+function AppCityCard({
+  city,
+  region,
+  don,
+  raided,
+  raidLeft,
+  tiles
+}: {
+  city: string;
+  region: string;
+  don: string | null;
+  raided: boolean;
+  raidLeft: string;
+  tiles: AppTile[];
+}) {
+  const [noImg, setNoImg] = useState(false);
+  return (
+    <div style={{ padding: "0 2px" }}>
+      <div
+        style={{
+          borderRadius: 18,
+                    padding: 12,
+          border: raided ? "1px solid #e0453a" : "1px solid #5a4d28",
+          background: "linear-gradient(180deg, #2a352f 0%, #1a221e 100%)",
+          boxShadow: "0 6px 18px rgba(0,0,0,0.35)"
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          {!noImg && (
+            <div
+              style={{
+                flex: "0 0 auto",
+                width: 62,
+                height: 62,
+                borderRadius: 16,
+                background: "#222c27",
+                border: "1px solid #3a3a28",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center"
+              }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`/images/cities/${city.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.webp`}
+                alt=""
+                onError={() => setNoImg(true)}
+                style={{ display: "block", height: 46, width: 46, objectFit: "contain" }}
+              />
+            </div>
+          )}
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontFamily: "Georgia, serif", fontSize: 22, fontWeight: 700, lineHeight: 1.15, color: "#f7efdb" }}>{city}</div>
+            <div style={{ fontSize: 12, color: "#b7ad93", lineHeight: 1.3 }}>{region}</div>
+          </div>
+          {raided ? (
+            <div
+              style={{
+                flex: "0 0 auto",
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "5px 10px",
+                borderRadius: 999,
+                background: "#3a1511",
+                border: "1px solid #e0453a",
+                color: "#ffd9d2",
+                fontSize: 11,
+                fontWeight: 700,
+                fontVariantNumeric: "tabular-nums"
+              }}
+            >
+              <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: "50%", background: "#e0453a", animation: "rrSirenRed 1.4s ease-in-out infinite" }} />
+              Raid {raidLeft}
+              <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: "50%", background: "#4a8fe0", animation: "rrSirenBlue 1.4s ease-in-out infinite" }} />
+            </div>
+          ) : (
+            <div style={{ flex: "0 0 auto", padding: "5px 10px", borderRadius: 999, background: "#1d3828", color: "#8fd18f", fontSize: 11, fontWeight: 700 }}>Calm</div>
+          )}
+        </div>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            marginTop: 10,
+            padding: "7px 10px",
+            borderRadius: 12,
+            background: "#1c2420",
+            border: "1px solid #33392f",
+            fontSize: 12
+          }}
+        >
+          <span style={{ color: "#c9c9c0", fontWeight: 700, letterSpacing: 0.4 }}>City Don</span>
+          <span style={{ marginLeft: "auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {don ? (
+              <Link href={`/profile/${encodeURIComponent(don)}`} style={{ color: "#f7efdb", fontWeight: 700, textDecoration: "none" }}>
+                {don}
+              </Link>
+            ) : (
+              <span style={{ color: "#8a8470", fontStyle: "italic" }}>Nobody yet</span>
+            )}
+          </span>
+        </div>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, marginTop: 8 }}>
+        {tiles.map((t) => (
+          <div
+            key={t.key}
+            style={{
+              minWidth: 0,
+              borderRadius: 14,
+              padding: "9px 10px 10px",
+              background: "#1c2420",
+              border: t.best ? "1px solid #4f8a47" : t.owner ? "1px solid #33392f" : "1px dashed #4a4630"
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 6, color: "#e4c04d" }}>
+              <VenueIcon k={t.key} />
+              <span style={{ fontSize: 11, color: "#b7ad93", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.label}</span>
+            </div>
+            <div style={{ marginTop: 6, fontSize: 14, fontWeight: 700, lineHeight: 1.25, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              {t.owner ? (
+                t.owner === "Rumrunners" ? (
+                  <span style={{ color: "#f7efdb" }}>{t.owner}</span>
+                ) : (
+                  <Link href={`/profile/${encodeURIComponent(t.owner)}`} style={{ color: "#f7efdb", textDecoration: "none" }}>
+                    {t.owner}
+                  </Link>
+                )
+              ) : (
+                <span style={{ color: "#8a8470", fontStyle: "italic", fontWeight: 400 }}>For sale</span>
+              )}
+            </div>
+            <div style={{ fontSize: 12, lineHeight: 1.3, color: t.best || !t.owner ? "#a6f09c" : "#b7ad93" }}>
+              {t.figure}
+              {t.note ? <em style={{ color: "#8f8a76" }}> {t.note}</em> : null}
+            </div>
+            {t.wealth && <div style={{ fontSize: 10, color: "#8f8a76", lineHeight: 1.3 }}>{t.wealth}</div>}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// App only: one city at a time. A row of city chips on top, swipe sideways (each swipe lands on exactly one city),
+// or tap a chip or a dot. A little red dot on a chip means that city is being raided.
+function CityCarousel({ names, cards, jumpTo, raidCity }: { names: string[]; cards: ReactNode[]; jumpTo: string | null; raidCity: string | null }) {
   const scroller = useRef<HTMLDivElement>(null);
+  const chips = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
   const last = names.length - 1;
 
@@ -879,6 +1110,14 @@ function CityCarousel({ names, cards, jumpTo }: { names: string[]; cards: ReactN
     if (i >= 0) go(i);
   }, [jumpTo, names, go]);
 
+  // Keep the chosen chip in view in the chip row.
+  useEffect(() => {
+    const row = chips.current;
+    const chip = row?.children[at] as HTMLElement | undefined;
+    if (!row || !chip) return;
+    row.scrollTo({ left: chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2, behavior: "smooth" });
+  }, [at]);
+
   function onScroll() {
     const el = scroller.current;
     if (!el || !el.clientWidth) return;
@@ -891,65 +1130,69 @@ function CityCarousel({ names, cards, jumpTo }: { names: string[]; cards: ReactN
     }
   }
 
-  const arrow = (off: boolean): CSSProperties => ({
-    flex: "0 0 30px",
-    alignSelf: "stretch",
-    padding: 0,
-    border: 0,
-    background: "transparent",
-    color: off ? "#3a3f3a" : "#e4c04d",
-    fontSize: 26,
-    lineHeight: 1,
-    cursor: "pointer",
-    WebkitTapHighlightColor: "transparent"
-  });
-
   return (
     <div style={{ marginTop: 6 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
-        <button type="button" aria-label="Previous city" disabled={at === 0} onClick={() => go(at - 1)} style={arrow(at === 0)}>
-          ‹
-        </button>
-        <div
-          ref={scroller}
-          onScroll={onScroll}
-          className="rr-city-scroll"
-          style={{
-            flex: 1,
-            minWidth: 0,
-            display: "flex",
-            overflowX: "auto",
-            scrollSnapType: "x mandatory",
-            overscrollBehaviorX: "contain",
-            scrollbarWidth: "none",
-            WebkitOverflowScrolling: "touch"
-          }}
-        >
-          {cards.map((card, i) => (
-            <div
-              key={names[i]}
-              aria-hidden={i !== at}
-              style={{
-                flex: "0 0 100%",
-                minWidth: 0,
-                scrollSnapAlign: "start",
-                scrollSnapStop: "always",
-                boxSizing: "border-box",
-                padding: "0 1px",
-                opacity: i === at ? 1 : 0.55,
-                transform: i === at ? "none" : "scale(0.97)",
-                transition: "opacity 0.25s ease, transform 0.25s ease"
-              }}
-            >
-              {card}
-            </div>
-          ))}
-        </div>
-        <button type="button" aria-label="Next city" disabled={at === last} onClick={() => go(at + 1)} style={arrow(at === last)}>
-          ›
-        </button>
+      <div ref={chips} className="rr-city-scroll" style={{ display: "flex", gap: 6, overflowX: "auto", scrollbarWidth: "none", padding: "2px 2px 8px" }}>
+        {names.map((n, i) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => go(i)}
+            style={{
+              flex: "0 0 auto",
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              padding: "6px 13px",
+              borderRadius: 999,
+              border: i === at ? "1px solid #e4c04d" : "1px solid #3a3a2a",
+              background: i === at ? "#e4c04d" : "#1c2420",
+              color: i === at ? "#1a1608" : "#b7ad93",
+              fontSize: 12,
+              fontWeight: i === at ? 700 : 400,
+              cursor: "pointer",
+              WebkitTapHighlightColor: "transparent",
+              transition: "background 0.2s ease, color 0.2s ease"
+            }}
+          >
+            {n}
+            {raidCity === n && <span aria-label="Police raid" style={{ width: 7, height: 7, borderRadius: "50%", background: "#e0453a" }} />}
+          </button>
+        ))}
       </div>
-      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", marginTop: 4 }}>
+      <div
+        ref={scroller}
+        onScroll={onScroll}
+        className="rr-city-scroll"
+        style={{
+          display: "flex",
+          overflowX: "auto",
+          scrollSnapType: "x mandatory",
+          overscrollBehaviorX: "contain",
+          scrollbarWidth: "none",
+          WebkitOverflowScrolling: "touch"
+        }}
+      >
+        {cards.map((card, i) => (
+          <div
+            key={names[i]}
+            aria-hidden={i !== at}
+            style={{
+              flex: "0 0 100%",
+              minWidth: 0,
+              scrollSnapAlign: "start",
+              scrollSnapStop: "always",
+              boxSizing: "border-box",
+              opacity: i === at ? 1 : 0.5,
+              transform: i === at ? "none" : "scale(0.96)",
+              transition: "opacity 0.25s ease, transform 0.25s ease"
+            }}
+          >
+                        {card}
+          </div>
+        ))}
+      </div>
+      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", marginTop: 2, paddingBottom: 6 }}>
         {names.map((n, i) => (
           <button
             key={n}
@@ -970,9 +1213,6 @@ function CityCarousel({ names, cards, jumpTo }: { names: string[]; cards: ReactN
             />
           </button>
         ))}
-      </div>
-      <div style={{ textAlign: "center", fontSize: 11, color: "#8f8873", paddingBottom: 6 }}>
-        {names[at]}, {at + 1} of {names.length}. Swipe or tap the arrows.
       </div>
     </div>
   );
@@ -998,7 +1238,7 @@ export function CitiesSection() {
   for (const c of data.casinos) {
     if (!c.ownerId) continue;
     if (effBet(c.maxBet) > (topBet[c.game] ?? 0)) topBet[c.game] = effBet(c.maxBet);
-      }
+  }
 
   const cards = cities.map((city) => {
           const rows = data.casinos.filter((c) => c.city === city);
@@ -1105,6 +1345,55 @@ export function CitiesSection() {
           );
   });
 
+  // App only: the same facts as the table above, built as tiles.
+  const appCards = isApp
+    ? cities.map((city) => {
+        const rows = data.casinos.filter((c) => c.city === city);
+        const factory = data.factories.find((f) => f.city === city);
+        const tiles: AppTile[] = [];
+        const casinoTile = (game: string, key: string) => {
+          const c = rows.find((r) => r.game === game);
+          if (!c) return;
+          tiles.push({
+            key,
+            label: c.game === "Poker" ? "Jacks or Better" : c.label,
+            owner: c.ownerId ? c.ownerName : null,
+            figure: c.ownerId ? betText(c.maxBet) : `Buy ${gbp(c.price)}`,
+            wealth: c.ownerId ? c.ownerWealth : null,
+            best: !!c.ownerId && effBet(c.maxBet) === topBet[c.game]
+          });
+        };
+        casinoTile("Slots", "Slots");
+        casinoTile("Roulette", "Roulette");
+        if (factory) {
+          tiles.push({
+            key: "Factory",
+            label: "Bullet Factory",
+            owner: factory.ownerId ? factory.ownerName : null,
+            figure: factory.ownerId ? `${gbp(factory.pricePerBullet)} each` : `Buy ${gbp(factory.price)}`,
+            note: factory.ownerId ? `(${factory.stock.toLocaleString("en-GB")})` : undefined,
+            wealth: null
+          });
+        }
+        casinoTile("Racetrack", "Racetrack");
+        casinoTile("Blackjack", "Blackjack");
+        casinoTile("Keno", "Keno");
+        casinoTile("Poker", "Poker");
+        tiles.push({ key: "Plinko", label: "Plinko", owner: "Rumrunners", figure: betText(data.plinkoMaxBet ?? PLINKO_MAX_BET), wealth: null });
+        return (
+          <AppCityCard
+            key={city}
+            city={city}
+            region={cityRegions[city] ?? "Britain"}
+            don={data.guvnors[city] ?? null}
+            raided={raid?.city === city}
+            raidLeft={raidClock(raidState.left)}
+            tiles={tiles}
+          />
+        );
+      })
+    : [];
+
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
       <div style={{ ...barStyle, padding: "3px 8px", fontSize: 13, borderBottom: 0, border: "1px solid #b0904a" }}>Cities</div>
@@ -1113,10 +1402,17 @@ export function CitiesSection() {
         <TitleRow label="Nation Don" name={data.boss} tone="gold" />
       </div>
 
-      <RaidBannerView state={raidState} noBanner />
+      {isApp && raidState.staff ? (
+        <details style={{ margin: "6px 0" }}>
+          <summary style={{ cursor: "pointer", fontSize: 12, color: "#b7ad93", padding: "4px 2px" }}>Head admin: police raids</summary>
+          <RaidBannerView state={raidState} noBanner />
+        </details>
+      ) : (
+        <RaidBannerView state={raidState} noBanner />
+      )}
 
       {isApp ? (
-        <CityCarousel names={cities} cards={cards} jumpTo={raid?.city ?? null} />
+        <CityCarousel names={cities} cards={appCards} jumpTo={raid?.city ?? null} raidCity={raid?.city ?? null} />
       ) : (
         <div style={{ display: "grid", gap: 3, marginTop: 3 }}>{cards}</div>
       )}
@@ -1132,7 +1428,6 @@ function countdown(iso: string | null, now: number): string {
   const m = Math.floor(s / 60);
   return `${m}m ${String(s % 60).padStart(2, "0")}s`;
 }
-
 export function BulletFactorySection({
   onCash,
   onBullets,
@@ -1248,7 +1543,7 @@ export function BulletFactorySection({
     const { ok, body } = await post("/api/venues/bullets", {
       city: factory.city,
       quantity: Number(qty),
-          });
+    });
     if (ok) {
       onCash(body.money);
       onBullets(body.bullets);
@@ -1342,7 +1637,7 @@ export function BulletFactorySection({
         {title}
       </div>
       <div
-        style={{
+                style={{
           borderRadius: "0 0 10px 10px",
           overflow: "hidden",
           border: "1px solid #3d4a41",
@@ -1398,7 +1693,7 @@ export function BulletFactorySection({
             {line("Cash on hand (pays for steel)", <strong>{gbp(factory.ownerCash ?? 0)}</strong>)}
             {line("Steel cost per batch", gbp(factory.steelCost))}
             {line("Total bullets made", (factory.totalProduced ?? 0).toLocaleString("en-GB"))}
-                        {line("Sales revenue", <strong style={{ color: GREEN }}>{gbp(factory.revenue ?? 0)}</strong>)}
+            {line("Sales revenue", <strong style={{ color: GREEN }}>{gbp(factory.revenue ?? 0)}</strong>)}
             {line(`Melt cut earned (${FACTORY.meltOwnerPercent}%)`, <strong style={{ color: GREEN }}>{gbp(factory.meltEarned ?? 0)}</strong>)}
           </div>
           <div style={card}>
