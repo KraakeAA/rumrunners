@@ -66,12 +66,14 @@ const bar: CSSProperties = {
   color: "#f7efdb",
   background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
   border: "1px solid #b0904a",
+  borderRadius: "9px 9px 0 0",
   textShadow: "0 1px 2px #000"
 };
 
 const panel: CSSProperties = {
   border: "1px solid #6b5d3a",
   borderTop: 0,
+  borderRadius: "0 0 9px 9px",
   background: "#1f2a25",
   padding: 4
 };
@@ -246,7 +248,7 @@ const linkButton: CSSProperties = {
 // A small flag button for reporting a post to staff.
 function ReportButton({ author, onClick, style }: { author: string; onClick: () => void; style?: CSSProperties }) {
   return (
-    <button
+        <button
       type="button"
       aria-label={`Report ${author}`}
       title="Report this post"
@@ -496,7 +498,7 @@ export default function ForumBoard({
   const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
   const [page, setPage] = useState(0);
-  const [query, setQuery] = useState("");
+    const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   const [showNew, setShowNew] = useState(false);
   const [newTag, setNewTag] = useState("");
@@ -746,7 +748,7 @@ export default function ForumBoard({
   const shown = topics.filter(
     (t) =>
       (search ? t.title.toLowerCase().includes(search.toLowerCase()) : true) &&
-      (category !== "CLASSIFIEDS" || !filterTag || splitTag(t.title).tag === filterTag)
+            (category !== "CLASSIFIEDS" || !filterTag || splitTag(t.title).tag === filterTag)
   );
   const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
   const pageNo = Math.min(page, pages - 1);
@@ -996,7 +998,7 @@ export default function ForumBoard({
                     >
                       {GIFT_SUPPLIES.map((x) => (
                         <option key={x.key} value={`supply:${x.key}`}>
-                          {x.name}
+                                                    {x.name}
                         </option>
                       ))}
                       <option value="cash">Cash (£)</option>
@@ -1076,7 +1078,7 @@ export default function ForumBoard({
         </div>
       )}
 
-      <div style={{ border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25", padding: "3px 3px 0" }}>
+      <div style={{ border: "1px solid #6b5d3a", borderTop: 0, borderRadius: "0 0 9px 9px", overflow: "hidden", background: "#1f2a25", padding: "3px 3px 0" }}>
         {loading ? (
           <p style={{ margin: 0, padding: 10, fontSize: SIZE.row, color: "#b7ad93", textAlign: "center" }}>Loading…</p>
         ) : rows.length === 0 ? (
@@ -1205,7 +1207,7 @@ export default function ForumBoard({
               </>
             )}
           </div>
-          <div style={{ border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25", marginBottom: 8 }}>
+          <div style={{ border: "1px solid #6b5d3a", borderTop: 0, borderRadius: "0 0 9px 9px", overflow: "hidden", background: "#1f2a25", marginBottom: 8 }}>
             <div style={{ padding: "7px 8px", whiteSpace: "pre-wrap", wordBreak: "break-word", fontSize: SIZE.body, lineHeight: 1.35, color: "#e8dfc8" }}>
               {renderBody(selected.body)}
             </div>
@@ -1246,7 +1248,7 @@ export default function ForumBoard({
                             <div style={{ width: "58%", border: "1px solid #6b5d3a", background: "#1f2a25" }}>
                 <div style={{ ...bar, fontSize: SIZE.name, padding: "3px 8px" }}>Privileges</div>
                 <div style={{ padding: 5 }}>
-                  <select
+                                    <select
                     aria-label="Topic privileges"
                     value=""
                     onChange={(e) => {
