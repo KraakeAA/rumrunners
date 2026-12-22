@@ -86,7 +86,7 @@ function PlateBadge({ plate }: { plate: string }) {
         background: "#141414",
         color: "#e8e4d4",
         border: "1px solid #c9c5b4",
-        borderRadius: 2,
+        borderRadius: 8,
         fontFamily: "Georgia, serif",
         fontWeight: 700,
         fontSize: 9,
@@ -248,7 +248,7 @@ export default function CarsPanel({
       if (here && c.city !== here) return `${tag} is in ${c.city} and you are in ${here}. Travel to ${c.city} to ${action === "plate" ? "change its plate" : "repair it"}.`;
       if (action === "repair" && c.damage <= 0) return `${tag} is not damaged.`;
       if (action === "plate" && c.plateChanged && heatZone(c.heat) === "green") return `${tag} already has a false plate and is green.`;
-      return "";
+            return "";
     }
     return "";
   }
@@ -358,7 +358,8 @@ export default function CarsPanel({
     await loadCars();
     setBusy(false);
   }
-    // Puts each ticked car up at the Auction House at the price typed for it.
+
+  // Puts each ticked car up at the Auction House at the price typed for it.
   async function listPicked() {
     if (busy) return;
     const targets = cars.filter((c) => picked.includes(c.id));
@@ -497,7 +498,7 @@ export default function CarsPanel({
     cursor: disabled ? "default" : "pointer"
   });
   const dropKey = picked.join(",");
-  const armed = dropArm !== "" && dropArm === dropKey;
+    const armed = dropArm !== "" && dropArm === dropKey;
   const sellArmed = sellArm !== "" && sellArm === dropKey;
   const onlyPicked = picked.length === 1 ? cars.find((x) => x.id === picked[0]) : undefined;
 
@@ -660,7 +661,8 @@ export default function CarsPanel({
           )}
         </div>
       )}
-            {page && showroom && loaded && showCar && (() => {
+
+      {page && showroom && loaded && showCar && (() => {
         const sc = showCar;
         const secs = sc.shipArrivesAt ? Math.max(0, Math.ceil((new Date(sc.shipArrivesAt).getTime() - now) / 1000)) : 0;
         const { badges, actions } = showroomOf(sc);
@@ -746,7 +748,7 @@ export default function CarsPanel({
             } else {
               setDropArm(dropKey);
             }
-          }}
+                      }}
           style={{
             ...faded(busy),
             border: "1px solid #a0443c",
@@ -903,7 +905,8 @@ export default function CarsPanel({
         </>
       )}
       {msg && <div style={{ marginTop: 5, fontSize: 11, color: "#ddc18d" }}>{msg}</div>}
-            <div style={{ marginTop: 6, border: "1px solid #3d4a41", background: "linear-gradient(180deg, #1d2823, #151d19)", borderRadius: 10, boxShadow: "0 2px 6px rgba(0,0,0,0.35)", overflow: "hidden" }}>
+
+      <div style={{ marginTop: 6, border: "1px solid #3d4a41", background: "linear-gradient(180deg, #1d2823, #151d19)", borderRadius: 10, boxShadow: "0 2px 6px rgba(0,0,0,0.35)", overflow: "hidden" }}>
         {!loaded ? (
           <div style={{ padding: 10, color: "#8f8873", fontSize: 11 }}>Loading…</div>
         ) : cars.length === 0 ? (
@@ -995,7 +998,7 @@ export default function CarsPanel({
                         <input
                           type="checkbox"
                           aria-label={`Select ${c.name}`}
-                          checked={on}
+                                                    checked={on}
                           disabled={!!c.listed}
                           onChange={() => setPicked(on ? picked.filter((id) => id !== c.id) : [...picked, c.id])}
                           style={{ width: 15, height: 15, margin: 0, flexShrink: 0 }}
@@ -1044,7 +1047,7 @@ export default function CarsPanel({
                             flexShrink: 0,
                             textAlign: "center",
                             border: "1px solid #5a7fa0",
-                            borderRadius: 2,
+                            borderRadius: 8,
                             background: "#1b2a38",
                             color: "#9fc4e4",
                             fontSize: 10,
