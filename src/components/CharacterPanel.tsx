@@ -101,7 +101,7 @@ const slotName: CSSProperties = {
 const smallBtn: CSSProperties = {
   padding: "6px 14px",
   border: "1px solid #a08340",
-  borderRadius: 3,
+  borderRadius: 8,
   background: "linear-gradient(180deg, #8a7038, #4a3820)",
   color: "#f7efdb",
   fontFamily: "Georgia, serif",
@@ -248,7 +248,6 @@ function artPaths(weapon?: string): string[] {
 
 const FADE =
   "linear-gradient(to right, transparent 0%, #000 22%, #000 78%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 6%, #000 90%, transparent 100%)";
-
 // A large slot beside the figure: a label, the item's picture, its name and its rating.
 function SlotCard({
     label,
@@ -273,12 +272,12 @@ function SlotCard({
         boxSizing: "border-box",
         padding: "5px 6px",
         display: "flex",
-                flexDirection: "row",
+        flexDirection: "row",
         alignItems: "center",
         gap: 7,
         textAlign: "left",
         border: "1px solid #6b5d3a",
-        borderRadius: 5,
+        borderRadius: 8,
         background: item ? "linear-gradient(180deg, #3a372f, #1d1c19)" : "linear-gradient(180deg, #232320, #120d09)",
         boxShadow: "inset 0 1px 3px rgba(0,0,0,0.7), 0 2px 6px rgba(0,0,0,0.5)",
         color: "#f1e8d3",
@@ -498,7 +497,7 @@ export default function CharacterPanel({
 
   function toggleSound() {
     const next = !sound;
-    setSound(next);
+        setSound(next);
     try {
       localStorage.setItem("rr_sound", next ? "on" : "off");
     } catch {}
@@ -549,7 +548,7 @@ export default function CharacterPanel({
   const [tab, setTab] = useState<"character" | "kit" | "stats" | "settings">("character");
   // Item cool-downs count down live: the time each answer arrived, and a clock that ticks once a second.
   const [loadedAt, setLoadedAt] = useState(() => Date.now());
-    const [nowTick, setNowTick] = useState(() => Date.now());
+  const [nowTick, setNowTick] = useState(() => Date.now());
   useEffect(() => {
     setLoadedAt(Date.now());
     setNowTick(Date.now());
@@ -748,7 +747,7 @@ export default function CharacterPanel({
     if (g) {
       g.count += x.quantity;
       continue;
-    }
+          }
     coolGroups.push({ wait, label: WAIT_LABEL[wait] ?? x.name, sign: SUPPLY_SIGN[x.key] ?? "•", type: x.type, count: x.quantity, left: leftOf(x), total: x.waitTotal });
   }
   const kitItem = data?.kit.find((k) => k.type === picked) ?? null;
@@ -781,6 +780,8 @@ export default function CharacterPanel({
           maxWidth: 340,
           boxSizing: "border-box",
           border: "1px solid #6b5d3a",
+          borderRadius: 9,
+          overflow: "hidden",
           background: "#1b1b19",
           color: "#f1e8d3",
           fontSize: 12
@@ -821,7 +822,7 @@ export default function CharacterPanel({
           <>
             {/* HEADER: WHO YOU ARE AND WHAT YOU'RE WORTH */}
             <div style={{ padding: "10px 10px 8px", background: "linear-gradient(180deg, #221f17, #15130f)", borderBottom: "1px solid #3a372f" }}>
-                            <div style={{ textAlign: "center", fontFamily: "Georgia, serif", fontSize: 20, color: "#e8dcc0", textShadow: "0 2px 4px #000", overflowWrap: "anywhere", lineHeight: 1.1 }}>
+              <div style={{ textAlign: "center", fontFamily: "Georgia, serif", fontSize: 20, color: "#e8dcc0", textShadow: "0 2px 4px #000", overflowWrap: "anywhere", lineHeight: 1.1 }}>
                 {data.name}
               </div>
               <div style={{ textAlign: "center", fontSize: 11, color: "#b7ad93", marginTop: 3, letterSpacing: 0.4 }}>
@@ -835,7 +836,7 @@ export default function CharacterPanel({
                 ] as const).map(([label, value, colour]) => (
                   <div
                     key={label}
-                    style={{ border: "1px solid #3d3b34", background: "#0f0d09", borderRadius: 3, padding: "4px 6px", textAlign: "center", minWidth: 0 }}
+                    style={{ border: "1px solid #3d3b34", background: "#0f0d09", borderRadius: 8, padding: "4px 6px", textAlign: "center", minWidth: 0 }}
                   >
                     <div style={{ fontSize: 9, letterSpacing: 1.2, textTransform: "uppercase", color: "#8f8873" }}>{label}</div>
                     <div style={{ fontSize: 13, color: colour, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{value}</div>
@@ -924,7 +925,7 @@ export default function CharacterPanel({
                     gap: 8,
                     border: `1px solid ${safe.inside ? "#2f6b44" : "#6b5d3a"}`,
                     background: safe.inside ? "linear-gradient(180deg, #13281b, #0a130d)" : "linear-gradient(180deg, #221c0e, #120f08)",
-                    borderRadius: 3,
+                    borderRadius: 8,
                     padding: "5px 8px",
                     textDecoration: "none"
                   }}
@@ -996,13 +997,13 @@ export default function CharacterPanel({
                     setPicked(slotCol("left")[0]?.item?.type ?? "");
                     setTab("kit");
                   }}
-                />
+                                  />
 
                 <SlotCard
                   label="Weapon"
                   item={slotCol("right")[0]?.item ?? null}
                   rating={`Attack ${slotCol("right")[0]?.item?.value ?? 0}`}
-                                    colour="#e4c04d"
+                  colour="#e4c04d"
                   onClick={() => {
                     setPicked(slotCol("right")[0]?.item?.type ?? "");
                     setTab("kit");
@@ -1055,7 +1056,7 @@ export default function CharacterPanel({
                 ATTRIBUTES
               </div>
               <div style={{ flex: 1, minWidth: 0, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                <div style={{ border: "1px solid #3d3b34", background: "#120d09", borderRadius: 3, padding: "6px 10px", lineHeight: 1.5, fontSize: 12 }}>
+                <div style={{ border: "1px solid #3d3b34", background: "#120d09", borderRadius: 8, padding: "6px 10px", lineHeight: 1.5, fontSize: 12 }}>
                   <div><span style={{ display: "inline-block", width: 18 }}>{data.strengthLevel}</span><span style={{ color: "#f0a030" }}>Strength</span></div>
                   <div><span style={{ display: "inline-block", width: 18 }}>{data.staminaLevel}</span><span style={{ color: "#f0a030" }}>Stamina</span></div>
                   <div><span style={{ display: "inline-block", width: 18 }}>{data.agilityLevel}</span><span style={{ color: "#f0a030" }}>Agility</span></div>
@@ -1192,7 +1193,7 @@ export default function CharacterPanel({
                           }}
                           style={{ ...smallBtn, fontSize: 12, padding: "5px 12px" }}
                         >
-                                                    Cancel
+                          Cancel
                         </button>
                       </div>
                     </div>
@@ -1220,7 +1221,7 @@ export default function CharacterPanel({
                         onChange={(e) => setDelPass(e.target.value)}
                         placeholder="Enter your password to confirm"
                         autoComplete="current-password"
-                        style={{ padding: "6px 8px", background: "#0f0d09", border: "1px solid #6b5d3a", color: "#f1e8d3", fontSize: 16, borderRadius: 3 }}
+                        style={{ padding: "6px 8px", background: "#0f0d09", border: "1px solid #6b5d3a", color: "#f1e8d3", fontSize: 16, borderRadius: 8 }}
                       />
                       {delError && <span style={{ color: "#e08a7a", fontSize: 12 }}>{delError}</span>}
                       <div style={{ display: "flex", gap: 6 }}>
@@ -1246,7 +1247,7 @@ export default function CharacterPanel({
                       </div>
                     </div>
                   )}
-                </div>
+                                  </div>
               </div>
             )}
                         {tab === "kit" && (
@@ -1259,7 +1260,7 @@ export default function CharacterPanel({
                     {kitItem.name}
                     {kitItem.detail && <span style={{ color: "#b7ad93", fontSize: 12 }}> · {kitItem.detail}</span>}
                   </div>
-                  <div style={{ border: "1px solid #3d3b34", background: "#232321", padding: "8px 10px", borderRadius: 3, fontSize: 12, lineHeight: 1.4 }}>
+                  <div style={{ border: "1px solid #3d3b34", background: "#232321", padding: "8px 10px", borderRadius: 8, fontSize: 12, lineHeight: 1.4 }}>
                     <div style={{ color: "#b7ad93" }}>{kitItem.note}</div>
                     <div style={{ marginTop: 6 }}>
                       {kitItem.kind === "gun" ? `Attack ${kitItem.value}` : `Protection level ${kitItem.value}`}
@@ -1297,7 +1298,7 @@ export default function CharacterPanel({
                   {!kitItem.equipped && (
                     <div style={{ marginTop: 8 }}>
                       <div style={{ display: "flex", gap: 6, alignItems: "center", opacity: 0.4 }}>
-                        <span style={{ width: 90, height: 28, boxSizing: "border-box", padding: "0 8px", border: "1px solid #4a3a28", borderRadius: 3, background: "#161614", color: "#6f6a58", fontSize: 13, lineHeight: "26px" }}>Price</span>
+                        <span style={{ width: 90, height: 28, boxSizing: "border-box", padding: "0 8px", border: "1px solid #4a3a28", borderRadius: 8, background: "#161614", color: "#6f6a58", fontSize: 13, lineHeight: "26px" }}>Price</span>
                         <button type="button" disabled style={{ ...smallBtn, padding: "5px 10px", fontSize: 12, cursor: "default" }}>Market</button>
                         <button type="button" disabled style={{ ...smallBtn, padding: "5px 10px", fontSize: 12, cursor: "default" }}>Auction</button>
                       </div>
@@ -1310,7 +1311,7 @@ export default function CharacterPanel({
               ) : foundItem ? (
                 <>
                   <div style={{ fontFamily: "Georgia, serif", fontSize: 14, color: "#e8dcc0", marginBottom: 6 }}>{foundItem.name}</div>
-                  <div style={{ border: "1px solid #3d3b34", background: "#232321", padding: "8px 10px", borderRadius: 3, fontSize: 12, lineHeight: 1.4 }}>
+                  <div style={{ border: "1px solid #3d3b34", background: "#232321", padding: "8px 10px", borderRadius: 8, fontSize: 12, lineHeight: 1.4 }}>
                     <div style={{ color: "#b7ad93" }}>{foundItem.line}</div>
                     <div style={{ marginTop: 6, color: foundItem.state === "Opened" ? "#e0a24f" : "#6fcf6f" }}>{foundItem.state}</div>
                     <div style={{ marginTop: 6, fontSize: 11, color: "#8f8873" }}>Open it under Whack, in the Witness Statements tab, or sell it here. Listing costs 1% of the price (at least £50, or 1 gold). Gold sales pay no sale tax.</div>
@@ -1322,7 +1323,7 @@ export default function CharacterPanel({
                       aria-label="Price to sell for"
                       value={commas(sellPrice)}
                       onChange={(e) => setSellPrice(e.target.value.replace(/\D/g, ""))}
-                      style={{ width: 90, height: 28, boxSizing: "border-box", padding: "0 8px", border: "1px solid #4a3a28", borderRadius: 3, background: "#161614", color: "#f1e8d3", fontSize: 16 }}
+                      style={{ width: 90, height: 28, boxSizing: "border-box", padding: "0 8px", border: "1px solid #4a3a28", borderRadius: 8, background: "#161614", color: "#f1e8d3", fontSize: 16 }}
                     />
                     <button type="button" onClick={() => setSellCur(sellCur === "cash" ? "gold" : "cash")} style={{ ...smallBtn, padding: "5px 8px", fontSize: 12 }}>
                       {sellCur === "cash" ? "£ Cash" : "Gold"}
@@ -1343,7 +1344,7 @@ export default function CharacterPanel({
                       {" "}· {supplyItem.uses > 1 ? `${supplyItem.quantity} ${supplyItem.quantity === 1 ? "smoke" : "smokes"} left` : `${supplyItem.quantity} held`}
                     </span>
                   </div>
-                                    <div style={{ border: "1px solid #3d3b34", background: "#232321", padding: "8px 10px", borderRadius: 3, fontSize: 12, lineHeight: 1.4 }}>
+                                    <div style={{ border: "1px solid #3d3b34", background: "#232321", padding: "8px 10px", borderRadius: 8, fontSize: 12, lineHeight: 1.4 }}>
                     <div style={{ color: "#b7ad93" }}>{supplyItem.note}</div>
                     <div style={{ marginTop: 6, color: "#6fcf6f" }}>{supplyItem.effect}</div>
                     <div style={{ marginTop: 4, fontSize: 11, color: "#8f8873" }}>{supplyItem.key === "birthday" ? "A present from Lawyer." : "Found on crimes."}</div>
@@ -1351,7 +1352,7 @@ export default function CharacterPanel({
                   <div style={{ marginTop: 8, display: "flex", gap: 8, alignItems: "center" }}>
                     <button
                       type="button"
-                                            disabled={busy || leftOf(supplyItem) > 0}
+                      disabled={busy || leftOf(supplyItem) > 0}
                       onClick={() => useSupply(supplyItem.type)}
                       style={{ ...smallBtn, opacity: busy || leftOf(supplyItem) > 0 ? 0.45 : 1 }}
                     >
@@ -1392,7 +1393,7 @@ export default function CharacterPanel({
               {data.kit.length === 0 && found.length === 0 && supplies.length === 0 ? (
                 <p style={{ margin: 0, color: "#b7ad93", fontSize: 12 }}>Nothing yet. Buy guns and protection in the Store; things you come by show here too.</p>
               ) : (
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, padding: 6, border: "1px solid #3d3b34", background: "#161614", borderRadius: 3 }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, padding: 6, border: "1px solid #3d3b34", background: "#161614", borderRadius: 8 }}>
                   {data.kit.map((k) => (
                     <button
                       key={k.type}
@@ -1412,7 +1413,7 @@ export default function CharacterPanel({
                         justifyContent: "center",
                         boxSizing: "border-box",
                         border: picked === k.type ? "2px solid #e4c04d" : "1px solid #4a3a28",
-                        borderRadius: 3,
+                        borderRadius: 8,
                         background: "linear-gradient(180deg, #34322c, #1d1c19)",
                         opacity: k.equipped ? 0.35 : 1,
                         filter: k.equipped ? "grayscale(1)" : "none",
@@ -1446,7 +1447,7 @@ export default function CharacterPanel({
                         justifyContent: "center",
                         boxSizing: "border-box",
                         border: foundPick === f.id ? "2px solid #e4c04d" : "1px solid #4a3a28",
-                        borderRadius: 3,
+                        borderRadius: 8,
                         background: "linear-gradient(180deg, #34322c, #1d1c19)",
                         fontSize: 24,
                         cursor: "pointer"
@@ -1473,7 +1474,7 @@ export default function CharacterPanel({
                         padding: 0,
                         boxSizing: "border-box",
                         border: supplyPick === x.type ? "2px solid #e4c04d" : "1px solid #4a3a28",
-                        borderRadius: 3,
+                        borderRadius: 8,
                         background: "linear-gradient(135deg, #2f8f5f, #0f3d28)",
                         cursor: "pointer",
                         overflow: "hidden"
@@ -1496,7 +1497,7 @@ export default function CharacterPanel({
                             color: "#f7efdb",
                             fontSize: 10,
                             fontWeight: 700,
-                            textShadow: "0 1px 2px #000",
+                                                        textShadow: "0 1px 2px #000",
                             letterSpacing: 0.2
                           }}
                         >
@@ -1565,6 +1566,7 @@ function SupplyTile({ src, k }: { src: string; k: string }) {
     />
   );
 }
+
 // One layer of the stage. If its picture is missing it simply is not drawn.
 function Layer({ src }: { src: string }) {
   const [failed, setFailed] = useState("");
