@@ -9,7 +9,7 @@ import { SYSTEM_SENDERS } from "@/lib/mailtext";
 // App only. The Mail screen: an inbox of conversations, a chat view for each, and the game notifications.
 // Same data and same actions as the website Mailbox (components/Mailbox.tsx); this only draws them differently.
 
-type Sent = { id: string; to: string; body: string; createdAt: string };
+type Sent = { id: string; to: string; body: string; read?: boolean; createdAt: string };
 type Mail = {
   id: string;
   from: string;
@@ -20,7 +20,7 @@ type Mail = {
   read: boolean;
   createdAt: string;
 };
-type Line = { id: string; mine: boolean; body: string; at: string; unread: boolean };
+type Line = { id: string; mine: boolean; body: string; at: string; unread: boolean; read?: boolean };
 type Thread = { name: string; lines: Line[]; last: string; anyNew: boolean; lastReceived: Mail | null };
 type Filter = "all" | "unread" | "requests" | "notices";
 
@@ -146,6 +146,10 @@ const CSS = `
   .rr-ml-row.sys { background: linear-gradient(90deg, rgba(60, 45, 16, 0.85), rgba(27, 40, 34, 0.9)), #1b2822; border: 2px solid #b0904a; padding: 8px 10px; }
   .rr-ml-med { position: relative; width: 42px; height: 42px; border-radius: 50%; border: 2px solid ${GOLD}; color: #f7ecc8; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 2px #14110a; flex: 0 0 auto; box-sizing: border-box; font-size: 17px; text-shadow: 0 1px 2px #000; }
   .rr-ml-med.sm { width: 36px; height: 36px; font-size: 15px; }
+  .rr-ml-dot { position: absolute; right: -2px; bottom: -2px; width: 12px; height: 12px; border-radius: 50%; background: #4fd36f; border: 2px solid #14110a; box-sizing: border-box; }
+  .rr-ml-on { font: 11px Arial, sans-serif; color: #4fd36f; }
+  .rr-ml-b small .tk { margin-left: 4px; }
+  .rr-ml-b small .tk.r { color: #bff0c8; opacity: 1; }
   .rr-ml-mid { flex: 1; min-width: 0; }
   .rr-ml-nm { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; font-size: 15.5px; color: #f7efdb; }
   .rr-ml-nm span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -198,12 +202,11 @@ const CSS = `
   .rr-ml-nt.new { border: 2px solid ${GOLD}; padding: 8px 11px; }
   .rr-ml-nt .ic { width: 30px; height: 30px; border-radius: 50%; border: 2px solid ${GOLD}; background: #14110a; color: #f0dca0; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; font: 13px Georgia, serif; margin-top: 2px; box-sizing: border-box; }
   .rr-ml-nt .bd { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
-    .rr-ml-nt .sb { font-weight: 700; color: #fff4cf; }
+  .rr-ml-nt .sb { font-weight: 700; color: #fff4cf; }
   .rr-ml-nt time { display: block; font-size: 10px; color: #8d856f; margin-top: 3px; }
   .rr-ml-link { display: block; width: 100%; margin-top: 8px; border: 1px solid ${GOLD}; border-radius: 999px; padding: 7px; background: none; font-family: inherit; font-size: 13px; color: #e4c482; cursor: pointer; text-align: center; }
   .rr-ml button:active { filter: brightness(1.2); }
 `;
-
 export default function MailApp({
   onOpenOc,
   onChanged,
@@ -220,6 +223,7 @@ export default function MailApp({
   const [mail, setMail] = useState<Mail[] | null>(null);
   const [sent, setSent] = useState<Sent[]>([]);
   const [blocked, setBlocked] = useState<string[]>([]);
+  const [online, setOnline] = useState<string[]>([]);
   const [showBlocked, setShowBlocked] = useState(false);
   const [fresh, setFresh] = useState<string[]>([]);
   const [friendAsks, setFriendAsks] = useState<string[]>([]);
@@ -291,6 +295,7 @@ export default function MailApp({
       setMail(list);
       setSent(Array.isArray(j.sent) ? j.sent : []);
       setBlocked(Array.isArray(j.blocked) ? j.blocked : []);
+      setOnline(Array.isArray(j.online) ? j.online : []);
       const newIds = list.filter((m) => !m.read).map((m) => m.id);
       if (newIds.length > 0) {
         setFresh((cur) => Array.from(new Set([...cur, ...newIds])));
@@ -323,6 +328,12 @@ export default function MailApp({
     loadFriendAsks();
     // refreshKey changes whenever a new letter arrives, so reload then.
   }, [load, loadFriendAsks, refreshKey]);
+
+  // Online dots and read ticks stay fresh while the screen is open.
+  useEffect(() => {
+    const id = window.setInterval(() => load(), 30000);
+    return () => window.clearInterval(id);
+  }, [load]);
 
   async function answerFriend(name: string, accept: boolean) {
     setAnswering(name);
@@ -375,7 +386,7 @@ export default function MailApp({
       if (!t.lastReceived || m.createdAt > t.lastReceived.createdAt) t.lastReceived = m;
     }
     for (const s of sent) {
-      get(s.to).lines.push({ id: s.id, mine: true, body: s.body, at: s.createdAt, unread: false });
+      get(s.to).lines.push({ id: s.id, mine: true, body: s.body, at: s.createdAt, unread: false, read: s.read === true });
     }
     const list = [...map.values()];
     for (const t of list) {
@@ -398,9 +409,9 @@ export default function MailApp({
 
   const q = query.trim().toLowerCase();
   const newNotices = notices.filter((m) => fresh.includes(m.id));
-    const unreadTotal = threads.reduce((n, t) => n + t.lines.filter((l) => l.unread).length, 0) + newNotices.length;
+  const unreadTotal = threads.reduce((n, t) => n + t.lines.filter((l) => l.unread).length, 0) + newNotices.length;
   const shownNotices = notices.filter((m) => !q || m.from.toLowerCase().includes(q) || m.subject.toLowerCase().includes(q) || m.body.toLowerCase().includes(q));
-  const shownThreads = threads.filter((t) => {
+    const shownThreads = threads.filter((t) => {
     if (q && !(t.name.toLowerCase().includes(q) || t.lines.some((l) => l.body.toLowerCase().includes(q)))) return false;
     if (filter === "unread") return t.anyNew;
     if (filter === "requests") return friendAsks.includes(t.name);
@@ -510,8 +521,14 @@ export default function MailApp({
           <span className="t s">Conversation</span>
         </div>
         <div className="rr-ml-who">
-          <span className="rr-ml-med sm" style={{ background: toneFor(openName) }}>{openName.charAt(0).toUpperCase()}</span>
-          <span className="n">{openName}</span>
+          <span className="rr-ml-med sm" style={{ background: toneFor(openName) }}>
+            {openName.charAt(0).toUpperCase()}
+            {online.includes(openName) && <span className="rr-ml-dot" />}
+          </span>
+          <span style={{ minWidth: 0 }}>
+            <span className="n" style={{ display: "block" }}>{openName}</span>
+            {online.includes(openName) && <span className="rr-ml-on">● Online now</span>}
+          </span>
           <span className="acts">
             <Link href={`/profile/${encodeURIComponent(openName)}`} aria-label="Profile">☺</Link>
             <button type="button" aria-label="More" onClick={() => setMenuOpen((v) => !v)}>⋯</button>
@@ -535,7 +552,10 @@ export default function MailApp({
                 {head && <div className="rr-ml-day">{dayLabel(l.at)}</div>}
                 <div className={l.mine ? "rr-ml-b me" : l.unread ? "rr-ml-b th new" : "rr-ml-b th"}>
                   {renderText(l.body, false)}
-                  <small>{clockOf(l.at)}</small>
+                  <small>
+                    {clockOf(l.at)}
+                    {l.mine && <span className={l.read ? "tk r" : "tk"}>{l.read ? "✓✓" : "✓"}</span>}
+                  </small>
                 </div>
               </div>
             );
@@ -598,10 +618,10 @@ export default function MailApp({
             </button>
           )}
         </div>
-                <div className="rr-ml-scroll">
+        <div className="rr-ml-scroll">
           {notices.length === 0 ? (
             <div className="rr-ml-empty">No notifications.</div>
-          ) : (
+                  ) : (
             <div className="rr-ml-list">
               {notices.map((m) => {
                 const k = dayKey(m.createdAt);
@@ -652,7 +672,10 @@ export default function MailApp({
           onClick={() => (editing ? toggle(key) : openConversation(t.name))}
         >
           {editing && <span className={picked.includes(key) ? "rr-ml-pick on" : "rr-ml-pick"}>{picked.includes(key) ? "✓" : ""}</span>}
-          <span className="rr-ml-med" style={{ background: toneFor(t.name) }}>{t.name.charAt(0).toUpperCase()}</span>
+          <span className="rr-ml-med" style={{ background: toneFor(t.name) }}>
+            {t.name.charAt(0).toUpperCase()}
+            {online.includes(t.name) && <span className="rr-ml-dot" />}
+          </span>
           <span className="rr-ml-mid">
             <span className="rr-ml-nm"><span>{t.name}</span><i>{t.last ? listStamp(t.last) : ""}</i></span>
             <span className="rr-ml-pv" style={{ display: "block" }}>{last ? `${last.mine ? "You: " : ""}${preview(last.body)}` : ""}</span>
