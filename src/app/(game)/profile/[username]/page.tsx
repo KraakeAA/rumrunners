@@ -15,7 +15,7 @@ import { countryName, flagUrl } from "@/lib/countries";
 import { TITLE_OF, type UnlockKey } from "@/lib/racketpass";
 import { shownBadges } from "@/lib/achievements";
 import { syncAchievements } from "@/lib/achievements-server";
-import AchievementBadge from "@/components/AchievementBadge";
+import AchievementRow from "@/components/AchievementRow";
 
 const bar: CSSProperties = {
   padding: "6px 8px",
@@ -154,9 +154,9 @@ export default async function PlayerProfile({
   const passTitles = (await prisma.passUnlock.findMany({ where: { playerId: player.id, key: { in: ["title_racketeer", "title_mademan"] } }, select: { key: true } })).map(
     (t) => t.key as UnlockKey
   );
-    const passTitle = passTitles.includes("title_racketeer") ? TITLE_OF.title_racketeer : passTitles.includes("title_mademan") ? TITLE_OF.title_mademan : null;
+  const passTitle = passTitles.includes("title_racketeer") ? TITLE_OF.title_racketeer : passTitles.includes("title_mademan") ? TITLE_OF.title_mademan : null;
   const staffTitle = headAdmin ? "Head Admin" : level === 3 ? "Admin" : level === 2 ? "Mod" : level === 1 ? "Help Desk" : "";
-  // A sitting Nation Don or City Don shows that as their rank. Their real level and XP don't change.
+    // A sitting Nation Don or City Don shows that as their rank. Their real level and XP don't change.
   const seat = await prisma.title.findFirst({ where: { holderId: player.id }, orderBy: { kind: "desc" }, select: { kind: true } });
   const donRank = seat ? (seat.kind === "nation" ? "Nation Don" : "City Don") : "";
   const shownRank = level >= 2 ? staffTitle : donRank || player.rank;
@@ -174,7 +174,6 @@ export default async function PlayerProfile({
   const mailSent = await prisma.message.count({
     where: { fromName: { equals: player.username, mode: "insensitive" }, ocId: null, toId: { not: player.id } }
   });
-  
   const messages = mailSent;
   const statusLive =
     player.profileStatus && (!player.statusExpiresAt || player.statusExpiresAt.getTime() > Date.now());
@@ -413,16 +412,7 @@ export default async function PlayerProfile({
         <div style={{ marginTop: 6, borderRadius: 9, overflow: "hidden" }}>
         <div style={{ ...bar, fontSize: 13, padding: "6px 8px" }}>Achievements:</div>
         <div style={{ ...row, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 10, padding: "10px 6px" }}>
-          {badges.length === 0 ? (
-            <span style={{ color: "#8f8873" }}>No achievements yet.</span>
-          ) : (
-            badges.map((b) => (
-              <div key={b.key} title={`${b.name}: ${b.desc}`} style={{ width: 70, display: "grid", justifyItems: "center", gap: 3, textAlign: "center", fontSize: 10, color: "#d4cab2" }}>
-                <AchievementBadge file={b.file} tier={b.tier} size={46} />
-                {b.name}
-              </div>
-            ))
-          )}
+          <AchievementRow badges={badges} />
         </div>
         </div>
 
