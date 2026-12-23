@@ -1,9 +1,9 @@
-// CHAOS MODE: a round where everyone starts armed, rich and mid-ranking, and rewards are huge.
+// CHAOS MODE: a round where rewards are huge and waits are short.
 //
-// Starting it (Admin tools, head administrator only) wipes the game exactly like "Reset the whole game"
-// (gold kept, admin accounts left alone) and then gives every other player the chaos kit below.
-// While it is on, new sign-ups and anyone who is shot dead and starts a new life get the same kit,
-// with no new-player shield, so they can shoot, come back and keep shooting.
+// Starting it (Admin tools, head administrator only) wipes nothing. Everyone alive keeps everything and is
+// boosted: rank up to Gangster if lower, cash and bullets topped up (never lowered), the best gun and
+// protection added if missing. While it is on, new sign-ups and anyone who is shot dead and starts a new
+// life get the full kit, with no new-player shield, so they can shoot, come back and keep shooting.
 // Ending it only switches the rules back: nobody loses anything they have.
 //
 // Every number you might want to change is in the block just below.
@@ -12,7 +12,6 @@ import { prisma } from "@/lib/prisma";
 import { rankForLevel } from "@/lib/ranks";
 import { xpForLevel, maxEnergyFor } from "@/lib/game";
 import { cleanEquipped, equipmentStats, itemKey, GUNS, PROTECTION } from "@/lib/store";
-import { wipeEverything, type WipeCounts } from "@/lib/wipe";
 
 // ---- Change these ----
 export const CHAOS_START_RANK = 7; // 7 = Gangster
@@ -110,39 +109,56 @@ export async function giveChaosKit(tx: Tx, playerId: string) {
   await giveChaosItems(tx, playerId);
 }
 
-// Start a chaos round: switch it on, wipe the game (gold kept, admins untouched), then give every other player the kit.
-export async function startChaos(): Promise<{ wipe: WipeCounts; seeded: number }> {
+// Start a chaos round: switch the rules on, and give everyone alive a boost. Nothing is taken away from anyone.
+// Alive players below the chaos rank go up to it, get cash and bullets up to the chaos amount, and get the best gun and
+// protection if they do not already have them. Bank, cars, crew, gold and everything else stay as they are.
+export async function startChaos(): Promise<{ boosted: number; ranked: number }> {
   await setChaos(true);
-  // Anyone alive who is already above the chaos start keeps his rank and experience (looked at before the wipe).
-  const higher = await prisma.player.findMany({
-    where: { health: { gt: 0 }, rankLevel: { gt: CHAOS_START_RANK }, user: { is: { isAdmin: false } } },
-    select: { id: true, rankLevel: true, experience: true }
-  });
-  const wipe = await wipeEverything({ wipeGold: false });
-  const seeded = await prisma.$transaction(
+  const gun = itemKey(gunItem());
+  const prot = itemKey(protItem());
+  return prisma.$transaction(
     async (tx) => {
-      const people = await tx.player.findMany({ where: { user: { is: { isAdmin: false } } }, select: { id: true } });
+      const people = await tx.player.findMany({
+        where: { health: { gt: 0 }, user: { is: { isAdmin: false } } },
+        select: { id: true, rankLevel: true, equipped: true }
+      });
+      if (people.length === 0) return { boosted: 0, ranked: 0 };
       const ids = people.map((p) => p.id);
-      if (ids.length === 0) return 0;
-      await tx.player.updateMany({ where: { id: { in: ids } }, data: chaosPlayerData() });
-      // Put back the higher rank of those who had one. maxEnergy follows the rank.
-      for (const h of higher) {
-        if (!ids.includes(h.id)) continue;
-        const max = maxEnergyFor(h.rankLevel);
-        await tx.player.update({
-          where: { id: h.id },
-          data: { rankLevel: h.rankLevel, rank: rankForLevel(h.rankLevel), experience: Math.max(h.experience, xpForLevel(h.rankLevel)), energy: max, maxEnergy: max }
+      // Rank 7 or higher is kept; anyone lower goes up to 7.
+      const low = people.filter((p) => p.rankLevel < CHAOS_START_RANK).map((p) => p.id);
+      if (low.length > 0) {
+        const max = maxEnergyFor(CHAOS_START_RANK);
+        await tx.player.updateMany({
+          where: { id: { in: low } },
+          data: { rank: rankForLevel(CHAOS_START_RANK), rankLevel: CHAOS_START_RANK, experience: xpForLevel(CHAOS_START_RANK), energy: max, maxEnergy: max, lastEnergyAt: new Date() }
         });
       }
-      await tx.inventoryItem.deleteMany({ where: { playerId: { in: ids }, itemType: { in: [itemKey(gunItem()), itemKey(protItem())] } } });
-      await tx.inventoryItem.createMany({
-        data: ids.flatMap((playerId) => [gunItem(), protItem()].map((i) => ({ playerId, itemType: itemKey(i), quantity: 1, condition: 100 })))
-      });
-      return ids.length;
+      // Cash on hand: topped up to the chaos amount, never lowered.
+      await tx.player.updateMany({ where: { id: { in: ids }, money: { lt: CHAOS_CASH } }, data: { money: CHAOS_CASH } });
+      // Bullets: topped up to the chaos amount, never lowered.
+      await tx.player.updateMany({ where: { id: { in: ids }, bullets: { lt: CHAOS_BULLETS } }, data: { bullets: CHAOS_BULLETS } });
+      // The best gun and protection go in the bag if they are not there already.
+      const have = await tx.inventoryItem.findMany({ where: { playerId: { in: ids }, itemType: { in: [gun, prot] } }, select: { playerId: true, itemType: true } });
+      const owned = new Set(have.map((h) => `${h.playerId}:${h.itemType}`));
+      const missing = ids.flatMap((playerId) => [gun, prot].filter((t) => !owned.has(`${playerId}:${t}`)).map((itemType) => ({ playerId, itemType, quantity: 1, condition: 100 })));
+      if (missing.length > 0) await tx.inventoryItem.createMany({ data: missing });
+      // Anyone with nothing worn in a slot gets the chaos item put on. Whatever they already wear stays.
+      for (const p of people) {
+        const eq = (p.equipped && typeof p.equipped === "object" ? (p.equipped as Record<string, unknown>) : {}) as Record<string, unknown>;
+        const worn = cleanEquipped(eq);
+        const wantGun = !worn.primary;
+        const wantProt = !worn.protection;
+        if (!wantGun && !wantProt) continue;
+        const next = cleanEquipped({ ...worn, ...(wantGun ? { primary: gun } : {}), ...(wantProt ? { protection: prot } : {}) });
+        await tx.player.update({
+          where: { id: p.id },
+          data: { equipped: JSON.parse(JSON.stringify(next)) as Prisma.InputJsonValue, protection: equipmentStats(next).protection }
+        });
+      }
+      return { boosted: ids.length, ranked: low.length };
     },
     { maxWait: 15_000, timeout: 120_000 }
   );
-  return { wipe, seeded };
 }
 
 // End the round: the rules go back to normal. Nobody loses anything.
