@@ -41,6 +41,6 @@ export const DAILY_SPAWNS = 1_000_000;
 export const ORNAMENT_LIFE_MS = 30_000;
 
 // What an ornament is worth in the store.
-export const CASH_PER_ORNAMENT = 10_000_000;
+export const CASH_PER_ORNAMENT = 100_000_000;
 export const ENERGY_REFILL_COST = 50;
 export const BULLET_PACK = { cost: 20, bullets: 50 };
