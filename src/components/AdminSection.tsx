@@ -159,6 +159,8 @@ const ACTION_NAMES: Record<string, string> = {
   adjust: "Cash, bank, gold or bullets",
   wipemoney: "Wiped all money",
   wipeall: "Reset the whole game",
+  chaosstart: "Started chaos mode",
+  chaosend: "Ended chaos mode",
   givecar: "Gave a car",
   removecar: "Took a car",
   giveproperty: "Gave a casino or factory",
@@ -226,7 +228,7 @@ function Meter({ label, right, pct, color }: { label: string; right: string; pct
       <div style={{ height: 8, marginTop: 2, borderRadius: 4, background: "#0e1411", border: "1px solid #3d4a41", overflow: "hidden" }}>
         <div style={{ width: `${Math.max(0, Math.min(100, pct))}%`, height: "100%", background: color }} />
       </div>
-    </div>
+          </div>
   );
 }
 
@@ -336,6 +338,8 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
   const [wipeWord, setWipeWord] = useState("");
   const [resetWord, setResetWord] = useState("");
   const [resetGold, setResetGold] = useState(true);
+  const [chaosWord, setChaosWord] = useState("");
+  const [chaosIsOn, setChaosIsOn] = useState<boolean | null>(null);
   const [incognito, setIncognito] = useState<boolean | null>(null);
 
   // Admins only: whether they are hidden from Users Online.
@@ -464,7 +468,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
       const d = await r.json().catch(() => ({}));
       if (r.ok && d.caps) {
         setCaps({ cash: String(d.caps.cash), bullets: String(d.caps.bullets), cars: String(d.caps.cars), properties: String(d.caps.properties) });
-      } else setErr(d.error ?? "The limits could not be loaded.");
+              } else setErr(d.error ?? "The limits could not be loaded.");
     } catch {
       setErr("The limits could not be loaded.");
     }
@@ -594,6 +598,39 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
     }
     setBusy(false);
   }
+  useEffect(() => {
+    if (!lists?.headAdmin) return;
+    fetch("/api/admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "chaosstatus" }) })
+      .then((r) => r.json())
+      .then((d) => setChaosIsOn(Boolean(d.on)))
+      .catch(() => null);
+  }, [lists?.headAdmin]);
+
+  // Chaos mode: start (resets the game, then the chaos start for everyone) or end. Head administrator only.
+  async function chaosCall(action: "chaosstart" | "chaosend") {
+    if (action === "chaosstart" && !window.confirm("Start chaos mode? This RESETS the whole game (gold and admins kept).")) return;
+    setBusy(true);
+    setErr("");
+    setMsg("");
+    try {
+      const r = await fetch("/api/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, confirm: chaosWord })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) setErr(d.error ?? "That could not be completed.");
+      else {
+        setMsg(d.message ?? "Done.");
+        setChaosWord("");
+        setChaosIsOn(action === "chaosstart");
+      }
+    } catch {
+      setErr("That could not be completed.");
+    }
+    setBusy(false);
+  }
+
     // Resets the whole game: every player back to Scum with nothing. Head administrator only, needs RESET EVERYTHING typed.
   async function wipeAll() {
     if (!window.confirm("Reset the WHOLE game for every player? This cannot be undone.")) return;
@@ -681,7 +718,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                 background: listKey === l.key ? "rgba(228,192,77,0.15)" : "transparent"
               }}
             >
-              {l.label}
+                            {l.label}
             </button>
           ))}
         </div>
@@ -921,7 +958,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                   type="button"
                   onClick={() => {
                     setCrewSel(c.name);
-                    setCrewNewName(c.name);
+                                        setCrewNewName(c.name);
                     setCrewConfirm("");
                   }}
                   style={{
@@ -1161,7 +1198,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                   ))}
                 </div>
                 <div style={{ ...sub, marginTop: 2 }}>Green: that account was on the shared address before {t.username}.</div>
-              </div>
+                              </div>
             )}
             {full && t.sameDevice.length > 0 && (
               <div>
@@ -1400,8 +1437,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                 style={{ ...btn, marginTop: 6 }}
               >
                 Verify e-mail for {t.username}
-              </button>
-            )}
+                            )}
           </Section>
 
           <Section title="Ban" open={Boolean(open.ban)} onToggle={() => toggle("ban")}>
@@ -1601,7 +1637,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                     </button>
                   </div>
                 ))}
-                {lists && (
+                                {lists && (
                   <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
                     <select value={propKey} onChange={(e) => setPropKey(e.target.value)} style={{ ...field, flex: 1, minWidth: 0 }}>
                       <option value="">Give one…</option>
@@ -1685,6 +1721,39 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
 
       {full && lists?.headAdmin && (
         <>
+          <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 12, borderColor: "#b13f38", background: "linear-gradient(180deg, #7a2f2a, #43191a)" }}>
+            Chaos mode {chaosIsOn === null ? "" : chaosIsOn ? "(ON)" : "(off)"}
+          </div>
+          <div style={{ ...box, borderColor: "#b13f38" }}>
+            <div style={sub}>
+              Starting chaos mode resets the whole game (gold and admin accounts kept), then gives every player £1,000,000,000, 1,000,000 bullets, the
+              best gun and best protection, and Gangster rank (anyone alive and already higher keeps his rank). Experience and cash earned are 5 times
+              bigger, crime, auto theft and detective waits are much shorter, and nobody gets a new-player shield. New sign-ups and anyone who is
+              shot and starts again get the same start straight away. Every player sees a red CHAOS MODE screen for 10 seconds. Ending it just puts the rules back; nobody loses anything.
+            </div>
+            <div style={{ display: "flex", gap: 6 }}>
+              <input
+                value={chaosWord}
+                placeholder="Type START CHAOS"
+                autoCapitalize="characters"
+                autoCorrect="off"
+                onChange={(e) => setChaosWord(e.target.value)}
+                style={{ ...field, flex: 1, minWidth: 0 }}
+              />
+              <button
+                type="button"
+                className="button"
+                disabled={busy || chaosWord !== "START CHAOS"}
+                onClick={() => chaosCall("chaosstart")}
+                style={{ ...btn, flexShrink: 0, background: "#7a2f2a", borderColor: "#b13f38" }}
+              >
+                Start
+              </button>
+            </div>
+            <button type="button" className="button" disabled={busy || chaosIsOn === false} onClick={() => chaosCall("chaosend")} style={{ ...btn, marginTop: 6 }}>
+              End chaos mode
+            </button>
+          </div>
           <div style={{ ...bar, fontSize: 13, padding: "4px 8px", marginTop: 12, borderColor: "#b13f38", background: "linear-gradient(180deg, #7a2f2a, #43191a)" }}>
             Reset the whole game
           </div>
