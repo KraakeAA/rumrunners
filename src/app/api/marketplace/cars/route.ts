@@ -7,7 +7,7 @@ import { denyIfDead } from "@/lib/alive";
 import { denyIfUnverified } from "@/lib/verified";
 import { amountIn, asCurrency, listingFeeIn, maxPriceIn, saleSplit, TRANSFER_FEE } from "@/lib/fees";
 import { credit, debit } from "@/lib/wallet";
-import { AMBER_HEAT, carModel, currentHeat, heatZone, MAX_HELD_CARS } from "@/lib/era";
+import { AMBER_HEAT, carModel, CARS, currentHeat, heatZone, MAX_HELD_CARS } from "@/lib/era";
 import { sellValue } from "@/lib/cars";
 import { carInJob } from "@/lib/cars-server";
 import { cargoOf, cargoTotal } from "@/lib/booze";
@@ -69,15 +69,38 @@ export async function GET(req: Request) {
     });
     if (!me) return NextResponse.json({ error: "Player not found." }, { status: 404 });
 
-    const wanted = Math.max(1, Math.floor(Number(new URL(req.url).searchParams.get("page"))) || 1);
-    const live = { status: "active" };
-    const total = await prisma.carListing.count({ where: live });
+    const params = new URL(req.url).searchParams;
+    const wanted = Math.max(1, Math.floor(Number(params.get("page"))) || 1);
+    // The search box: matches the make and model, the year, the plate, the city or the seller.
+    const q = (params.get("q") ?? "").trim().slice(0, 30).toLowerCase();
+    const sort = params.get("sort");
+    let where: { status: string; OR?: Array<Record<string, unknown>> } = { status: "active" };
+    if (q) {
+      const keys = CARS.filter((c) => `${c.maker} ${c.name} ${c.year}`.toLowerCase().includes(q)).map((c) => c.key);
+      const found = await prisma.car.findMany({
+        where: {
+          escrowId: { startsWith: MARK },
+          OR: [{ model: { in: keys } }, { plate: { contains: q, mode: "insensitive" } }, { city: { contains: q, mode: "insensitive" } }]
+        },
+        select: { id: true }
+      });
+      where = {
+        status: "active",
+        OR: [{ carId: { in: found.map((f) => f.id) } }, { sellerName: { contains: q, mode: "insensitive" } }]
+      };
+    }
+    const total = await prisma.carListing.count({ where });
     const pages = Math.max(1, Math.ceil(total / PER_PAGE));
     const page = Math.min(wanted, pages);
 
     const rows = await prisma.carListing.findMany({
-      where: live,
-      orderBy: [{ price: "asc" }, { createdAt: "asc" }],
+      where,
+      orderBy:
+        sort === "high"
+          ? [{ price: "desc" as const }, { createdAt: "asc" as const }]
+          : sort === "new"
+            ? [{ createdAt: "desc" as const }]
+            : [{ price: "asc" as const }, { createdAt: "asc" as const }],
       skip: (page - 1) * PER_PAGE,
       take: PER_PAGE
     });
@@ -150,8 +173,7 @@ export async function POST(req: Request) {
 
     const body = await req.json().catch(() => ({}));
     const action = String(body.action ?? "");
-
-    // Selling or buying needs a verified e-mail. Taking your own listing down is always allowed.
+        // Selling or buying needs a verified e-mail. Taking your own listing down is always allowed.
     if (action === "list" || action === "buy") {
       const unverified = await denyIfUnverified(userId);
       if (unverified) return unverified;
