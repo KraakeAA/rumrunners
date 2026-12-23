@@ -12,6 +12,7 @@ import {
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { GameContext } from "@/components/GameContext";
 import JailSection from "@/components/Jail";
+import JailApp from "@/components/JailApp";
 import { useActionStatus, clock } from "@/components/EnergyBar";
 import Christmas from "@/christmas/Christmas";
 import OpeningScene from "@/components/OpeningScene";
@@ -2446,10 +2447,14 @@ export default function GameShell({
           {!menuOpen && (
           <>
           {!isAdmin && status.jailLeft > 0 && JAIL_BLOCKED.has(section) ? (
+          isApp ? (
+            <JailApp onChanged={status.refresh} onBrokeOut={() => setBrokeOut(true)} />
+          ) : (
             <JailSection onChanged={status.refresh} onBrokeOut={() => setBrokeOut(true)} />
+            )
           ) : (
           <>
-          {BANNER_PAGES.has(section) && (
+            {BANNER_PAGES.has(section) && !(isApp && section === "Hospital") && (
             <Banner slot={`banners/${slugify(section)}`} />
           )}
           {section === "Home" &&
