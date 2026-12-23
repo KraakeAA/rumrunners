@@ -351,16 +351,16 @@ function CarsTab({ onCash }: { onCash: (money: number) => void }) {
     <div>
       <CashBar message={message} good={good} />
 
-      <div style={{ display: "flex", gap: 6, marginTop: 8, alignItems: "center" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8, alignItems: "center" }}>
         <input
-          style={{ ...priceBox, flex: 1, width: "auto", textAlign: "left", padding: "0 10px" }}
+          style={{ ...priceBox, flex: "1 1 100%", minWidth: 0, width: "100%", height: 30, textAlign: "left", padding: "0 10px" }}
           placeholder="Find a car: make, model, plate, city, seller"
           aria-label="Find a car"
           value={filter.text}
           onChange={(e) => filter.setText(e.target.value)}
         />
         {(["low", "high", "new"] as const).map((o) => (
-          <button key={o} type="button" style={{ ...(filter.sort === o ? pill : pillQuiet), height: 26 }} onClick={() => filter.setSort(o)}>
+            <button key={o} type="button" style={{ ...(filter.sort === o ? pill : pillQuiet), height: 26, flex: 1, padding: 0 }} onClick={() => filter.setSort(o)}>
             {o === "low" ? "Cheapest" : o === "high" ? "Dearest" : "Newest"}
           </button>
         ))}
