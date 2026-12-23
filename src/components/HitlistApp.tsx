@@ -47,16 +47,16 @@ const CSS = `
 .hl-seg{display:flex;gap:6px;flex:0 0 auto}
 .hl-seg button{flex:1;padding:7px 0;border-radius:99px;border:1px solid #3a372f;background:#101310;color:#8f8873;font-size:13px;cursor:pointer}
 .hl-seg button.on{color:#f3e6bd;border:1.5px solid #b0904a;background:linear-gradient(180deg,#2b2614,#171409)}
-.hl-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:11px;padding-top:7px}
-.hl-p{position:relative;display:flex;gap:11px;padding:11px;border-radius:6px;border:3px solid var(--b);background:var(--p);color:#2a1a0a;box-shadow:0 5px 12px rgba(0,0,0,.6),inset 0 0 22px rgba(90,60,20,.25);flex:0 0 auto;cursor:pointer;text-align:left;width:100%}
+.hl-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:9px;padding-top:7px}
+.hl-p{position:relative;display:flex;gap:9px;padding:7px 9px;border-radius:6px;border:3px solid var(--b);background:var(--p);color:#2a1a0a;box-shadow:0 5px 12px rgba(0,0,0,.6),inset 0 0 22px rgba(90,60,20,.25);flex:0 0 auto;cursor:pointer;text-align:left;width:100%}
 .hl-p:before{content:"";position:absolute;top:-6px;left:50%;width:11px;height:11px;margin-left:-5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d9d9d9,#555);box-shadow:0 2px 2px #000}
-.hl-ph{position:relative;width:78px;height:96px;flex:0 0 auto;overflow:hidden;background:linear-gradient(180deg,#8c7a56,#5e5036);border:2px solid #2a1a0a}
-.hl-ph u{position:absolute;left:0;right:0;bottom:0;text-align:center;background:var(--s);color:var(--t);font:700 8.5px/1.1 Arial;letter-spacing:1.3px;padding:3px 1px;text-decoration:none;white-space:pre-line}
+.hl-ph{position:relative;width:56px;height:68px;flex:0 0 auto;overflow:hidden;background:linear-gradient(180deg,#8c7a56,#5e5036);border:2px solid #2a1a0a}
+.hl-ph u{position:absolute;left:0;right:0;bottom:0;text-align:center;background:var(--s);color:var(--t);font:700 6.5px/1.1 Arial;letter-spacing:1px;padding:2px 1px;text-decoration:none;white-space:pre-line}
 .hl-pm{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
-.hl-w{font:700 22px Georgia,serif;letter-spacing:5px;color:var(--s);line-height:1}
-.hl-pn{font-size:19px;margin-top:3px;border-bottom:1px solid rgba(42,26,10,.4);padding-bottom:3px;overflow-wrap:anywhere}
-.hl-pa{font-size:22px;font-weight:700;color:var(--s);margin-top:4px}
-.hl-by{font-size:11px;color:#5a4a30}
+.hl-w{font:700 14px Georgia,serif;letter-spacing:4px;color:var(--s);line-height:1}
+.hl-pn{font-size:15px;margin-top:2px;border-bottom:1px solid rgba(42,26,10,.4);padding-bottom:2px;overflow-wrap:anywhere}
+.hl-pa{font-size:17px;font-weight:700;color:var(--s);margin-top:2px}
+.hl-by{font-size:10px;color:#5a4a30}
 .hl-x{align-self:center;font-size:16px;color:var(--s);flex:0 0 auto}
 .hl-bn{margin:-8px 8px 0;padding:10px 10px 8px;border-radius:0 0 8px 8px;background:#14110a;border:1px solid #6b5a36;border-top:0;flex:0 0 auto}
 .hl-b1{display:flex;gap:9px;align-items:center;padding:7px 0;border-bottom:1px solid #2a2418}
@@ -77,7 +77,7 @@ const CSS = `
 .hl-f{width:100%;box-sizing:border-box;padding:11px 13px;border-radius:13px;border:1px solid #3d4a41;background:#0a0f0c;color:#f1e8d3;font-size:16px;flex:0 0 auto}
 .hl-f:focus{outline:none;border-color:#a08340}
 .hl-pv{display:flex;gap:10px;align-items:center;padding:9px;border-radius:14px;border:1px solid #2c2a1d;background:#0e1713;flex:0 0 auto}
-.hl-pv .hl-ph{width:44px;height:52px}
+.hl-pv .hl-ph{width:40px;height:48px}
 .hl-tog{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 13px;border-radius:13px;border:1px solid #2c2a1d;background:#0e1713;font-size:13px;flex:0 0 auto;width:100%;color:#f1e8d3;text-align:left;cursor:pointer}
 .hl-tog small{display:block;font-size:10.5px;color:#8f8873;margin-top:1px}
 .hl-sw{width:42px;height:24px;border-radius:99px;background:#2a2d28;border:1px solid #3d4a41;position:relative;flex:0 0 auto}
