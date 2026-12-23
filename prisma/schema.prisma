@@ -177,6 +177,9 @@ model Player {
   // Achievements earned (kept for good, even after a rebirth) and the up to 5 they show on their profile card.
   achievements      String[] @default([])
   achievementPicks  String[] @default([])
+  // The ones they have already been told about (popup and inbox message), and when that list was first filled in.
+  achievementsSeen   String[] @default([])
+  achievementsSeenAt DateTime?
 
   // Profile privacy and display preferences
   profileVisible     Boolean @default(true)
