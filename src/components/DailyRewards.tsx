@@ -3,6 +3,8 @@
 import { useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { GameContext } from "@/components/GameContext";
+import { useIsApp } from "@/lib/useIsApp";
+import { useAppFit } from "@/lib/useAppFit";
 
 // The 7-day login calendar. Two ways to show it:
 //  - popup: pops up by itself when a player comes into the game and today's reward hasn't been collected
@@ -137,9 +139,20 @@ function DayCard({ d, state, slam, onTap }: { d: { day: number; rewards: Reward[
     </button>
   );
 }
+// App page only: fills the phone above the tab bar. It is its own component so the fit starts when it appears.
+function AppFitWrap({ children }: { children: ReactNode }) {
+  const { ref, h } = useAppFit();
+  return (
+    <div ref={ref} className="dl-appwrap" style={{ height: h ?? undefined }}>
+      {children}
+    </div>
+  );
+}
 
 export default function DailyRewards({ mode }: { mode: "popup" | "page" }) {
   const game = useContext(GameContext);
+  const isApp = useIsApp();
+  const appPage = mode === "page" && isApp;
   const pathname = usePathname() ?? "/";
   const [data, setData] = useState<DailyData | null>(null);
   const [open, setOpen] = useState(mode === "page");
@@ -245,7 +258,8 @@ export default function DailyRewards({ mode }: { mode: "popup" | "page" }) {
 
   if (!open || !data) {
     if (mode === "page" && !data) {
-      return <div style={{ maxWidth: 520, margin: "0 auto", padding: 16, textAlign: "center", color: error ? "#f09a8c" : "#b7ad93" }}>{error || "Opening the calendar…"}</div>;
+      const msg = <div style={{ maxWidth: 520, margin: "0 auto", padding: 16, textAlign: "center", color: error ? "#f09a8c" : "#b7ad93" }}>{error || "Opening the calendar…"}</div>;
+      return appPage ? <AppFitWrap>{msg}</AppFitWrap> : msg;
     }
     return null;
   }
@@ -258,7 +272,7 @@ export default function DailyRewards({ mode }: { mode: "popup" | "page" }) {
   };
 
   const sheet = (
-    <div className={`dl-sheet${mode === "page" ? " dl-inpage" : ""}`} onClick={(e) => e.stopPropagation()}>
+    <div className={`dl-sheet${mode === "page" ? " dl-inpage" : ""}${appPage ? " dl-app" : ""}`} onClick={(e) => e.stopPropagation()}>
       <style>{CSS}</style>
       {mode === "popup" && (
         <button type="button" className="dl-x" aria-label="Close" onClick={close}>
@@ -317,6 +331,7 @@ export default function DailyRewards({ mode }: { mode: "popup" | "page" }) {
     </div>
   );
 
+  if (appPage) return <AppFitWrap>{sheet}</AppFitWrap>;
   if (mode === "page") return <div style={{ maxWidth: 520, margin: "0 auto" }}>{sheet}</div>;
   return (
     <div className="dl-back" role="dialog" aria-modal="true" aria-label="Daily rewards" onClick={close}>
@@ -382,5 +397,20 @@ const CSS = `
 .dl-go{border-color:#ffe39a;background:linear-gradient(180deg,#f5d57a,#c99a32 60%,#a8822f);color:#2a1d05;box-shadow:0 4px 18px rgba(228,192,77,0.5),inset 0 1px 0 rgba(255,255,255,0.5);animation:dlGlow 1.8s ease-in-out infinite}
 .dl-go:disabled{opacity:0.7}
 .dl-foot{margin-top:10px;text-align:center;font-size:10.5px;color:#8f8873}
+.dl-appwrap{max-width:520px;margin:0 auto;overflow:hidden}
+.dl-app{height:100%;box-sizing:border-box;display:flex;flex-direction:column;padding:8px 10px;overflow:hidden}
+.dl-app .dl-cal{zoom:0.55}
+.dl-app .dl-title{font-size:22px;margin-top:0}
+.dl-app .dl-sub{font-size:11px}
+.dl-app .dl-chips{margin-top:4px}
+.dl-app .dl-chip{font-size:10.5px;padding:2px 9px}
+.dl-app .dl-grid{flex:1;min-height:0;grid-template-rows:1fr 1fr 1.1fr;gap:6px;margin-top:8px}
+.dl-app .dl-card,.dl-app .dl-big{min-height:0;padding:4px 4px 5px}
+.dl-app .dl-box{width:68px!important;height:68px!important}
+.dl-app .dl-art img{width:34px!important;height:34px!important}
+.dl-app .dl-btn{flex:none;margin-top:8px;padding:11px 14px}
+.dl-app .dl-next{flex:none;margin-top:8px}
+.dl-app .dl-won{flex:none;margin-top:6px;padding:6px}
+.dl-app .dl-foot{display:none}
 @media (prefers-reduced-motion: reduce){.dl-back,.dl-sheet,.dl-cal,.dl-page,.dl-title,.dl-today,.dl-big.dl-today,.dl-slam,.dl-won,.dl-burst span,.dl-go{animation:none!important}}
 `;
