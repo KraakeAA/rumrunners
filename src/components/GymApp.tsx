@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useGame } from "@/components/GameContext";
 import { useGymHalf } from "@/components/HalfTimerBadge";
 import { clock } from "@/components/EnergyBar";
@@ -66,7 +66,28 @@ const CSS = `
   .rr-gy-hd::after { content: ""; position: absolute; left: 16px; right: 16px; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, #d9b95f 20%, #f3e0a0 50%, #d9b95f 80%, transparent); }
   .rr-gy-hd .t { font-size: 16px; letter-spacing: 5px; color: #f3e6bd; text-transform: uppercase; text-shadow: 0 1px 3px #000; }
   .rr-gy-hd .b { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); background: none; border: 0; padding: 4px 2px; font-family: inherit; font-size: 14px; color: #e4c482; cursor: pointer; }
-  .rr-gy-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 6px; padding: 8px 0 2px; }
+  .rr-gy-scroll { flex: 1 1 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; padding: 8px 0 2px; }
+  .rr-gy-in { display: flex; flex-direction: column; gap: 6px; flex: 0 0 auto; }
+  .rr-gy.d1 .rr-gy-s .lu, .rr-gy.d1 .rr-gy-perk .more { display: none; }
+  .rr-gy.d1 .rr-gy-in { gap: 5px; }
+  .rr-gy.d2 .rr-gy-s .lu, .rr-gy.d2 .rr-gy-perk .more, .rr-gy.d2 .rr-gy-sub { display: none; }
+  .rr-gy.d2 .rr-gy-in { gap: 4px; }
+  .rr-gy.d2 .rr-gy-pic { height: 96px; }
+  .rr-gy.d2 .rr-gy-ttl { top: 58px; font-size: 21px; }
+  .rr-gy.d2 .rr-gy-ring { top: 8px; transform: scale(0.82); transform-origin: top right; }
+  .rr-gy.d2 .rr-gy-s { padding: 6px 8px 7px; }
+  .rr-gy.d2 .rr-gy-s .r { margin: 4px 0 5px; }
+  .rr-gy.d3 .rr-gy-s .lu, .rr-gy.d3 .rr-gy-perk, .rr-gy.d3 .rr-gy-sub, .rr-gy.d3 .rr-gy-sc .m, .rr-gy.d3 .rr-gy-lvb { display: none; }
+  .rr-gy.d3 .rr-gy-in { gap: 4px; }
+  .rr-gy.d3 .rr-gy-pic { height: 84px; }
+  .rr-gy.d3 .rr-gy-ttl { top: 48px; font-size: 20px; }
+  .rr-gy.d3 .rr-gy-ring { top: 6px; transform: scale(0.72); transform-origin: top right; }
+  .rr-gy.d3 .rr-gy-sc { padding: 3px 4px 4px; }
+  .rr-gy.d3 .rr-gy-sc svg { display: none; }
+  .rr-gy.d3 .rr-gy-bd { padding: 5px 12px 7px; }
+  .rr-gy.d3 .rr-gy-s { padding: 5px 8px 6px; }
+  .rr-gy.d3 .rr-gy-s .r { margin: 3px 0 5px; }
+  .rr-gy.d3 .rr-gy-go { height: 27px; }
   .rr-gy-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; flex: 0 0 auto; }
   .rr-gy-sc { border: 1px solid #4a4128; border-radius: 14px; background: linear-gradient(180deg, #1d2620, #121813); padding: 6px 4px 7px; text-align: center; font-family: inherit; color: inherit; cursor: pointer; }
   .rr-gy-sc.on { border: 2px solid #f0d27a; padding: 5px 3px 6px; background: linear-gradient(180deg, #3a3016, #1b1608); box-shadow: 0 0 12px rgba(240, 210, 122, 0.25); }
@@ -149,6 +170,11 @@ export default function GymApp({
   const [up, setUp] = useState<{ key: StatKey; level: number } | null>(null);
   const gym = useGymHalf();
   const halved = gym.active;
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [dens, setDens] = useState(0);
+  const [zoom, setZoom] = useState(1);
+  const [tick, setTick] = useState(0);
+  const lastSig = useRef("");
 
   // Fills the space between the top of the page and the bottom tab bar, and the page itself does not scroll.
   useEffect(() => {
@@ -228,6 +254,23 @@ export default function GymApp({
       window.clearTimeout(gone);
     };
   }, [toast]);
+
+  // Nothing on this page scrolls. If it does not fit, it gets tighter step by step, and as a last resort a little smaller.
+  const sig = `${fitH}|${active}|${data ? `${data.jailed}${data.stats.map((x) => `${x.level}${x.maxed}`).join("")}${(data.bonuses ?? []).length}` : "-"}|${halved}`;
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el || !fitH || !data) return;
+    if (lastSig.current !== sig) {
+      lastSig.current = sig;
+      setDens(0);
+      setZoom(1);
+      setTick((n) => n + 1);
+      return;
+    }
+    if (el.scrollHeight <= el.clientHeight + 1) return;
+    if (dens < 3) setDens(dens + 1);
+    else setZoom(Math.max(0.6, (zoom * el.clientHeight) / el.scrollHeight));
+  }, [sig, dens, zoom, fitH, data, tick]);
 
   async function train(stat: StatKey, session: string) {
     if (busy) return;
@@ -448,13 +491,15 @@ export default function GymApp({
     : "";
 
   return (
-    <div ref={rootRef} className="rr-gy" style={{ height: fitH ?? undefined, opacity: fitH ? 1 : 0, transition: "opacity 0.15s ease-out" }}>
+    <div ref={rootRef} className={`rr-gy d${dens}`} style={{ height: fitH ?? undefined, opacity: fitH ? 1 : 0, transition: "opacity 0.15s ease-out" }}>
       <style>{CSS}</style>
       <div className="rr-gy-hd">
         <button type="button" className="b" onClick={() => go("Home")}>‹ Home</button>
         <span className="t">Gym</span>
       </div>
-      <div className="rr-gy-scroll">{body}</div>
+      <div className="rr-gy-scroll" ref={scrollRef}>
+        <div className="rr-gy-in" style={zoom < 1 ? { zoom } : undefined}>{body}</div>
+      </div>
 
       {toast && (
         <div className="rr-gy-toast" role="status" style={{ opacity: toastOn ? 1 : 0, background: toast.good ? "#24472b" : "#682a26", border: `1px solid ${toast.good ? "#3f8f4e" : "#b13f38"}` }}>
