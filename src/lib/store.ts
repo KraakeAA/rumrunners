@@ -10,21 +10,25 @@ export type StoreItem = {
   // Price in pounds. Items with a gold price cost gold instead (price is 0).
   price: number;
   gold?: number;
-  // Guns: attack rating. Protection: protection level (1 to 7). Garage: extra car spaces.
+  // Guns: attack rating. Protection: protection rating (10 to 70). Garage: extra car spaces.
   value: number;
   detail?: string;
   // Guns: the Strength level needed to hold it.
   strength?: number;
 };
 
-// Protection is a level, not a percentage. Only one protection can be worn at a time, and each
-// level makes you harder to kill: it multiplies the bullets needed by (1 + level), so level 7 takes 8 times as many.
-export const PROTECTION_CAP = 7;
-export const PROTECTION_STEP = 1;
-export function protectionMultiplier(level: number): number {
-  return 1 + Math.max(0, Math.min(PROTECTION_CAP, level)) * PROTECTION_STEP;
+// Protection is a rating from 10 to 70, not a percentage. Only one protection can be worn at a time, and every
+// 10 points makes you harder to kill: it multiplies the bullets needed by (1 + rating / 10), so 70 takes 8 times as many.
+export const PROTECTION_CAP = 70;
+export const PROTECTION_UNIT = 10;
+// The rating as a step from 0 to 7, for tables and formulas that work in whole steps.
+export function protectionTier(rating: number): number {
+  return Math.round(Math.max(0, Math.min(PROTECTION_CAP, Number(rating) || 0)) / PROTECTION_UNIT);
 }
-export const GARAGE_CAP = 60;
+export function protectionMultiplier(rating: number): number {
+  return 1 + protectionTier(rating);
+}
+export const GARAGE_CAP = 41;
 
 export const GUNS: StoreItem[] = [
   { key: "webley", kind: "gun", name: "Webley Mk VI Revolver", note: "The old army sidearm, still carried by many.", price: 50, value: 5, detail: ".455", strength: 0 },
@@ -37,13 +41,13 @@ export const GUNS: StoreItem[] = [
 ];
 
 export const PROTECTION: StoreItem[] = [
-  { key: "guard_dog", kind: "protection", name: "Guard Dog", note: "An Alsatian that doesn't like strangers.", price: 100, value: 1 },
-  { key: "leather_coat", kind: "protection", name: "Padded Leather Coat", note: "Thick enough to turn a blade and soften a cosh.", price: 400, value: 2 },
-  { key: "iron_door", kind: "protection", name: "Reinforced Front Door", note: "Oak and iron. Nobody kicks this in.", price: 1_000, value: 3 },
-  { key: "bodyguard", kind: "protection", name: "Hired Heavy", note: "A former boxer who works for beer and wages.", price: 2_500, value: 4 },
-  { key: "plated_jacket", kind: "protection", name: "Steel-plated Jacket", note: "Heavy, hot and worth it.", price: 6_000, value: 5 },
-  { key: "limousine", kind: "protection", name: "Armoured Limousine", note: "A bank van in a dinner jacket.", price: 0, gold: 100, value: 6 },
-  { key: "vest", kind: "protection", name: "Experimental Bulletproof Vest", note: "Silk and steel. Heavy, but it works.", price: 0, gold: 200, value: 7 }
+  { key: "guard_dog", kind: "protection", name: "Guard Dog", note: "An Alsatian that doesn't like strangers.", price: 100, value: 10 },
+  { key: "leather_coat", kind: "protection", name: "Padded Leather Coat", note: "Thick enough to turn a blade and soften a cosh.", price: 400, value: 20 },
+  { key: "iron_door", kind: "protection", name: "Reinforced Front Door", note: "Oak and iron. Nobody kicks this in.", price: 1_000, value: 30 },
+  { key: "bodyguard", kind: "protection", name: "Hired Heavy", note: "A former boxer who works for beer and wages.", price: 2_500, value: 40 },
+  { key: "plated_jacket", kind: "protection", name: "Steel-plated Jacket", note: "Heavy, hot and worth it.", price: 6_000, value: 50 },
+  { key: "limousine", kind: "protection", name: "Armoured Limousine", note: "A bank van in a dinner jacket.", price: 0, gold: 100, value: 60 },
+  { key: "vest", kind: "protection", name: "Experimental Bulletproof Vest", note: "Silk and steel. Heavy, but it works.", price: 0, gold: 200, value: 70 }
 ];
 
 export const GARAGES: StoreItem[] = [
