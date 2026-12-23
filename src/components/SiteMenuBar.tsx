@@ -93,9 +93,13 @@ export default function SiteMenuBar() {
   }, [open]);
 
   const staff = bal?.staff ?? 0;
+  // Each tab lists its pages A to Z, with Logout last.
   const groups = MENU_GROUPS.map((g) =>
     g.title === "Main" && staff >= 2 ? { ...g, items: [...g.items.filter((i) => i !== "Logout"), "Admin", "Logout"] } : g
-  );
+  ).map((g) => ({
+    ...g,
+    items: [...g.items].sort((x, y) => (x === "Logout" ? 1 : y === "Logout" ? -1 : x.localeCompare(y, "en-GB")))
+  }));
   const items = groups.find((g) => g.title === group)?.items ?? [];
   const mail = bal?.unreadMail ?? status.unreadMail;
   const health = bal?.health ?? 100;
@@ -224,8 +228,7 @@ export default function SiteMenuBar() {
             </div>
           </div>
         </div>
-
-        <nav aria-label="Game shortcuts" style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 2, flexShrink: 0, marginLeft: "auto" }}>
+                <nav aria-label="Game shortcuts" style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 2, flexShrink: 0, marginLeft: "auto" }}>
           <a href={menuHref("Mailbox")} aria-label="Messages" title="Messages" style={{ ...iconBtn, fontSize: 22 }}>
             ✉
             {mail > 0 && (
