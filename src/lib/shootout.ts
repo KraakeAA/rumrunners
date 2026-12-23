@@ -19,6 +19,7 @@ import { cleanEquipped, equipmentStats } from "@/lib/store";
 import { levelOf } from "@/lib/training";
 import { TESTER_GEAR } from "@/lib/testing";
 import { bulletsToKill, regenHealth, rollLuck } from "@/lib/whack";
+import { chaosXp } from "@/lib/chaos";
 
 type Tx = Prisma.TransactionClient;
 type Db = Tx | typeof prisma;
@@ -242,7 +243,7 @@ async function kill(tx: Tx, killer: Player, victim: Player, now: Date) {
   });
   await tx.hunt.updateMany({ where: { targetId: victim.id, status: { in: ["searching", "found"] } }, data: { status: "lost" } });
   await tx.hunt.updateMany({ where: { hunterId: victim.id, status: { in: ["searching", "found"] } }, data: { status: "cancelled" } });
-  const newXp = killer.experience + 100;
+  const newXp = killer.experience + (await chaosXp(100));
   const newLevel = Math.max(killer.rankLevel, levelFromXp(newXp));
   await tx.player.update({
     where: { id: killer.id },
