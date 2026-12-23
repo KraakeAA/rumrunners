@@ -6,6 +6,7 @@ import { useAppFit } from "@/lib/useAppFit";
 import { CashIcon, GoldIcon } from "@/components/CurrencyIcons";
 import { commas } from "@/lib/commas";
 import {
+  useCarFilter,
   CarArt,
   ItemArt,
   LotArt,
@@ -55,6 +56,11 @@ const CSS = `
 .au-pills button.on{color:#f3e6bd;border:1.5px solid #b0904a;background:linear-gradient(180deg,#2b2614,#171409);box-shadow:0 0 10px rgba(176,144,74,.2)}
 .au-cash{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#9d947c;padding:0 6px;flex:0 0 auto}
 .au-cash b{display:inline-flex;gap:5px;align-items:center;color:#f6e3a1;font-weight:400}
+.au-find{display:flex;gap:5px;align-items:center;flex:0 0 auto}
+.au-find input{flex:1;min-width:0;height:30px;box-sizing:border-box;border-radius:99px;border:1px solid #3a372f;background:#0c130e;color:#f6eedb;padding:0 12px;font:16px Georgia,serif;outline:0}
+.au-find input:focus{border-color:#b0904a}
+.au-find button{flex:0 0 auto;height:30px;padding:0 9px;border-radius:99px;border:1px solid #3a372f;background:#101310;color:#8f8873;font-size:11.5px;cursor:pointer}
+.au-find button.on{color:#f3e6bd;border:1.5px solid #b0904a;background:linear-gradient(180deg,#2b2614,#171409)}
 .au-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px;padding-bottom:4px}
 .au-lot{display:flex;gap:10px;align-items:center;border:1px solid #2c2a1d;border-radius:16px;background:linear-gradient(180deg,#121c16,#0c130e);padding:8px 10px 8px 6px;flex:0 0 auto}
 .au-lot.mine{border-color:#a08340;box-shadow:0 0 12px rgba(176,144,74,.2)}
@@ -132,6 +138,7 @@ const CSS = `
 .au-cp button.on{border-color:#e4c04d;background:rgba(138,112,56,.5);color:#f7efdb}
 .au-toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);z-index:40;max-width:86%;padding:8px 16px;border-radius:14px;text-align:center;font:13px/1.35 Arial,Helvetica,sans-serif;color:#fff;box-shadow:0 4px 18px rgba(0,0,0,.65);pointer-events:none}
 `;
+
 function Toast({ message, good }: { message: string; good: boolean }) {
   const [shown, setShown] = useState<{ t: string; good: boolean } | null>(null);
   useEffect(() => {
@@ -141,6 +148,7 @@ function Toast({ message, good }: { message: string; good: boolean }) {
     return () => window.clearTimeout(id);
   }, [message, good]);
   if (!shown) return null;
+    if (!shown) return null;
   return (
     <div className="au-toast" style={{ background: shown.good ? "rgba(30,90,45,.96)" : "rgba(122,40,30,.96)", border: `1px solid ${shown.good ? "#6fcf6f" : "#e25a48"}` }}>
       {shown.t}
@@ -192,12 +200,21 @@ function Pic({ lot, children, dot }: { lot: number; children: ReactNode; dot?: s
 
 // ------------------------------------------------------------------ Cars
 function CarsApp({ onCash }: { onCash: (m: number) => void }) {
-  const { data, page, busy, message, good, load, act } = useAuction<CarData>("/api/marketplace/cars", onCash);
+  const filter = useCarFilter();
+  const { data, page, busy, message, good, load, act } = useAuction<CarData>("/api/marketplace/cars", onCash, filter.query);
   if (!data) return <div className="au-empty">Loading…</div>;
   return (
     <>
+      <div className="au-find">
+        <input placeholder="Find a car, plate, city…" aria-label="Find a car" value={filter.text} onChange={(e) => filter.setText(e.target.value)} />
+        {(["low", "high", "new"] as const).map((o) => (
+          <button key={o} type="button" className={filter.sort === o ? "on" : ""} onClick={() => filter.setSort(o)}>
+            {o === "low" ? "Cheap" : o === "high" ? "Dear" : "New"}
+          </button>
+        ))}
+      </div>
       <div className="au-cash">
-        <span>Cheapest first</span>
+        <span>{filter.searching ? "Search results" : filter.sort === "low" ? "Cheapest first" : filter.sort === "high" ? "Dearest first" : "Newest first"}</span>
         <span>
           You hold{" "}
           <b>
@@ -207,7 +224,7 @@ function CarsApp({ onCash }: { onCash: (m: number) => void }) {
         </span>
       </div>
       <div className="au-list">
-        {data.listings.length === 0 && <div className="au-empty">No cars are for sale right now.</div>}
+        {data.listings.length === 0 && <div className="au-empty">{filter.searching ? "No cars match that." : "No cars are for sale right now."}</div>}
         {data.listings.map((l, k) => (
           <div key={l.id} className={`au-lot${l.mine ? " mine" : ""}`}>
             <Pic lot={(page - 1) * PER_PAGE + k + 1} dot={heatColour(l.zone)}>
@@ -310,6 +327,7 @@ function ItemsApp({ onCash }: { onCash: (m: number) => void }) {
     </>
   );
 }
+
 // ------------------------------------------------------------------ Live
 function LiveApp({ onCash }: { onCash: (m: number) => void }) {
   const [data, setData] = useState<LiveData | null>(null);
@@ -431,7 +449,8 @@ function LiveApp({ onCash }: { onCash: (m: number) => void }) {
           )}
         </div>
       </div>
-            <div className="au-ctl">
+
+      <div className="au-ctl">
         {cur ? (
           <>
             <div className="au-lh">
@@ -510,7 +529,7 @@ function LiveApp({ onCash }: { onCash: (m: number) => void }) {
       {sheet && (
         <>
           <div className="au-dim" onClick={() => setSheet("")} />
-          <div className="au-sheet" role="dialog">
+                    <div className="au-sheet" role="dialog">
             <div className="au-grab" />
             <div className="au-seg">
               {seg("next", `Up next${data.queueTotal > 0 ? ` · ${data.queueTotal}` : ""}`)}
@@ -555,7 +574,8 @@ function LiveApp({ onCash }: { onCash: (m: number) => void }) {
                     </div>
                   ))
                 ))}
-                            {sheet === "sell" && (
+
+              {sheet === "sell" && (
                 <>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, fontSize: 11, color: "#9d947c", marginBottom: 8 }}>
                     <span>Opening price. Bidding starts there. 1% fee, at least £50, paid now.</span>
@@ -650,6 +670,7 @@ function LiveApp({ onCash }: { onCash: (m: number) => void }) {
     </div>
   );
 }
+
 // ------------------------------------------------------------------ the page
 export default function AuctionApp({ onCash }: { onCash: (money: number) => void }) {
   const { go } = useGame();
