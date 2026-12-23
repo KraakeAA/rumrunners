@@ -32,6 +32,7 @@ import {
   rollVault,
   type OcChoice
 } from "@/lib/oc";
+import { chaosXp } from "@/lib/chaos";
 
 const ROLE_KEYS = OC_ROLES.map((r) => r.key as string);
 
@@ -603,7 +604,7 @@ export async function POST(req: Request) {
           const crewTook = await crewTax(tx, p.playerId, Math.max(0, p.amount));
           if (p.role === "leader") leaderTax = crewTook;
           const before = await tx.player.findUnique({ where: { id: p.playerId }, select: { experience: true, rankLevel: true } });
-          const xp = ocXp(before?.rankLevel ?? 1, chance);
+          const xp = await chaosXp(ocXp(before?.rankLevel ?? 1, chance));
           const newXp = (before?.experience ?? 0) + xp;
           const newLevel = Math.max(before?.rankLevel ?? 1, levelFromXp(newXp));
           await tx.player.update({
