@@ -22,6 +22,7 @@ import {
   tierBase,
   tierMastered
 } from "@/lib/major-crimes";
+import { chaosXp, chaosCash } from "@/lib/chaos";
 
 // Plays one major job. The Crimes page sends it through the normal crime route with the id major_1 to major_4.
 export async function playMajor(tierNumber: number): Promise<NextResponse> {
@@ -76,15 +77,15 @@ export async function playMajor(tierNumber: number): Promise<NextResponse> {
       const spent = cost;
       const won = admin ? true : Math.random() < MAJOR_CHANCE;
       const wobble = 0.9 + Math.random() * 0.2;
-      const gross = won ? Math.max(1, Math.round(majorPay(major.tier, player.rankLevel, staminaLevel, spent) * wobble)) : 0;
+      const gross = won ? await chaosCash(Math.max(1, Math.round(majorPay(major.tier, player.rankLevel, staminaLevel, spent) * wobble))) : 0;
       const cut = gross > 0 ? await crimeCut(tx, player.id, player.currentCity, gross) : 0;
       // The crew takes its tax off what is left, into the crew bank.
       const crewTook = gross > 0 ? await crewTax(tx, player.id, gross - cut) : 0;
       const net = gross - cut - crewTook;
 
-      const xp = won
+      const xp = await chaosXp(won
         ? MAJOR_XP[major.tier] ?? 1000
-        : Math.max(1, base.xpFail);
+        : Math.max(1, base.xpFail));
       const newXp = player.experience + xp;
       const newLevel = Math.max(player.rankLevel, levelFromXp(newXp));
       const newRank = await rankFor(tx, player.id, newLevel);
