@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useAppFit } from "@/lib/useAppFit";
 import ImagePicker from "@/components/ImagePicker";
 import AchievementBadge from "@/components/AchievementBadge";
+import AchTip from "@/components/AchTip";
 import type { Tier } from "@/lib/achievements";
 
 // The app-only Profile tab of Edit Profile: picture banner, status, top 5 achievements and quote on one screen,
@@ -106,7 +107,7 @@ export default function ProfileEditApp(p: Props) {
   }
 
   function togglePick(a: EditAch) {
-    setPeek(`${a.name}: ${a.desc}${a.earned ? "" : " (not earned yet)"}`);
+    setPeek("");
     if (!a.earned) return;
     if (p.picks.includes(a.key)) p.setPicks(p.picks.filter((k) => k !== a.key));
     else if (p.picks.length >= 5) setPeek("You already have 5. Tap one of yours to remove it first.");
@@ -222,11 +223,13 @@ export default function ProfileEditApp(p: Props) {
                 <div className="pe-sh-p">{peek || `Tap to pick or remove (${p.picks.length} of 5). Faded ones are still to earn.`}</div>
                 <div className="pe-grid">
                   {p.achievements.map((a) => (
-                    <button key={a.key} type="button" className={`pe-gi${p.picks.includes(a.key) ? " pk" : ""}`} onClick={() => togglePick(a)}>
-                      <AchievementBadge file={a.file} tier={a.tier} size={46} dim={!a.earned} />
-                      <small>{a.name}</small>
-                      {p.picks.includes(a.key) && <span className="pe-ck">✓</span>}
-                    </button>
+                    <AchTip key={a.key} name={a.name} desc={a.desc} file={a.file} tier={a.tier} earned={a.earned}>
+                      <button type="button" className={`pe-gi${p.picks.includes(a.key) ? " pk" : ""}`} style={{ width: "100%" }} onClick={() => togglePick(a)}>
+                        <AchievementBadge file={a.file} tier={a.tier} size={46} dim={!a.earned} />
+                        <small>{a.name}</small>
+                        {p.picks.includes(a.key) && <span className="pe-ck">✓</span>}
+                      </button>
+                    </AchTip>
                   ))}
                 </div>
                 <button type="button" className="pe-done" onClick={() => setSheet("")}>
