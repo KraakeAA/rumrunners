@@ -36,6 +36,7 @@ import { jailRemaining, sendToJail, sentenceFor } from "@/lib/jail";
 import { notifyPromotion } from "@/lib/promotion";
 import { playMajor } from "@/lib/major-play";
 import { RAID_CAUGHT_SHARE, RAID_PAY, currentRaid } from "@/lib/raids";
+import { chaosXp, chaosCash } from "@/lib/chaos";
 
 // Energy, and how long until each job can be tried again.
 export async function GET() {
@@ -250,6 +251,9 @@ export async function POST(req: Request) {
       if (payBoost > 0 && roll.cash > 0) roll.cash = Math.round(roll.cash * (1 + payBoost));
       if (xpBoost > 0 && roll.xp > 0) roll.xp = Math.round(roll.xp * (1 + xpBoost));
       if (raided && roll.success && roll.cash > 0) roll.cash = Math.round(roll.cash * RAID_PAY);
+      // Chaos mode: crazy XP and bigger pay.
+      roll.cash = await chaosCash(roll.cash);
+      roll.xp = await chaosXp(roll.xp);
       if (raided && roll.tier === "caught") roll.result = `${roll.result} The raid squad had the streets sealed off.`;
       // Guv'nor of the city and the Boss of Britain take a cut of a successful crime, out of the criminal's cash.
       const titlesCut = roll.cash > 0 ? await crimeCut(tx, player.id, player.currentCity, roll.cash) : 0;
