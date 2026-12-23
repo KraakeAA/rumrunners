@@ -103,10 +103,6 @@ export default async function PlayerProfile({
       country: true,
       crew: { select: { id: true, name: true, color: true } },
       user: { select: { isAdmin: true, staffRole: true, banned: true, banUntil: true } },
-      forumTopics: { select: { id: true } },
-      forumPosts: { select: { id: true } },
-      chatSent: true,
-      _count: { select: { chatMessages: true } },
       jailUntil: true,
       isNpc: true
     }
@@ -178,7 +174,7 @@ export default async function PlayerProfile({
   const mailSent = await prisma.message.count({
     where: { fromName: { equals: player.username, mode: "insensitive" }, ocId: null, toId: { not: player.id } }
   });
-  // Letters sent, forum topics and replies, plus every line ever sent in the chats (deleted ones still count).
+  
   const messages = mailSent;
   const statusLive =
     player.profileStatus && (!player.statusExpiresAt || player.statusExpiresAt.getTime() > Date.now());
