@@ -7,9 +7,11 @@ import { GUNS, PROTECTION } from "@/lib/store";
 import { CREW_COLOURS, MAX_ANSWER_LENGTH, MAX_MOTTO_LENGTH, MAX_QUESTIONS, MAX_QUESTION_LENGTH } from "@/lib/crew";
 import { commas } from "@/lib/commas";
 import { timerClock } from "@/lib/timers";
+import { useIsApp } from "@/lib/useIsApp";
+import { CrewApp, CrewJoinApp } from "@/components/CrewApp";
 
 type CrewRow = { id: string; name: string; color: string; members: number };
-type Member = {
+export type Member = {
   username: string;
   rank: string;
   isLeader: boolean;
@@ -22,7 +24,7 @@ type Member = {
 };
 type Layers = { state: "off" | "warming" | "up"; startsAt: string | null; paidUntil: string | null; fee: number; maxCouncil: number; maxEnforcers?: number };
 type Application = { id: string; username: string; rank: string; answers: string[]; createdAt: string };
-type Mine = {
+export type Mine = {
   id: string;
   name: string;
   color: string;
@@ -44,7 +46,7 @@ type Mine = {
   perks?: { key: string; name: string; price: number; text: string; until: string | null }[];
   lockUntil?: string | null;
 };
-type Data = {
+export type Data = {
   money: number;
   cost: number;
   changeCost?: number;
@@ -55,7 +57,7 @@ type Data = {
   crews: CrewRow[];
   mine: Mine | null;
 };
-type ApplyInfo = {
+export type ApplyInfo = {
   id: string;
   name: string;
   color: string;
@@ -203,7 +205,6 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
     </div>
   );
 }
-
 // The crew boss's ledger: every payment in and out of the crew bank, newest first.
 type LedgerRow = {
   id: string;
@@ -335,7 +336,6 @@ function CrewLedger() {
     </>
   );
 }
-
 export default function CrewSection({
   onCash,
   isAdmin = false,
@@ -349,6 +349,7 @@ export default function CrewSection({
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const isApp = useIsApp();
 
   // Not in a crew
   const [starting, setStarting] = useState(false);
@@ -358,7 +359,7 @@ export default function CrewSection({
   const [answers, setAnswers] = useState<string[]>([]);
 
   // In a crew
-  const [tab, setTab] = useState<"overview" | "bank" | "forum" | "applications" | "settings" | "ledger" | "perks">("overview");
+  const [tab, setTab] = useState<"overview" | "members" | "bank" | "forum" | "applications" | "settings" | "ledger" | "perks">("overview");
   const [amount, setAmount] = useState("");
   const [motto, setMotto] = useState("");
   const [setColour, setSetColour] = useState("");
@@ -469,9 +470,24 @@ export default function CrewSection({
       {message && <p style={{ color: "#9be39f", margin: "0 0 8px", fontSize: 13, textAlign: "center" }}>{message}</p>}
     </>
   );
-
-  // ------------------------------------------------------------- not in a crew
+    // ------------------------------------------------------------- not in a crew
   if (!data.mine) {
+    if (isApp) {
+      return (
+        <CrewJoinApp
+          data={data}
+          busy={busy}
+          act={act}
+          error={error}
+          message={message}
+          openApplication={openApplication}
+          applyInfo={applyInfo}
+          setApplyInfo={setApplyInfo}
+          answers={answers}
+          setAnswers={setAnswers}
+        />
+      );
+    }
     const full = !data.staff && data.crewCount >= data.maxCrews;
 
     if (applyInfo) {
@@ -680,8 +696,7 @@ export default function CrewSection({
       </div>
     );
   }
-
-  // --------------------------------------------------------------- in a crew
+    // --------------------------------------------------------------- in a crew
   const crew = data.mine;
   const pending = crew.applications.length;
   const tabs: { key: typeof tab; label: string; note: string }[] = [
@@ -712,8 +727,10 @@ export default function CrewSection({
     textShadow: active ? "0 1px 2px #000" : "none"
   });
 
-  return (
-    <div style={wrap}>
+  const body = (
+    <>
+      {!isApp && (
+        <>
       {/* Crew header */}
       <div
         style={{
@@ -762,9 +779,11 @@ export default function CrewSection({
           </button>
         ))}
       </div>
-      {notices}
+        </>
+      )}
+      {!isApp && notices}
 
-      {crew.lockUntil && (
+      {!isApp && crew.lockUntil && (
         <div style={{ margin: "0 0 8px", padding: "6px 8px", borderRadius: 6, background: "#4a1f1a", border: "1px solid #b3403a", fontSize: 12.5, color: "#ffd9d2", textAlign: "center" }}>
           Lockdown. A member was shot dead. Nobody can join, leave or be moved. Money can still come out of the bank. For another {timerClock(Math.max(0, Math.ceil((new Date(crew.lockUntil).getTime() - Date.now()) / 1000)))}.
         </div>
@@ -780,7 +799,7 @@ export default function CrewSection({
           leader={crew.isLeader}
         />
       )}
-            {tab === "overview" && (
+            {!isApp && tab === "overview" && (
         <>
           <Card title="About the crew">
             {crew.motto ? (
@@ -822,8 +841,7 @@ export default function CrewSection({
               )}
             </Card>
           )}
-
-          <Card title={`Members (${crew.members.length})`}>
+                    <Card title={`Members (${crew.members.length})`}>
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 5 }}>
               {crew.members.map((m) => (
                 <div
@@ -948,8 +966,7 @@ export default function CrewSection({
           )}
         </>
       )}
-
-      {tab === "bank" && (
+            {tab === "bank" && (
         <>
           <Card title="Crew bank">
             <div style={{ textAlign: "center" }}>
@@ -1116,8 +1133,7 @@ export default function CrewSection({
             </Card>
         </>
       )}
-
-      {tab === "ledger" && crew.isLeader && <CrewLedger />}
+            {tab === "ledger" && crew.isLeader && <CrewLedger />}
 
       {tab === "applications" && crew.canManage && (
         <>
@@ -1239,8 +1255,7 @@ export default function CrewSection({
               </div>
             </Card>
           )}
-
-          {crew.isLeader && (
+                    {crew.isLeader && (
             <Card title="Name and colour">
               <div style={{ display: "grid", gap: 10 }}>
                 <p style={{ ...sub, margin: 0 }}>Each change costs {gbp(data.changeCost ?? 10000000)}, paid from your own cash.</p>
@@ -1336,6 +1351,14 @@ export default function CrewSection({
           )}
         </>
       )}
-    </div>
+    </>
+  );
+
+  return isApp ? (
+    <CrewApp crew={crew} data={data} tab={tab} setTab={setTab} busy={busy} act={act} error={error} message={message}>
+      {body}
+    </CrewApp>
+  ) : (
+    <div style={wrap}>{body}</div>
   );
 }
