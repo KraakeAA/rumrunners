@@ -822,6 +822,22 @@ model Hunt {
   @@index([targetId])
 }
 
+// A Crew Investigator hired to find out how a crew's layers stand (see src/lib/crew-spy.ts).
+// status: searching, reported (report open until windowEndsAt), expired, lost (crew gone), cancelled.
+model CrewSpy {
+  id           String    @id @default(cuid())
+  hunterId     String
+  crewId       String
+  crewName     String
+  cost         Float
+  createdAt    DateTime  @default(now())
+  reportAt     DateTime
+  status       String    @default("searching")
+  windowEndsAt DateTime?
+
+  @@index([hunterId, createdAt])
+}
+
 // A price on a player's head. status: active, paid (claimed by whoever killed him), bought_off.
 model Bounty {
   id         String    @id @default(cuid())
