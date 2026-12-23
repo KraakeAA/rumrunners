@@ -38,6 +38,7 @@ import MenuTimers from "@/components/MenuTimers";
 import MenuApp from "@/components/MenuApp";
 import { useIsApp } from "@/lib/useIsApp";
 import HomeApp, { type HomeCard } from "@/components/HomeApp";
+import ChaosBanner from "@/components/ChaosBanner";
 import { rankForLevel, TOP_RANK_LEVEL } from "@/lib/ranks";
 import { characterSrcs } from "@/lib/character";
 import {
@@ -222,8 +223,8 @@ function StatRow({
         borderBottom: "1px solid #6b5d3a"
       }}
     >
-      <span
-                style={{
+            <span
+        style={{
           color: "#d4cab2",
           minWidth: 0,
           overflowWrap: "anywhere",
@@ -448,7 +449,7 @@ const SKYLINE = (() => {
   let seed = 7;
   const rnd = () => {
     seed = (seed * 9301 + 49297) % 233280;
-        return seed / 233280;
+    return seed / 233280;
   };
   let x = 0;
   let d = "M0 20";
@@ -467,7 +468,7 @@ const SKYLINE = (() => {
 
 type AuctionNew = {
   id: string;
-  currency?: string;
+    currency?: string;
   kind: string;
   name: string;
   key: string;
@@ -673,7 +674,7 @@ export default function GameShell({
     energy: player.energy,
     maxEnergy: player.maxEnergy
   });
-    const energy = status.energy;
+  const energy = status.energy;
   const setEnergy = status.setEnergy;
   const [money, setMoney] = useState(player.money);
   const [bullets, setBullets] = useState(player.bullets);
@@ -712,7 +713,7 @@ export default function GameShell({
     document.documentElement.setAttribute("data-view", next);
     setViewport(next);
     try {
-      localStorage.setItem("rr-view", next);
+            localStorage.setItem("rr-view", next);
     } catch {
       /* storage unavailable */
     }
@@ -898,7 +899,7 @@ export default function GameShell({
     if (!auctionNew) return;
     const i = window.setInterval(() => setAuctionClock(Date.now()), 500);
     return () => window.clearInterval(i);
-      }, [auctionNew]);
+  }, [auctionNew]);
   // Goes by the lot's id, not the object: the timer refresh swaps the object every few seconds, which kept restarting the 12 seconds.
   const auctionNewId = auctionNew ? auctionNew.id : "";
   useEffect(() => {
@@ -957,7 +958,7 @@ export default function GameShell({
     look();
     const t = window.setInterval(look, 1000);
     return () => {
-      alive = false;
+            alive = false;
       window.clearInterval(t);
       window.removeEventListener("rr-jail", fromPage);
       window.removeEventListener("focus", look);
@@ -1123,7 +1124,8 @@ export default function GameShell({
     }
 
     loadLocation();
-        return () => {
+
+    return () => {
       active = false;
     };
   }, []);
@@ -1200,8 +1202,7 @@ export default function GameShell({
       setCrimeByType((prev) => {
         const wonCash = data.success ? data.cashChange : 0;
         const won = data.success ? 1 : 0;
-
-        if (!prev.some((c) => c.crimeType === data.crimeName)) {
+                if (!prev.some((c) => c.crimeType === data.crimeName)) {
           return [
             ...prev,
             {
@@ -1347,7 +1348,7 @@ export default function GameShell({
     // The gavel and the new-lot banner go straight to the Live Auction tab.
   function openLiveAuction() {
     try {
-            sessionStorage.setItem("rr-auction-live", "1");
+      sessionStorage.setItem("rr-auction-live", "1");
     } catch {
       /* storage unavailable */
     }
@@ -1446,7 +1447,7 @@ export default function GameShell({
               <StatRow label="Cash earned" value={gbp(cashEarned)} />
 
               <StatGroup title="Auto theft" />
-              <StatRow label="Cars stolen" value={stats.theftWins.toLocaleString("en-GB")} />
+                            <StatRow label="Cars stolen" value={stats.theftWins.toLocaleString("en-GB")} />
               <StatRow label="Thefts failed" value={stats.theftFails.toLocaleString("en-GB")} />
               <StatRow label="Success percentage" value={pct(stats.theftWins, theftTotal)} />
 
@@ -1572,7 +1573,7 @@ export default function GameShell({
           )}
 
           {statsCategory === "Social" && (
-                      <>
+            <>
               <StatGroup title="Forums" />
               <StatRow label="Topics started" value={stats.forumTopics.toLocaleString("en-GB")} />
               <StatRow label="Posts written" value={stats.forumPosts.toLocaleString("en-GB")} />
@@ -1696,7 +1697,7 @@ export default function GameShell({
         mailChanged: () => {
           status.refresh();
           checkBalanceRef.current();
-        },
+                  },
         letterTo,
         letterQuote,
         openLetter,
@@ -1797,7 +1798,7 @@ export default function GameShell({
                 {player.health}%
               </span>
             </span>
-                      </button>
+          </button>
 
           <div style={{ position: "relative", minWidth: 0, flex: 1, maxWidth: 150 }}>
             <div
@@ -1946,7 +1947,7 @@ export default function GameShell({
               <span
                 style={{
                   position: "absolute",
-                  top: 1,
+                                    top: 1,
                   right: 0,
                   minWidth: 15,
                   height: 15,
@@ -2022,7 +2023,7 @@ export default function GameShell({
               }
             />
             {(liveUnread ?? status.unreadMail) > 0 && (
-                          <span
+              <span
                 aria-hidden="true"
                 style={{
                   position: "absolute",
@@ -2196,7 +2197,7 @@ export default function GameShell({
               border: "1px solid #d9b84a",
               background: "rgba(40,28,6,0.95)",
               boxShadow: "0 4px 14px rgba(0,0,0,0.6)",
-              color: "#fff1b8",
+                            color: "#fff1b8",
               fontFamily: "Georgia, serif",
               fontSize: 12,
               lineHeight: 1.35,
@@ -2247,7 +2248,7 @@ export default function GameShell({
               position: "absolute",
               top: 3,
               right: 4,
-                            width: 22,
+              width: 22,
               height: 22,
               padding: 0,
               border: 0,
@@ -2356,6 +2357,7 @@ export default function GameShell({
       )}
                   <div className="game-layout">
         <main className="main-content">
+          <ChaosBanner />
           {/* MENU SCREEN */}
           {menuOpen && isApp && (
             <MenuApp
@@ -2445,7 +2447,7 @@ export default function GameShell({
                               ? "nav-item logout-menu-item"
                               : section === item
                                 ? "nav-item active"
-                                : "nav-item"
+                                                            : "nav-item"
                           }
                           onClick={() => navigate(menuGroup === "Messaging" && item === "Crew" ? "Crew Forum" : item)}
                         >
@@ -2469,10 +2471,10 @@ export default function GameShell({
             )
           ) : (
           <>
-            {BANNER_PAGES.has(section) && !(isApp && (section === "Hospital" || section === "Store")) && (
+          {BANNER_PAGES.has(section) && !(isApp && (section === "Hospital" || section === "Store")) && (
             <Banner slot={`banners/${slugify(section)}`} />
           )}
-                      {section === "Home" &&
+          {section === "Home" &&
             (isApp ? (
               <HomeApp
                 name={player.username}
@@ -2642,7 +2644,7 @@ export default function GameShell({
           </div>
           <div className="rc-box">
             <p className="rc-head">Vest</p>
-          <div className="rc-line">{side.vest ?? (player.protection > 0 ? `Protection ${player.protection}` : "None")}</div>
+            <div className="rc-line">{side.vest ?? (player.protection > 0 ? `Protection ${player.protection}` : "None")}</div>
           </div>
           <div className="rc-box">
             <p className="rc-head">Casinos</p>
