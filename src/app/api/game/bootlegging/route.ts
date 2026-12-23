@@ -29,6 +29,7 @@ import {
 import { carModel } from "@/lib/era";
 import { equippedCar } from "@/lib/cars-server";
 import { HAGGLE_MAX, haggleChance, haggledPrice, haggleLevelIn, haggleOf, haggleWaitLeft, withHaggle } from "@/lib/haggle";
+import { chaosXp } from "@/lib/chaos";
 
 // Booze rides in the boot of the car you have equipped, so how much you can carry is its boot size.
 // No car, no smuggling. The shelves in each city still grow with rank.
