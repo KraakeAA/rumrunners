@@ -233,11 +233,12 @@ export async function GET(req: Request) {
     const url = new URL(req.url);
     const username = url.searchParams.get("username");
     const list = url.searchParams.get("list");
-        // The staff activity log: the head administrator only.
+
+    // The staff activity log: the head administrator only.
     if (url.searchParams.get("log") !== null) {
       if (!admin.headAdmin) return NextResponse.json({ error: "Only the head administrator can see this." }, { status: 403 });
       const group = url.searchParams.get("group") ?? "";
-      const q = (url.searchParams.get("q") ?? "").trim();
+            const q = (url.searchParams.get("q") ?? "").trim();
       const entries = await prisma.adminLog.findMany({
         where: {
           ...(LOG_GROUPS[group] ? { action: { in: LOG_GROUPS[group] } } : {}),
@@ -477,7 +478,7 @@ export async function POST(req: Request) {
 
     // The head administrator sets how much other admins can hand out in a day.
     if (action === "setcaps") {
-          if (!admin.headAdmin) throw new Refuse("Only the head administrator can change the limits.");
+            if (!admin.headAdmin) throw new Refuse("Only the head administrator can change the limits.");
       const caps = await saveAdminCaps({ cash: body.cash, bullets: body.bullets, cars: body.cars, properties: body.properties });
       const text = `Admin daily limits: £${caps.cash.toLocaleString("en-GB")} cash, ${caps.bullets.toLocaleString("en-GB")} bullets, ${caps.cars} cars, ${caps.properties} casinos or factories.`;
       await logAdmin(admin.id, admin.username, "setcaps", "", text);
@@ -574,12 +575,12 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, message: text });
     }
 
-    // Chaos mode. Head administrator only. Starting it resets the game (gold and admins kept) and gives everyone the chaos kit.
+    // Chaos mode. Head administrator only. Starting it takes nothing from anyone: alive players are boosted and the chaos rules switch on.
     if (action === "chaosstart") {
       if (!admin.headAdmin) throw new Refuse("Only the head administrator can start chaos mode.");
       if (String(body.confirm ?? "") !== "START CHAOS") throw new Refuse("Type START CHAOS to confirm.");
       const r = await startChaos();
-      const text = `Chaos mode is ON. The game was reset (gold kept) and ${r.seeded} players were given the chaos start. ${r.wipe.crews} crews disbanded, ${r.wipe.cars} cars removed. ${r.wipe.admins} admin account${r.wipe.admins === 1 ? " was" : "s were"} left as they were.`;
+      const text = `Chaos mode is ON. ${r.boosted} alive players were boosted (${r.ranked} raised to Gangster, cash and bullets topped up, best gun and protection added). Nobody lost anything. New sign-ups and anyone who starts again get the full chaos start.`;
       await logAdmin(admin.id, admin.username, "chaosstart", "", text);
       return NextResponse.json({ ok: true, message: text });
     }
@@ -933,4 +934,3 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "That could not be completed." }, { status: 500 });
   }
 }
-      
