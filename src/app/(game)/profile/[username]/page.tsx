@@ -179,7 +179,7 @@ export default async function PlayerProfile({
     where: { fromName: { equals: player.username, mode: "insensitive" }, ocId: null, toId: { not: player.id } }
   });
   // Letters sent, forum topics and replies, plus every line ever sent in the chats (deleted ones still count).
-  const messages = mailSent + player.forumTopics.length + player.forumPosts.length + Math.max(player.chatSent, player._count.chatMessages);
+  const messages = mailSent;
   const statusLive =
     player.profileStatus && (!player.statusExpiresAt || player.statusExpiresAt.getTime() > Date.now());
   const showPicture = Boolean(player.profilePictureUrl) && (isMe || viewer?.allowProfileImages !== false);
