@@ -45,6 +45,7 @@ function Inner(p: ProfileAppProps) {
   const [menu, setMenu] = useState(false);
   const [report, setReport] = useState(false);
   const [big, setBig] = useState(false);
+  const [tab, setTab] = useState<"card" | "profile">("card");
   const [reason, setReason] = useState("");
   const [details, setDetails] = useState("");
   const [busy, setBusy] = useState(false);
@@ -120,7 +121,7 @@ function Inner(p: ProfileAppProps) {
   const dotClass = p.state === "banned" ? "bn" : p.state === "dead" ? "dd" : p.presence;
 
   return (
-    <div ref={ref} className="pa" style={{ height: h ?? undefined, opacity: h ? 1 : 0 }}>
+    <div ref={ref} className={`pa ${tab === "profile" ? "tp" : "tc"}`} style={{ height: h ?? undefined, opacity: h ? 1 : 0 }}>
       <style>{CSS}</style>
 
       <div className="pa-hero">
@@ -153,7 +154,7 @@ function Inner(p: ProfileAppProps) {
             </button>
           </div>
         )}
-                <div className="pa-id">
+        <div className="pa-id">
           <div className={`pa-pill ${dotClass}`}>
             <span className="pa-dot" />
             {statusText}
@@ -165,11 +166,23 @@ function Inner(p: ProfileAppProps) {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={p.flag.url} alt={p.flag.name} title={p.flag.name} width={28} height={18} />
             )}
+            {p.staffLevel === 1 && <span className="pa-sf">{p.staffLabel}</span>}
           </h1>
-          <div className="pa-rk">★ {p.rank} ★</div>
+                    <div className="pa-rk">★ {p.rank} ★</div>
         </div>
       </div>
 
+      <div className="pa-tabs">
+        <button type="button" className={tab === "card" ? "on" : ""} onClick={() => setTab("card")}>
+          Card
+        </button>
+        <button type="button" className={tab === "profile" ? "on" : ""} onClick={() => setTab("profile")}>
+          Profile
+        </button>
+      </div>
+
+      {tab === "card" ? (
+        <>
       <div className="pa-chips">
         {p.org ? (
           <a className="pa-chip gold" href={`/crew/${p.org.id}`}>
@@ -178,7 +191,6 @@ function Inner(p: ProfileAppProps) {
         ) : (
           <span className="pa-chip gold">No organisation</span>
         )}
-        {p.staffLevel > 0 && <span className={`pa-chip st${p.staffLevel}`}>{p.staffLabel}</span>}
         {p.passTitle && <span className="pa-chip made">★ {p.passTitle}</span>}
         {p.oc && (
           <a className={`pa-chip ${p.oc.available ? "ocok" : "oc"}`} href={p.oc.available ? p.oc.href : undefined}>
@@ -204,10 +216,17 @@ function Inner(p: ProfileAppProps) {
         </div>
       </div>
 
+          <div className="pa-prev" onClick={() => setTab("profile")}>
+            <div className="pa-pt">{p.hasQuote ? p.quote : <span style={{ color: "#8f8873" }}>No quote yet.</span>}</div>
+            <small>Read full profile ›</small>
+          </div>
+        </>
+      ) : (
       <div className="pa-quote">
         <span className="pa-qm">“</span>
         <div className="pa-qt">{p.hasQuote ? p.quote : <span style={{ color: "#8f8873" }}>No quote yet.</span>}</div>
       </div>
+      )}
 
       <div className="pa-act">
         {acts.map((a) => (
@@ -277,11 +296,20 @@ const CSS = `
 .pa-id h1 em{font-size:12px;color:#7fb3d5}
 .pa-id h1 img{border:1px solid rgba(0,0,0,.5);flex:0 0 auto}
 .pa-rk{margin-top:3px;font:700 11px Arial;letter-spacing:2.2px;text-transform:uppercase;color:#e4c482}
+.pa.tp .pa-hero{flex:0 0 112px;min-height:0}.pa.tp .pa-id h1{font-size:24px}.pa.tp .pa-none{font-size:52px}
+.pa.tc .pa-hero{flex:1;min-height:150px}
+.pa-tabs{display:flex;gap:3px;padding:3px;border:1px solid #a08340;border-radius:99px;background:#101713;flex:0 0 auto}
+.pa-tabs button{flex:1;padding:6px 0;border-radius:99px;border:1px solid transparent;background:transparent;color:#b7ad93;font:13px Arial;cursor:pointer}
+.pa-tabs button.on{background:linear-gradient(180deg,#35503f,#25382e);color:#fff;border-color:#e4c482}
+.pa-prev{flex:0 0 auto;border:1px solid #a08340;border-radius:14px;background:radial-gradient(ellipse at 0 0,#2a3a2c,#141c17);padding:8px 14px;cursor:pointer}
+.pa-pt{max-height:3.9em;overflow:hidden;font-size:14px;line-height:1.3;font-style:italic;color:#eadfc3;overflow-wrap:anywhere}
+.pa-pt img,.pa-pt iframe,.pa-pt video{display:none}
+.pa-prev small{display:block;margin-top:4px;font:700 11px Arial;letter-spacing:1px;text-transform:uppercase;color:#e4c482}
 .pa-chips{display:flex;gap:6px;flex-wrap:wrap;flex:0 0 auto}
 .pa-chip{font:700 11.5px Arial;border-radius:99px;padding:4px 11px;border:1px solid #6b5d3a;background:#17201c;color:#d4cab2;text-decoration:none;-webkit-tap-highlight-color:transparent}
 .pa-chip.gold{border-color:#a08340;color:#e4c04d}
 .pa-chip.made{background:linear-gradient(180deg,#3a2c0c,#1d1606);color:#ffdd7a;border-color:#a08340}
-.pa-chip.st3{background:#8a0f14;border-color:#c0392b;color:#fff}.pa-chip.st2{background:#1e4a6b;border-color:#3a7ba8;color:#fff}.pa-chip.st1{background:#3d3a5a;border-color:#6a669a;color:#fff}
+.pa-id h1 .pa-sf{font:700 11px Arial;letter-spacing:1.6px;text-transform:uppercase;color:#b9b4f0;text-shadow:0 1px 4px #000;white-space:nowrap}
 .pa-chip.ocok{background:#1e3a22;border-color:#3f7a55;color:#bfe6c6}.pa-chip.oc{background:#4d3d1c;border-color:#a08340;color:#ffe3b0}
 .pa-stats{display:flex;gap:7px;flex:0 0 auto}
 .pa-stats>div{flex:1;min-width:0;border:1px solid #6b5d3a;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.25)),#1b2822;padding:6px 4px;text-align:center;display:flex;flex-direction:column;gap:1px}
