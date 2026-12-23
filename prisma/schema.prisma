@@ -579,6 +579,8 @@ model Message {
   readAt    DateTime?
   // The sender has deleted this from their side of the conversation (the receiver still has it).
   senderHidden Boolean @default(false)
+  // The receiver has deleted this from their mailbox. It is only hidden, so the sender still keeps their own copy.
+  receiverHidden Boolean @default(false)
   createdAt DateTime  @default(now())
 
   to Player @relation("MailTo", fields: [toId], references: [id], onDelete: Cascade)
