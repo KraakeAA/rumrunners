@@ -26,6 +26,7 @@ import {
   THEFT_LEVELS,
   theftChance,
 } from "@/lib/era";
+import { chaosXp } from "@/lib/chaos";
 
 const STREETS: Record<string, string[]> = {
   London: ["a mews in Mayfair", "a side street off the Commercial Road", "outside a Soho club"],
@@ -160,7 +161,7 @@ export async function POST(req: Request) {
       const place = pick(STREETS[player.currentCity] ?? STREETS.London);
 
       // Finer cars give 8% more XP for each class above the cheapest.
-      const xp = success ? Math.round(level.xp * (1 + 0.08 * (model.tier - 1))) : 3;
+      const xp = await chaosXp(success ? Math.round(level.xp * (1 + 0.08 * (model.tier - 1))) : 3);
       const fine = 0; // no fines for failing
       const newXp = player.experience + xp;
       const newLevel = Math.max(player.rankLevel, levelFromXp(newXp));
