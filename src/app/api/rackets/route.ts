@@ -6,6 +6,7 @@ import { isAdminUser } from "@/lib/admin-bypass";
 import { jailRemaining } from "@/lib/jail";
 import { rankForLevel } from "@/lib/ranks";
 import { RACKETS, RACKET_CAP_HOURS, influenceCapacity, nextCollectAt, racketProfit, racketRate } from "@/lib/rackets";
+import { chaosCash } from "@/lib/chaos";
 
 class Refuse extends Error {}
 
@@ -97,7 +98,7 @@ export async function POST(req: Request) {
 
       // Pays out one racket and moves its collection clock on. Returns what was paid.
       async function payOut(r: (typeof mine)[number]) {
-        const amount = racketProfit(rateOf(r.key), r.lastCollectAt, now);
+        const amount = await chaosCash(racketProfit(rateOf(r.key), r.lastCollectAt, now));
         if (amount <= 0) return 0;
         await tx.playerRacket.update({ where: { id: r.id }, data: { lastCollectAt: nextCollectAt(r.lastCollectAt, now) } });
         await tx.player.update({ where: { id: me!.id }, data: { money: { increment: amount } } });
