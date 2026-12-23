@@ -10,6 +10,7 @@ import { emailKeyOf, isDisposable } from "@/lib/disposable";
 import { ensureEmailKeys } from "@/lib/emailkey";
 import { attachReferral } from "@/lib/referral";
 import { isContactName } from "@/lib/missions";
+import { chaosOn, giveChaosKit } from "@/lib/chaos";
 
 const schema = z.object({
   email: z.string().email().max(254),
@@ -98,6 +99,7 @@ export async function POST(req: Request) {
 
   const passwordHash = await bcrypt.hash(password, 12);
 
+  const chaos = await chaosOn();
   const user = await prisma.user.create({
     data: {
       email,
@@ -114,6 +116,13 @@ export async function POST(req: Request) {
     },
     include: { player: { select: { id: true, username: true } } }
   });
+    // Chaos mode: a new man starts with the chaos kit and no new-player shield.
+  if (chaos && user.player) {
+    const playerId = user.player.id;
+    await prisma.$transaction(async (tx) => {
+      await giveChaosKit(tx, playerId);
+    });
+  }
 
   // If they came from an invitation link, remember who invited them. Never blocks sign-up.
   if (refName && user.player) {
