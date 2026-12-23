@@ -26,6 +26,7 @@ import {
   activeSmokeSpike,
   type SmokeCargo
 } from "@/lib/smokes";
+import { chaosXp } from "@/lib/chaos";
 
 // Cigarettes and cigars are carried on the person, so they only go by train.
 // What you can carry comes from Gymnasium Strength. The size of each shelf grows with rank.
@@ -208,7 +209,7 @@ export async function POST(req: Request) {
         }
         if (cases < 1) throw new Error("NOTHING_TO_SELL");
 
-        const xp = Math.min(25, Math.max(1, Math.ceil(cases / 10)));
+        const xp = await chaosXp(Math.min(25, Math.max(1, Math.ceil(cases / 10))));
         const newXp = me.experience + xp;
         const newLevel = Math.max(me.rankLevel, levelFromXp(newXp));
         const sellReset =
@@ -349,7 +350,7 @@ export async function POST(req: Request) {
       if (Object.keys(origin).length === 0) delete from[smoke.key];
 
       // A little experience for every sale: about 1 XP per 10 cases, at most 25.
-      const xp = Math.min(25, Math.max(1, Math.ceil(qty / 10)));
+      const xp = await chaosXp(Math.min(25, Math.max(1, Math.ceil(qty / 10))));
       const newXp = me.experience + xp;
       const newLevel = Math.max(me.rankLevel, levelFromXp(newXp));
 
