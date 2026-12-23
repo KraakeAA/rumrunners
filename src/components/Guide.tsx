@@ -413,15 +413,15 @@ const CHAPTERS: Chapter[] = [
         ["Browning Automatic Rifle", "50 gold · attack 80 · Strength 25"],
         ["The Hit Squad", "100 gold · attack 120 · Strength 30"]
       ] },
-      { p: "Protection is a level from 1 to 7. Each level makes you harder to kill, because it multiplies the bullets needed. Level 7 takes eight times as many." },
+      { p: "Protection is a rating from 10 to 70. Every 10 points makes you harder to kill, because it multiplies the bullets needed. Protection 70 takes eight times as many." },
       { rows: [
-        ["Guard Dog", "£100 · level 1"],
-        ["Padded Leather Coat", "£400 · level 2"],
-        ["Reinforced Front Door", "£1,000 · level 3"],
-        ["Hired Heavy", "£2,500 · level 4"],
-        ["Steel-plated Jacket", "£6,000 · level 5"],
-        ["Armoured Limousine", "100 gold · level 6"],
-        ["Experimental Bulletproof Vest", "200 gold · level 7"]
+        ["Guard Dog", "£100 · protection 10"],
+        ["Padded Leather Coat", "£400 · protection 20"],
+        ["Reinforced Front Door", "£1,000 · protection 30"],
+        ["Hired Heavy", "£2,500 · protection 40"],
+        ["Steel-plated Jacket", "£6,000 · protection 50"],
+        ["Armoured Limousine", "100 gold · protection 60"],
+        ["Experimental Bulletproof Vest", "200 gold · protection 70"]
       ] },
       { p: "Protection wears down when it takes hits, and stops helping at 0%. Repairs cost 1% of the item's price for every percent missing." },
       { p: "Garage space keeps cars safe from police." },
