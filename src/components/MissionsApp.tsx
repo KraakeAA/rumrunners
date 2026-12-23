@@ -377,7 +377,7 @@ export default function MissionsApp() {
             {/* The current mission */}
             {m && contact && cur && p && (
               <div className="ms-card">
-                <div className={`ms-hero${waiting ? " wait" : ""}`} style={{ backgroundImage: `url(${m.scene})` }}>
+                  <div className={`ms-hero${waiting ? " wait" : ""}`} style={{ backgroundImage: `url(/images/missions/scenes/m${m.n}.webp), url(${m.scene})` }}>
                   <Figure who={m.contact} />
                   <div className="ms-l">
                     <small>
