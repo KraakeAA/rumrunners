@@ -9,7 +9,7 @@ import { CONTACTS, MISSIONS, missionByNumber, type ContactKey, type Line, type M
 import { timerClock } from "@/lib/timers";
 
 // App only. Missions: the road of 13 stops along the top, then the current mission with the person who gave it standing
-// there guiding you, the objectives in a list that scrolls inside the screen, and Take the job / Finish pinned at the bottom.
+// there guiding you, the objectives listed under it (the picture shrinks to make room, so nothing scrolls), and Take the job / Finish pinned at the bottom.
 // Contacts and replaying finished missions live in a sheet. The logic is the same as the website page (MissionsSection.tsx).
 
 type Prisoner = { name: string; username: string; security: number; freed: boolean; chance: number };
@@ -64,9 +64,9 @@ const CSS = `
 .ms-road button.n{border:2px solid #e4c04d;background:radial-gradient(circle at 40% 30%,#4d3d1c,#1a1410);color:#e4c04d;box-shadow:0 0 10px rgba(228,192,77,.5)}
 .ms-road button.p{outline:2px solid #e4c04d}
 .ms-card{flex:1;min-height:0;display:flex;flex-direction:column;border:1px solid #2c2a1d;border-radius:18px;background:linear-gradient(180deg,#121c16,#0c130e);overflow:hidden;position:relative}
-.ms-hero{position:relative;flex:0 1 310px;min-height:200px;overflow:hidden;background-color:#0b100d;background-size:cover;background-position:center}
-.ms-hero.wait{flex:1 1 auto;min-height:240px}
-.ms-hero:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,14,11,.55),rgba(12,19,14,.96)),radial-gradient(ellipse at 75% 40%,rgba(228,192,77,.25),transparent 60%)}
+.ms-hero{position:relative;flex:1 1 0;min-height:140px;overflow:hidden;background-color:#0b100d;background-size:cover;background-position:center}
+.ms-hero.wait{min-height:240px}
+.ms-hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,10,8,.72) 0,rgba(8,10,8,.2) 55%,rgba(8,10,8,0) 100%),linear-gradient(180deg,rgba(8,10,8,0) 55%,rgba(12,19,14,.95) 100%)}
 .ms-fig{position:absolute;right:-6px;bottom:0;height:100%;max-height:340px;filter:drop-shadow(0 8px 10px rgba(0,0,0,.8))}
 .ms-hero.wait .ms-fig{max-height:470px;right:-24px}
 .ms-pt{position:absolute;right:16px;bottom:12px}
@@ -82,10 +82,10 @@ const CSS = `
 .ms-tmr b{font-weight:400;font-size:28px;color:#e4c04d}
 .ms-brief{margin:8px 12px 0;font-size:13px;line-height:1.4;color:#c9bfa6;flex:0 0 auto}
 .ms-lbl{font:9.5px Arial;letter-spacing:2px;color:#a9a08a;text-transform:uppercase;margin:8px 12px 4px;flex:0 0 auto}
-.ms-obj{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 10px 4px}
-.ms-o{padding:10px 11px;margin-bottom:9px;border-radius:12px;background:#0f1612;border:1px solid #2a342d}
+.ms-obj{flex:0 0 auto;padding:0 10px 2px}
+.ms-o{padding:7px 10px;margin-bottom:6px;border-radius:12px;background:#0f1612;border:1px solid #2a342d}
 .ms-o.dn{background:rgba(47,93,58,.22);border-color:#2f5d3a}
-.ms-r{display:flex;gap:9px;align-items:flex-start;font-size:14px;line-height:1.35}
+.ms-r{display:flex;gap:9px;align-items:flex-start;font-size:13px;line-height:1.35}
 .ms-c{width:17px;height:17px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;font-size:10px;border:1px solid #3d4a41;margin-top:1px;color:#fff}
 .dn .ms-c{background:#2f8a4a;border-color:#4fbf6f}
 .dn .ms-r{color:#a9d8b4}
@@ -377,7 +377,7 @@ export default function MissionsApp() {
             {/* The current mission */}
             {m && contact && cur && p && (
               <div className="ms-card">
-                  <div className={`ms-hero${waiting ? " wait" : ""}`} style={{ backgroundImage: `url(/images/missions/scenes/m${m.n}.webp), url(${m.scene})` }}>
+                <div className={`ms-hero${waiting ? " wait" : ""}`} style={{ backgroundImage: `url(/images/missions/scenes/m${m.n}.webp), url(${m.scene})` }}>
                   <Figure who={m.contact} />
                   <div className="ms-l">
                     <small>
