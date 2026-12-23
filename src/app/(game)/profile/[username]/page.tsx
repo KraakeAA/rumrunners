@@ -10,6 +10,7 @@ import { ocWaitLeft } from "@/lib/oc";
 import { ocShaveMs } from "@/lib/brothel-server";
 import { presenceState } from "@/lib/presence";
 import ProfileActions from "@/components/ProfileActions";
+import ProfileApp from "@/components/ProfileApp";
 import { countryName, flagUrl } from "@/lib/countries";
 import { TITLE_OF, type UnlockKey } from "@/lib/racketpass";
 
@@ -181,9 +182,45 @@ export default async function PlayerProfile({
   // The flag: where they connect from (found automatically). Computer players are given a British one so they don't stand out.
   const flag = player.country ?? (player.isNpc ? "gb" : null);
 
-    return (
-    <div style={{ fontSize: 13 }}>
-      {/* zoom shrinks the whole page a little without changing any of the real sizes */}
+  const banned = player.user.banned && !(player.user.banUntil && player.user.banUntil.getTime() <= Date.now());
+  const quoteNode = player.profileQuote ? (
+    isMe || viewer?.allowProfileImages !== false ? (
+      withImages(player.profileQuote, (chunk, key) => <span key={key}>{renderBB(chunk)}</span>, "quote", "full")
+    ) : (
+      renderBB(player.profileQuote.replace(new RegExp(IMG_TAG.source, "gi"), "").trim())
+    )
+  ) : null;
+  const ocText = !player.showOcStatus ? null : inCrew ? "In OC" : ocWaitMs > 0 ? ocWait : "Available";
+
+  return (
+    <>
+    <style>{`html[data-app="1"] .pf-web{display:none}html:not([data-app="1"]) .pf-app{display:none}`}</style>
+    <div className="pf-app">
+      <ProfileApp
+        username={player.username}
+        isMe={isMe}
+        picture={showPicture ? (player.profilePictureUrl as string) : null}
+        rank={shownRank}
+        presence={status as "online" | "idle" | "offline"}
+        state={banned ? "banned" : alive ? "alive" : "dead"}
+        jailed={jailed}
+        diedOn={diedOn}
+        lastSeen={hidden ? "Some time ago" : lastSeen(status === "idle" ? (player.lastActive ?? player.updatedAt) : player.updatedAt, online)}
+        org={player.crew && player.showOrganization ? { id: player.crew.id, name: player.crew.name } : null}
+        flag={flag && countryName(flag) ? { url: flagUrl(flag), name: countryName(flag) } : null}
+        staffLabel={headAdmin ? "Head Admin" : level === 3 ? "Admin" : level === 2 ? "Moderator" : "Help Desk"}
+        staffLevel={level}
+        passTitle={passTitle}
+        oc={ocText ? { text: ocText, available: !inCrew && ocWaitMs <= 0, inCrew, href: isMe ? "/organisedcrime" : `/organisedcrime?invite=${encodeURIComponent(player.username)}` } : null}
+        messages={messages.toLocaleString("en-GB")}
+        views={player.showProfileViews ? views.toLocaleString("en-GB") : null}
+        npc={seeNpc}
+        quote={quoteNode}
+        hasQuote={Boolean(player.profileQuote)}
+      />
+    </div>
+    <div className="pf-web" style={{ fontSize: 13 }}>
+            {/* zoom shrinks the whole page a little without changing any of the real sizes */}
       <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, zoom: 0.82 }}>
         <div style={{ borderRadius: 9, overflow: "hidden" }}>
         <div style={bar}>Profile For {player.username}:</div>
@@ -398,5 +435,6 @@ export default async function PlayerProfile({
         </div>
       </div>
     </div>
+    </>
   );
 }
