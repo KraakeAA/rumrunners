@@ -228,7 +228,7 @@ function StatRow({
           minWidth: 0,
           overflowWrap: "anywhere",
           padding: "3px 6px",
-          borderRight: "1px solid #6b5d3a"
+                    borderRight: "1px solid #6b5d3a"
         }}
       >
         {label}
@@ -249,7 +249,7 @@ function StatRow({
         }}
       >
         {value}
-              </span>
+      </span>
     </div>
   );
 }
@@ -341,10 +341,10 @@ const menuGroups = [
   {
     title: "Main",
     items: [
-      "Home", "Updates", "Suggestion Box", "Daily Herald",
-      "Guide", "Terms of Service", "Find Player", "Help Desk",
-      "Profile", "Cities", "Statistics", "Users Online",
-      "Full Site", "Logout"
+      "Home", "Daily Rewards", "Profile", "Statistics",
+      "Cities", "Users Online", "Find Player", "Updates",
+      "Daily Herald", "Guide", "Suggestion Box", "Help Desk",
+      "Terms of Service", "Full Site", "Logout"
     ]
   },
   {
@@ -357,24 +357,30 @@ const menuGroups = [
   {
     title: "Campaign",
     items: [
-      "Auto Theft", "Bootlegging", "Crew", "Crimes",
-      "Graveyard", "Gymnasium", "Whack", "Hitlist",
-      "Organised Crime", "Rackets", "Search", "Smuggling", "Missions", "Assignments"
+      "Missions", "Assignments", "Crimes", "Auto Theft",
+      "Bootlegging", "Smuggling", "Organised Crime", "Rackets",
+      "Crew", "Gymnasium", "Whack", "Hitlist", "Search"
     ]
   },
   {
     title: "Resources",
     items: [
-      "Daily Rewards", "Bullet Factory", "Store", "Escrow", "Gold", "Racket Pass",
-      "Marketplace", "Auction House", "Hospital", "Jail", "Safe House", "Local Bank",
-      "Stock Market", "Travel", "Cars", "Brothel", "Speakeasy"
+      "Local Bank", "Store", "Bullet Factory", "Gold", "Racket Pass",
+      "Marketplace", "Auction House", "Escrow", "Stock Market"
     ]
   },
   {
     title: "Casino",
     items: [
-      "Blackjack", "Keno",
-      "Racetrack", "Roulette", "Slot Machines", "Jacks or Better", "Poker Rooms", "Plinko", "Sportsbook"
+      "Blackjack", "Roulette", "Slot Machines", "Poker Rooms",
+      "Jacks or Better", "Keno", "Racetrack", "Plinko", "Sportsbook"
+    ]
+  },
+  {
+    title: "Services",
+    items: [
+      "Travel", "Cars", "Hospital", "Jail",
+      "Safe House", "Brothel", "Speakeasy", "Graveyard"
     ]
   }
 ];
@@ -452,7 +458,7 @@ const SKYLINE = (() => {
     const h = 4 + Math.floor(rnd() * 11);
     const top = 20 - h;
     d += ` V${top} H${Math.min(400, x + w)}`;
-    if (w >= 3 && rnd() < 0.4) windows.push([x + 1, top + 2 + Math.floor(rnd() * 2)]);
+        if (w >= 3 && rnd() < 0.4) windows.push([x + 1, top + 2 + Math.floor(rnd() * 2)]);
     x += w;
   }
   d += " V20 Z";
@@ -681,15 +687,16 @@ export default function GameShell({
     const wide = () =>
       Math.min(window.screen.width, window.screen.height) < 600 ? "mobile" : window.innerWidth >= 900 ? "desktop" : "mobile";
     const saved = () => {
-      try {
-        return localStorage.getItem("rr-view");
+              return localStorage.getItem("rr-view");
       } catch {
         return null;
       }
     };
     // Automatic: follow the screen. A choice made from the Menu overrides it.
     const apply = () => {
-      const v = saved() === "desktop" || saved() === "mobile" ? (saved() as "mobile" | "desktop") : wide();
+      // The app has no desktop view, so it is always mobile (even if desktop was chosen before the switch was removed).
+      const inApp = document.documentElement.getAttribute("data-app") === "1";
+      const v = inApp ? "mobile" : saved() === "desktop" || saved() === "mobile" ? (saved() as "mobile" | "desktop") : wide();
       setView(v);
       document.documentElement.setAttribute("data-view", v);
       setViewport(v);
@@ -749,7 +756,7 @@ export default function GameShell({
             setSide({ gun: d.gun ?? null, vest: d.vest ?? null, casinos: list });
             setManage((m) => (m ? list.find((c) => c.city === m.city && c.gameKey === m.gameKey) ?? null : m));
             if (typeof d.money === "number" && !isBalanceHeld()) setMoney(d.money);
-                      }
+          }
         })
         .catch(() => {});
     load();
@@ -912,7 +919,7 @@ export default function GameShell({
     let alive = true;
     let asked = 0;
     let shown = 0;
-    async function look() {
+        async function look() {
       if (document.hidden) return;
       // Answers can arrive out of order. An older answer must never replace a newer one, or the glow flickers.
       const mine = ++asked;
@@ -999,7 +1006,7 @@ export default function GameShell({
         if ("auctionNew" in d) {
           const raw = d.auctionNew as AuctionNew | null;
           const n = raw ? { ...raw, skew: raw.now - Date.now() } : null;
-                    // A banner already showing keeps its timer up to date.
+          // A banner already showing keeps its timer up to date.
           if (n) setAuctionNew((cur) => (cur && cur.id === n.id ? n : cur));
           if (auctionSeenRef.current === undefined) auctionSeenRef.current = n?.id ?? "";
           else if (n && n.id !== auctionSeenRef.current) {
@@ -1141,8 +1148,7 @@ export default function GameShell({
   async function commitCrime(crimeId: string) {
     setBusy(true);
     setNotice("");
-
-    try {
+        try {
       const response = await fetch("/api/game/crime", {
         method: "POST",
         headers: {
@@ -1249,7 +1255,8 @@ export default function GameShell({
   }
     async function bankAction(action: "deposit" | "withdraw") {
     const amount = Number(bankAmount);
-          if (!Number.isSafeInteger(amount) || amount < 1) {
+
+    if (!Number.isSafeInteger(amount) || amount < 1) {
       setNotice("Enter a whole number amount.");
       return;
     }
@@ -1370,8 +1377,7 @@ export default function GameShell({
     const theftTotal = stats.theftWins + stats.theftFails;
     const boozeProfit = stats.boozeEarned - stats.boozeSpent;
     const signed = (n: number) => `${n < 0 ? "-" : n > 0 ? "+" : ""}${gbp(Math.abs(n))}`;
-
-    const casinoPlays = stats.casinoByGame.reduce((n, g) => n + g.plays, 0);
+        const casinoPlays = stats.casinoByGame.reduce((n, g) => n + g.plays, 0);
     const casinoWagered = stats.casinoByGame.reduce((n, g) => n + g.wagered, 0);
     const casinoReturned = stats.casinoByGame.reduce((n, g) => n + g.returned, 0);
     const casinoNet = casinoReturned - casinoWagered;
@@ -1498,7 +1504,8 @@ export default function GameShell({
               <StatRow label="Jobs completed" value={stats.ocsDone.toLocaleString("en-GB")} />
               <StatRow label="Jobs led" value={stats.ocsLed.toLocaleString("en-GB")} />
               <StatRow label="Earned from jobs" value={gbp(stats.ocEarned)} />
-                            <StatGroup title="Recent jobs" />
+
+              <StatGroup title="Recent jobs" />
               {localCrimes.length === 0 ? (
                 <StatRow label="No jobs logged yet" value="—" />
               ) : (
@@ -1600,7 +1607,7 @@ export default function GameShell({
     const cashEarned = crimeByType.reduce((t, c) => t + c.cashEarned, 0);
     const pct = (won: number, total: number) => (total > 0 ? `${Math.round((won / total) * 1000) / 10}%` : "0%");
     const boozeProfit = stats.boozeEarned - stats.boozeSpent;
-    const signed = (v: number) => `${v < 0 ? "-" : v > 0 ? "+" : ""}${gbp(Math.abs(v))}`;
+        const signed = (v: number) => `${v < 0 ? "-" : v > 0 ? "+" : ""}${gbp(Math.abs(v))}`;
     const tone = (v: number): "good" | "bad" | undefined => (v > 0 ? "good" : v < 0 ? "bad" : undefined);
     const casinoPlays = stats.casinoByGame.reduce((t, g) => t + g.plays, 0);
     const casinoWagered = stats.casinoByGame.reduce((t, g) => t + g.wagered, 0);
@@ -1747,7 +1754,7 @@ export default function GameShell({
             <FaceIcon gender={player.gender} />
             <span
               aria-label={`Health ${player.health}%`}
-                            style={{
+              style={{
                 position: "absolute",
                 left: 0,
                 right: 0,
@@ -1830,7 +1837,7 @@ export default function GameShell({
             <div
               role="button"
               onClick={() => navigate("Crimes")}
-              aria-label={`Energy ${energy} of ${status.maxEnergy}`}
+                            aria-label={`Energy ${energy} of ${status.maxEnergy}`}
               title={status.nextEnergyIn > 0 ? `Energy: +${Math.round((status.regenRate * 60_000) / ENERGY_TICK_MS)} per minute` : "Energy is full"}
               style={{
                 cursor: "pointer",
@@ -2060,7 +2067,7 @@ export default function GameShell({
                   position: "absolute",
                   top: 1,
                   right: 0,
-                  minWidth: 15,
+                                    minWidth: 15,
                   height: 15,
                   padding: "0 3px",
                   borderRadius: 8,
@@ -2247,7 +2254,7 @@ export default function GameShell({
           >
             ✕
           </button>
-                  </div>
+        </div>
       )}
       {!outcome && promotion && !promoFilmDone && (
         <RankFilm key={promotion} level={rankLevel} gender={player.gender} onDone={() => setPromoFilmDone(true)} />
@@ -2290,7 +2297,7 @@ export default function GameShell({
           >
             <div
               className="city-location"
-              style={{ flexShrink: 0 }}
+                            style={{ flexShrink: 0 }}
             >
               <strong>{currentCity}</strong>
               <span>
@@ -2447,14 +2454,14 @@ export default function GameShell({
           {!menuOpen && (
           <>
           {!isAdmin && status.jailLeft > 0 && JAIL_BLOCKED.has(section) ? (
-          isApp ? (
-            <JailApp onChanged={status.refresh} onBrokeOut={() => setBrokeOut(true)} />
-          ) : (
-            <JailSection onChanged={status.refresh} onBrokeOut={() => setBrokeOut(true)} />
+            isApp ? (
+              <JailApp onChanged={status.refresh} onBrokeOut={() => setBrokeOut(true)} />
+            ) : (
+              <JailSection onChanged={status.refresh} onBrokeOut={() => setBrokeOut(true)} />
             )
           ) : (
           <>
-            {BANNER_PAGES.has(section) && !(isApp && section === "Hospital") && (
+          {BANNER_PAGES.has(section) && !(isApp && section === "Hospital") && (
             <Banner slot={`banners/${slugify(section)}`} />
           )}
           {section === "Home" &&
@@ -2501,7 +2508,7 @@ export default function GameShell({
           {view === "desktop" ? (
             <div className="desk-menu">
               {groups.map((group) => (
-                              <div key={group.title} className="desk-group">
+                <div key={group.title} className="desk-group">
                   <p className="desk-title">{group.title}</p>
                   {group.items.map((item) => (
                     <button
@@ -2520,7 +2527,7 @@ export default function GameShell({
                     </button>
                   ))}
                 </div>
-              ))}
+                            ))}
             </div>
           ) : selectedGroup === "" ? (
             <>
