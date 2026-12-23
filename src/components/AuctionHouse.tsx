@@ -124,7 +124,6 @@ function CarArt({ carKey, name }: { carKey: string; name: string }) {
     />
   );
 }
-
 // One lot: a spotlit stage for the picture, then the details, then the price and the button.
 function Lot({
   lot,
@@ -325,7 +324,6 @@ function CashBar({ message, good }: { message: string; good: boolean }) {
     </>
   );
 }
-
 // Every car for sale is a lot with its picture and its number plate. Cars are put up for sale from
 // the Cars tab of the Character panel.
 function CarsTab({ onCash }: { onCash: (money: number) => void }) {
@@ -518,8 +516,6 @@ function ItemsTab({ onCash }: { onCash: (money: number) => void }) {
     </div>
   );
 }
-
-
 // ---------------------------------------------------------------------------------------------
 // The live auction: one lot on the block at a time, with Mr Pennington calling it.
 // ---------------------------------------------------------------------------------------------
@@ -706,7 +702,6 @@ function Slide({ enter, children }: { enter: boolean; children: ReactNode }) {
     </div>
   );
 }
-
 // The auction showroom, filling the screen: Mr Pennington at his rostrum, the pool of light in the middle where
 // each lot appears, his patter in a speech bubble at the top, and the controls laid over the bottom.
 // The picture is public/images/auction/room.webp, a tall one (4:5). Nothing on the page needs scrolling.
@@ -829,7 +824,6 @@ const chipBtn = (on: boolean, active: boolean): CSSProperties => ({
   lineHeight: 1.15,
   cursor: on ? "pointer" : "default"
 });
-
 function LiveTab({ onCash }: { onCash: (money: number) => void }) {
   const [data, setData] = useState<LiveData | null>(null);
   const [skew, setSkew] = useState(0);
@@ -1027,8 +1021,7 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
           Queue{data.queueTotal > 0 ? ` (${data.queueTotal})` : ""} · Recent · Sell a lot
         </button>
       </div>
-
-      {/* The queue, the results and the sell box, in a panel over the room */}
+            {/* The queue, the results and the sell box, in a panel over the room */}
       {sheet && (
         <div style={{ position: "absolute", inset: 0, overflowY: "auto", padding: "10px 10px 14px", background: "rgba(10,8,5,0.97)", WebkitOverflowScrolling: "touch" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -1162,7 +1155,6 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
     </Scene>
   );
 }
-
 const TABS = ["Cars", "Items", "Live Auction"] as const;
 type Tab = (typeof TABS)[number];
 
@@ -1237,3 +1229,7 @@ export default function AuctionHouse({ onCash }: { onCash: (money: number) => vo
     </div>
   );
 }
+
+// Shared with the app version of this page (AuctionApp.tsx).
+export { CarArt, ItemArt, LotArt, Plate, Slide, auctioneerSays, clockOf, digits, heatColour, heatWord, money, niceUp, secs, shortGbp, useAuction, LOT_MS, ONCE_MS, TWICE_MS, INTRO_MS, SLIDE_AT, PER_PAGE };
+export type { CarData, ItemData, LiveData };
