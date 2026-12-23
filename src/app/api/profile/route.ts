@@ -4,6 +4,8 @@ import { dropCasinosOf } from "@/lib/death";
 import { cancelLedOc } from "@/lib/oc";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
+import { ACHIEVEMENTS, ACH_BY_KEY, BADGE_FILE, defaultPicks } from "@/lib/achievements";
+import { syncAchievements } from "@/lib/achievements-server";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -24,7 +26,9 @@ export async function GET() {
   const p = await prisma.player.findUnique({
     where: { userId },
     select: {
+      id: true,
       username: true,
+      achievementPicks: true,
       profileQuote: true,
       profilePictureUrl: true,
       profileStatus: true,
@@ -45,7 +49,10 @@ export async function GET() {
   const suicideInHours = left > 0 ? Math.ceil(left / 3600000) : 0;
 
   const live = p.profileStatus && (!p.statusExpiresAt || p.statusExpiresAt.getTime() > Date.now());
-  return NextResponse.json({ ...p, profileStatus: live ? p.profileStatus : null, suicideInHours });
+  const earned = await syncAchievements(p.id);
+  const achievements = ACHIEVEMENTS.map((a) => ({ key: a.key, name: a.name, desc: a.desc, file: BADGE_FILE[a.img], tier: a.tier, earned: earned.includes(a.key) }));
+  const picks = p.achievementPicks.filter((k) => earned.includes(k));
+  return NextResponse.json({ ...p, achievementPicks: picks.length ? picks : defaultPicks(earned), achievements, profileStatus: live ? p.profileStatus : null, suicideInHours });
 }
 
 export async function POST(req: Request) {
@@ -63,6 +70,15 @@ export async function POST(req: Request) {
     if (hasBannedWord(quote)) return NextResponse.json({ error: BANNED_MESSAGE }, { status: 400 });
     await prisma.player.update({ where: { id: me.id }, data: { profileQuote: quote || null } });
     return NextResponse.json({ ok: true, message: "Your quote has been updated." });
+  }
+
+  if (action === "achievements") {
+    const picks: string[] = Array.isArray(body.picks) ? body.picks.map((k: unknown) => String(k)) : [];
+    const earned = await syncAchievements(me.id);
+    const clean = picks.filter((k, i) => ACH_BY_KEY[k] && earned.includes(k) && picks.indexOf(k) === i).slice(0, 5);
+    const cur = await prisma.player.findUnique({ where: { id: me.id }, select: { updatedAt: true } });
+    await prisma.player.update({ where: { id: me.id }, data: { achievementPicks: clean, updatedAt: cur?.updatedAt } });
+    return NextResponse.json({ ok: true, message: "Your achievements have been updated." });
   }
 
   if (action === "picture") {
