@@ -19,6 +19,7 @@ import {
   standingFor,
   type AssignState
 } from "@/lib/assignments";
+import { chaosXp, chaosCash } from "@/lib/chaos";
 
 export const dynamic = "force-dynamic";
 
@@ -163,12 +164,12 @@ export async function POST(request: Request) {
         if (pr.have < pr.need) throw new Refuse("You haven't done it yet.");
         const done: AssignState = { ...st, collected: true };
         await save(done);
-        const xp = Math.max(0, st.xp);
+        const xp = await chaosXp(Math.max(0, st.xp));
         const newXp = me.experience + xp;
         const newLevel = Math.max(me.rankLevel, levelFromXp(newXp));
         await tx.player.update({
           where: { id: me.id },
-          data: { money: { increment: st.pay }, experience: newXp, rankLevel: newLevel, rank: rankForLevel(newLevel) }
+              data: { money: { increment: await chaosCash(st.pay) }, experience: newXp, rankLevel: newLevel, rank: rankForLevel(newLevel) }
         });
         await notifyPromotion(tx, me.id, me.rankLevel, newLevel);
         const sRow = await tx.setting.findUnique({ where: { key: statsKeyOf(me.id) } });
