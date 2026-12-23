@@ -74,7 +74,7 @@ const CSS = `
 .st-card{flex:1;min-height:0;border:1.5px solid #a08340;border-radius:20px;background:linear-gradient(180deg,#16211b,#0d1410);position:relative;display:flex;flex-direction:column;box-shadow:0 0 16px rgba(176,144,74,.12)}
 .st-art{flex:1;min-height:70px;border-radius:18px 18px 0 0;overflow:hidden;position:relative;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 55%,#2a3a2c 0,#101a14 70%);touch-action:pan-y}
 .st-art:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 34px);pointer-events:none}
-.st-pic{position:absolute;left:58px;right:58px;top:14px;bottom:14px;filter:drop-shadow(0 0 18px rgba(228,196,130,.3))}
+.st-pic{position:absolute;left:34px;right:34px;top:4px;bottom:4px;filter:drop-shadow(0 0 18px rgba(228,196,130,.3))}
 .st-ph{font-size:84px;color:#cfc9a8;opacity:.55;text-shadow:0 0 18px rgba(228,196,130,.35)}
 .st-tag{position:absolute;top:10px;left:10px;z-index:2;font:700 9.5px Arial;letter-spacing:1.6px;text-transform:uppercase;color:#f3e6bd;background:rgba(10,13,11,.7);border:1px solid #a08340;border-radius:99px;padding:3px 10px}
 .st-tag.ok{color:#8fe3a1;border-color:#3f7a55}
