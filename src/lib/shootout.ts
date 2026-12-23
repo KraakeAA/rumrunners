@@ -128,7 +128,7 @@ export function fighterOf(p: Player, armourNow: number): Fighter {
 
 // How strong a man is in this fight. Rough sizes at the top: rank 32, each stat 30-36, gun 30, protection 21.
 export function powerOf(f: Fighter, role: "shooter" | "runner" | "fighter"): number {
-  const base = 10 + f.rank * 2.5 + f.stamina * 0.6 + f.protection * 3;
+  const base = 10 + f.rank * 2.5 + f.stamina * 0.6 + f.protection * 0.3;
   if (role === "runner") return base + f.agility * 2.2; // he is not shooting: it is all legs
   if (role === "shooter") return base + f.strength * 1.2 + f.agility * 0.6 + f.firepower * 0.25;
   return base + f.strength * 1.0 + f.agility * 0.6 + f.firepower * 0.25;
