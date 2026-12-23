@@ -39,7 +39,7 @@ export async function syncAchievements(playerId: string): Promise<string[]> {
     ocsDone: p.ocsDone,
     ocsLed: p.ocsLed,
     forum,
-    messages: mailSent + forum + Math.max(p.chatSent, p._count.chatMessages),
+    messages: mailSent,
     strength: levelOf(p.strengthPts),
     stamina: levelOf(p.staminaPts),
     agility: levelOf(p.agilityPts),
