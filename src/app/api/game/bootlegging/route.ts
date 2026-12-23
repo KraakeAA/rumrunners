@@ -213,7 +213,7 @@ export async function POST(req: Request) {
         }
         if (crates < 1) throw new Error("NOTHING_TO_SELL");
 
-        const xp = Math.min(25, Math.max(1, Math.ceil(crates / 10)));
+        const xp = await chaosXp(Math.min(25, Math.max(1, Math.ceil(crates / 10))));
         const newXp = me.experience + xp;
         const newLevel = Math.max(me.rankLevel, levelFromXp(newXp));
         const sellReset = haggle.level !== 0 ? { suppliesUsedAt: withHaggle(me.suppliesUsedAt, { ...haggle, city: null, level: 0 }) as unknown as Prisma.InputJsonValue } : {};
@@ -358,7 +358,7 @@ export async function POST(req: Request) {
       if (Object.keys(origin).length === 0) delete from[booze.key];
 
       // A little experience for every sale: about 1 XP per 10 crates, at most 25.
-      const xp = Math.min(25, Math.max(1, Math.ceil(qty / 10)));
+      const xp = await chaosXp(Math.min(25, Math.max(1, Math.ceil(qty / 10))));
       const newXp = me.experience + xp;
       const newLevel = Math.max(me.rankLevel, levelFromXp(newXp));
 
