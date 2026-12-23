@@ -1,5 +1,5 @@
-import MissionsSection from "@/components/MissionsSection";
+import MissionsRoute from "@/components/MissionsRoute";
 
 export default function Page() {
-  return <MissionsSection />;
+  return <MissionsRoute />;
 }
