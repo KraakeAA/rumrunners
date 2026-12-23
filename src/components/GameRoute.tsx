@@ -15,6 +15,7 @@ import EscrowSection from "@/components/EscrowSection";
 import GoldHub, { GoldTabs, type GoldTab } from "@/components/GoldHub";
 import GoldMarketplace from "@/components/GoldMarketplace";
 import AuctionHouse from "@/components/AuctionHouse";
+import AuctionApp from "@/components/AuctionApp";
 import GymnasiumSection from "@/components/Gymnasium";
 import GymApp from "@/components/GymApp";
 import JailApp from "@/components/JailApp";
@@ -138,7 +139,7 @@ export default function GameRoute({ page, tab }: { page: GamePage; tab?: GoldTab
       </>
     );
   }
-  if (page === "Auction House") return <AuctionHouse onCash={g.setMoney} />;
+  if (page === "Auction House") return isApp ? <AuctionApp onCash={g.setMoney} /> : <AuctionHouse onCash={g.setMoney} />;
   if (page === "Organised Crime") return <OrganisedCrimeSection />;
   if (page === "Travel") {
     if (isApp) return <TravelApp onArrive={g.setCurrentCity} isAdmin={g.isAdmin} onChanged={g.refresh} />;
