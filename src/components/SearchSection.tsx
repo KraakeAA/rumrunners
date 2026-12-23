@@ -14,7 +14,20 @@ type Hunt = {
   windowEndsAt: string | null;
   shots: number;
 };
+type SpyMan = { name: string; status: "standing" | "down" | "dead" };
+type SpyWall = { key: string; label: string; open: boolean; men: SpyMan[] };
+type CrewSpyRow = {
+  id: string;
+  crewName: string;
+  status: string;
+  reportAt: string;
+  windowEndsAt: string | null;
+  report: { crewName: string; state: "off" | "warming" | "up"; walls: SpyWall[]; next: string } | null;
+};
+type CrewSpyInfo = { name: string; note: string; price: number; minMinutes: number; maxMinutes: number; windowMinutes: number };
 type Data = {
+  crewSpy?: CrewSpyInfo;
+  crewSpies?: CrewSpyRow[];
   money: number;
   city: string;
   firepower: number;
@@ -106,10 +119,10 @@ export default function SearchSection({
   const [message, setMessage] = useState("");
   const [target, setTarget] = useState("");
   const [tier, setTier] = useState("");
+  const [crewName, setCrewName] = useState("");
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
-
-  // /search?target=Name fills in the man to look for.
+    // /search?target=Name fills in the man to look for.
   useEffect(() => {
     const who = new URLSearchParams(window.location.search).get("target");
     if (who) setTarget(who.slice(0, 40));
@@ -158,6 +171,7 @@ export default function SearchSection({
         setMessage(String(d.message ?? ""));
         if (typeof d.money === "number") onCash?.(d.money);
         if (body.action === "hire" || body.action === "hireall") setTarget("");
+        if (body.action === "spyhire") setCrewName("");
       }
     } catch {
       setError("Unable to connect. Please try again.");
@@ -283,7 +297,7 @@ export default function SearchSection({
               <GameImage slot={SLOTS[Math.max(0, data?.detectives.findIndex((d) => d.key === chosen.key) ?? 0)] ?? SLOTS[0]} width="100%" ratio={3 / 4} bare />
             </div>
             <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
-              <strong style={{ color: "#f7efdb", fontFamily: "Georgia, serif", fontSize: 14, lineHeight: 1.2 }}>{chosen.name}</strong>
+                            <strong style={{ color: "#f7efdb", fontFamily: "Georgia, serif", fontSize: 14, lineHeight: 1.2 }}>{chosen.name}</strong>
               <div style={{ fontSize: 11, fontStyle: "italic", color: "#b7ad93", marginTop: 4, lineHeight: 1.35 }}>{chosen.note}</div>
               <div style={{ marginTop: "auto", paddingTop: 6 }}>
                 <span style={{ ...badge("#e4c04d"), fontSize: 12, padding: "2px 10px" }}>{gbp(chosen.price)}</span>
@@ -344,6 +358,92 @@ export default function SearchSection({
       <div style={{ fontSize: 10, color: "#b7ad93", margin: "4px 4px 0", lineHeight: 1.35 }}>
         You will get a letter the moment he is found. The dearest detectives report sooner but leave the shortest window.
       </div>
+
+      {data?.crewSpy && (
+        <>
+          <div style={heading}>
+            <span>Crew investigator</span>
+            <span style={rule} />
+          </div>
+          <div style={{ ...card, marginTop: 6, padding: 8, border: "1px solid #a08340" }}>
+            <div style={{ fontSize: 11, color: "#c9bfa6", lineHeight: 1.35 }}>
+              Shoot a man whose crew&apos;s layers are still up and the bullet kills you instead. {data.crewSpy.note} Reports in{" "}
+              {rangeText(data.crewSpy.minMinutes, data.crewSpy.maxMinutes)}, then stays open for {minutesText(data.crewSpy.windowMinutes)}.
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8 }}>
+              <input
+                style={{ ...input, flex: 1, minWidth: 0, width: "auto" }}
+                placeholder="Name of the crew"
+                aria-label="Crew name"
+                autoCapitalize="none"
+                autoCorrect="off"
+                value={crewName}
+                onChange={(e) => setCrewName(e.target.value)}
+              />
+              <button
+                type="button"
+                className="button"
+                style={{ flexShrink: 0, padding: "4px 14px", fontSize: 13, opacity: busy || !crewName.trim() ? 0.55 : 1 }}
+                disabled={busy || !crewName.trim() || data.money < data.crewSpy.price}
+                onClick={() => act({ action: "spyhire", crew: crewName.trim() })}
+              >
+                {data.money < data.crewSpy.price ? "Can't afford" : `Hire · ${gbp(data.crewSpy.price)}`}
+              </button>
+            </div>
+          </div>
+          {(data.crewSpies ?? []).map((c) => {
+            const waiting = c.status === "searching";
+            return (
+              <div key={c.id} style={{ ...card, marginTop: 4, padding: "6px 8px", borderRadius: 8, borderColor: waiting ? "#3d4a41" : "#5d7a4a" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <strong style={{ color: "#f7efdb", fontSize: 12, overflowWrap: "anywhere", minWidth: 0, flex: 1 }}>{c.crewName}</strong>
+                  <span style={{ fontSize: 10, color: waiting ? "#b7ad93" : "#e4c04d" }}>
+                    ⏱ {waiting ? `Report in ${span(new Date(c.reportAt).getTime() - now)}` : `Open for ${span((c.windowEndsAt ? new Date(c.windowEndsAt).getTime() : 0) - now)}`}
+                  </span>
+                  {waiting && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        if (window.confirm(`Call off the investigator on ${c.crewName}? You will not get your money back.`)) act({ action: "spycancel", id: c.id });
+                      }}
+                      style={{ ...badge("#e0a39a"), fontSize: 10, padding: "1px 9px", cursor: "pointer", background: "transparent", opacity: busy ? 0.55 : 1 }}
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </div>
+                {c.report && (
+                  <div style={{ marginTop: 6 }}>
+                    <div style={{ fontSize: 11, color: "#f7efdb", lineHeight: 1.35 }}>{c.report.next}</div>
+                    {c.report.state === "up" &&
+                      c.report.walls.map((w, i) => (
+                        <div key={w.key} style={{ marginTop: 5, paddingTop: 4, borderTop: "1px solid #2f3b34" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                            <span style={{ fontSize: 11, color: "#f7efdb", fontFamily: "Georgia, serif" }}>
+                              {i + 1}. {w.label}
+                            </span>
+                            <span style={{ ...badge(w.open ? "#7fe08f" : "#e5483b"), fontSize: 9, padding: "0 7px" }}>{w.open ? "CAN BE SHOT" : "LOCKED"}</span>
+                          </div>
+                          <div style={{ fontSize: 11, marginTop: 2, lineHeight: 1.5, overflowWrap: "anywhere" }}>
+                            {w.men.length === 0 && <span style={{ color: "#8f8873" }}>Nobody</span>}
+                            {w.men.map((m, j) => (
+                              <span key={m.name} style={{ color: m.status === "standing" ? "#e4c04d" : "#8f8873", textDecoration: m.status === "dead" ? "line-through" : "none" }}>
+                                {j > 0 ? ", " : ""}
+                                {m.name}
+                                {m.status === "standing" ? "" : m.status === "dead" ? " (dead)" : " (not holding)"}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </>
+      )}
 
       <div style={heading}>
         <span>Current searches</span>
