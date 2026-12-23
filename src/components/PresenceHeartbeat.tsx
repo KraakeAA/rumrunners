@@ -12,12 +12,15 @@ export default function PresenceHeartbeat() {
 
     const sendHeartbeat = async () => {
       try {
-        await fetch("/api/presence", {
+        const r = await fetch("/api/presence", {
           method: "POST",
           cache: "no-store",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ active: Date.now() - lastTouch < IDLE_MS, fp: await browserFingerprint() })
         });
+        // New achievements come back here; the popup listens for this.
+        const j = await r.json().catch(() => null);
+        if (j && Array.isArray(j.achievements) && j.achievements.length) window.dispatchEvent(new CustomEvent("rr-achievement", { detail: j.achievements }));
       } catch {
         // Retry on the next heartbeat.
       }
