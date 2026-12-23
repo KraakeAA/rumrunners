@@ -4,6 +4,7 @@ import "./theme.css";
 import "./pwa.css";
 import "./app-only.css";
 import PresenceHeartbeat from "@/components/PresenceHeartbeat";
+import AchievementPopup from "@/components/AchievementPopup";
 import InstallHint from "@/components/InstallHint";
 import AndroidInstallBanner from "@/components/AndroidInstallBanner";
 import AppTabBar from "@/components/AppTabBar";
@@ -106,6 +107,7 @@ export default function RootLayout({
       </head>
       <body>
         <PresenceHeartbeat />
+        <AchievementPopup />
         {children}
         <InstallHint />
         <AndroidInstallBanner />
