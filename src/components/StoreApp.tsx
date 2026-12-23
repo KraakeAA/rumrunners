@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useGame } from "@/components/GameContext";
 import { useAppFit } from "@/lib/useAppFit";
 import type { StoreItem } from "@/lib/store";
 import ItemIcon from "@/components/ItemIcon";
+import { CashIcon, GoldIcon } from "@/components/CurrencyIcons";
 
 // App only. The Store: one item at a time on a ticket-style card, with a dashed track to jump between items.
 // Store.tsx is the website version. /api/store is unchanged.
@@ -90,8 +91,14 @@ const CSS = `
 .st-stats small{display:block;font:9px Arial;letter-spacing:1.6px;text-transform:uppercase;color:#8f8873}
 .st-stats b{display:block;font-weight:400;font-size:18px;color:#f1e8d3;margin-top:2px}.st-stats b.g{color:#9fd6a8}.st-stats b.r{color:#e8998a}
 .st-note{font:italic 12.5px/1.35 Georgia,serif;color:#bdb394;text-align:center;margin-bottom:10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.st-btn{width:100%;padding:12px 0;border-radius:99px;border:1.5px solid #b0904a;background:linear-gradient(180deg,#a28442,#5a4620);color:#fbf3dc;font:14px Georgia,serif;letter-spacing:3px;text-transform:uppercase;text-shadow:0 1px 2px #000;box-shadow:0 0 12px rgba(176,144,74,.25);cursor:pointer}
-.st-btn.off{background:linear-gradient(180deg,#2a281c,#1a1810);border-color:#4d4426;color:#8f8873;box-shadow:none;text-shadow:none;cursor:default}
+.st-bar{display:flex;align-items:center;gap:10px;border:1.5px solid #3a3320;border-radius:20px;background:#0a0f0c;padding:6px 6px 6px 16px;box-shadow:inset 0 2px 8px rgba(0,0,0,.6)}
+.st-bar .p{flex:1;min-width:0}
+.st-bar .p small{display:block;font:9px Arial;letter-spacing:1.8px;text-transform:uppercase;color:#8f8873}
+.st-bar .p b{display:flex;align-items:center;gap:7px;font-weight:400;font-size:22px;line-height:1.15;color:#f6e3a1;white-space:nowrap}
+.st-bar.off .p b{color:#a59a78}
+.st-buy{padding:12px 30px;border-radius:15px;border:1.5px solid #e4c482;background:linear-gradient(180deg,#d8b45a 0,#b0904a 48%,#8a6e30 52%,#6f5624 100%);color:#1a1405;font:700 14px Georgia,serif;letter-spacing:3px;text-transform:uppercase;box-shadow:0 4px 0 #3d2f10,0 6px 12px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.45);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .06s,box-shadow .06s;margin-bottom:4px}
+.st-buy:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #3d2f10,0 2px 6px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.35)}
+.st-buy:disabled{background:linear-gradient(180deg,#2a281c,#1a1810);border-color:#4d4426;color:#8f8873;box-shadow:0 4px 0 #0c0b08;cursor:default}
 .st-sub2{margin-top:5px;text-align:center;font-size:11px;color:#8f8873}
 .st-track{position:relative;flex:0 0 auto;padding:0 2px 2px}
 .st-track:before{content:"";position:absolute;left:22px;right:22px;top:8px;border-top:1.5px dashed #4d4426}
@@ -170,7 +177,8 @@ export default function StoreApp({ onCash }: { onCash: (money: number) => void }
       setBusy(false);
     }
   }
-    const list = data ? data.items.filter((i) => i.kind === tab) : [];
+
+  const list = data ? data.items.filter((i) => i.kind === tab) : [];
   const idx = Math.min(pos[tab], Math.max(0, list.length - 1));
   const item = list[idx];
 
@@ -184,11 +192,10 @@ export default function StoreApp({ onCash }: { onCash: (money: number) => void }
     const dx = x - touchX.current;
     touchX.current = null;
     if (dx < -45) move(idx + 1);
-    else if (dx > 45) move(idx - 1);
+        else if (dx > 45) move(idx - 1);
   }
 
   const compact = (h ?? 700) < 600;
-  const priceText = (i: Item) => (i.gold ? `${i.gold} gold` : gbp(i.price));
   const cantAfford = (i: Item) => (data ? (i.gold ? data.gold < i.gold : data.money < i.price) : true);
   const lockedGun = (i: Item) => i.kind === "gun" && data !== null && data.strengthLevel < (i.strength ?? 0);
 
@@ -230,30 +237,47 @@ export default function StoreApp({ onCash }: { onCash: (money: number) => void }
     return data.garageSlots > 0 ? <>Your garage holds <b>{data.garageSlots}</b> cars (max {data.garageCap})</> : <>You have no garage yet. Buy one to keep cars safe from the police.</>;
   }
 
+  // The action row: what it costs on the left, the button on the right.
+  function bar(label: string, price: ReactNode, btn: string, disabled: boolean, onClick?: () => void) {
+    return (
+      <div className={`st-bar${disabled ? " off" : ""}`}>
+        <div className="p">
+          <small>{label}</small>
+          <b>{price}</b>
+        </div>
+        <button type="button" className="st-buy" disabled={disabled} onClick={onClick}>
+          {btn}
+        </button>
+      </div>
+    );
+  }
+
+  const money = (cash: number, gold: number) =>
+    gold > 0 ? (
+      <>
+        <GoldIcon size={22} />
+        {gold} gold
+      </>
+    ) : (
+      <>
+        <CashIcon width={22} />
+        {gbp(cash)}
+      </>
+    );
+
   function button(i: Item) {
     if (i.owned) {
-      if (i.kind === "garage") return <button type="button" className="st-btn off" disabled>Owned</button>;
+      if (i.kind === "garage") return bar("You have this", "Owned", "Owned", true);
       return (
         <>
-          <button
-            type="button"
-            className={`st-btn${busy || i.worn ? " off" : ""}`}
-            disabled={busy || i.worn}
-            onClick={() => act({ action: "sell", kind: i.kind, key: i.key }, "Sold.")}
-          >
-            Sell back · {i.sellGold > 0 ? `${i.sellGold} gold` : gbp(i.sellCash)}
-          </button>
+          {bar("Sell back for", money(i.sellCash, i.sellGold), "Sell", busy || i.worn, () => act({ action: "sell", kind: i.kind, key: i.key }, "Sold."))}
           {i.worn && <div className="st-sub2">Put it away in the Character panel first</div>}
         </>
       );
     }
-    if (lockedGun(i)) return <button type="button" className="st-btn off" disabled>Needs Strength {i.strength}</button>;
+    if (lockedGun(i)) return bar("Needs Strength", String(i.strength), "Locked", true);
     const off = busy || cantAfford(i);
-    return (
-      <button type="button" className={`st-btn${off ? " off" : ""}`} disabled={off} onClick={() => act({ kind: i.kind, key: i.key }, "Bought.")}>
-        Buy · {priceText(i)}
-      </button>
-    );
+    return bar("Price", money(i.price, i.gold), "Buy", off, () => act({ kind: i.kind, key: i.key }, "Bought."));
   }
 
   const tag = !item ? "" : item.worn ? "Equipped" : item.owned ? "Owned" : lockedGun(item) ? `Needs Strength ${item.strength}` : "For sale";
