@@ -4,6 +4,8 @@ import { useState, type ReactNode } from "react";
 import { useIsApp } from "@/lib/useIsApp";
 import { useAppFit } from "@/lib/useAppFit";
 import { useGame } from "@/components/GameContext";
+import AchievementBadge from "@/components/AchievementBadge";
+import type { AchView } from "@/lib/achievements";
 
 // The app-only profile. The website profile (the rest of the profile page) is not touched: the page draws both
 // and CSS shows the right one. Everything here fits the phone above the tab bar with no page scroll.
@@ -23,6 +25,7 @@ export type ProfileAppProps = {
   staffLabel: string;
   staffLevel: number;
   passTitle: string | null;
+  badges: AchView[];
   oc: { text: string; available: boolean; inCrew: boolean; href: string } | null;
   messages: string;
   views: string | null;
@@ -168,9 +171,9 @@ function Inner(p: ProfileAppProps) {
             )}
             {p.staffLevel === 1 && <span className="pa-sf">{p.staffLabel}</span>}
           </h1>
-                    <div className="pa-rk">★ {p.rank} ★</div>
+          <div className="pa-rk">★ {p.rank} ★</div>
         </div>
-      </div>
+              </div>
 
       <div className="pa-tabs">
         <button type="button" className={tab === "card" ? "on" : ""} onClick={() => setTab("card")}>
@@ -216,9 +219,17 @@ function Inner(p: ProfileAppProps) {
         </div>
       </div>
 
-          <div className="pa-prev" onClick={() => setTab("profile")}>
-            <div className="pa-pt">{p.hasQuote ? p.quote : <span style={{ color: "#8f8873" }}>No quote yet.</span>}</div>
-            <small>Read full profile ›</small>
+          <div className="pa-bds">
+            {p.badges.length === 0 ? (
+              <div className="pa-nob">No achievements yet</div>
+            ) : (
+              p.badges.map((b) => (
+                <button key={b.key} type="button" className="pa-bd" onClick={() => say(`${b.name}: ${b.desc}`)}>
+                  <AchievementBadge file={b.file} tier={b.tier} size={52} />
+                  <small>{b.name}</small>
+                </button>
+              ))
+            )}
           </div>
         </>
       ) : (
@@ -301,10 +312,10 @@ const CSS = `
 .pa-tabs{display:flex;gap:3px;padding:3px;border:1px solid #a08340;border-radius:99px;background:#101713;flex:0 0 auto}
 .pa-tabs button{flex:1;padding:6px 0;border-radius:99px;border:1px solid transparent;background:transparent;color:#b7ad93;font:13px Arial;cursor:pointer}
 .pa-tabs button.on{background:linear-gradient(180deg,#35503f,#25382e);color:#fff;border-color:#e4c482}
-.pa-prev{flex:0 0 auto;border:1px solid #a08340;border-radius:14px;background:radial-gradient(ellipse at 0 0,#2a3a2c,#141c17);padding:8px 14px;cursor:pointer}
-.pa-pt{max-height:3.9em;overflow:hidden;font-size:14px;line-height:1.3;font-style:italic;color:#eadfc3;overflow-wrap:anywhere}
-.pa-pt img,.pa-pt iframe,.pa-pt video{display:none}
-.pa-prev small{display:block;margin-top:4px;font:700 11px Arial;letter-spacing:1px;text-transform:uppercase;color:#e4c482}
+.pa-bds{display:flex;justify-content:space-around;align-items:flex-start;gap:4px;flex:0 0 auto;border:1px solid #a08340;border-radius:14px;background:radial-gradient(ellipse at 0 0,#2a3a2c,#141c17);padding:8px 4px 6px}
+.pa-bd{display:flex;flex-direction:column;align-items:center;gap:3px;width:20%;background:transparent;border:0;padding:0;cursor:pointer;color:#d4cab2;-webkit-tap-highlight-color:transparent}
+.pa-bd small{font:9.5px Arial;line-height:1.1;text-align:center;overflow-wrap:anywhere}
+.pa-nob{padding:12px 0;font:12px Arial;color:#8f8873}
 .pa-chips{display:flex;gap:6px;flex-wrap:wrap;flex:0 0 auto}
 .pa-chip{font:700 11.5px Arial;border-radius:99px;padding:4px 11px;border:1px solid #6b5d3a;background:#17201c;color:#d4cab2;text-decoration:none;-webkit-tap-highlight-color:transparent}
 .pa-chip.gold{border-color:#a08340;color:#e4c04d}
