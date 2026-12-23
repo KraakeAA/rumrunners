@@ -124,6 +124,7 @@ function CarArt({ carKey, name }: { carKey: string; name: string }) {
     />
   );
 }
+
 // One lot: a spotlit stage for the picture, then the details, then the price and the button.
 function Lot({
   lot,
@@ -132,7 +133,7 @@ function Lot({
   stage,
   children,
   price,
-  currency,
+    currency,
   action
 }: {
   lot: number;
@@ -244,7 +245,7 @@ type CarData = {
 const heatColour = (z: string) => (z === "red" ? "#e0584f" : z === "amber" ? "#e0a24f" : "#6fcf6f");
 const heatWord = (z: string) => (z === "red" ? "Hot" : z === "amber" ? "Warm" : "Cool");
 
-function useAuction<T extends { page: number; money: number }>(url: string, onCash: (money: number) => void) {
+function useAuction<T extends { page: number; money: number }>(url: string, onCash: (money: number) => void, extra = "") {
   const [data, setData] = useState<T | null>(null);
   const [page, setPage] = useState(1);
     const [busy, setBusy] = useState(false);
@@ -254,7 +255,7 @@ function useAuction<T extends { page: number; money: number }>(url: string, onCa
   const load = useCallback(
     async (p: number) => {
       try {
-        const r = await fetch(`${url}?page=${p}`, { cache: "no-store" });
+        const r = await fetch(`${url}?page=${p}${extra}`, { cache: "no-store" });
         if (!r.ok) return;
         const d: T = await r.json();
         setData(d);
@@ -264,7 +265,7 @@ function useAuction<T extends { page: number; money: number }>(url: string, onCa
         /* keep what is on screen */
       }
     },
-    [url, onCash]
+    [url, onCash, extra]
   );
 
   useEffect(() => {
@@ -324,10 +325,25 @@ function CashBar({ message, good }: { message: string; good: boolean }) {
     </>
   );
 }
+
 // Every car for sale is a lot with its picture and its number plate. Cars are put up for sale from
 // the Cars tab of the Character panel.
+// The search box and the sort buttons on the Cars tab (used by the app version too).
+function useCarFilter() {
+  const [text, setText] = useState("");
+  const [q, setQ] = useState("");
+  const [sort, setSort] = useState<"low" | "high" | "new">("low");
+  useEffect(() => {
+    const t = setTimeout(() => setQ(text.trim()), 350);
+    return () => clearTimeout(t);
+  }, [text]);
+  const query = `${q ? `&q=${encodeURIComponent(q)}` : ""}${sort !== "low" ? `&sort=${sort}` : ""}`;
+  return { text, setText, sort, setSort, query, searching: q !== "" };
+}
+
 function CarsTab({ onCash }: { onCash: (money: number) => void }) {
-  const { data, page, busy, message, good, load, act } = useAuction<CarData>("/api/marketplace/cars", onCash);
+  const filter = useCarFilter();
+  const { data, page, busy, message, good, load, act } = useAuction<CarData>("/api/marketplace/cars", onCash, filter.query);
 
   if (!data) return <p className="flavour">Loading…</p>;
 
@@ -335,8 +351,23 @@ function CarsTab({ onCash }: { onCash: (money: number) => void }) {
     <div>
       <CashBar message={message} good={good} />
 
+      <div style={{ display: "flex", gap: 6, marginTop: 8, alignItems: "center" }}>
+        <input
+          style={{ ...priceBox, flex: 1, width: "auto", textAlign: "left", padding: "0 10px" }}
+          placeholder="Find a car: make, model, plate, city, seller"
+          aria-label="Find a car"
+          value={filter.text}
+          onChange={(e) => filter.setText(e.target.value)}
+        />
+        {(["low", "high", "new"] as const).map((o) => (
+          <button key={o} type="button" style={{ ...(filter.sort === o ? pill : pillQuiet), height: 26 }} onClick={() => filter.setSort(o)}>
+            {o === "low" ? "Cheapest" : o === "high" ? "Dearest" : "Newest"}
+          </button>
+        ))}
+      </div>
+
       {data.listings.length === 0 ? (
-        <div style={{ ...card, textAlign: "center", color: MUTED, padding: 14 }}>No cars are for sale right now.</div>
+        <div style={{ ...card, textAlign: "center", color: MUTED, padding: 14 }}>{filter.searching ? "No cars match that." : "No cars are for sale right now."}</div>
       ) : (
         <div style={grid}>
           {data.listings.map((l, k) => (
@@ -387,7 +418,7 @@ function CarsTab({ onCash }: { onCash: (money: number) => void }) {
       <Pager page={page} pages={data.pages} load={load} />
 
       <p style={footnote}>
-        Cheapest first. To sell a car, open the Cars page, choose the car and press List. {data.feePercent}% of every sale is taken as tax. Up to {data.maxListings} cars at once. Listing costs 1% (at least £50). Only green (cool) cars can be listed, and a car you buy arrives amber, so fit a new plate.
+        To sell a car, open the Cars page, choose the car and press List. {data.feePercent}% of every sale is taken as tax. Up to {data.maxListings} cars at once. Listing costs 1% (at least £50). Only green (cool) cars can be listed, and a car you buy arrives amber, so fit a new plate.
       </p>
     </div>
   );
@@ -416,7 +447,6 @@ type ItemData = {
   pages: number;
   listings: ItemListingRow[];
 };
-
 // A roulette wheel drawn in code (there is no roulette emoji).
 function RouletteArt({ size }: { size: number }) {
   const slots = 12;
@@ -516,6 +546,8 @@ function ItemsTab({ onCash }: { onCash: (money: number) => void }) {
     </div>
   );
 }
+
+
 // ---------------------------------------------------------------------------------------------
 // The live auction: one lot on the block at a time, with Mr Pennington calling it.
 // ---------------------------------------------------------------------------------------------
@@ -632,7 +664,6 @@ function auctioneerSays(d: LiveData, t: number): string {
     lot.id + lot.bids
   );
 }
-
 // Mr Pennington's portrait, used only when there is no picture of the room yet.
 function Portrait() {
   return (
@@ -702,6 +733,7 @@ function Slide({ enter, children }: { enter: boolean; children: ReactNode }) {
     </div>
   );
 }
+
 // The auction showroom, filling the screen: Mr Pennington at his rostrum, the pool of light in the middle where
 // each lot appears, his patter in a speech bubble at the top, and the controls laid over the bottom.
 // The picture is public/images/auction/room.webp, a tall one (4:5). Nothing on the page needs scrolling.
@@ -724,7 +756,7 @@ function Scene({ speech, cur, enter, children }: { speech: string; cur: LiveLot 
         border: "1px solid #b0904a",
         boxShadow: "0 2px 10px rgba(0,0,0,0.6)",
         background: "#0b0805"
-      }}
+              }}
     >
       {noRoom ? (
         <PlainRoom />
@@ -913,8 +945,7 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
   const quick = cur
     ? [10, 25, 50].map((p) => ({ label: `+${p}%`, amount: Math.max(cur.minBid, niceUp(basePrice * (1 + p / 100))) }))
     : [];
-
-  const details =
+    const details =
     !cur ? null : cur.kind === "car" ? (
       <>
         {cur.year} · {cur.speed} mph · Boot {cur.boot} · {cur.city} ·{" "}
@@ -1155,6 +1186,7 @@ function LiveTab({ onCash }: { onCash: (money: number) => void }) {
     </Scene>
   );
 }
+
 const TABS = ["Cars", "Items", "Live Auction"] as const;
 type Tab = (typeof TABS)[number];
 
@@ -1231,5 +1263,5 @@ export default function AuctionHouse({ onCash }: { onCash: (money: number) => vo
 }
 
 // Shared with the app version of this page (AuctionApp.tsx).
-export { CarArt, ItemArt, LotArt, Plate, Slide, auctioneerSays, clockOf, digits, heatColour, heatWord, money, niceUp, secs, shortGbp, useAuction, LOT_MS, ONCE_MS, TWICE_MS, INTRO_MS, SLIDE_AT, PER_PAGE };
+export { useCarFilter, CarArt, ItemArt, LotArt, Plate, Slide, auctioneerSays, clockOf, digits, heatColour, heatWord, money, niceUp, secs, shortGbp, useAuction, LOT_MS, ONCE_MS, TWICE_MS, INTRO_MS, SLIDE_AT, PER_PAGE };
 export type { CarData, ItemData, LiveData };
