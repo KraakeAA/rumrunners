@@ -36,52 +36,52 @@ const CSS = `
 .rk-hd:after{content:"";position:absolute;left:16px;right:16px;bottom:0;height:1px;background:linear-gradient(90deg,transparent,#d9b95f 20%,#f3e0a0 50%,#d9b95f 80%,transparent)}
 .rk-hd .t{font-size:16px;letter-spacing:5px;color:#f3e6bd;text-transform:uppercase;text-shadow:0 1px 3px #000}
 .rk-hd .b{position:absolute;left:12px;top:50%;transform:translateY(-50%);background:none;border:0;padding:4px 2px;font-size:14px;color:#e4c482;cursor:pointer}
-.rk-hero{position:relative;flex:0 0 auto;height:104px;border-radius:16px;overflow:hidden;border:1px solid #2c2a1d;background:#0b100d url(/images/banners/rackets.webp) center/cover}
+.rk-hero{position:relative;flex:0 0 auto;height:78px;border-radius:16px;overflow:hidden;border:1px solid #2c2a1d;background:#0b100d url(/images/banners/rackets.webp) center/cover}
 .rk-hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,9,7,.88),rgba(6,9,7,.35) 70%,rgba(6,9,7,.1)),linear-gradient(0deg,rgba(6,9,7,.7),transparent 60%)}
-.rk-in{position:absolute;inset:0;padding:11px 14px;display:flex;flex-direction:column;justify-content:space-between}
+.rk-in{position:absolute;inset:0;padding:8px 12px;display:flex;flex-direction:column;justify-content:space-between}
 .rk-in small{font:700 9px Arial;letter-spacing:2px;color:#e4c04d;text-transform:uppercase}
-.rk-big{font-size:30px;color:#f7efdb;text-shadow:0 2px 6px #000;line-height:1}
+.rk-big{font-size:24px;color:#f7efdb;text-shadow:0 2px 6px #000;line-height:1}
 .rk-big span{font-size:12px;color:#c9bfa6;margin-left:6px}
 .rk-pips{display:flex;gap:3px;align-items:center}
-.rk-pips i{flex:0 1 15px;height:20px;border-radius:4px;display:grid;place-items:center;font-size:10px;font-style:normal;background:linear-gradient(180deg,#5b8fd6,#2d5a9e);color:#fff;box-shadow:0 0 6px rgba(127,178,255,.55)}
+.rk-pips i{flex:0 1 15px;height:16px;border-radius:4px;display:grid;place-items:center;font-size:10px;font-style:normal;background:linear-gradient(180deg,#5b8fd6,#2d5a9e);color:#fff;box-shadow:0 0 6px rgba(127,178,255,.55)}
 .rk-pips i.u{background:#12191a;color:#3b4a56;box-shadow:none;border:1px solid #26333c}
 .rk-pips em{margin-left:6px;font:11px Arial;color:#9cc3ff;font-style:normal;white-space:nowrap}
 .rk-seg{display:flex;gap:6px;flex:0 0 auto}
 .rk-seg button{flex:1;padding:7px 0;border-radius:99px;border:1px solid #3a372f;background:#101310;color:#8f8873;font-size:13px;cursor:pointer}
 .rk-seg button.on{color:#f3e6bd;border:1.5px solid #b0904a;background:linear-gradient(180deg,#2b2614,#171409)}
-.rk-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px}
-.rk-c{display:flex;gap:11px;align-items:stretch;padding:12px 10px;min-height:92px;border-radius:16px;border:1px solid #2c2a1d;background:linear-gradient(180deg,#16231c,#0d1511);flex:0 0 auto}
-.rk-pic{width:66px;flex:0 0 auto;align-self:flex-start;border-radius:13px;overflow:hidden;border:1.5px solid #b0904a;box-shadow:inset 0 0 12px rgba(0,0,0,.5)}
+.rk-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:6px}
+.rk-c{display:flex;gap:9px;align-items:center;padding:7px 9px;border-radius:14px;border:1px solid #2c2a1d;background:linear-gradient(180deg,#16231c,#0d1511);flex:0 0 auto}
+.rk-pic{width:46px;flex:0 0 auto;align-self:center;border-radius:10px;overflow:hidden;border:1.5px solid #b0904a;box-shadow:inset 0 0 12px rgba(0,0,0,.5)}
 .rk-m{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
-.rk-n{font-size:15.5px;color:#f7efdb}
-.rk-s{font-size:11.5px;color:#b7ad93;margin-top:1px}
-.rk-pr{height:6px;border-radius:3px;background:#070b09;border:1px solid #2a342d;margin-top:7px;overflow:hidden}
+.rk-n{font-size:14px;color:#f7efdb}
+.rk-s{font-size:10.5px;color:#b7ad93;margin-top:1px}
+.rk-pr{height:5px;border-radius:3px;background:#070b09;border:1px solid #2a342d;margin-top:4px;overflow:hidden}
 .rk-pr i{display:block;height:100%;background:linear-gradient(90deg,#3d6fb8,#7fb2ff);transition:width 1s linear}
 .rk-pr.f i{background:linear-gradient(90deg,#b0742e,#f3c05a)}
-.rk-nx{font-size:10.5px;color:#9cc3ff;margin-top:3px}
+.rk-nx{font-size:10px;color:#9cc3ff;margin-top:2px}
 .rk-nx.f{color:#f3c05a}
-.rk-r{width:98px;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;border-left:1px solid #26332b;padding-left:8px}
-.rk-v{font-size:17px;color:#f6e3a1;white-space:nowrap}
-.rk-l{font:8.5px Arial;letter-spacing:1.3px;color:#b8944a;text-transform:uppercase;margin-bottom:5px}
-.rk-btn{display:inline-block;padding:7px 18px;border-radius:99px;border:1.5px solid #e4c482;background:linear-gradient(180deg,#d8b45a,#8a6e30);color:#1a1405;font:700 12px Georgia,serif;letter-spacing:1px;box-shadow:0 2px 0 #3d2f10;cursor:pointer;white-space:nowrap}
+.rk-r{width:88px;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;border-left:1px solid #26332b;padding-left:8px}
+.rk-v{font-size:15px;color:#f6e3a1;white-space:nowrap}
+.rk-l{font:8.5px Arial;letter-spacing:1.3px;color:#b8944a;text-transform:uppercase;margin-bottom:3px}
+.rk-btn{display:inline-block;padding:5px 14px;border-radius:99px;border:1.5px solid #e4c482;background:linear-gradient(180deg,#d8b45a,#8a6e30);color:#1a1405;font:700 12px Georgia,serif;letter-spacing:1px;box-shadow:0 2px 0 #3d2f10;cursor:pointer;white-space:nowrap}
 .rk-btn:active:not(:disabled){transform:translateY(2px);box-shadow:none}
 .rk-btn:disabled{background:#1a221e;border-color:#3d4a41;color:#6f6a5c;box-shadow:none;font-weight:400;cursor:default}
-.rk-sh{margin-top:5px;padding:0;background:none;border:0;font-size:10px;color:#7d7663;text-decoration:underline;cursor:pointer}
-.rk-be{font-size:9px;color:#7d7663;margin-top:3px;text-align:center}
-.rk-info{font-size:10.5px;color:#7d7663;text-align:center;line-height:1.35;padding:2px 6px 6px}
-.rk-av{display:flex;gap:11px;padding:10px;border-radius:16px;border:1px solid #2c2a1d;background:linear-gradient(180deg,#16231c,#0d1511);flex:0 0 auto}
-.rk-av .rk-nt{font-size:11.5px;color:#b7ad93;font-style:italic;line-height:1.3;margin-top:2px}
-.rk-row{display:flex;align-items:center;justify-content:space-between;margin-top:7px}
-.rk-rt{font-size:15px;color:#f6e3a1}
+.rk-sh{margin-top:2px;padding:0;background:none;border:0;font-size:10px;color:#7d7663;text-decoration:underline;cursor:pointer}
+.rk-be{font-size:9px;color:#7d7663;margin-top:1px;text-align:center}
+.rk-info{font-size:10px;color:#7d7663;text-align:center;line-height:1.3;padding:0 6px 2px;flex:0 0 auto}
+.rk-av{display:flex;gap:9px;align-items:center;padding:7px 9px;border-radius:14px;border:1px solid #2c2a1d;background:linear-gradient(180deg,#16231c,#0d1511);flex:0 0 auto}
+.rk-av .rk-nt{font-size:10.5px;color:#b7ad93;font-style:italic;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk-row{display:flex;align-items:center;gap:8px;margin-top:3px}
+.rk-rt{font-size:13px;color:#f6e3a1}
 .rk-rt small{font-size:11px;color:#9c927a}
 .rk-bolt{font:700 11px Arial;color:#7fb2ff;background:rgba(61,111,184,.18);border:1px solid #2d5a9e;border-radius:99px;padding:2px 8px;white-space:nowrap}
 .rk-lk .rk-pic{filter:grayscale(.8) brightness(.6)}
 .rk-lk .rk-n{color:#9a917b}
-.rk-lock{margin-top:6px;padding:5px 8px;border-radius:8px;background:#0a0f0c;border:1px dashed #3d4a41;font-size:11.5px;color:#b7ad93;text-align:center}
-.rk-foot{flex:0 0 auto;padding:8px 2px 10px;text-align:center}
-.rk-ft{font-size:11.5px;color:#9c927a;margin-bottom:7px}
+.rk-lock{margin-top:3px;padding:3px 8px;border-radius:8px;background:#0a0f0c;border:1px dashed #3d4a41;font-size:11.5px;color:#b7ad93;text-align:center}
+.rk-foot{flex:0 0 auto;padding:4px 2px 8px;text-align:center}
+.rk-ft{font-size:11px;color:#9c927a;margin-bottom:5px}
 .rk-ft b{color:#f6e3a1;font-weight:400}
-.rk-go{display:block;width:100%;padding:12px;border-radius:15px;border:1.5px solid #e4c482;background:linear-gradient(180deg,#d8b45a 0,#b0904a 48%,#8a6e30 52%,#6f5624 100%);color:#1a1405;font:700 14px Georgia,serif;letter-spacing:3px;text-transform:uppercase;box-shadow:0 4px 0 #3d2f10,inset 0 1px 0 rgba(255,255,255,.45);cursor:pointer}
+.rk-go{display:block;width:100%;padding:10px;border-radius:15px;border:1.5px solid #e4c482;background:linear-gradient(180deg,#d8b45a 0,#b0904a 48%,#8a6e30 52%,#6f5624 100%);color:#1a1405;font:700 14px Georgia,serif;letter-spacing:3px;text-transform:uppercase;box-shadow:0 4px 0 #3d2f10,inset 0 1px 0 rgba(255,255,255,.45);cursor:pointer}
 .rk-go:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #3d2f10}
 .rk-go:disabled{background:linear-gradient(180deg,#2a281c,#1a1810);border-color:#4d4426;color:#8f8873;box-shadow:0 4px 0 #0c0b08;cursor:default}
 .rk-empty{padding:24px 14px;text-align:center;font-size:13px;color:#9a917b;line-height:1.45}
@@ -249,7 +249,7 @@ export default function RacketsApp({ onCash, onBack }: { onCash?: (money: number
                 </div>
               );
             })}
-            {data.active.length > 0 && <div className="rk-info">Takings build every full hour, up to 72 hours&apos; worth, and are collected in the city where the racket runs.</div>}
+            {data.active.length > 0 && <div className="rk-info">Takings build every hour, up to 72 hours&apos; worth, collected in the racket&apos;s city.</div>}
           </>
         )}
 
@@ -272,24 +272,22 @@ export default function RacketsApp({ onCash, onBack }: { onCash?: (money: number
                     <GameImage slot={`rackets/${r.key}`} width="100%" ratio={1} bare />
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
-                      <span className="rk-n">{r.name}</span>
-                      <span className="rk-bolt">⚡ {r.influence}</span>
-                    </div>
+                    <div className="rk-n">{r.name}</div>
                     <div className="rk-nt">{r.note}</div>
                     <div className="rk-row">
                       <span className="rk-rt">
                         {gbp(r.rate)} <small>an hour</small>
                       </span>
-                      <button type="button" className="rk-btn" disabled={busy || free < r.influence} onClick={() => act({ action: "start", key: r.key })}>
-                        {free < r.influence ? "No influence" : "Start"}
-                      </button>
+                      <span className="rk-bolt">⚡ {r.influence}</span>
                     </div>
                   </div>
+                  <button type="button" className="rk-btn" disabled={busy || free < r.influence} onClick={() => act({ action: "start", key: r.key })}>
+                    {free < r.influence ? "No influence" : "Start"}
+                  </button>
                 </div>
               )
             )}
-            <div className="rk-info">You start with 2 influence and gain more with every rank, up to 20. Better rackets cost more, so choose.</div>
+            <div className="rk-info">You gain more influence with every rank, up to 20.</div>
           </>
         )}
       </div>
