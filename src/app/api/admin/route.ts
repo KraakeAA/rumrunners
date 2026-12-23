@@ -17,6 +17,7 @@ import { wipeEverything } from "@/lib/wipe";
 import { getGameStats } from "@/lib/gamestats";
 import { allIpUses, type IpUse } from "@/lib/iplog";
 import { devicesOf, type DeviceReport } from "@/lib/devicelog";
+import { chaosOn, startChaos, endChaos } from "@/lib/chaos";
 
 class Refuse extends Error {}
 
@@ -232,8 +233,7 @@ export async function GET(req: Request) {
     const url = new URL(req.url);
     const username = url.searchParams.get("username");
     const list = url.searchParams.get("list");
-
-    // The staff activity log: the head administrator only.
+        // The staff activity log: the head administrator only.
     if (url.searchParams.get("log") !== null) {
       if (!admin.headAdmin) return NextResponse.json({ error: "Only the head administrator can see this." }, { status: 403 });
       const group = url.searchParams.get("group") ?? "";
@@ -477,7 +477,7 @@ export async function POST(req: Request) {
 
     // The head administrator sets how much other admins can hand out in a day.
     if (action === "setcaps") {
-      if (!admin.headAdmin) throw new Refuse("Only the head administrator can change the limits.");
+          if (!admin.headAdmin) throw new Refuse("Only the head administrator can change the limits.");
       const caps = await saveAdminCaps({ cash: body.cash, bullets: body.bullets, cars: body.cars, properties: body.properties });
       const text = `Admin daily limits: £${caps.cash.toLocaleString("en-GB")} cash, ${caps.bullets.toLocaleString("en-GB")} bullets, ${caps.cars} cars, ${caps.properties} casinos or factories.`;
       await logAdmin(admin.id, admin.username, "setcaps", "", text);
@@ -572,6 +572,26 @@ export async function POST(req: Request) {
       const text = `Reset the whole game: ${c.players} players back to Scum with nothing${wipeGold ? " (gold included)" : " (gold kept)"}, ${c.crews} crews disbanded, ${c.cars} cars removed, ${c.titles} titles emptied, ${c.casinos} casinos and ${c.factories} bullet factories back to the house. ${c.admins} admin account${c.admins === 1 ? " was" : "s were"} left as they were. The statistics are back to 0.`;
       await logAdmin(admin.id, admin.username, "wipeall", "", text);
       return NextResponse.json({ ok: true, message: text });
+    }
+
+    // Chaos mode. Head administrator only. Starting it resets the game (gold and admins kept) and gives everyone the chaos kit.
+    if (action === "chaosstart") {
+      if (!admin.headAdmin) throw new Refuse("Only the head administrator can start chaos mode.");
+      if (String(body.confirm ?? "") !== "START CHAOS") throw new Refuse("Type START CHAOS to confirm.");
+      const r = await startChaos();
+      const text = `Chaos mode is ON. The game was reset (gold kept) and ${r.seeded} players were given the chaos start. ${r.wipe.crews} crews disbanded, ${r.wipe.cars} cars removed. ${r.wipe.admins} admin account${r.wipe.admins === 1 ? " was" : "s were"} left as they were.`;
+      await logAdmin(admin.id, admin.username, "chaosstart", "", text);
+      return NextResponse.json({ ok: true, message: text });
+    }
+    if (action === "chaosend") {
+      if (!admin.headAdmin) throw new Refuse("Only the head administrator can end chaos mode.");
+      await endChaos();
+      const text = "Chaos mode is OFF. Everyone keeps what they have; normal rewards and waits are back.";
+      await logAdmin(admin.id, admin.username, "chaosend", "", text);
+      return NextResponse.json({ ok: true, message: text });
+    }
+    if (action === "chaosstatus") {
+      return NextResponse.json({ ok: true, on: await chaosOn() });
     }
 
     const username = String(body.username ?? "").trim();
@@ -697,7 +717,7 @@ export async function POST(req: Request) {
             if (used + handed > cap) {
               const left = Math.max(0, cap - used);
               throw new Refuse(`That is over your daily limit. You can still hand out ${logKind === "bullets" ? "" : "£"}${left.toLocaleString("en-GB")}${logKind === "bullets" ? " bullets" : ""} in the next 24 hours.`);
-            }
+                          }
           }
         }
         await tx.player.update({ where: { id: target.id }, data: { [field]: next } });
@@ -913,3 +933,4 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "That could not be completed." }, { status: 500 });
   }
 }
+      
