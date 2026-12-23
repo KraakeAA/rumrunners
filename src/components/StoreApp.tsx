@@ -111,7 +111,6 @@ const CSS = `
 .st-hint{flex:0 0 auto;text-align:center;font-size:11px;color:#8f8873}.st-hint b{color:#e8dcc0;font-weight:400}
 .st-toast{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);z-index:22;max-width:86%;padding:8px 16px;border-radius:14px;text-align:center;font:13px/1.35 Arial,Helvetica,sans-serif;color:#fff;box-shadow:0 4px 18px rgba(0,0,0,.65);pointer-events:none;transition:opacity .7s ease}
 `;
-
 export default function StoreApp({ onCash }: { onCash: (money: number) => void }) {
   const { go } = useGame();
   const { ref, h } = useAppFit();
@@ -192,7 +191,7 @@ export default function StoreApp({ onCash }: { onCash: (money: number) => void }
     const dx = x - touchX.current;
     touchX.current = null;
     if (dx < -45) move(idx + 1);
-        else if (dx > 45) move(idx - 1);
+    else if (dx > 45) move(idx - 1);
   }
 
   const compact = (h ?? 700) < 600;
@@ -219,22 +218,22 @@ export default function StoreApp({ onCash }: { onCash: (money: number) => void }
     }
     return [
       { l: "Adds", v: `+${i.value} cars`, c: "" },
-      { l: "You have", v: String(data.garageSlots), c: "" },
-      { l: "Limit", v: String(data.garageCap), c: "" }
+      { l: "Your space now", v: `${data.garageSlots} cars`, c: "" },
+      { l: "Most possible", v: `${data.garageCap} cars`, c: "" }
     ];
   }
 
   function subtitle(i: Item) {
     if (i.kind === "gun") return i.detail ?? "";
-    if (i.kind === "protection") return `Protection level ${i.value}`;
+    if (i.kind === "protection") return `Protection ${i.value}`;
     return "Garage";
   }
 
   function hint() {
     if (!data) return null;
     if (tab === "gun") return <>Your Strength <b>{data.strengthLevel}</b> · Train at the Gymnasium</>;
-    if (tab === "protection") return <>Worn now <b>{data.protection > 0 ? `Level ${data.protection}` : "None"}</b> of {data.protectionCap} · Only one can be worn · The top two cost gold</>;
-    return data.garageSlots > 0 ? <>Your garage holds <b>{data.garageSlots}</b> cars (max {data.garageCap})</> : <>You have no garage yet. Buy one to keep cars safe from the police.</>;
+    if (tab === "protection") return <>Worn now <b>{data.protection > 0 ? `Protection ${data.protection}` : "None"}</b> of {data.protectionCap} · Only one can be worn · The top two cost gold</>;
+    return data.garageSlots > 0 ? <>Your garage has space for <b>{data.garageSlots}</b> of a possible {data.garageCap} cars</> : <>You have no garage yet. Buy one to keep cars safe from the police.</>;
   }
 
   // The action row: what it costs on the left, the button on the right.
@@ -251,8 +250,7 @@ export default function StoreApp({ onCash }: { onCash: (money: number) => void }
       </div>
     );
   }
-
-  const money = (cash: number, gold: number) =>
+    const money = (cash: number, gold: number) =>
     gold > 0 ? (
       <>
         <GoldIcon size={22} />
