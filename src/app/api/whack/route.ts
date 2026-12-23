@@ -32,6 +32,7 @@ import { SAFE_SELECT, wakeUp } from "@/lib/safehouse-server";
 import { bossJob, ensureStoryNpcs, fightBoss } from "@/lib/storynpc";
 import { QUICKDRAW_MS, hasPerk, perkUntil } from "@/lib/crew-perks";
 import { openShootout, settleShootouts, shootoutOf } from "@/lib/shootout";
+import { chaosXp, chaosOn, CHAOS_DETECTIVE_FACTOR } from "@/lib/chaos";
 
 class Refuse extends Error {}
 
@@ -260,7 +261,7 @@ export async function POST(req: Request) {
         }
 
         // Fast detectives: a crew perk that cuts the search time by a quarter.
-        const fastDetectives = await hasPerk(tx, me.crewId, "detectives", now.getTime());
+        const chaos = await chaosOn(); // Chaos mode: detectives report in a fraction of the time
         for (const detective of toHire) {
           await tx.hunt.create({
             data: {
@@ -269,7 +270,7 @@ export async function POST(req: Request) {
               targetName: target.username,
               tier: detective.key,
               cost: detective.price,
-              foundAt: admin ? now : new Date(now.getTime() + Math.round(rollFindMinutes(detective) * (fastDetectives ? 0.75 : 1) * 60_000))
+              foundAt: admin ? now : new Date(now.getTime() + Math.round(rollFindMinutes(detective) * (fastDetectives ? 0.75 : 1) * (chaos ? CHAOS_DETECTIVE_FACTOR : 1) * 60_000))
             }
           });
         }
@@ -279,7 +280,8 @@ export async function POST(req: Request) {
           const range = detective.minMinutes >= 60
             ? `${Math.round((detective.minMinutes / 60) * 10) / 10}-${Math.round((detective.maxMinutes / 60) * 10) / 10} hours`
             : `${detective.minMinutes}-${detective.maxMinutes} minutes`;
-          message = `${detective.name} is on the case. He reports in ${range}, and you will get a letter when ${target.username} is found. You then have ${mins(detective.windowMinutes)} to take your one shot.`;
+            if (chaos) message = `${detective.name} is on the case. It's chaos: he reports within minutes, and you will get a letter when ${target.username} is found. You then have ${mins(detective.windowMinutes)} to take your one shot.`;
+          else message = `${detective.name} is on the case. He reports in ${range}, and you will get a letter when ${target.username} is found. You then have ${mins(detective.windowMinutes)} to take your one shot.`;
         } else {
           message = `${toHire.length} detectives are on the case for ${target.username}. You will get a letter from each one as he reports, and a short window to take your one shot.`;
         }
@@ -452,7 +454,7 @@ export async function POST(req: Request) {
             where: { targetId: target.id, status: { in: ["searching", "found"] } },
             data: { status: "lost" }
           });
-          const newXp = me.experience + 100;
+          const newXp = me.experience + (await chaosXp(100));
           const newLevel = Math.max(me.rankLevel, levelFromXp(newXp));
           await tx.player.update({
             where: { id: me.id },
