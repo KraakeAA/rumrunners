@@ -991,7 +991,7 @@ export default function CharacterPanel({
                 <SlotCard
                   label="Protection"
                   item={slotCol("left")[0]?.item ?? null}
-                  rating={data.protectionHealth <= 0 ? "Broken" : `Level ${data.protection}`}
+                  rating={data.protectionHealth <= 0 ? "Broken" : `Protection ${data.protection}`}
                   colour="#8ad0f5"
                   onClick={() => {
                     setPicked(slotCol("left")[0]?.item?.type ?? "");
@@ -1263,7 +1263,7 @@ export default function CharacterPanel({
                   <div style={{ border: "1px solid #3d3b34", background: "#232321", padding: "8px 10px", borderRadius: 8, fontSize: 12, lineHeight: 1.4 }}>
                     <div style={{ color: "#b7ad93" }}>{kitItem.note}</div>
                     <div style={{ marginTop: 6 }}>
-                      {kitItem.kind === "gun" ? `Attack ${kitItem.value}` : `Protection level ${kitItem.value}`}
+                      {kitItem.kind === "gun" ? `Attack ${kitItem.value}` : `Protection ${kitItem.value}`}
                       {kitItem.kind === "gun" && (kitItem.strength ?? 0) > 0 && (
                         <span style={{ color: kitItem.canWield === false ? "#e4c04d" : "#b7ad93" }}>
                           {" "}· Needs Strength {kitItem.strength}
