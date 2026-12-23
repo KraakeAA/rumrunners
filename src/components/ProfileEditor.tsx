@@ -4,6 +4,8 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { FriendsTab, TimersTab } from "@/components/ProfileTabs";
 import ReferralTab from "@/components/ReferralTab";
 import ImagePicker from "@/components/ImagePicker";
+import AchievementBadge from "@/components/AchievementBadge";
+import type { Tier } from "@/lib/achievements";
 
 type Data = {
   username: string;
@@ -17,6 +19,8 @@ type Data = {
   showOrganization: boolean;
   bustNotices: boolean;
   auctionBanner: boolean;
+  achievements: { key: string; name: string; desc: string; file: string; tier: Tier; earned: boolean }[];
+  achievementPicks: string[];
 };
 
 const OPTIONS: { key: keyof Data; label: string }[] = [
@@ -72,6 +76,8 @@ export default function ProfileEditor() {
   const [pic, setPic] = useState("");
   const [status, setStatus] = useState("");
   const [mins, setMins] = useState(0);
+  const [picks, setPicks] = useState<string[]>([]);
+  const [peek, setPeek] = useState("");
   const [msg, setMsg] = useState("");
   const [good, setGood] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -91,6 +97,7 @@ export default function ProfileEditor() {
         setQuote(j.profileQuote ?? "");
         setPic(j.profilePictureUrl ?? "");
         setStatus(j.profileStatus ?? "");
+        setPicks(j.achievementPicks ?? []);
       })
       .catch(() => {});
   }, []);
@@ -169,8 +176,7 @@ export default function ProfileEditor() {
   }
 
   const flip = (key: keyof Data) => setD({ ...d, [key]: !d[key] } as Data);
-
-  return (
+    return (
     <div style={{ fontSize: 13 }}>
       <div style={{ maxWidth: 560, margin: "0 auto", display: "grid", gap: 10 }}>
         {msg && (
@@ -313,6 +319,53 @@ export default function ProfileEditor() {
             </div>
             <div style={{ textAlign: "right" }}>
               <button className="button" style={{ ...blue, opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={() => save({ action: "picture", url: pic })}>
+                Update!
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <div style={bar}>Top 5 Achievements</div>
+          <div style={{ ...cell, display: "grid", gap: 8 }}>
+            <div style={{ fontSize: 12, color: "#c9bfa6" }}>
+              Tap up to 5 you have earned to show them on your profile card ({picks.length} of 5 picked). Dim ones are still to earn. Tap Update! to save.
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
+              {d.achievements.map((a) => {
+                const on = picks.includes(a.key);
+                return (
+                  <button
+                    key={a.key}
+                    type="button"
+                    onClick={() => {
+                      setPeek(`${a.name}: ${a.desc}${a.earned ? "" : " (not earned yet)"}`);
+                      if (!a.earned) return;
+                      setPicks((cur) => (cur.includes(a.key) ? cur.filter((k) => k !== a.key) : cur.length >= 5 ? cur : [...cur, a.key]));
+                    }}
+                    style={{
+                      width: 64,
+                      padding: "4px 0",
+                      display: "grid",
+                      justifyItems: "center",
+                      gap: 3,
+                      background: on ? "#2c4034" : "transparent",
+                      border: on ? "1px solid #e4c482" : "1px solid transparent",
+                      borderRadius: 10,
+                      color: "#d4cab2",
+                      fontSize: 10,
+                      cursor: "pointer"
+                    }}
+                  >
+                                        <AchievementBadge file={a.file} tier={a.tier} size={44} dim={!a.earned} />
+                    {a.name}
+                  </button>
+                );
+              })}
+            </div>
+            {peek && <div style={{ fontSize: 12, textAlign: "center", color: "#e4c482" }}>{peek}</div>}
+            <div style={{ textAlign: "right" }}>
+              <button className="button" style={{ ...blue, opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={() => save({ action: "achievements", picks })}>
                 Update!
               </button>
             </div>
