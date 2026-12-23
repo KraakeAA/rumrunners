@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { userTag } from "@/lib/mailtext";
 import { SHIELD_BREAK_WEALTH } from "@/lib/wealth";
-import { protectionMultiplier } from "@/lib/store";
+import { protectionMultiplier, protectionTier } from "@/lib/store";
 import { inSafeHouse, stayCovering } from "@/lib/safehouse";
 
 export type DetectiveKey = "slow" | "medium" | "fast";
@@ -37,20 +37,20 @@ export function rollFindMinutes(d: { minMinutes: number; maxMinutes: number }, r
 // Two amounts added together: what his RANK costs, plus what his PROTECTION costs. Then the shooter's rank
 // adjusts it: every rank the shooter is BELOW his target multiplies the price by 1.436, and every rank he is
 // ABOVE his target takes 5% off (never more than 60% off). The gun does not change the price.
-//   Legendary Crime Baron v Legendary Crime Baron wearing level 7 protection: 32,500 + 55,000 = 87,500.
+//   Legendary Crime Baron v Legendary Crime Baron wearing protection 70: 32,500 + 55,000 = 87,500.
 export const BULLET_MIN = 5000; // no man costs less than this on full health
 const GAP_GROWTH = 1.436; // per rank the shooter is below the target
 
 // Bullets for the target's rank, from Scum (rank 1) up to Legendary Crime Baron (rank 13).
 export const RANK_BULLETS = [500, 1000, 1500, 2500, 3500, 5000, 7500, 10000, 13500, 17500, 22500, 27500, 32500];
 
-// Bullets for the protection he is wearing, level 0 (none) up to level 7.
+// Bullets for the protection he is wearing: none, then 10, 20 and so on up to 70 (one entry per 10 points).
 export const PROTECTION_BULLETS = [0, 2500, 5000, 10000, 17500, 27500, 40000, 55000];
 
 export function bulletsForFullHealth(shooterRankIn: number, targetRankIn: number, _firepower: number, protectionIn: number): number {
   const shooterRank = Math.min(RANK_BULLETS.length, Math.max(1, Math.floor(Number(shooterRankIn) || 1)));
   const targetRank = Math.min(RANK_BULLETS.length, Math.max(1, Math.floor(Number(targetRankIn) || 1)));
-  const protection = Math.min(PROTECTION_BULLETS.length - 1, Math.max(0, Math.floor(Number(protectionIn) || 0)));
+  const protection = Math.min(PROTECTION_BULLETS.length - 1, protectionTier(protectionIn));
   const gap =
     targetRank > shooterRank
       ? Math.pow(GAP_GROWTH, targetRank - shooterRank)
