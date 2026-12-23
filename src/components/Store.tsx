@@ -182,8 +182,7 @@ export default function StoreSection({ onCash }: { onCash: (money: number) => vo
       setBusy(false);
     }
   }
-
-  async function repair() {
+    async function repair() {
     setBusy(true);
     setMessage("");
     try {
@@ -224,7 +223,7 @@ export default function StoreSection({ onCash }: { onCash: (money: number) => vo
     if (i.kind === "gun") {
       return `Attack ${i.value}${i.detail ? ` · ${i.detail}` : ""}`;
     }
-    if (i.kind === "protection") return `Protection level ${i.value}`;
+    if (i.kind === "protection") return `Protection ${i.value}`;
     return `+${i.value} car spaces`;
   }
 
@@ -270,12 +269,12 @@ export default function StoreSection({ onCash }: { onCash: (money: number) => vo
         )}
         {tab === "protection" && (
           <div style={hint}>
-            Worn now: <strong style={{ color: "#e8dcc0" }}>{data.protection > 0 ? `Level ${data.protection}` : "None"}</strong> (maximum {data.protectionCap}). Only one can be worn. The top two cost gold.
+            Worn now: <strong style={{ color: "#e8dcc0" }}>{data.protection > 0 ? `Protection ${data.protection}` : "None"}</strong> (most possible {data.protectionCap}). Only one can be worn. The top two cost gold.
           </div>
         )}
         {tab === "garage" && (
           <div style={hint}>
-            {data.garageSlots > 0 ? <>Your garage holds <strong style={{ color: "#e8dcc0" }}>{data.garageSlots}</strong> cars (maximum {data.garageCap}).</> : <>You have no garage yet. Buy one to keep cars safe from the police.</>}
+            {data.garageSlots > 0 ? <>Your garage has space for <strong style={{ color: "#e8dcc0" }}>{data.garageSlots}</strong> of a possible {data.garageCap} cars.</> : <>You have no garage yet. Buy one to keep cars safe from the police.</>}
           </div>
         )}
 
