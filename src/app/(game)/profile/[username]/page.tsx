@@ -210,7 +210,7 @@ export default async function PlayerProfile({
         flag={flag && countryName(flag) ? { url: flagUrl(flag), name: countryName(flag) } : null}
         staffLabel={headAdmin ? "Head Admin" : level === 3 ? "Admin" : level === 2 ? "Moderator" : "Help Desk"}
         staffLevel={level}
-        passTitle={passTitle}
+        passTitle={passTitle ?? null}
         oc={ocText ? { text: ocText, available: !inCrew && ocWaitMs <= 0, inCrew, href: isMe ? "/organisedcrime" : `/organisedcrime?invite=${encodeURIComponent(player.username)}` } : null}
         messages={messages.toLocaleString("en-GB")}
         views={player.showProfileViews ? views.toLocaleString("en-GB") : null}
