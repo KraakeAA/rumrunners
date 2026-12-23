@@ -130,6 +130,7 @@ export async function GET() {
       drive = {
         car: {
           id: car.id,
+          key: car.model,
           name: model.name,
           plate: car.plate,
           city: car.city,
