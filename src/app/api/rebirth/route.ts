@@ -9,6 +9,7 @@ import { SCRIPT_JAIL_REASON } from "@/lib/scripters";
 
 import { cancelEscrowsFor } from "@/lib/escrow";
 import { dropPokerSeatsForRebirth } from "@/lib/holdem/server";
+import { chaosOn, giveChaosKit } from "@/lib/chaos";
 
 const SHIELD_MS = 7 * 24 * 60 * 60 * 1000;
 const NAME = /^[a-zA-Z0-9_]{3,18}$/;
@@ -242,6 +243,8 @@ export async function POST(req: Request) {
         }
       });
     });
+      // Chaos mode: the new life starts with the chaos kit (rank, cash, bullets, best gun and protection, no shield).
+      if (await chaosOn()) await giveChaosKit(tx, me.id);
 
     return NextResponse.json({ ok: true });
   } catch (error) {
