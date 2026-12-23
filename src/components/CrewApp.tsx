@@ -8,10 +8,11 @@ import { CashIcon } from "@/components/CurrencyIcons";
 import { CREW_COLOURS, MAX_ANSWER_LENGTH, LAYER_HOUR_MS, LAYER_WARMUP_MS } from "@/lib/crew";
 import { timerClock } from "@/lib/timers";
 import type { Mine, Data, Member, ApplyInfo } from "@/components/CrewSection";
+import { CrewBankApp, CrewPerksApp, CrewApplicationsApp, CrewSettingsApp } from "@/components/CrewTabsApp";
 
 // App only. The Crew screens: your crew (banner, layers, members, a sheet of actions for each member) and, if you are not in a
 // crew, the list of crews to join, the form to start one and the application form. CrewSection.tsx owns the data and every
-// request to /api/crew; this only draws it. Bank, Perks, Forum and Manage still draw their old cards, passed in as `children`.
+// request to /api/crew; this only draws it. Bank, Perks, Applications and Settings are in CrewTabsApp.tsx; Forum and Ledger still draw their old cards, passed in as `children`.
 
 export type CrewTab = "overview" | "members" | "bank" | "forum" | "perks" | "applications" | "settings" | "ledger";
 type Act = (body: Record<string, unknown>, after?: () => void) => Promise<void>;
@@ -108,7 +109,6 @@ function Ico({ n, size = 16 }: { n: string; size?: number }) {
     </svg>
   );
 }
-
 const CSS = `
 .cr{position:relative;display:flex;flex-direction:column;gap:8px;box-sizing:border-box;overflow:hidden;font-family:Georgia,"Times New Roman",serif;color:#f1e8d3;transition:opacity .15s ease-out;max-width:520px;margin:0 auto}
 .cr button{font-family:inherit;-webkit-tap-highlight-color:transparent}
@@ -220,9 +220,50 @@ const CSS = `
 .cr-perk i{width:30px;height:30px;border-radius:50%;border:1.5px solid #a08340;display:grid;place-items:center;color:#e4c482;background:#121a15;flex:0 0 auto}
 .cr-perk b{display:block;font-weight:400;font-size:14.5px;color:#f6ecd0}
 .cr-perk span{font-size:11.5px;color:#9d947c;line-height:1.35}
+.cr-bal{display:flex;align-items:center;gap:8px;padding:8px 14px 8px 8px;border:1.5px solid #a08340;border-radius:22px;background:radial-gradient(ellipse at 50% 0,rgba(176,144,74,.28),transparent 70%),linear-gradient(180deg,#1a2a22,#0b120e);flex:0 0 auto}
+.cr-bal img{width:96px;height:96px;flex:0 0 auto;filter:drop-shadow(0 0 14px rgba(240,200,90,.45)) drop-shadow(0 4px 6px #000)}
+.cr-bal small{display:block;font:9px Arial;letter-spacing:2px;color:#8f8873}
+.cr-bal b{display:flex;gap:7px;align-items:center;font-weight:400;font-size:28px;color:#f6e3a1;margin-top:3px}
+.cr-bal em{display:block;font-style:normal;font-size:11.5px;color:#9d947c;margin-top:4px}
+.cr-amt{display:flex;align-items:center;gap:8px;border:1.5px solid #3a3320;border-radius:20px;background:#0a0f0c;padding:5px 14px;box-shadow:inset 0 2px 8px rgba(0,0,0,.6);flex:0 0 auto}
+.cr-amt input{flex:1;min-width:0;background:none;border:0;outline:0;color:#f6e3a1;font:22px Georgia,serif;padding:4px 0}
+.cr-chips{display:flex;gap:6px;flex:0 0 auto}
+.cr-chips button{flex:1;padding:7px 0;border-radius:99px;border:1px solid #3a3320;background:#101310;color:#bdb394;font-size:12px;cursor:pointer}
+.cr-two{display:flex;gap:8px;flex:0 0 auto}
+.cr-ghost{display:block;width:100%;box-sizing:border-box;padding:13px 10px;border-radius:15px;border:1.5px solid #a08340;background:#101310;color:#e4c482;font:700 13px Georgia,serif;letter-spacing:3px;text-transform:uppercase;cursor:pointer}
+.cr-ghost:disabled{opacity:.45;cursor:default}
+.cr-row{display:flex;align-items:center;gap:12px;width:100%;padding:9px 12px;border:1px solid #2c2a1d;border-radius:16px;background:linear-gradient(180deg,#121c16,#0c130e);color:#f1e8d3;font-size:14.5px;text-align:left;cursor:pointer;flex:0 0 auto;box-sizing:border-box}
+.cr-row img{width:48px;height:48px;flex:0 0 auto;filter:drop-shadow(0 3px 4px #000)}
+.cr-row .ri{width:34px;height:34px;margin:0 7px;border-radius:50%;display:grid;place-items:center;border:1.5px solid #a08340;color:#e4c482;font-size:15px;background:radial-gradient(circle at 50% 25%,#2c4034,#121a15);flex:0 0 auto}
+.cr-row small{display:block;font-size:11px;color:#8f8873;margin-top:1px}
+.cr-row .ch{margin-left:auto;color:#a08340;font-size:20px}
+.cr-row.r{border-color:#7a2a24;color:#f09a8c}
+.cr-row.r .ri{border-color:#7a2a24;color:#e0584c}
+.cr-pk{display:flex;gap:11px;align-items:center;padding:8px 10px;border:1px solid #2c2a1d;border-radius:16px;background:linear-gradient(180deg,#121c16,#0c130e);flex:0 0 auto}
+.cr-pk img{width:54px;height:54px;flex:0 0 auto;filter:grayscale(.45) brightness(.8) drop-shadow(0 3px 5px #000)}
+.cr-pk.on{border-color:#3f7a55;box-shadow:0 0 12px rgba(127,224,143,.14)}
+.cr-pk.on img{filter:drop-shadow(0 0 8px rgba(127,224,143,.45)) drop-shadow(0 3px 5px #000)}
+.cr-pk .m{flex:1;min-width:0}
+.cr-pk .n{font-size:14.5px;color:#f6ecd0}
+.cr-pk .s{font-size:10.5px;color:#9d947c;margin-top:1px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cr-pk .st{font:700 8.5px Arial;letter-spacing:1.4px;color:#7fe08f;margin-top:3px}
+.cr-pk .bz{flex:0 0 auto;padding:7px 11px;border-radius:12px;border:1.5px solid #e4c482;background:linear-gradient(180deg,#d8b45a 0,#b0904a 48%,#8a6e30 52%,#6f5624 100%);color:#1a1405;font:700 11px Georgia,serif;letter-spacing:1px;text-transform:uppercase;box-shadow:0 3px 0 #3d2f10;cursor:pointer;text-align:center}
+.cr-pk .bz small{display:flex;gap:3px;align-items:center;justify-content:center;font:700 10px Georgia,serif;letter-spacing:0;margin-top:1px;text-transform:none}
+.cr-pk .bz:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #3d2f10}
+.cr-pk .bz:disabled{background:linear-gradient(180deg,#2a281c,#1a1810);border-color:#4d4426;color:#8f8873;box-shadow:none;cursor:default}
+.cr-tax{display:flex;gap:6px}
+.cr-tax button{flex:1;padding:9px 0;border-radius:12px;border:1px solid #3a3320;background:#101310;color:#bdb394;font-size:14px;cursor:pointer}
+.cr-tax button.on{border-color:#e4c482;color:#1a1405;background:linear-gradient(180deg,#d8b45a,#8a6e30)}
+.cr-gear{display:flex;align-items:center;gap:10px;padding:6px 8px;border:1px solid #2c2a1d;border-radius:14px;background:#0c130e}
+.cr-gear .ic{width:44px;height:44px;flex:0 0 auto;display:grid;place-items:center}
+.cr-gear .m{flex:1;min-width:0}
+.cr-gear .n{font-size:13.5px;color:#f6ecd0}
+.cr-gear .s{font-size:10.5px;color:#8f8873;margin-top:1px}
+.cr-mini{padding:6px 13px;border-radius:99px;border:1.5px solid #b0904a;background:linear-gradient(180deg,#2b2614,#171409);color:#f3e6bd;font-size:12px;cursor:pointer;flex:0 0 auto}
+.cr-mini.c{border-color:#e4c482;color:#1a1405;background:linear-gradient(180deg,#d8b45a,#8a6e30)}
+.cr-mini:disabled{opacity:.4;cursor:default}
 .cr-toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);z-index:40;max-width:86%;padding:8px 16px;border-radius:14px;text-align:center;font:13px/1.35 Arial,Helvetica,sans-serif;color:#fff;box-shadow:0 4px 18px rgba(0,0,0,.65);pointer-events:none}
 `;
-
 function Crest({ name, color, size, style }: { name: string; color: string; size?: number; style?: CSSProperties }) {
   return (
     <span
@@ -472,8 +513,7 @@ export function CrewApp({
   }
 
   const lockLeft = crew.lockUntil ? Math.max(0, Math.ceil((new Date(crew.lockUntil).getTime() - now) / 1000)) : 0;
-
-  return (
+    return (
     <div ref={ref} className="cr" style={{ height: h ?? undefined, opacity: h ? 1 : 0 }}>
       <style>{CSS}</style>
       <div className="cr-hd">
@@ -508,7 +548,8 @@ export function CrewApp({
           )}
         </div>
       )}
-            {lockLeft > 0 && <div className="cr-lock">Lockdown. A member was shot dead. Nobody can join, leave or be moved. Money can still come out of the bank. For another {timerClock(lockLeft)}.</div>}
+
+      {lockLeft > 0 && <div className="cr-lock">Lockdown. A member was shot dead. Nobody can join, leave or be moved. Money can still come out of the bank. For another {timerClock(lockLeft)}.</div>}
 
       {tab === "overview" && (
         <div className="cr-body">
@@ -643,8 +684,7 @@ export function CrewApp({
           </div>
         </div>
       )}
-
-      {tab === "members" && (
+            {tab === "members" && (
         <>
           <div className="cr-sum">
             <div>
@@ -692,7 +732,12 @@ export function CrewApp({
           </div>
         </>
       )}
-            {tab !== "overview" && tab !== "members" && <div className="cr-body old">{children}</div>}
+
+      {tab === "bank" && <CrewBankApp crew={crew} data={data} busy={busy} act={act} />}
+      {tab === "perks" && <CrewPerksApp crew={crew} busy={busy} act={act} />}
+      {tab === "applications" && crew.canManage && <CrewApplicationsApp crew={crew} busy={busy} act={act} />}
+      {tab === "settings" && crew.canManage && <CrewSettingsApp crew={crew} data={data} busy={busy} act={act} setTab={setTab} />}
+      {(tab === "forum" || tab === "ledger") && <div className="cr-body old">{children}</div>}
 
       {member && (
         <Sheet
@@ -768,8 +813,7 @@ export function CrewJoinApp({
   const [color, setColor] = useState(() => CREW_COLOURS.find((c) => !taken.includes(c)) ?? CREW_COLOURS[0]);
   const full = !data.staff && data.crewCount >= data.maxCrews;
   const open = applyInfo ? !applyInfo.alreadyApplied && applyInfo.members < applyInfo.maxMembers : false;
-
-  return (
+    return (
     <div ref={ref} className="cr" style={{ height: h ?? undefined, opacity: h ? 1 : 0 }}>
       <style>{CSS}</style>
       <div className="cr-hd">
@@ -824,7 +868,8 @@ export function CrewJoinApp({
           </button>
         </>
       )}
-            {view === "start" && (
+
+      {view === "start" && (
         <div className="cr-body">
           <div className="cr-card">
             <div className="cr-txt">
@@ -914,8 +959,7 @@ export function CrewJoinApp({
           </div>
         </div>
       )}
-
-      {applyInfo && (
+            {applyInfo && (
         <>
           <div className="cr-dim" onClick={() => setApplyInfo(null)} />
           <div className="cr-sheet" role="dialog">
