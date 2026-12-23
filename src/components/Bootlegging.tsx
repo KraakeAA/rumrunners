@@ -261,6 +261,8 @@ export default function BootleggingSection({ onCash }: { onCash: (money: number)
   }
 
   if (!data) {
+    // In the app the website header must never show, even for a moment while it loads.
+    if (isApp) return <div style={{ minHeight: "60vh" }} />;
     return (
       <div style={{ width: "100%", maxWidth: 560, margin: "0 auto" }}>
         <div style={bar}>Bootlegging</div>
