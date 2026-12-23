@@ -448,7 +448,7 @@ function TableChat({ id }: { id: string }) {
     async function poll() {
       if (stopped) return;
       try {
-        const r = await fetch(`/api/poker/${id}/chat?since=${newest.current}`, { cache: "no-store" });
+                const r = await fetch(`/api/poker/${id}/chat?since=${newest.current}`, { cache: "no-store" });
         if (r.ok) {
           const d = await r.json();
           const got: TalkLine[] = d.lines ?? [];
@@ -698,7 +698,7 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
             setRunout(null);
             setDealFrom(5);
             addFly(ev.filter((f) => f.big)); // the pot goes to the winner
-          }, runoutMs(from))
+                      }, runoutMs(from))
         );
       } else if (before && before.handNo === s.table.handNo && s.table.stage === "waiting" && runTimers.current.length > 0) {
         // Something else changed (someone sat down, say) while a run-out is still being shown: let it finish.
@@ -948,7 +948,7 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
         >
           {/* Felt */}
           <div
-            style={{
+                        style={{
               position: "relative",
               width: "100%",
               height: "100%",
@@ -1120,7 +1120,7 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
                   </div>
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ fontSize: 10, color: "#d8d2c0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.name}</div>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: s.allIn ? "#ff9d6a" : "#f5d36a", whiteSpace: "nowrap" }}>{s.allIn ? "All in" : s.sittingOut ? "Out" : short(s.stack)}</div>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: s.allIn ? "#ff9d6a" : "#f5d36a", whiteSpace: "nowrap" }}>{s.allIn || (running && s.stack <= 0 && !s.folded) ? "All in" : s.sittingOut ? "Out" : short(s.stack)}</div>
                   </div>
                   {badges[i] && !s.toAct && !won && (
                     <div style={{ position: "absolute", top: "100%", left: "50%", transform: "translate(-50%,2px)", background: BADGE_COL[badges[i]] ?? "#444", color: "#fff", borderRadius: 8, padding: "0 6px", fontSize: 9, fontWeight: 700, whiteSpace: "nowrap" }}>{badges[i]}</div>
@@ -1128,7 +1128,7 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
                   {s.toAct && clock !== null && (
                     <div style={{ position: "absolute", top: -9, left: "50%", transform: "translateX(-50%)", background: clock <= 8 ? "#c0392b" : "#8a7038", color: "#fff", borderRadius: 8, padding: "0 6px", fontSize: 10, fontWeight: 700 }}>{clock}s</div>
                   )}
-                  {s.isButton && (
+                                    {s.isButton && (
                     <div style={{ position: "absolute", top: -6, right: -6, width: 16, height: 16, borderRadius: 8, background: "radial-gradient(circle at 35% 30%, #fff, #cfc6aa)", border: "1px solid #6b5d3a", color: "#111", fontSize: 9, fontWeight: 700, lineHeight: "14px", textAlign: "center" }}>D</div>
                   )}
                 </div>
