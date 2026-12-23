@@ -277,7 +277,7 @@ export default function StoreApp({ onCash }: { onCash: (money: number) => void }
     }
     if (lockedGun(i)) return bar("Needs Strength", String(i.strength), "Locked", true);
     const off = busy || cantAfford(i);
-    return bar("Price", money(i.price, i.gold), "Buy", off, () => act({ kind: i.kind, key: i.key }, "Bought."));
+    return bar("Price", money(i.price, i.gold ?? 0), "Buy", off, () => act({ kind: i.kind, key: i.key }, "Bought."));
   }
 
   const tag = !item ? "" : item.worn ? "Equipped" : item.owned ? "Owned" : lockedGun(item) ? `Needs Strength ${item.strength}` : "For sale";
