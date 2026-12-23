@@ -28,6 +28,7 @@ import {
   type Mission,
   type Objective
 } from "@/lib/missions";
+import { chaosXp, chaosCash } from "@/lib/chaos";
 
 export const dynamic = "force-dynamic";
 
@@ -416,12 +417,12 @@ export async function POST(req: Request) {
           });
           car = model?.name ?? r.car;
         }
-        const newXp = p.experience + r.xp;
+        const newXp = p.experience + (await chaosXp(r.xp));
         const newLevel = Math.max(p.rankLevel, levelFromXp(newXp));
         await tx.player.update({
           where: { id: p.id },
           data: {
-            money: { increment: r.cash },
+                  money: { increment: await chaosCash(r.cash) },
             experience: newXp,
             rankLevel: newLevel,
             maxEnergy: maxEnergyFor(newLevel),
