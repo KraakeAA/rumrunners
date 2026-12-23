@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type TouchEvent as RTouchEvent } from "react";
 import { useGame } from "@/components/GameContext";
 import { useGymHalf } from "@/components/HalfTimerBadge";
 import { clock } from "@/components/EnergyBar";
@@ -88,6 +88,10 @@ const CSS = `
   .rr-gy.d3 .rr-gy-s { padding: 5px 8px 6px; }
   .rr-gy.d3 .rr-gy-s .r { margin: 3px 0 5px; }
   .rr-gy.d3 .rr-gy-go { height: 27px; }
+  .rr-gy-in.sl-l { animation: rr-gy-sl 0.22s ease-out; }
+  .rr-gy-in.sl-r { animation: rr-gy-sr 0.22s ease-out; }
+  @keyframes rr-gy-sl { from { opacity: 0.2; transform: translateX(34px); } to { opacity: 1; transform: none; } }
+  @keyframes rr-gy-sr { from { opacity: 0.2; transform: translateX(-34px); } to { opacity: 1; transform: none; } }
   .rr-gy-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; flex: 0 0 auto; }
   .rr-gy-sc { border: 1px solid #4a4128; border-radius: 14px; background: linear-gradient(180deg, #1d2620, #121813); padding: 6px 4px 7px; text-align: center; font-family: inherit; color: inherit; cursor: pointer; }
   .rr-gy-sc.on { border: 2px solid #f0d27a; padding: 5px 3px 6px; background: linear-gradient(180deg, #3a3016, #1b1608); box-shadow: 0 0 12px rgba(240, 210, 122, 0.25); }
@@ -175,6 +179,8 @@ export default function GymApp({
   const [zoom, setZoom] = useState(1);
   const [tick, setTick] = useState(0);
   const lastSig = useRef("");
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const [slide, setSlide] = useState<"l" | "r" | "">("");
 
   // Fills the space between the top of the page and the bottom tab bar, and the page itself does not scroll.
   useEffect(() => {
@@ -334,6 +340,27 @@ export default function GymApp({
       )
     };
   }
+
+  // Swipe left or right anywhere on the page to move between Strength, Stamina and Agility.
+  function swipeStart(e: RTouchEvent) {
+    const t = e.touches[0];
+    touch.current = t ? { x: t.clientX, y: t.clientY } : null;
+  }
+  function swipeEnd(e: RTouchEvent) {
+    const s = touch.current;
+    touch.current = null;
+    const t = e.changedTouches[0];
+    if (!s || !t || !data || up || busy) return;
+    const dx = t.clientX - s.x;
+    const dy = t.clientY - s.y;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const keys = data.stats.map((x) => x.key);
+    const i = keys.indexOf(active);
+    const j = dx < 0 ? i + 1 : i - 1;
+    if (j < 0 || j >= keys.length) return;
+    setSlide(dx < 0 ? "l" : "r");
+    setActive(keys[j]);
+  }
     const stat = data?.stats.find((x) => x.key === active) ?? data?.stats[0];
   const bonus = (data?.bonuses ?? []).reduce((sum, b) => sum + b.pct, 0) / 100;
   const maxEnergy = data?.maxEnergy ?? 0;
@@ -354,7 +381,7 @@ export default function GymApp({
           {data.stats.map((x) => {
             const p = x.maxed ? 100 : Math.min(100, Math.round((x.into / Math.max(1, x.needed)) * 100));
             return (
-              <button key={x.key} type="button" className={`rr-gy-sc${x.key === active ? " on" : ""}`} onClick={() => setActive(x.key)}>
+              <button key={x.key} type="button" className={`rr-gy-sc${x.key === active ? " on" : ""}`} onClick={() => { setSlide(""); setActive(x.key); }}>
                 <Ic n={x.key} size={22} />
                 <b>{x.label}</b>
                 <span>Level {x.level}</span>
@@ -497,8 +524,8 @@ export default function GymApp({
         <button type="button" className="b" onClick={() => go("Home")}>‹ Home</button>
         <span className="t">Gym</span>
       </div>
-      <div className="rr-gy-scroll" ref={scrollRef}>
-        <div className="rr-gy-in" style={zoom < 1 ? { zoom } : undefined}>{body}</div>
+      <div className="rr-gy-scroll" ref={scrollRef} onTouchStart={swipeStart} onTouchEnd={swipeEnd}>
+        <div key={active} className={`rr-gy-in${slide ? ` sl-${slide}` : ""}`} style={zoom < 1 ? { zoom } : undefined}>{body}</div>
       </div>
 
       {toast && (
