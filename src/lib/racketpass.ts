@@ -45,7 +45,7 @@ export const UNLOCKS: Record<UnlockKey, { name: string; short: string; car?: str
   safehouse: { name: "Safe House", short: "Safe House" },
   safehouse_half: { name: "Safe house fee halved", short: "Half-price safe house" },
   car_packard: { name: "Packard Twelve 'The Racket'", short: "Exclusive car", car: "racket_packard" },
-  armour: { name: "Armoured Limousine (level 6 protection)", short: "Armoured Limousine", protection: "protection:limousine" },
+  armour: { name: "Armoured Limousine (protection 60)", short: "Armoured Limousine", protection: "protection:limousine" },
   glow: { name: "Gold name glow on Users Online", short: "Gold name glow" },
   title_mademan: { name: 'Title: "Made Man"', short: "Made Man" },
   title_racketeer: { name: 'Title: "Racketeer"', short: "Racketeer" },
