@@ -13,6 +13,8 @@ import ProfileActions from "@/components/ProfileActions";
 import ProfileApp from "@/components/ProfileApp";
 import { countryName, flagUrl } from "@/lib/countries";
 import { TITLE_OF, type UnlockKey } from "@/lib/racketpass";
+import { shownBadges } from "@/lib/achievements";
+import { syncAchievements } from "@/lib/achievements-server";
 
 const bar: CSSProperties = {
   padding: "6px 8px",
@@ -93,6 +95,7 @@ export default async function PlayerProfile({
       profileStatus: true,
       statusExpiresAt: true,
       profileViews: true,
+      achievementPicks: true,
       showProfileViews: true,
       showOcStatus: true,
       showOrganization: true,
@@ -190,6 +193,7 @@ export default async function PlayerProfile({
       renderBB(player.profileQuote.replace(new RegExp(IMG_TAG.source, "gi"), "").trim())
     )
   ) : null;
+  const badges = shownBadges(await syncAchievements(player.id), player.achievementPicks);
   const ocText = !player.showOcStatus ? null : inCrew ? "In OC" : ocWaitMs > 0 ? ocWait : "Available";
 
   return (
@@ -211,6 +215,7 @@ export default async function PlayerProfile({
         staffLabel={headAdmin ? "Head Admin" : level === 3 ? "Admin" : level === 2 ? "Moderator" : "Help Desk"}
         staffLevel={level}
         passTitle={passTitle ?? null}
+        badges={badges}
         oc={ocText ? { text: ocText, available: !inCrew && ocWaitMs <= 0, inCrew, href: isMe ? "/organisedcrime" : `/organisedcrime?invite=${encodeURIComponent(player.username)}` } : null}
         messages={messages.toLocaleString("en-GB")}
         views={player.showProfileViews ? views.toLocaleString("en-GB") : null}
@@ -218,9 +223,9 @@ export default async function PlayerProfile({
         quote={quoteNode}
         hasQuote={Boolean(player.profileQuote)}
       />
-    </div>
+          </div>
     <div className="pf-web" style={{ fontSize: 13 }}>
-            {/* zoom shrinks the whole page a little without changing any of the real sizes */}
+      {/* zoom shrinks the whole page a little without changing any of the real sizes */}
       <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, zoom: 0.82 }}>
         <div style={{ borderRadius: 9, overflow: "hidden" }}>
         <div style={bar}>Profile For {player.username}:</div>
