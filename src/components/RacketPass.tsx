@@ -55,7 +55,7 @@ function CardArt({ c, size = 46 }: { c: Card; size?: number }) {
   else if (c.kind === "unlock" && c.key) {
     const u = UNLOCKS[c.key as UnlockKey];
     if (u?.car) src = `/images/cars/${u.car}.webp`;
-    else if (c.key === "armour") src = "/images/items/armoured-limousine.webp";
+    else if (c.key === "armour") src = "/images/items/protection/armoured-limousine.webp";
     else if (c.key === "safehouse") src = "/images/racketpass/safehouse.webp";
     else if (c.key === "safehouse_half") src = "/images/racketpass/key.webp";
     else if (c.key.startsWith("title")) src = "/images/racketpass/seal.webp";
