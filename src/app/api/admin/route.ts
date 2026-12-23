@@ -207,7 +207,7 @@ async function profile(username: string, viewerHeadAdmin = false, viewerFull = f
     health: p.health,
     gun: gun ? `${gun.name} (firepower ${gun.value})` : "None",
     protection: armourItem
-      ? `${armourItem.name} (level ${Math.min(PROTECTION_CAP, armourItem.value)}, condition ${armourRow ? armourRow.condition : 0}%)`
+      ? `${armourItem.name} (protection ${Math.min(PROTECTION_CAP, armourItem.value)}, condition ${armourRow ? armourRow.condition : 0}%)`
       : "None",
     jailed: p.jailUntil ? p.jailUntil.getTime() > Date.now() : false,
     city: p.currentCity,
