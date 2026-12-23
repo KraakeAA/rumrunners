@@ -25,29 +25,39 @@ export function useActionStatus(initial: { energy: number; maxEnergy: number }) 
   const [unreadMail, setUnreadMail] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const refreshing = useRef(false);
+  // A refresh asked for while another is still running (for example straight after a theft) is run again afterwards, so it is never lost.
+  const queued = useRef(false);
 
   const refresh = useCallback(async () => {
-    if (refreshing.current) return;
+    if (refreshing.current) {
+      queued.current = true;
+      return;
+    }
     refreshing.current = true;
     try {
-      const response = await fetch("/api/game/crime", { cache: "no-store" });
-      if (!response.ok) return;
-      const d = await response.json();
-      const at = Date.now();
-      const rate = Number(d.regenRate) > 0 ? Number(d.regenRate) : 15;
-      const k0 = Number.isFinite(Number(d.regenTick)) && Number(d.regenTick) > 0 ? Number(d.regenTick) : Math.floor(at / ENERGY_TICK_MS);
-      const wait = Number(d.nextEnergyMs) > 0 ? Number(d.nextEnergyMs) : ENERGY_TICK_MS - (at % ENERGY_TICK_MS);
-      setSnap({ energy: d.energy, max: d.maxEnergy, rate, k0, nextAt: at + wait });
-      const toReady = (o: Record<string, number>) =>
-        Object.fromEntries(
-          Object.entries(o ?? {}).map(([k, secs]) => [k, at + secs * 1000])
-        );
-      setCrimeReady(toReady(d.crimes));
-      setTheftReady(toReady(d.thefts));
-      setJailEnds(d.jail > 0 ? at + d.jail * 1000 : 0);
-      setUnreadMail(Number(d.unreadMail) || 0);
-    } catch {
-      /* keep what we have */
+      do {
+        queued.current = false;
+        try {
+          const response = await fetch("/api/game/crime", { cache: "no-store" });
+          if (!response.ok) continue;
+          const d = await response.json();
+          const at = Date.now();
+          const rate = Number(d.regenRate) > 0 ? Number(d.regenRate) : 15;
+          const k0 = Number.isFinite(Number(d.regenTick)) && Number(d.regenTick) > 0 ? Number(d.regenTick) : Math.floor(at / ENERGY_TICK_MS);
+          const wait = Number(d.nextEnergyMs) > 0 ? Number(d.nextEnergyMs) : ENERGY_TICK_MS - (at % ENERGY_TICK_MS);
+          setSnap({ energy: d.energy, max: d.maxEnergy, rate, k0, nextAt: at + wait });
+          const toReady = (o: Record<string, number>) =>
+            Object.fromEntries(
+              Object.entries(o ?? {}).map(([k, secs]) => [k, at + secs * 1000])
+            );
+          setCrimeReady(toReady(d.crimes));
+          setTheftReady(toReady(d.thefts));
+          setJailEnds(d.jail > 0 ? at + d.jail * 1000 : 0);
+          setUnreadMail(Number(d.unreadMail) || 0);
+        } catch {
+          /* keep what we have */
+        }
+      } while (queued.current);
     } finally {
       refreshing.current = false;
     }
