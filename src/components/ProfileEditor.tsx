@@ -5,6 +5,8 @@ import { FriendsTab, TimersTab } from "@/components/ProfileTabs";
 import ReferralTab from "@/components/ReferralTab";
 import ImagePicker from "@/components/ImagePicker";
 import AchievementBadge from "@/components/AchievementBadge";
+import ProfileEditApp, { type EditSaved } from "@/components/ProfileEditApp";
+import { useIsApp } from "@/lib/useIsApp";
 import type { Tier } from "@/lib/achievements";
 
 type Data = {
@@ -77,6 +79,8 @@ export default function ProfileEditor() {
   const [status, setStatus] = useState("");
   const [mins, setMins] = useState(0);
   const [picks, setPicks] = useState<string[]>([]);
+  const [saved, setSaved] = useState<EditSaved>({ quote: "", pic: "", status: "", mins: 0, picks: "" });
+  const isApp = useIsApp();
   const [peek, setPeek] = useState("");
   const [msg, setMsg] = useState("");
   const [good, setGood] = useState(false);
@@ -98,6 +102,7 @@ export default function ProfileEditor() {
         setPic(j.profilePictureUrl ?? "");
         setStatus(j.profileStatus ?? "");
         setPicks(j.achievementPicks ?? []);
+        setSaved({ quote: j.profileQuote ?? "", pic: j.profilePictureUrl ?? "", status: j.profileStatus ?? "", mins: 0, picks: (j.achievementPicks ?? []).join(",") });
       })
       .catch(() => {});
   }, []);
@@ -176,14 +181,15 @@ export default function ProfileEditor() {
   }
 
   const flip = (key: keyof Data) => setD({ ...d, [key]: !d[key] } as Data);
-    return (
+
+  return (
     <div style={{ fontSize: 13 }}>
       <div style={{ maxWidth: 560, margin: "0 auto", display: "grid", gap: 10 }}>
         {msg && (
           <div style={{ ...cell, textAlign: "center", color: good ? "#7fe08f" : "#f09a8c" }}>{msg}</div>
         )}
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginBottom: 6 }}>
+        <div style={isApp ? { display: "flex", gap: 6, overflowX: "auto", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", paddingBottom: 2 } : { display: "flex", flexWrap: "wrap", gap: 4, marginBottom: 6 }}>
           {TABS.map((t) => (
             <button
               key={t}
@@ -191,15 +197,30 @@ export default function ProfileEditor() {
                 setTab(t);
                 setMsg("");
               }}
-              style={{
-                padding: "4px 10px",
-                fontSize: 12,
-                cursor: "pointer",
-                color: "#f7efdb",
-                background: tab === t ? "#4d3d1c" : "#2a3630",
-                border: tab === t ? "1px solid #b0904a" : "1px solid #6b5d3a",
-                borderRadius: 0
-              }}
+              style={
+                                isApp
+                  ? {
+                      flex: "0 0 auto",
+                      padding: "6px 14px",
+                      fontSize: 13,
+                      fontFamily: "Arial, Helvetica, sans-serif",
+                      cursor: "pointer",
+                      whiteSpace: "nowrap",
+                      color: tab === t ? "#fff" : "#b7ad93",
+                      background: tab === t ? "linear-gradient(180deg,#35503f,#25382e)" : "#101713",
+                      border: tab === t ? "1px solid #e4c482" : "1px solid #6b5d3a",
+                      borderRadius: 99
+                    }
+                  : {
+                      padding: "4px 10px",
+                      fontSize: 12,
+                      cursor: "pointer",
+                      color: "#f7efdb",
+                      background: tab === t ? "#4d3d1c" : "#2a3630",
+                      border: tab === t ? "1px solid #b0904a" : "1px solid #6b5d3a",
+                      borderRadius: 0
+                    }
+              }
             >
               {t}
             </button>
@@ -237,7 +258,26 @@ export default function ProfileEditor() {
           </section>
         )}
 
-        {tab === "Profile" && (
+        {tab === "Profile" && isApp && (
+          <ProfileEditApp
+            username={d.username}
+            achievements={d.achievements}
+            quote={quote}
+            setQuote={setQuote}
+            pic={pic}
+            setPic={setPic}
+            status={status}
+            setStatus={setStatus}
+            mins={mins}
+            setMins={setMins}
+            picks={picks}
+            setPicks={setPicks}
+            saved={saved}
+            setSaved={setSaved}
+          />
+        )}
+
+        {tab === "Profile" && !isApp && (
           <>
         <section>
           <div style={bar}>Profile Status Bar</div>
@@ -357,8 +397,8 @@ export default function ProfileEditor() {
                       cursor: "pointer"
                     }}
                   >
-                                        <AchievementBadge file={a.file} tier={a.tier} size={44} dim={!a.earned} />
-                    {a.name}
+                    <AchievementBadge file={a.file} tier={a.tier} size={44} dim={!a.earned} />
+                                        {a.name}
                   </button>
                 );
               })}
