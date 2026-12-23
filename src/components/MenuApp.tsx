@@ -134,13 +134,14 @@ const ITEM_ICON: Record<string, IconName> = {
   "Jacks or Better": "cards", "Poker Rooms": "cards", Plinko: "dice", Sportsbook: "chart", "Ornament Store": "gift"
 };
 
-const GROUP_ICON: Record<string, IconName> = { Main: "home", Messaging: "chat", Campaign: "target", Resources: "coins", Casino: "dice", Christmas: "gift" };
+const GROUP_ICON: Record<string, IconName> = { Main: "home", Messaging: "chat", Campaign: "target", Resources: "coins", Casino: "dice", Services: "cross", Christmas: "gift" };
 const GROUP_PIC: Record<string, string> = {
   Main: "/images/menu/main.webp",
   Messaging: "/images/menu/messaging.webp",
   Campaign: "/images/menu/campaign.webp",
   Resources: "/images/menu/resources.webp",
   Casino: "/images/menu/casino.webp",
+  Services: "/images/menu/services.webp",
   Christmas: "/images/menu/christmas.webp"
 };
 
@@ -172,7 +173,6 @@ function Medal({ name, size, icon, style }: { name: IconName; size: number; icon
     </span>
   );
 }
-
 const CSS = `
   .rr-mn { display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden; padding: 2px 0 4px; font-family: Georgia, "Times New Roman", serif; color: #f1e8d3; }
   .rr-mn > * { flex-shrink: 0; }
@@ -211,6 +211,7 @@ const CSS = `
   .rr-mn-pickgrid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 74px; gap: 7px; padding-bottom: 6px; }
   .rr-mn-gold { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.3)), #1b2822; border: 1px solid ${GOLD}; border-radius: 10px; padding: 6px 14px; font-size: 14px; color: #f7efdb; }
 `;
+
 export default function MenuApp<C extends CasinoRow>({
   groups,
   group,
@@ -270,7 +271,17 @@ export default function MenuApp<C extends CasinoRow>({
       body.style.overflow = prevBody;
     };
   }, []);
-  const open = groups.find((g) => g.title === group) ?? null;
+  // The pages inside a tab are in alphabetical order, with Logout (red) always last. The desktop view switch is not shown in the app.
+  const found = groups.find((g) => g.title === group) ?? null;
+  const open = found
+    ? {
+        ...found,
+        items: [
+          ...found.items.filter((i) => i !== "Logout" && i !== "Full Site").sort((a, b) => a.localeCompare(b, "en-GB")),
+          ...found.items.filter((i) => i === "Logout")
+        ]
+      }
+    : null;
 
   const label = (item: string): ReactNode =>
     item === "Full Site" ? (
@@ -331,8 +342,7 @@ export default function MenuApp<C extends CasinoRow>({
     }
     setSlot(null);
   };
-
-  // The class name menu-screen is what the bottom bar looks for to know the menu is showing.
+    // The class name menu-screen is what the bottom bar looks for to know the menu is showing.
   return (
     <div ref={rootRef} className="menu-screen rr-mn" style={{ position: "relative", height: fitH ?? undefined, opacity: fitH ? 1 : 0, transition: "opacity 0.15s ease-out" }}>
       <style>{CSS}</style>
@@ -412,13 +422,13 @@ export default function MenuApp<C extends CasinoRow>({
                   const pic = GROUP_PIC[g.title];
                   const note =
                     g.title === "Casino"
-                      ? "Blackjack, Roulette, Poker, Slots"
+                      ? "Tables and slots"
                       : `${g.items.length} pages`;
                   return (
                     <button
                       key={g.title}
                       type="button"
-                      className={last || g.title === "Casino" ? "rr-mn-cat wide" : "rr-mn-cat"}
+                      className={last ? "rr-mn-cat wide" : "rr-mn-cat"}
                       onClick={() => onGroup(g.title)}
                       style={pic ? { backgroundImage: `url(${pic})` } : undefined}
                     >
