@@ -5,6 +5,7 @@ import { useIsApp } from "@/lib/useIsApp";
 import { useAppFit } from "@/lib/useAppFit";
 import { useGame } from "@/components/GameContext";
 import AchievementBadge from "@/components/AchievementBadge";
+import AchTip from "@/components/AchTip";
 import type { AchView } from "@/lib/achievements";
 
 // The app-only profile. The website profile (the rest of the profile page) is not touched: the page draws both
@@ -224,10 +225,12 @@ function Inner(p: ProfileAppProps) {
               <div className="pa-nob">No achievements yet</div>
             ) : (
               p.badges.map((b) => (
-                <button key={b.key} type="button" className="pa-bd" onClick={() => say(`${b.name}: ${b.desc}`)}>
-                  <AchievementBadge file={b.file} tier={b.tier} size={52} />
-                  <small>{b.name}</small>
-                </button>
+                <AchTip key={b.key} name={b.name} desc={b.desc} file={b.file} tier={b.tier} style={{ width: "20%" }}>
+                  <button type="button" className="pa-bd">
+                    <AchievementBadge file={b.file} tier={b.tier} size={52} />
+                    <small>{b.name}</small>
+                  </button>
+                </AchTip>
               ))
             )}
           </div>
@@ -313,7 +316,7 @@ const CSS = `
 .pa-tabs button{flex:1;padding:6px 0;border-radius:99px;border:1px solid transparent;background:transparent;color:#b7ad93;font:13px Arial;cursor:pointer}
 .pa-tabs button.on{background:linear-gradient(180deg,#35503f,#25382e);color:#fff;border-color:#e4c482}
 .pa-bds{display:flex;justify-content:space-around;align-items:flex-start;gap:4px;flex:0 0 auto;border:1px solid #a08340;border-radius:14px;background:radial-gradient(ellipse at 0 0,#2a3a2c,#141c17);padding:8px 4px 6px}
-.pa-bd{display:flex;flex-direction:column;align-items:center;gap:3px;width:20%;background:transparent;border:0;padding:0;cursor:pointer;color:#d4cab2;-webkit-tap-highlight-color:transparent}
+.pa-bd{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;background:transparent;border:0;padding:0;cursor:pointer;color:#d4cab2;-webkit-tap-highlight-color:transparent}
 .pa-bd small{font:9.5px Arial;line-height:1.1;text-align:center;overflow-wrap:anywhere}
 .pa-nob{padding:12px 0;font:12px Arial;color:#8f8873}
 .pa-chips{display:flex;gap:6px;flex-wrap:wrap;flex:0 0 auto}
