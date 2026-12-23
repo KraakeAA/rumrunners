@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { CashIcon, GoldIcon } from "@/components/CurrencyIcons";
 
 // App only. The Home screen: a welcome picture, your money, today's reward and update, and your record.
 // GameShell.tsx works out the numbers and the full statistics table; this only draws them.
@@ -159,11 +160,10 @@ export default function HomeApp({
       window.removeEventListener("resize", fit);
       window.removeEventListener("orientationchange", fit);
       html.style.overflow = prevHtml;
-            body.style.overflow = prevBody;
+      body.style.overflow = prevBody;
     };
   }, []);
-
-  // Is today's reward waiting, and what is the newest update called.
+    // Is today's reward waiting, and what is the newest update called.
   useEffect(() => {
     let alive = true;
     fetch("/api/daily", { cache: "no-store" })
@@ -237,7 +237,7 @@ export default function HomeApp({
 
           <div className="rr-hm-ledger">
             <button type="button" className="rr-hm-l" onClick={() => onGo("Local Bank")}>
-              <small>{svg(<path d="M9 18h9M7 12h8M10 4c-2.5 0-3.5 1.5-3.5 3.5V18M6.5 18H5" />, 11)}Cash</small>
+              <small><CashIcon width={15} />Cash</small>
               <b>{gbp(money)}</b>
             </button>
             <button type="button" className="rr-hm-l" onClick={() => onGo("Local Bank")}>
@@ -245,16 +245,7 @@ export default function HomeApp({
               <b>{gbp(bank)}</b>
             </button>
             <button type="button" className="rr-hm-l" onClick={() => onGo("Gold")}>
-              <small>
-                {svg(
-                  <>
-                    <ellipse cx="12" cy="7" rx="7" ry="3" />
-                    <path d="M5 7v5c0 1.7 3 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3 3 7 3s7-1.3 7-3v-5" />
-                  </>,
-                  11
-                )}
-                Gold
-              </small>
+              <small><GoldIcon size={15} />Gold</small>
               <b>{gold.toLocaleString("en-GB")}</b>
             </button>
             <div className="rr-hm-tot">
