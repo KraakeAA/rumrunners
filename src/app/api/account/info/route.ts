@@ -11,6 +11,6 @@ export async function GET() {
     select: { email: true, emailVerifiedAt: true, player: { select: { id: true } } }
   });
   if (!user?.player) return NextResponse.json({ error: "Player not found." }, { status: 404 });
-  const mailbox = await prisma.message.count({ where: { toId: user.player.id } });
+  const mailbox = await prisma.message.count({ where: { toId: user.player.id, receiverHidden: false } });
   return NextResponse.json({ email: user.email, mailbox, verified: !!user.emailVerifiedAt });
 }
