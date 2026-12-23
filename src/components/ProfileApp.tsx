@@ -114,6 +114,7 @@ function Inner(p: ProfileAppProps) {
         { key: "online", label: "Users online", icon: "☰", run: () => leave("/users-online") }
       ]
     : [
+        { key: "message", label: "Message", icon: "✉", run: () => leave(`/?to=${enc}`) },
         { key: "money", label: "Send money", icon: "£", run: () => leave(`/localbank?send=${enc}`) },
         { key: "trade", label: "Trade", icon: "⇄", run: () => leave(`/escrow?trade=${enc}`) },
         { key: "friend", label: "Add friend", icon: "+", run: addFriend },
