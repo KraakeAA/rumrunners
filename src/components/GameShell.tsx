@@ -223,7 +223,7 @@ function StatRow({
       }}
     >
       <span
-        style={{
+                style={{
           color: "#d4cab2",
           minWidth: 0,
           overflowWrap: "anywhere",
@@ -448,7 +448,7 @@ const SKYLINE = (() => {
   let seed = 7;
   const rnd = () => {
     seed = (seed * 9301 + 49297) % 233280;
-    return seed / 233280;
+        return seed / 233280;
   };
   let x = 0;
   let d = "M0 20";
@@ -673,7 +673,7 @@ export default function GameShell({
     energy: player.energy,
     maxEnergy: player.maxEnergy
   });
-  const energy = status.energy;
+    const energy = status.energy;
   const setEnergy = status.setEnergy;
   const [money, setMoney] = useState(player.money);
   const [bullets, setBullets] = useState(player.bullets);
@@ -898,7 +898,7 @@ export default function GameShell({
     if (!auctionNew) return;
     const i = window.setInterval(() => setAuctionClock(Date.now()), 500);
     return () => window.clearInterval(i);
-  }, [auctionNew]);
+      }, [auctionNew]);
   // Goes by the lot's id, not the object: the timer refresh swaps the object every few seconds, which kept restarting the 12 seconds.
   const auctionNewId = auctionNew ? auctionNew.id : "";
   useEffect(() => {
@@ -1123,8 +1123,7 @@ export default function GameShell({
     }
 
     loadLocation();
-
-    return () => {
+        return () => {
       active = false;
     };
   }, []);
@@ -1348,7 +1347,7 @@ export default function GameShell({
     // The gavel and the new-lot banner go straight to the Live Auction tab.
   function openLiveAuction() {
     try {
-      sessionStorage.setItem("rr-auction-live", "1");
+            sessionStorage.setItem("rr-auction-live", "1");
     } catch {
       /* storage unavailable */
     }
@@ -1573,7 +1572,7 @@ export default function GameShell({
           )}
 
           {statsCategory === "Social" && (
-            <>
+                      <>
               <StatGroup title="Forums" />
               <StatRow label="Topics started" value={stats.forumTopics.toLocaleString("en-GB")} />
               <StatRow label="Posts written" value={stats.forumPosts.toLocaleString("en-GB")} />
@@ -1654,6 +1653,14 @@ export default function GameShell({
     };
   }
     const sky = skyFor(ukClock);
+  // On the website each tab lists its pages A to Z, with Logout last. (The app does its own sorting in MenuApp.)
+  const menuSortKey = (item: string) => (item === "Full Site" ? (view === "desktop" ? "Mobile view" : "Desktop view") : item);
+  const shownGroups = groups.map((g) => ({
+    ...g,
+    items: [...g.items].sort((a, b) =>
+      a === "Logout" ? 1 : b === "Logout" ? -1 : menuSortKey(a).localeCompare(menuSortKey(b), "en-GB")
+    )
+  }));
   // Shown under the energy bar only while it is not full: the lump of points coming next, and when (once a minute).
   const energyGain = Math.min(status.nextLump, status.maxEnergy - energy);
   const energyWait = status.nextEnergyIn;
@@ -1790,7 +1797,7 @@ export default function GameShell({
                 {player.health}%
               </span>
             </span>
-          </button>
+                      </button>
 
           <div style={{ position: "relative", minWidth: 0, flex: 1, maxWidth: 150 }}>
             <div
@@ -2015,7 +2022,7 @@ export default function GameShell({
               }
             />
             {(liveUnread ?? status.unreadMail) > 0 && (
-              <span
+                          <span
                 aria-hidden="true"
                 style={{
                   position: "absolute",
@@ -2240,7 +2247,7 @@ export default function GameShell({
               position: "absolute",
               top: 3,
               right: 4,
-              width: 22,
+                            width: 22,
               height: 22,
               padding: 0,
               border: 0,
@@ -2427,7 +2434,7 @@ export default function GameShell({
                   </button>
 
                   <div className="nav-buttons">
-                    {groups
+                    {shownGroups
                                             .find((g) => g.title === menuGroup)
                       ?.items.map((item) => (
                         <button
@@ -2465,7 +2472,7 @@ export default function GameShell({
           {BANNER_PAGES.has(section) && !(isApp && section === "Hospital") && (
             <Banner slot={`banners/${slugify(section)}`} />
           )}
-          {section === "Home" &&
+                      {section === "Home" &&
             (isApp ? (
               <HomeApp
                 name={player.username}
@@ -2508,7 +2515,7 @@ export default function GameShell({
         >
           {view === "desktop" ? (
             <div className="desk-menu">
-              {groups.map((group) => (
+              {shownGroups.map((group) => (
                 <div key={group.title} className="desk-group">
                   <p className="desk-title">{group.title}</p>
                   {group.items.map((item) => (
@@ -2556,7 +2563,7 @@ export default function GameShell({
               </button>
 
               <div className="nav-buttons">
-                {groups
+                {shownGroups
                   .find((g) => g.title === selectedGroup)
                   ?.items.map((item) => (
                     <button
