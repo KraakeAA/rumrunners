@@ -238,7 +238,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "You can't take a train from a prison cell." },
         { status: 403 }
-              );
+      );
     }
 
     // No leaving town in the middle of a shootout.
@@ -248,8 +248,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "You are in a shootout. You can't leave until it is over." }, { status: 400 });
       }
     }
-
-    // The car and the train each have their own wait.
+        // The car and the train each have their own wait.
     const modeArrives = driving ? player.driveArrivesAt : player.travelArrivesAt;
     if (!admin && modeArrives && modeArrives.getTime() > now.getTime()) {
       const remaining = modeArrives.getTime() - now.getTime();
