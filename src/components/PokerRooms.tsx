@@ -1050,7 +1050,10 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
           const won = !!res && res.winners.some((w) => w.seat === i);
           const hx = ((50 - x) / 100) * W;
           const hy = 62 - (y / 100) * 500;
-          const order = (i - rot + 9) % 9;
+          const order = (i - rot + 9) % 9;  
+          // During an all-in run-out the winnings are already in the stack, so take them off until the river is shown.
+          const paid = running ? (t.lastResult?.winners.filter((w) => w.seat === i).reduce((n, w) => n + w.amount, 0) ?? 0) : 0;
+          const shownStack = s.stack - paid;
           return (
             <div key={i}>
               {s.bet > 0 && (
@@ -1120,7 +1123,7 @@ function PokerTable({ id, onExit, onCash }: { id: string; onExit: () => void; on
                   </div>
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ fontSize: 10, color: "#d8d2c0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.name}</div>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: s.allIn ? "#ff9d6a" : "#f5d36a", whiteSpace: "nowrap" }}>{s.allIn || (running && s.stack <= 0 && !s.folded) ? "All in" : s.sittingOut ? "Out" : short(s.stack)}</div>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: s.allIn ? "#ff9d6a" : "#f5d36a", whiteSpace: "nowrap" }}>{running ? (shownStack <= 0 && !s.folded ? "All in" : short(shownStack)) : s.allIn ? "All in" : s.sittingOut ? "Out" : short(s.stack)}</div>
                   </div>
                   {badges[i] && !s.toAct && !won && (
                     <div style={{ position: "absolute", top: "100%", left: "50%", transform: "translate(-50%,2px)", background: BADGE_COL[badges[i]] ?? "#444", color: "#fff", borderRadius: 8, padding: "0 6px", fontSize: 9, fontWeight: 700, whiteSpace: "nowrap" }}>{badges[i]}</div>
