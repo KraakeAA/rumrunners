@@ -687,7 +687,8 @@ export default function GameShell({
     const wide = () =>
       Math.min(window.screen.width, window.screen.height) < 600 ? "mobile" : window.innerWidth >= 900 ? "desktop" : "mobile";
     const saved = () => {
-              return localStorage.getItem("rr-view");
+      try {
+        return localStorage.getItem("rr-view");
       } catch {
         return null;
       }
