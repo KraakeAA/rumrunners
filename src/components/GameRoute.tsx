@@ -16,6 +16,7 @@ import GoldHub, { GoldTabs, type GoldTab } from "@/components/GoldHub";
 import GoldMarketplace from "@/components/GoldMarketplace";
 import AuctionHouse from "@/components/AuctionHouse";
 import GymnasiumSection from "@/components/Gymnasium";
+import GymApp from "@/components/GymApp";
 import JailSection from "@/components/Jail";
 import ChatSection from "@/components/Chat";
 import MailboxSection from "@/components/Mailbox";
@@ -107,6 +108,7 @@ export default function GameRoute({ page, tab }: { page: GamePage; tab?: GoldTab
   }
   if (page === "Escrow") return <EscrowSection onCash={g.setMoney} onGold={g.setGold} />;
   if (page === "Gymnasium") {
+    if (isApp) return <GymApp onEnergy={g.setEnergy} onLevels={g.onTrainingLevels} />;
     return <GymnasiumSection onEnergy={g.setEnergy} onLevels={g.onTrainingLevels} />;
   }
   if (page === "Jail") return <JailSection onChanged={g.refresh} onBrokeOut={g.showBreakout} />;
