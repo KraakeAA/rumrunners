@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { BUFF_MS, GYM_HALF_KEY, HALF_TIMERS_KEY, OC_SHAVE_KEY } from "@/lib/brothel";
+import { chaosOn, CHAOS_WAIT_FACTOR } from "@/lib/chaos";
 
 type Db = { brothelVisit: Prisma.TransactionClient["brothelVisit"] };
 
@@ -10,6 +11,7 @@ async function active(db: Db, playerId: string, key: string, nowMs: number): Pro
 
 // 0.5 while a player has Dolly's "half timers" running, otherwise 1. Multiply a crime or auto theft wait by this.
 export async function timerFactor(db: Db, playerId: string, nowMs: number = Date.now()): Promise<number> {
+  if (await chaosOn()) return CHAOS_WAIT_FACTOR; // Chaos mode: waits are a fraction of normal
   return (await active(db, playerId, HALF_TIMERS_KEY, nowMs)) ? 0.5 : 1;
 }
 
@@ -17,9 +19,11 @@ export async function timerFactor(db: Db, playerId: string, nowMs: number = Date
 // A wait is fixed at the moment the job is done: if the favour was running then, the wait is half length, and it
 // stays half length even after the favour ends. Dolly cannot be booked again while her favour is running, so the
 // window is always the hour ending at readyAt.
-export type HalfWindow = { from: number; to: number } | null;
+export type HalfWindow = { from: number; to: number; f?: number } | null;
 
 export async function halfWindow(db: Db, playerId: string): Promise<HalfWindow> {
+  // Chaos mode: every wait is short, whenever the job was done.
+  if (await chaosOn()) return { from: 0, to: Number.MAX_SAFE_INTEGER, f: CHAOS_WAIT_FACTOR };
   const row = await db.brothelVisit.findUnique({ where: { playerId_key: { playerId, key: HALF_TIMERS_KEY } } });
   if (!row) return null;
   const to = row.readyAt.getTime();
@@ -28,7 +32,7 @@ export async function halfWindow(db: Db, playerId: string): Promise<HalfWindow> 
 
 // 0.5 if the favour was running at the moment a job was done (atMs), otherwise 1.
 export function factorAt(window: HalfWindow, atMs: number): number {
-  return window && atMs >= window.from && atMs < window.to ? 0.5 : 1;
+  return window && atMs >= window.from && atMs < window.to ? (window.f ?? 0.5) : 1;
 }
 
 // 0.5 while Maisie's effect is running, otherwise 1. Multiply a gym session's energy cost by this.
