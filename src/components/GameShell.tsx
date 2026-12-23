@@ -2642,7 +2642,7 @@ export default function GameShell({
           </div>
           <div className="rc-box">
             <p className="rc-head">Vest</p>
-            <div className="rc-line">{side.vest ?? (player.protection > 0 ? `Level ${player.protection}` : "None")}</div>
+          <div className="rc-line">{side.vest ?? (player.protection > 0 ? `Protection ${player.protection}` : "None")}</div>
           </div>
           <div className="rc-box">
             <p className="rc-head">Casinos</p>
