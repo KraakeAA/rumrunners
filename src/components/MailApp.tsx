@@ -295,11 +295,15 @@ export default function MailApp({
     return () => window.removeEventListener("rr-mailbox-home", home);
   }, []);
 
+  // Answers can arrive out of order. An older answer must never replace a newer one, or a message you just sent can vanish for a moment.
+  const loadSeq = useRef(0);
   const load = useCallback(async () => {
+    const mine = ++loadSeq.current;
     try {
       const r = await fetch("/api/mail", { cache: "no-store" });
       if (!r.ok) return;
       const j = await r.json();
+      if (mine < loadSeq.current) return;
       const list: Mail[] = j.messages ?? [];
       setMail(list);
       setSent(Array.isArray(j.sent) ? j.sent : []);
@@ -428,7 +432,7 @@ export default function MailApp({
 
   const q = query.trim().toLowerCase();
   const newNotices = notices.filter((m) => fresh.includes(m.id));
-  const unreadTotal = threads.reduce((n, t) => n + t.lines.filter((l) => l.unread).length, 0) + newNotices.length;
+    const unreadTotal = threads.reduce((n, t) => n + t.lines.filter((l) => l.unread).length, 0) + newNotices.length;
   const shownNotices = notices.filter((m) => !q || m.from.toLowerCase().includes(q) || m.subject.toLowerCase().includes(q) || m.body.toLowerCase().includes(q));
   const shownThreads = threads.filter((t) => {
     if (q && !(t.name.toLowerCase().includes(q) || t.lines.some((l) => l.body.toLowerCase().includes(q)))) return false;
@@ -638,7 +642,7 @@ export default function MailApp({
           )}
         </div>
         <div className="rr-ml-scroll">
-          {notices.length === 0 ? (
+                    {notices.length === 0 ? (
             <div className="rr-ml-empty">No notifications.</div>
           ) : (
                     <div className="rr-ml-list">
