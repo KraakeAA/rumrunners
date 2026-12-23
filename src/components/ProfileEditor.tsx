@@ -5,6 +5,7 @@ import { FriendsTab, TimersTab } from "@/components/ProfileTabs";
 import ReferralTab from "@/components/ReferralTab";
 import ImagePicker from "@/components/ImagePicker";
 import AchievementBadge from "@/components/AchievementBadge";
+import AchTip from "@/components/AchTip";
 import ProfileEditApp, { type EditSaved } from "@/components/ProfileEditApp";
 import { useIsApp } from "@/lib/useIsApp";
 import type { Tier } from "@/lib/achievements";
@@ -81,7 +82,6 @@ export default function ProfileEditor() {
   const [picks, setPicks] = useState<string[]>([]);
   const [saved, setSaved] = useState<EditSaved>({ quote: "", pic: "", status: "", mins: 0, picks: "" });
   const isApp = useIsApp();
-  const [peek, setPeek] = useState("");
   const [msg, setMsg] = useState("");
   const [good, setGood] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -369,41 +369,40 @@ export default function ProfileEditor() {
           <div style={bar}>Top 5 Achievements</div>
           <div style={{ ...cell, display: "grid", gap: 8 }}>
             <div style={{ fontSize: 12, color: "#c9bfa6" }}>
-              Tap up to 5 you have earned to show them on your profile card ({picks.length} of 5 picked). Dim ones are still to earn. Tap Update! to save.
+              Tap up to 5 you have earned to show them on your profile card ({picks.length} of 5 picked). Hover or tap one to see what it is for. Dim ones are still to earn. Tap Update! to save.
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
               {d.achievements.map((a) => {
                 const on = picks.includes(a.key);
                 return (
-                  <button
-                    key={a.key}
-                    type="button"
-                    onClick={() => {
-                      setPeek(`${a.name}: ${a.desc}${a.earned ? "" : " (not earned yet)"}`);
-                      if (!a.earned) return;
-                      setPicks((cur) => (cur.includes(a.key) ? cur.filter((k) => k !== a.key) : cur.length >= 5 ? cur : [...cur, a.key]));
-                    }}
-                    style={{
-                      width: 64,
-                      padding: "4px 0",
-                      display: "grid",
-                      justifyItems: "center",
-                      gap: 3,
-                      background: on ? "#2c4034" : "transparent",
-                      border: on ? "1px solid #e4c482" : "1px solid transparent",
-                      borderRadius: 10,
-                      color: "#d4cab2",
-                      fontSize: 10,
-                      cursor: "pointer"
-                    }}
-                  >
-                    <AchievementBadge file={a.file} tier={a.tier} size={44} dim={!a.earned} />
-                                        {a.name}
-                  </button>
+                  <AchTip key={a.key} name={a.name} desc={a.desc} file={a.file} tier={a.tier} earned={a.earned}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!a.earned) return;
+                        setPicks((cur) => (cur.includes(a.key) ? cur.filter((k) => k !== a.key) : cur.length >= 5 ? cur : [...cur, a.key]));
+                      }}
+                      style={{
+                        width: 64,
+                        padding: "4px 0",
+                        display: "grid",
+                        justifyItems: "center",
+                        gap: 3,
+                        background: on ? "#2c4034" : "transparent",
+                        border: on ? "1px solid #e4c482" : "1px solid transparent",
+                        borderRadius: 10,
+                        color: "#d4cab2",
+                        fontSize: 10,
+                        cursor: "pointer"
+                      }}
+                    >
+                      <AchievementBadge file={a.file} tier={a.tier} size={44} dim={!a.earned} />
+                      {a.name}
+                                          </button>
+                  </AchTip>
                 );
               })}
             </div>
-            {peek && <div style={{ fontSize: 12, textAlign: "center", color: "#e4c482" }}>{peek}</div>}
             <div style={{ textAlign: "right" }}>
               <button className="button" style={{ ...blue, opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={() => save({ action: "achievements", picks })}>
                 Update!
