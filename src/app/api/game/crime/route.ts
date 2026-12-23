@@ -65,7 +65,7 @@ export async function GET() {
     staminaLvl
   );
   const unreadMail = await prisma.message.count({
-    where: { toId: player.id, readAt: null, createdAt: { lte: new Date() } }
+    where: { toId: player.id, receiverHidden: false, readAt: null, createdAt: { lte: new Date() } }
   });
   // Energy lands on the minute mark of the clock, so the wait is simply the time to the next one.
   const nextEnergyMs = ENERGY_TICK_MS - (now.getTime() % ENERGY_TICK_MS);
@@ -198,7 +198,7 @@ export async function POST(req: Request) {
         now,
         levelOf(player.staminaPts)
       );
-            // Testing switch: with FREE_ENERGY on, jobs cost nothing.
+                  // Testing switch: with FREE_ENERGY on, jobs cost nothing.
       const energyCost = FREE_ENERGY
         ? 0
         : energyCostFor(crimeEnergy(crime), levelOf(player.staminaPts));
