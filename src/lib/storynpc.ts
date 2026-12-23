@@ -152,7 +152,7 @@ export async function fightBoss(
   log.push(`You fire ${o.bullets} rounds and hit ${job.username} for ${dealt}.`);
   let health = h.health;
   if (hpLeft > 0 && Math.random() < 0.5) {
-    const incoming = Math.max(1, Math.round(o.hit * roll() * (1 - 0.1 * stats.protection)));
+    const incoming = Math.max(1, Math.round(o.hit * roll() * (1 - 0.01 * stats.protection)));
     health = Math.max(BOSS_FLOOR_HEALTH, h.health - incoming);
     log.push(`${job.username} fires back and hits you for ${h.health - health}.`);
   } else if (hpLeft > 0) {
