@@ -50,8 +50,19 @@ export async function GET() {
   const stamina = progress(me.staminaPts).level;
   const agility = progress(me.agilityPts).level;
 
+  // The extra share of XP each session gives right now, so the app can show what a session really pays.
+  const nowMs = Date.now();
+  const bonuses: { label: string; pct: number }[] = [];
+  const brandy = boostNow(me.suppliesUsedAt, "gym", nowMs);
+  if (brandy > 0) bonuses.push({ label: "BRANDY", pct: Math.round(brandy * 100) });
+  if (await hasPerk(prisma, me.crewId, "gym", nowMs)) bonuses.push({ label: "CREW DEAL", pct: 10 });
+  const tier = perksOf(await memberLevel(prisma, me.id, nowMs));
+  if (tier && tier.gym > 0) bonuses.push({ label: `${tier.name.toUpperCase()} MEMBER`, pct: Math.round(tier.gym * 100) });
+
   return NextResponse.json({
     jailed: jailRemaining(me.jailUntil) > 0,
+    maxEnergy: maxEnergyFor(me.rankLevel),
+    bonuses,
     maxLevel: MAX_LEVEL,
     // A session costs the same at every rank, adjusted only for how fast that rank's energy comes back (see gymEnergyScale).
     stats: statsView(me, (await gymFactor(prisma, me.id)) * gymEnergyScale(me.rankLevel)),
