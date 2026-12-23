@@ -128,7 +128,7 @@ export async function POST(req: Request) {
       await tx.casinoLog.deleteMany({ where: { playerId: me.id } });
       await tx.bustMilestone.deleteMany({ where: { playerId: me.id } });
       await tx.lotteryTicket.deleteMany({ where: { playerId: me.id } });
-      await tx.blackjackHand.deleteMany({ where: { playerId: me.id } });
+            await tx.blackjackHand.deleteMany({ where: { playerId: me.id } });
       await tx.pokerHand.deleteMany({ where: { playerId: me.id } });
       await tx.organisedCrime.deleteMany({ where: { leaderId: me.id } });
       await tx.ocSlot.updateMany({
@@ -144,6 +144,7 @@ export async function POST(req: Request) {
       await tx.crew.deleteMany({ where: { leaderId: me.id } });
       // Detectives he hired, and any still looking for him, die with the old life.
       await tx.hunt.deleteMany({ where: { OR: [{ hunterId: me.id }, { targetId: me.id }] } });
+      await tx.crewSpy.deleteMany({ where: { hunterId: me.id } });
       await tx.bounty.updateMany({
         where: { targetId: me.id, status: "active" },
         data: { status: "expired", resolvedAt: new Date() }
@@ -242,9 +243,9 @@ export async function POST(req: Request) {
           killedBy: null
         }
       });
-    });
       // Chaos mode: the new life starts with the chaos kit (rank, cash, bullets, best gun and protection, no shield).
       if (await chaosOn()) await giveChaosKit(tx, me.id);
+    });
 
     return NextResponse.json({ ok: true });
   } catch (error) {
