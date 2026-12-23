@@ -12,6 +12,7 @@ import { cookies } from "next/headers";
 import { DEVICE_COOKIE, noteDevice, noteFingerprint } from "@/lib/devicelog";
 import { STORY_NAMES } from "@/lib/storynames";
 import { checkPassTier } from "@/lib/racketpass-server";
+import { announceAchievements } from "@/lib/achievements-server";
 
 export async function POST(req: Request) {
   try {
@@ -78,7 +79,10 @@ export async function POST(req: Request) {
     // The game statistics are counted on the hour. If this hour's count hasn't happened yet, it starts now (in the background).
     refreshStatsIfDue().catch(() => {});
 
-    const res = NextResponse.json({ ok: true });
+    // New achievements: an inbox message is sent and they come back here so the game can show a popup.
+    const achievements = await announceAchievements(player.id).catch(() => []);
+
+    const res = NextResponse.json({ ok: true, achievements });
     if (newDevice) {
       res.cookies.set(DEVICE_COOKIE, deviceId, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 730 });
     }
