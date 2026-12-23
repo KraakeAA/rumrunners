@@ -33,6 +33,7 @@ import { bossJob, ensureStoryNpcs, fightBoss } from "@/lib/storynpc";
 import { QUICKDRAW_MS, hasPerk, perkUntil } from "@/lib/crew-perks";
 import { openShootout, settleShootouts, shootoutOf } from "@/lib/shootout";
 import { chaosXp, chaosOn, CHAOS_DETECTIVE_FACTOR } from "@/lib/chaos";
+import { CREW_SPY, crewReport, settleCrewSpies } from "@/lib/crew-spy";
 
 class Refuse extends Error {}
 
@@ -41,6 +42,7 @@ async function view(playerId: string) {
   if (!me) return null;
 
   await settleHunts(playerId);
+  await settleCrewSpies(playerId);
 
   const hunts = await prisma.hunt.findMany({
     where: { hunterId: playerId },
@@ -62,13 +64,10 @@ async function view(playerId: string) {
   for (const h of hunts) {
     let bulletsNeeded: number | null = null;
     let targetCity: string | null = null;
-    let layered = false;
     if (h.status === "found") {
       const t = await prisma.player.findUnique({ where: { id: h.targetId } });
       if (t && t.health > 0) {
         targetCity = t.currentCity;
-        // His crew's walls are still standing: a shot now would kill the shooter.
-        layered = !!(await layerBlock(prisma, t, now));
         const key = cleanEquipped(t.equipped).protection;
         const row = key
           ? await prisma.inventoryItem.findUnique({ where: { playerId_itemType: { playerId: t.id, itemType: key } } })
@@ -79,7 +78,26 @@ async function view(playerId: string) {
         bulletsNeeded = bulletsToKill(me.rankLevel, t.rankLevel, stats.firepower, armourNow, healedNow.health);
       }
     }
-    huntRows.push({ ...h, bulletsNeeded, targetCity, layered });
+    huntRows.push({ ...h, bulletsNeeded, targetCity });
+  }
+
+  // Crew Investigators: waiting for the report, or reported with the report still open (worked out fresh each time).
+  const spyRows = await prisma.crewSpy.findMany({
+    where: { hunterId: playerId, OR: [{ status: "searching" }, { status: "reported", windowEndsAt: { gt: now } }] },
+    orderBy: { createdAt: "desc" },
+    take: 10
+  });
+  const crewSpies = [];
+  for (const s of spyRows) {
+    const report = s.status === "reported" ? await crewReport(prisma, s.crewId, now) : null;
+    crewSpies.push({
+      id: s.id,
+      crewName: s.crewName,
+      status: s.status,
+      reportAt: s.reportAt.toISOString(),
+      windowEndsAt: s.windowEndsAt ? s.windowEndsAt.toISOString() : null,
+      report
+    });
   }
 
   // A mission boss to take down, shot straight from this page (see src/lib/storynpc.ts).
@@ -109,6 +127,8 @@ async function view(playerId: string) {
     shieldUntil: me.shieldUntil ? me.shieldUntil.toISOString() : null,
     bullets: me.bullets,
     detectives: DETECTIVES,
+    crewSpy: CREW_SPY,
+    crewSpies,
     statements: statements.map((x) => ({
       id: x.id,
       victimName: x.victimName,
@@ -129,8 +149,7 @@ async function view(playerId: string) {
       windowEndsAt: h.windowEndsAt ? h.windowEndsAt.toISOString() : null,
       shots: h.shots,
       targetCity: h.targetCity,
-      bulletsNeeded: h.bulletsNeeded,
-      layered: h.layered
+      bulletsNeeded: h.bulletsNeeded
     }))
   };
 }
@@ -174,8 +193,7 @@ export async function POST(req: Request) {
     }
 
     let message = "";
-
-    await prisma.$transaction(async (tx) => {
+        await prisma.$transaction(async (tx) => {
       await lockPlayerId(tx, first.id);
       const me = await tx.player.findUnique({ where: { id: first.id } });
       if (!me) throw new Refuse("Player not found.");
@@ -215,7 +233,41 @@ export async function POST(req: Request) {
         return;
       }
 
-      if (DETECTIVES_OFF && !admin && ["hire", "hireall", "shoot"].includes(action)) throw new Refuse("The detectives are closed for now.");
+      if (DETECTIVES_OFF && !admin && ["hire", "hireall", "shoot", "spyhire"].includes(action)) throw new Refuse("The detectives are closed for now.");
+
+      // The Crew Investigator: hired by crew name, reports on how the crew's layers stand.
+      if (action === "spyhire") {
+        const name = String(body.crew ?? "").trim();
+        if (!name) throw new Refuse("Enter the name of the crew.");
+        const crew = await tx.crew.findFirst({ where: { name: { equals: name, mode: "insensitive" } }, select: { id: true, name: true } });
+        if (!crew) throw new Refuse("There is no crew by that name.");
+        if (!admin && me.crewId === crew.id) throw new Refuse("That is your own crew. You can look at its layers on the Crew page.");
+        const open = await tx.crewSpy.findFirst({
+          where: { hunterId: me.id, crewId: crew.id, OR: [{ status: "searching" }, { status: "reported", windowEndsAt: { gt: now } }] },
+          select: { id: true }
+        });
+        if (open) throw new Refuse("You already have an investigator on that crew.");
+        const paid = await tx.player.updateMany({ where: { id: me.id, money: { gte: CREW_SPY.price } }, data: { money: { decrement: CREW_SPY.price } } });
+        if (paid.count !== 1) throw new Refuse("You can't afford that.");
+        const fast = await hasPerk(tx, me.crewId, "detectives", now.getTime());
+        const chaos = await chaosOn();
+        const mins = (CREW_SPY.minMinutes + Math.random() * (CREW_SPY.maxMinutes - CREW_SPY.minMinutes)) * (fast ? 0.75 : 1) * (chaos ? CHAOS_DETECTIVE_FACTOR : 1);
+        await tx.crewSpy.create({
+          data: { hunterId: me.id, crewId: crew.id, crewName: crew.name, cost: CREW_SPY.price, reportAt: admin ? now : new Date(now.getTime() + Math.round(mins * 60_000)) }
+        });
+        message = chaos
+          ? `The ${CREW_SPY.name} is watching ${crew.name}. It's chaos: he reports within minutes, and you will get a letter when he does.`
+          : `The ${CREW_SPY.name} is watching ${crew.name}. He reports in ${CREW_SPY.minMinutes}-${CREW_SPY.maxMinutes} minutes and you will get a letter. The report then stays open for ${CREW_SPY.windowMinutes} minutes.`;
+        return;
+      }
+      if (action === "spycancel") {
+        const s = await tx.crewSpy.findUnique({ where: { id: String(body.id ?? "") } });
+        if (!s || s.hunterId !== me.id) throw new Refuse("No such job.");
+        if (s.status !== "searching") throw new Refuse("That job is already over.");
+        await tx.crewSpy.update({ where: { id: s.id }, data: { status: "cancelled" } });
+        message = `You called him off ${s.crewName}. He keeps his fee.`;
+        return;
+      }
 
       if (action === "hire" || action === "hireall") {
         const chosen = action === "hireall" ? DETECTIVES : DETECTIVES.filter((d) => d.key === String(body.tier ?? ""));
@@ -261,6 +313,7 @@ export async function POST(req: Request) {
         }
 
         // Fast detectives: a crew perk that cuts the search time by a quarter.
+        const fastDetectives = await hasPerk(tx, me.crewId, "detectives", now.getTime());
         const chaos = await chaosOn(); // Chaos mode: detectives report in a fraction of the time
         for (const detective of toHire) {
           await tx.hunt.create({
@@ -280,7 +333,7 @@ export async function POST(req: Request) {
           const range = detective.minMinutes >= 60
             ? `${Math.round((detective.minMinutes / 60) * 10) / 10}-${Math.round((detective.maxMinutes / 60) * 10) / 10} hours`
             : `${detective.minMinutes}-${detective.maxMinutes} minutes`;
-            if (chaos) message = `${detective.name} is on the case. It's chaos: he reports within minutes, and you will get a letter when ${target.username} is found. You then have ${mins(detective.windowMinutes)} to take your one shot.`;
+          if (chaos) message = `${detective.name} is on the case. It's chaos: he reports within minutes, and you will get a letter when ${target.username} is found. You then have ${mins(detective.windowMinutes)} to take your one shot.`;
           else message = `${detective.name} is on the case. He reports in ${range}, and you will get a letter when ${target.username} is found. You then have ${mins(detective.windowMinutes)} to take your one shot.`;
         } else {
           message = `${toHire.length} detectives are on the case for ${target.username}. You will get a letter from each one as he reports, and a short window to take your one shot.`;
@@ -330,7 +383,7 @@ export async function POST(req: Request) {
 
         // Layers: if his crew's walls are still standing he can't be shot, and trying kills the shooter instead. This is
         // returned, not thrown, so the death isn't rolled back. (Admins can always shoot.)
-        if (!admin) {
+                if (!admin) {
           const wall = await layerBlock(tx, target, now);
           if (wall) {
             await tx.player.update({
