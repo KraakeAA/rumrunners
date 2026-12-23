@@ -606,9 +606,9 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
       .catch(() => null);
   }, [lists?.headAdmin]);
 
-  // Chaos mode: start (resets the game, then the chaos start for everyone) or end. Head administrator only.
+  // Chaos mode: start (takes nothing from anyone; alive players are boosted) or end. Head administrator only.
   async function chaosCall(action: "chaosstart" | "chaosend") {
-    if (action === "chaosstart" && !window.confirm("Start chaos mode? This RESETS the whole game (gold and admins kept).")) return;
+    if (action === "chaosstart" && !window.confirm("Start chaos mode? Nobody loses anything; alive players are boosted.")) return;
     setBusy(true);
     setErr("");
     setMsg("");
@@ -708,7 +708,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
           {LISTS.map((l) => (
             <button
               key={l.key}
-              type="button"
+                            type="button"
               onClick={() => showList(l.key)}
               style={{
                 ...pill(listKey === l.key ? "#e4c04d" : "#b7ad93"),
@@ -718,7 +718,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                 background: listKey === l.key ? "rgba(228,192,77,0.15)" : "transparent"
               }}
             >
-                            {l.label}
+              {l.label}
             </button>
           ))}
         </div>
@@ -948,7 +948,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
 
       {full && (
         <Section title="Crews" open={Boolean(open.crews)} onToggle={() => toggle("crews")}>
-          {!crewList && <div style={sub}>Loading...</div>}
+                    {!crewList && <div style={sub}>Loading...</div>}
           {crewList && crewList.length === 0 && <div style={sub}>No crews.</div>}
           {crewList && (
             <div style={{ maxHeight: 200, overflowY: "auto", border: "1px solid #3d4a41", background: "#151d19" }}>
@@ -958,7 +958,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                   type="button"
                   onClick={() => {
                     setCrewSel(c.name);
-                                        setCrewNewName(c.name);
+                    setCrewNewName(c.name);
                     setCrewConfirm("");
                   }}
                   style={{
@@ -1188,7 +1188,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                       title={o.ip}
                       onClick={() => {
                         setQuery(o.username);
-                        find(o.username);
+                                                find(o.username);
                       }}
                       style={{ ...pill(o.first ? "#7fe08f" : "#f09a8c"), fontSize: 11, padding: "1px 9px", cursor: "pointer", background: "transparent" }}
                     >
@@ -1198,7 +1198,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                   ))}
                 </div>
                 <div style={{ ...sub, marginTop: 2 }}>Green: that account was on the shared address before {t.username}.</div>
-                              </div>
+              </div>
             )}
             {full && t.sameDevice.length > 0 && (
               <div>
@@ -1428,7 +1428,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
             </button>
             {!t.emailVerified && !t.email.endsWith("@removed.invalid") && (
               <button
-                type="button"
+                                type="button"
                 className="button secondary"
                 disabled={busy}
                 onClick={() => {
@@ -1437,7 +1437,8 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                 style={{ ...btn, marginTop: 6 }}
               >
                 Verify e-mail for {t.username}
-                            )}
+              </button>
+            )}
           </Section>
 
           <Section title="Ban" open={Boolean(open.ban)} onToggle={() => toggle("ban")}>
@@ -1637,7 +1638,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                     </button>
                   </div>
                 ))}
-                                {lists && (
+                {lists && (
                   <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
                     <select value={propKey} onChange={(e) => setPropKey(e.target.value)} style={{ ...field, flex: 1, minWidth: 0 }}>
                       <option value="">Give one…</option>
@@ -1657,7 +1658,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
                         act({ action: "giveproperty", kind, propertyId: id }, () => setPropKey(""));
                       }}
                       style={{ ...btn, flexShrink: 0 }}
-                    >
+                                          >
                       Give
                     </button>
                   </div>
@@ -1726,10 +1727,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
           </div>
           <div style={{ ...box, borderColor: "#b13f38" }}>
             <div style={sub}>
-              Starting chaos mode resets the whole game (gold and admin accounts kept), then gives every player £1,000,000,000, 1,000,000 bullets, the
-              best gun and best protection, and Gangster rank (anyone alive and already higher keeps his rank). Experience and cash earned are 5 times
-              bigger, crime, auto theft and detective waits are much shorter, and nobody gets a new-player shield. New sign-ups and anyone who is
-              shot and starts again get the same start straight away. Every player sees a red CHAOS MODE screen for 10 seconds. Ending it just puts the rules back; nobody loses anything.
+              Starting chaos mode takes nothing from anyone. Every player who is alive keeps everything on their account, and is boosted: anyone below Gangster goes up to Gangster, cash is topped up to £1,000,000,000 and bullets to 1,000,000 (anyone with more keeps theirs), and the best gun and best protection are added if they do not have them (and worn if nothing was worn). Experience and cash earned are 5 times bigger, crime, auto theft and detective waits are much shorter, and nobody gets a new-player shield. New sign-ups and anyone who is shot and starts again get the full start: £1,000,000,000, 1,000,000 bullets, the best gun and best protection, and Gangster rank. Every player sees a red CHAOS MODE screen for 10 seconds. Ending it just puts the rules back.
             </div>
             <div style={{ display: "flex", gap: 6 }}>
               <input
