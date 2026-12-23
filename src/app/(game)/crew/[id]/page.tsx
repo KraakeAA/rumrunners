@@ -83,9 +83,12 @@ export default async function CrewProfile({
   });
   const canApply = viewer !== null && viewer.crewId === null;
 
+  // Who stands in which layer is secret from outsiders: only the crew's own members see it.
+  const isMine = viewer !== null && viewer.crewId === crew.id;
   const council = crew.members.filter((m) => m.crewRole === "council" && m.username !== crew.leader.username).length;
+  const alive = crew.members.filter((m) => m.health > 0).length;
   const roleOf = (m: { username: string; crewRole: string }) =>
-    m.username === crew.leader.username ? 0 : m.crewRole === "council" ? 1 : m.crewRole === "enforcer" ? 2 : 3;
+    m.username === crew.leader.username ? 0 : !isMine ? 3 : m.crewRole === "council" ? 1 : m.crewRole === "enforcer" ? 2 : 3;
   const members = [...crew.members].sort((a, b) => roleOf(a) - roleOf(b) || a.username.localeCompare(b.username));
 
   const created = crew.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
@@ -145,8 +148,8 @@ export default async function CrewProfile({
             <div style={{ fontSize: 11, color: "#b7ad93" }}>Members</div>
           </div>
           <div style={{ flex: 1, minWidth: 0, padding: "6px 4px" }}>
-            <div style={{ fontSize: 13, color: "#f7efdb" }}>{council}</div>
-            <div style={{ fontSize: 11, color: "#b7ad93" }}>Council</div>
+            <div style={{ fontSize: 13, color: "#f7efdb" }}>{isMine ? council : alive}</div>
+            <div style={{ fontSize: 11, color: "#b7ad93" }}>{isMine ? "Council" : "Alive"}</div>
           </div>
         </div>
         </div>
@@ -190,7 +193,7 @@ export default async function CrewProfile({
             {members.map((m) => {
               const online = Date.now() - m.updatedAt.getTime() < ONLINE_MS;
               const dead = m.health <= 0;
-              const role = m.username === crew.leader.username ? "Leader" : m.crewRole === "council" ? "Council" : m.crewRole === "enforcer" ? "Enforcer" : null;
+              const role = m.username === crew.leader.username ? "Leader" : !isMine ? null : m.crewRole === "council" ? "Council" : m.crewRole === "enforcer" ? "Enforcer" : null;
               return (
                 <div key={m.username} style={{ display: "grid", justifyItems: "center", gap: 2, minWidth: 0, maxWidth: "100%" }}>
                   <Link
