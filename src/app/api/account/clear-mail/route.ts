@@ -8,6 +8,7 @@ export async function POST() {
   if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const me = await prisma.player.findUnique({ where: { userId }, select: { id: true } });
   if (!me) return NextResponse.json({ error: "Player not found." }, { status: 404 });
-  const r = await prisma.message.deleteMany({ where: { toId: me.id } });
+  // Only hidden from you: the people who wrote to you keep their own copies.
+  const r = await prisma.message.updateMany({ where: { toId: me.id, receiverHidden: false }, data: { receiverHidden: true } });
   return NextResponse.json({ ok: true, message: `Mailbox cleared (${r.count} deleted).` });
 }
