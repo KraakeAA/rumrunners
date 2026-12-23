@@ -4,10 +4,10 @@ export const MENU_GROUPS = [
   {
     title: "Main",
     items: [
-      "Home", "Updates", "Suggestion Box", "Daily Herald",
-      "Guide", "Terms of Service", "Find Player", "Help Desk",
-      "Profile", "Cities", "Statistics", "Users Online",
-      "Full Site", "Logout"
+      "Home", "Daily Rewards", "Profile", "Statistics",
+      "Cities", "Users Online", "Find Player", "Updates",
+      "Daily Herald", "Guide", "Suggestion Box", "Help Desk",
+      "Terms of Service", "Full Site", "Logout"
     ]
   },
   {
@@ -20,24 +20,30 @@ export const MENU_GROUPS = [
   {
     title: "Campaign",
     items: [
-      "Auto Theft", "Bootlegging", "Crew", "Crimes",
-      "Graveyard", "Gymnasium", "Whack", "Hitlist",
-      "Organised Crime", "Rackets", "Search", "Smuggling", "Missions", "Assignments"
+      "Missions", "Assignments", "Crimes", "Auto Theft",
+      "Bootlegging", "Smuggling", "Organised Crime", "Rackets",
+      "Crew", "Gymnasium", "Whack", "Hitlist", "Search"
     ]
   },
   {
     title: "Resources",
     items: [
-      "Daily Rewards", "Bullet Factory", "Store", "Escrow", "Gold", "Racket Pass",
-      "Marketplace", "Auction House", "Hospital", "Jail", "Safe House", "Local Bank",
-      "Stock Market", "Travel", "Cars", "Brothel", "Speakeasy"
+      "Local Bank", "Store", "Bullet Factory", "Gold", "Racket Pass",
+      "Marketplace", "Auction House", "Escrow", "Stock Market"
     ]
   },
   {
     title: "Casino",
     items: [
-      "Blackjack", "Keno",
-      "Racetrack", "Roulette", "Slot Machines", "Jacks or Better", "Poker Rooms", "Plinko", "Sportsbook"
+      "Blackjack", "Roulette", "Slot Machines", "Poker Rooms",
+      "Jacks or Better", "Keno", "Racetrack", "Plinko", "Sportsbook"
+    ]
+  },
+  {
+    title: "Services",
+    items: [
+      "Travel", "Cars", "Hospital", "Jail",
+      "Safe House", "Brothel", "Speakeasy", "Graveyard"
     ]
   }
 ];
