@@ -134,7 +134,7 @@ export async function POST(req: Request) {
         where: { playerId: me.id },
         data: { playerId: null, state: "empty", percent: null, choice: null, carId: null }
       });
-      await tx.message.deleteMany({ where: { toId: me.id } });
+      await tx.message.updateMany({ where: { toId: me.id, receiverHidden: false }, data: { receiverHidden: true } });
       // Witness statements are part of the old life's belongings.
       await tx.statement.deleteMany({ where: { ownerId: me.id } });
       // A crew leader's crew ends with them (it normally ended the moment they were shot). A member keeps their place.
