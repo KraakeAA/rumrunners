@@ -308,6 +308,7 @@ export default function ProfileEditor() {
         <div style={{ overflow: "hidden" }}>
         <div
           ref={pane}
+          data-noedge="1"
           style={{ display: "grid", gap: 10, touchAction: isApp ? "pan-y" : undefined }}
           onTouchStart={isApp ? swipeStart : undefined}
           onTouchMove={isApp ? swipeMove : undefined}
