@@ -666,8 +666,9 @@ export default function CrewSection({
                 <Swatches value={color} onPick={setColor} taken={data ? data.crews.map((c) => c.color) : []} />
                 <div style={sub}>Your colour is the banner shown on every member&apos;s profile.</div>
               </div>
-              <div
-                                  display: "flex",
+                <div
+                style={{
+                  display: "flex",
                   alignItems: "center",
                   gap: 8,
                   padding: "5px 6px",
