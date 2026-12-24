@@ -1,3 +1,4 @@
+import { FREE_RESET } from "@/lib/freechips";
 // The full game reset, used by the "Reset the whole game" button in the Admin tools (head administrator only).
 //
 // Every player goes back to how a brand new account starts, except with no money at all: rank Scum (level 1),
@@ -96,6 +97,7 @@ export async function wipeEverything(opts: { wipeGold: boolean }): Promise<WipeC
       await tx.stockHolding.deleteMany({ where: { playerId: player } }); // everyone loses their stocks
       await tx.crimeLog.deleteMany({ where: { playerId: player } }); // crime practice: this is what unlocks crimes and major jobs
       await tx.casinoLog.deleteMany({ where: { playerId: player } });
+            await tx.casinoFreeChip.deleteMany({ where: { playerId: player } }); // free chips from casino owners
       await tx.bustMilestone.deleteMany({ where: { playerId: player } });
       await tx.brothelVisit.deleteMany({ where: { playerId: player } });
       await tx.lotteryTicket.deleteMany({ where: { playerId: player } });
@@ -133,7 +135,7 @@ export async function wipeEverything(opts: { wipeGold: boolean }): Promise<WipeC
       const notAdminOwned = keep.length > 0 ? { OR: [{ ownerId: null }, { ownerId: player }] } : {};
       const casinos = await tx.casino.updateMany({
         where: notAdminOwned,
-        data: { ownerId: null, ownedSince: null, openAt: null, escrowId: null, chips: 0, maxBet: HOUSE_MAX_BET, profit: 0, plays: 0, wagered: 0 }
+        data: { ownerId: null, ownedSince: null, openAt: null, escrowId: null, chips: 0, maxBet: HOUSE_MAX_BET, profit: 0, plays: 0, wagered: 0, ...FREE_RESET }
       });
       const factories = await tx.bulletFactory.updateMany({
         where: notAdminOwned,
