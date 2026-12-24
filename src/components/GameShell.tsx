@@ -351,7 +351,7 @@ const menuGroups = [
   {
     title: "Messaging",
     items: [
-      "Forums", "Crew", "Game", "Classifieds",
+      "Forums", "Game Room", "Crew", "Game", "Classifieds",
       "Off Topic", "Chat", "Polls", "Mailbox", "Saved Mail", "Send Letter", "Discord"
     ]
   },
