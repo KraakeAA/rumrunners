@@ -319,7 +319,7 @@ function NewGame({ busy, onCreate }: { busy: boolean; onCreate: (p: Record<strin
   const [title, setTitle] = useState("Russian Roulette");
   const [seats, setSeats] = useState(6);
   const [kind, setKind] = useState("cash");
-  const [key, setKey] = useState(GIFT_SUPPLIES[0]?.key ?? "");
+  const [key, setKey] = useState<string>(GIFT_SUPPLIES[0]?.key ?? "");
   const [amount, setAmount] = useState("30000000");
   return (
     <div className="gr-sc">
