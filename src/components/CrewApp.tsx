@@ -8,7 +8,7 @@ import { CashIcon } from "@/components/CurrencyIcons";
 import { CREW_COLOURS, MAX_ANSWER_LENGTH, LAYER_HOUR_MS, LAYER_WARMUP_MS } from "@/lib/crew";
 import { timerClock } from "@/lib/timers";
 import type { Mine, Data, Member, ApplyInfo } from "@/components/CrewSection";
-import { CrewBankApp, CrewPerksApp, CrewApplicationsApp, CrewSettingsApp } from "@/components/CrewTabsApp";
+import { CrewBankApp, CrewPerksApp, CrewApplicationsApp, CrewSettingsApp, CrewLedgerApp } from "@/components/CrewTabsApp";
 
 // App only. The Crew screens: your crew (banner, layers, members, a sheet of actions for each member) and, if you are not in a
 // crew, the list of crews to join, the form to start one and the application form. CrewSection.tsx owns the data and every
@@ -109,6 +109,7 @@ function Ico({ n, size = 16 }: { n: string; size?: number }) {
     </svg>
   );
 }
+
 const CSS = `
 .cr{position:relative;display:flex;flex-direction:column;gap:8px;box-sizing:border-box;overflow:hidden;font-family:Georgia,"Times New Roman",serif;color:#f1e8d3;transition:opacity .15s ease-out;max-width:520px;margin:0 auto}
 .cr button{font-family:inherit;-webkit-tap-highlight-color:transparent}
@@ -127,6 +128,17 @@ const CSS = `
 .cr-pills b{margin-left:5px;background:#e4c04d;color:#2a1d05;border-radius:99px;font:700 9px Arial;padding:1px 5px}
 .cr-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:9px;padding-bottom:4px}
 .cr-body.old{display:block}
+.cr-fill{flex:1;min-height:0;display:flex;flex-direction:column}
+.cr-lr{display:flex;align-items:center;gap:10px;padding:8px 11px;border:1px solid #2c2a1d;border-left-width:3px;border-radius:14px;background:linear-gradient(180deg,#121c16,#0c130e);flex:0 0 auto}
+.cr-lr.in{border-left-color:#4fa83a}
+.cr-lr.out{border-left-color:#a04a3c}
+.cr-lr .m{flex:1;min-width:0}
+.cr-lr small{display:block;font:8.5px Arial;letter-spacing:1.4px;color:#c69a48;text-transform:uppercase}
+.cr-lr .l{font-size:13px;color:#f1e8d3;overflow-wrap:anywhere;margin-top:1px}
+.cr-lr em{display:block;font-style:normal;font-size:10.5px;color:#8f8873;margin-top:1px}
+.cr-lr b{font-weight:400;font-size:15px;white-space:nowrap}
+.cr-lr.in b{color:#7fe08f}
+.cr-lr.out b{color:#f09a8c}
 .cr-hero{position:relative;border:1.5px solid #a08340;border-radius:22px;padding:14px 14px 46px;overflow:hidden;flex:0 0 auto}
 .cr-hero .r{position:relative;display:flex;gap:13px;align-items:center}
 .cr-crest{border-radius:50%;display:grid;place-items:center;color:#f6ecd0;flex:0 0 auto;font-weight:700;box-sizing:border-box}
@@ -264,6 +276,7 @@ const CSS = `
 .cr-mini:disabled{opacity:.4;cursor:default}
 .cr-toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);z-index:40;max-width:86%;padding:8px 16px;border-radius:14px;text-align:center;font:13px/1.35 Arial,Helvetica,sans-serif;color:#fff;box-shadow:0 4px 18px rgba(0,0,0,.65);pointer-events:none}
 `;
+
 function Crest({ name, color, size, style }: { name: string; color: string; size?: number; style?: CSSProperties }) {
   return (
     <span
@@ -361,6 +374,7 @@ function Sheet({ onClose, head, opts, busy, conf, setConf }: { onClose: () => vo
     </>
   );
 }
+
 // ------------------------------------------------------------------ in a crew
 export function CrewApp({
   crew,
@@ -424,7 +438,7 @@ export function CrewApp({
     const o: Opt[] = [{ key: "profile", label: "View profile", icon: "user", href: `/profile/${encodeURIComponent(m.username)}` }];
     const boss = crew.isLeader;
     if (boss && !m.isLeader && m.role !== "council") {
-      o.push({
+            o.push({
         key: "promote",
         label: m.role === "enforcer" ? "Promote to council" : "Promote to enforcer",
         note: "Moves him up one wall",
@@ -513,7 +527,8 @@ export function CrewApp({
   }
 
   const lockLeft = crew.lockUntil ? Math.max(0, Math.ceil((new Date(crew.lockUntil).getTime() - now) / 1000)) : 0;
-    return (
+
+  return (
     <div ref={ref} className="cr" style={{ height: h ?? undefined, opacity: h ? 1 : 0 }}>
       <style>{CSS}</style>
       <div className="cr-hd">
@@ -633,7 +648,7 @@ export function CrewApp({
                   <div className="cr-pl">
                     <span>{L.state === "up" ? "Walls stand" : "Walls go up in"}</span>
                     <span>{lLeft}</span>
-                  </div>
+                                      </div>
                 </>
               )}
               <button type="button" className="cr-more" onClick={() => setHow(!how)}>
@@ -684,7 +699,8 @@ export function CrewApp({
           </div>
         </div>
       )}
-            {tab === "members" && (
+
+      {tab === "members" && (
         <>
           <div className="cr-sum">
             <div>
@@ -737,7 +753,8 @@ export function CrewApp({
       {tab === "perks" && <CrewPerksApp crew={crew} busy={busy} act={act} />}
       {tab === "applications" && crew.canManage && <CrewApplicationsApp crew={crew} busy={busy} act={act} />}
       {tab === "settings" && crew.canManage && <CrewSettingsApp crew={crew} data={data} busy={busy} act={act} setTab={setTab} />}
-      {(tab === "forum" || tab === "ledger") && <div className="cr-body old">{children}</div>}
+      {tab === "forum" && <div className="cr-fill">{children}</div>}
+      {tab === "ledger" && crew.isLeader && <CrewLedgerApp />}
 
       {member && (
         <Sheet
@@ -813,7 +830,8 @@ export function CrewJoinApp({
   const [color, setColor] = useState(() => CREW_COLOURS.find((c) => !taken.includes(c)) ?? CREW_COLOURS[0]);
   const full = !data.staff && data.crewCount >= data.maxCrews;
   const open = applyInfo ? !applyInfo.alreadyApplied && applyInfo.members < applyInfo.maxMembers : false;
-    return (
+
+  return (
     <div ref={ref} className="cr" style={{ height: h ?? undefined, opacity: h ? 1 : 0 }}>
       <style>{CSS}</style>
       <div className="cr-hd">
@@ -840,7 +858,7 @@ export function CrewJoinApp({
           <div className="cr-lbl">
             {data.crews.length} {data.crews.length === 1 ? "crew" : "crews"} · pick one to apply
           </div>
-          <div className="cr-body">
+                    <div className="cr-body">
             {data.crews.length === 0 && <div className="cr-card cr-txt" style={{ textAlign: "center" }}>There are no crews yet. Start the first one.</div>}
             {data.crews.map((c) => {
               const crewFull = c.members >= data.maxMembers;
@@ -959,7 +977,8 @@ export function CrewJoinApp({
           </div>
         </div>
       )}
-            {applyInfo && (
+
+      {applyInfo && (
         <>
           <div className="cr-dim" onClick={() => setApplyInfo(null)} />
           <div className="cr-sheet" role="dialog">
