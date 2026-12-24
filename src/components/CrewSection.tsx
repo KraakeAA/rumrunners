@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import ForumBoard from "@/components/ForumBoard";
+import { ForumBoardApp } from "@/components/ForumApp";
 import { GUNS, PROTECTION } from "@/lib/store";
 import { CREW_COLOURS, MAX_ANSWER_LENGTH, MAX_MOTTO_LENGTH, MAX_QUESTIONS, MAX_QUESTION_LENGTH } from "@/lib/crew";
 import { commas } from "@/lib/commas";
@@ -205,6 +206,7 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
     </div>
   );
 }
+
 // The crew boss's ledger: every payment in and out of the crew bank, newest first.
 type LedgerRow = {
   id: string;
@@ -226,7 +228,7 @@ const LEDGER_WORDS: Record<string, string> = {
   withdraw: "Withdrawal",
   pay: "Paid to member",
   gear: "Armoury",
-  layers: "Layers"
+    layers: "Layers"
 };
 
 function ledgerLine(r: LedgerRow): string {
@@ -336,6 +338,7 @@ function CrewLedger() {
     </>
   );
 }
+
 export default function CrewSection({
   onCash,
   isAdmin = false,
@@ -445,7 +448,7 @@ export default function CrewSection({
       }
       setApplyInfo(d);
       setAnswers((d.questions as string[]).map(() => ""));
-    } catch {
+          } catch {
       setError("That crew could not be loaded.");
     }
   }
@@ -470,7 +473,8 @@ export default function CrewSection({
       {message && <p style={{ color: "#9be39f", margin: "0 0 8px", fontSize: 13, textAlign: "center" }}>{message}</p>}
     </>
   );
-    // ------------------------------------------------------------- not in a crew
+
+  // ------------------------------------------------------------- not in a crew
   if (!data.mine) {
     if (isApp) {
       return (
@@ -663,8 +667,7 @@ export default function CrewSection({
                 <div style={sub}>Your colour is the banner shown on every member&apos;s profile.</div>
               </div>
               <div
-                style={{
-                  display: "flex",
+                                  display: "flex",
                   alignItems: "center",
                   gap: 8,
                   padding: "5px 6px",
@@ -696,7 +699,8 @@ export default function CrewSection({
       </div>
     );
   }
-    // --------------------------------------------------------------- in a crew
+
+  // --------------------------------------------------------------- in a crew
   const crew = data.mine;
   const pending = crew.applications.length;
   const tabs: { key: typeof tab; label: string; note: string }[] = [
@@ -789,7 +793,10 @@ export default function CrewSection({
         </div>
       )}
 
-      {tab === "forum" && (
+      {tab === "forum" && isApp && (
+        <ForumBoardApp key="CREW" embedded category="CREW" title={`${crew.name} Forum`} isAdmin={isAdmin} playerId={playerId} onBack={() => setTab("overview")} />
+      )}
+      {tab === "forum" && !isApp && (
         <ForumBoard
           key="CREW"
           category="CREW"
@@ -841,7 +848,8 @@ export default function CrewSection({
               )}
             </Card>
           )}
-                    <Card title={`Members (${crew.members.length})`}>
+
+          <Card title={`Members (${crew.members.length})`}>
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 5 }}>
               {crew.members.map((m) => (
                 <div
@@ -879,7 +887,7 @@ export default function CrewSection({
                       type="button"
                       disabled={busy}
                       onClick={() => act({ action: "demote", username: m.username })}
-                      style={{ ...ghostBtn, padding: "3px 9px", fontSize: 11, flexShrink: 0 }}
+                                            style={{ ...ghostBtn, padding: "3px 9px", fontSize: 11, flexShrink: 0 }}
                     >
                       Demote
                     </button>
@@ -966,7 +974,8 @@ export default function CrewSection({
           )}
         </>
       )}
-            {tab === "bank" && (
+
+      {!isApp && tab === "bank" && (
         <>
           <Card title="Crew bank">
             <div style={{ textAlign: "center" }}>
@@ -1102,7 +1111,7 @@ export default function CrewSection({
         </>
       )}
 
-      {tab === "perks" && (
+      {!isApp && tab === "perks" && (
         <>
           <Card title="Perk store">
               <p style={{ ...sub, margin: "0 0 6px" }}>Bought once from the crew bank for the whole crew. Each lasts 7 days and everyone in the crew gets it, including anyone who joins while it runs. Leave the crew and you lose it. Buying one that is running adds 7 more days.</p>
@@ -1118,7 +1127,7 @@ export default function CrewSection({
                     </div>
                     <p style={{ ...sub, margin: "3px 0 0" }}>{p.text}</p>
                     {crew.canManage && (
-                      <button
+                                          <button
                         type="button"
                         disabled={busy}
                         onClick={() => act({ action: "perk", key: p.key })}
@@ -1133,9 +1142,10 @@ export default function CrewSection({
             </Card>
         </>
       )}
-            {tab === "ledger" && crew.isLeader && <CrewLedger />}
 
-      {tab === "applications" && crew.canManage && (
+      {tab === "ledger" && crew.isLeader && <CrewLedger />}
+
+      {!isApp && tab === "applications" && crew.canManage && (
         <>
           {crew.applications.length === 0 ? (
             <Card>
@@ -1187,7 +1197,7 @@ export default function CrewSection({
         </>
       )}
 
-      {tab === "settings" && crew.canManage && (
+      {!isApp && tab === "settings" && crew.canManage && (
         <>
           <Card title="Crew settings">
             <div style={{ display: "grid", gap: 10 }}>
@@ -1255,7 +1265,8 @@ export default function CrewSection({
               </div>
             </Card>
           )}
-                    {crew.isLeader && (
+
+          {crew.isLeader && (
             <Card title="Name and colour">
               <div style={{ display: "grid", gap: 10 }}>
                 <p style={{ ...sub, margin: 0 }}>Each change costs {gbp(data.changeCost ?? 10000000)}, paid from your own cash.</p>
