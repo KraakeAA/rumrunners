@@ -198,7 +198,7 @@ function StatGroup({ title }: { title: string }) {
       }}
     >
       {title}
-    </div>
+          </div>
   );
 }
 
@@ -223,7 +223,7 @@ function StatRow({
         borderBottom: "1px solid #6b5d3a"
       }}
     >
-            <span
+      <span
         style={{
           color: "#d4cab2",
           minWidth: 0,
@@ -437,8 +437,8 @@ function skyFor(clockText: string) {
   while (i < SKY_POINTS.length - 2 && mins >= SKY_POINTS[i + 1][0]) i++;
   const [t0, a1, a2, a3, l0] = SKY_POINTS[i];
   const [t1, b1, b2, b3, l1] = SKY_POINTS[i + 1];
-    const t = t1 > t0 ? Math.min(1, Math.max(0, (mins - t0) / (t1 - t0))) : 0;
-  return {
+  const t = t1 > t0 ? Math.min(1, Math.max(0, (mins - t0) / (t1 - t0))) : 0;
+    return {
     background: `linear-gradient(180deg, ${mixHex(a1, b1, t)} 0%, ${mixHex(a2, b2, t)} 55%, ${mixHex(a3, b3, t)} 100%)`,
     lights: l0 + (l1 - l0) * t
   };
@@ -468,7 +468,7 @@ const SKYLINE = (() => {
 
 type AuctionNew = {
   id: string;
-    currency?: string;
+  currency?: string;
   kind: string;
   name: string;
   key: string;
@@ -479,6 +479,9 @@ type AuctionNew = {
   now: number;
   skew?: number;
 };
+
+// A Game Room game that has just gone live (Russian roulette or Heist Vault).
+type GameLiveNew = { id: string; kind: "roulette" | "heist"; title: string; prize: string; host: string; players: number; startedAt: number };
 
 // The timer on the new-lot banner: waiting its turn, about to open, bidding, or finished.
 function auctionTimer(l: AuctionNew, clock: number): string {
@@ -685,7 +688,7 @@ export default function GameShell({
   useEffect(() => {
     // A phone is always mobile, even turned sideways. (Desktop view forces a 1200px page width, which would
     // otherwise make a phone turned back upright still look wide.) Judge by the device's short side instead.
-    const wide = () =>
+        const wide = () =>
       Math.min(window.screen.width, window.screen.height) < 600 ? "mobile" : window.innerWidth >= 900 ? "desktop" : "mobile";
     const saved = () => {
       try {
@@ -713,7 +716,7 @@ export default function GameShell({
     document.documentElement.setAttribute("data-view", next);
     setViewport(next);
     try {
-            localStorage.setItem("rr-view", next);
+      localStorage.setItem("rr-view", next);
     } catch {
       /* storage unavailable */
     }
@@ -907,6 +910,15 @@ export default function GameShell({
     const t = window.setTimeout(() => setAuctionNew(null), 12000);
     return () => window.clearTimeout(t);
   }, [auctionNewId]);
+  // A pop-up when a Game Room game goes live, like the auction one. Each game is announced once, for 12 seconds.
+  const [gameLive, setGameLive] = useState<GameLiveNew | null>(null);
+  const gameSeenRef = useRef("");
+  const gameLiveId = gameLive ? gameLive.id : "";
+  useEffect(() => {
+    if (!gameLiveId) return;
+    const t = window.setTimeout(() => setGameLive(null), 12000);
+    return () => window.clearTimeout(t);
+  }, [gameLiveId]);
   // When each current sentence ends, so the jail glow can go out the second the last one finishes.
   const jailEndsRef = useRef<number[]>([]);
   useEffect(() => {
@@ -916,7 +928,7 @@ export default function GameShell({
     }, 500);
     return () => window.clearInterval(t);
   }, []);
-  // Who is in jail, checked every second or so so the glow follows arrests and bust-outs almost at once.
+    // Who is in jail, checked every second or so so the glow follows arrests and bust-outs almost at once.
   useEffect(() => {
     let alive = true;
     let asked = 0;
@@ -958,7 +970,7 @@ export default function GameShell({
     look();
     const t = window.setInterval(look, 1000);
     return () => {
-            alive = false;
+      alive = false;
       window.clearInterval(t);
       window.removeEventListener("rr-jail", fromPage);
       window.removeEventListener("focus", look);
@@ -1018,6 +1030,13 @@ export default function GameShell({
               auctionShownAtRef.current = Date.now();
               setAuctionNew(n);
             }
+          }
+        }
+        if ("gameNew" in d) {
+          const g = d.gameNew as GameLiveNew | null;
+          if (g && g.id !== gameSeenRef.current) {
+            gameSeenRef.current = g.id;
+            setGameLive(g);
           }
         }
         // The jail glow is driven only by the faster jail check above, so the two can't fight and make it flicker.
@@ -1149,7 +1168,7 @@ export default function GameShell({
 
   async function commitCrime(crimeId: string) {
     setBusy(true);
-    setNotice("");
+        setNotice("");
         try {
       const response = await fetch("/api/game/crime", {
         method: "POST",
@@ -1202,7 +1221,8 @@ export default function GameShell({
       setCrimeByType((prev) => {
         const wonCash = data.success ? data.cashChange : 0;
         const won = data.success ? 1 : 0;
-                if (!prev.some((c) => c.crimeType === data.crimeName)) {
+
+        if (!prev.some((c) => c.crimeType === data.crimeName)) {
           return [
             ...prev,
             {
@@ -1388,7 +1408,7 @@ export default function GameShell({
           );
 
     const sortedCrimes = [...crimeByType].sort((a, b) =>
-      a.crimeType.localeCompare(b.crimeType)
+            a.crimeType.localeCompare(b.crimeType)
     );
 
     return (
@@ -1447,7 +1467,7 @@ export default function GameShell({
               <StatRow label="Cash earned" value={gbp(cashEarned)} />
 
               <StatGroup title="Auto theft" />
-                            <StatRow label="Cars stolen" value={stats.theftWins.toLocaleString("en-GB")} />
+              <StatRow label="Cars stolen" value={stats.theftWins.toLocaleString("en-GB")} />
               <StatRow label="Thefts failed" value={stats.theftFails.toLocaleString("en-GB")} />
               <StatRow label="Success percentage" value={pct(stats.theftWins, theftTotal)} />
 
@@ -1628,7 +1648,7 @@ export default function GameShell({
         { label: "Thefts failed", value: n(stats.theftFails) },
         { label: "Jobs completed", value: n(stats.ocsDone) }
       ],
-      Economy: [
+            Economy: [
         { label: "Cash and bank", value: gbp(money + bank) },
         { label: "Wealth status", value: wealthStatus(money, bank) },
         { label: "Booze sales", value: gbp(stats.boozeEarned) },
@@ -1697,7 +1717,7 @@ export default function GameShell({
         mailChanged: () => {
           status.refresh();
           checkBalanceRef.current();
-                  },
+        },
         letterTo,
         letterQuote,
         openLetter,
@@ -1868,7 +1888,7 @@ export default function GameShell({
                   bottom: 0,
                   width: `${Math.max(0, Math.min(100, (energy / Math.max(1, status.maxEnergy)) * 100))}%`,
                   transition: "width 0.4s"
-                }}
+                                  }}
               />
               <div
                 style={{
@@ -1947,7 +1967,7 @@ export default function GameShell({
               <span
                 style={{
                   position: "absolute",
-                                    top: 1,
+                  top: 1,
                   right: 0,
                   minWidth: 15,
                   height: 15,
@@ -2108,7 +2128,7 @@ export default function GameShell({
               borderRadius: 8,
               background: "rgba(0, 0, 0, 0.6)",
               color: "#f7efdb",
-              fontSize: 12,
+                            fontSize: 12,
               cursor: "pointer"
             }}
           >
@@ -2183,6 +2203,67 @@ export default function GameShell({
           </button>
         </div>
       )}
+      {!outcome && !promotion && gameLive && section !== "Game Room" && (
+        <div style={{ position: "fixed", left: 8, right: 8, top: auctionNew && section !== "Auction House" ? 62 : 8, zIndex: 61, margin: "0 auto", maxWidth: 420 }}>
+          <button
+            type="button"
+            onClick={() => {
+              setGameLive(null);
+              navigate("Game Room");
+            }}
+            style={{
+              display: "block",
+              width: "100%",
+              boxSizing: "border-box",
+              padding: "6px 30px 6px 10px",
+              borderRadius: 10,
+              border: "1px solid #b0904a",
+              background: "rgba(20,15,8,0.95)",
+              boxShadow: "0 4px 14px rgba(0,0,0,0.6)",
+              color: "#f1e3b8",
+              fontFamily: "Georgia, serif",
+              fontSize: 12,
+              lineHeight: 1.35,
+              textAlign: "left",
+              cursor: "pointer"
+            }}
+          >
+            <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ fontSize: 28, lineHeight: 1, flexShrink: 0 }}>{gameLive.kind === "heist" ? "🔐" : "🎯"}</span>
+              <span style={{ minWidth: 0 }}>
+                <span style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 8, letterSpacing: 1.5, textTransform: "uppercase", color: "#b0904a" }}>
+                  <span>Live now in the Game Room</span>
+                  <span style={{ color: "#ff9a8a", fontWeight: 700 }}>● LIVE</span>
+                </span>
+                {gameLive.kind === "heist" ? "The Heist Vault" : "Russian Roulette"} has started · {gameLive.title} · prize {gameLive.prize} · {gameLive.players} players · hosted by {gameLive.host}. Tap to watch.
+              </span>
+            </span>
+          </button>
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={() => setGameLive(null)}
+            style={{
+              position: "absolute",
+              top: 3,
+              right: 4,
+              width: 22,
+              height: 22,
+              padding: 0,
+              border: 0,
+              borderRadius: "50%",
+              background: "transparent",
+              color: "#d9c48f",
+              fontSize: 12,
+              lineHeight: "22px",
+              textAlign: "center",
+              cursor: "pointer"
+            }}
+          >
+            ✕
+          </button>
+        </div>
+      )}
       {!outcome && !promotion && !auctionNew && office.offer && section !== "Office" && (
         <div style={{ position: "fixed", left: 8, right: 8, top: pollBanner && section !== "Polls" ? 62 : 8, zIndex: 60, margin: "0 auto", maxWidth: 420 }}>
           <button
@@ -2197,7 +2278,7 @@ export default function GameShell({
               border: "1px solid #d9b84a",
               background: "rgba(40,28,6,0.95)",
               boxShadow: "0 4px 14px rgba(0,0,0,0.6)",
-                            color: "#fff1b8",
+              color: "#fff1b8",
               fontFamily: "Georgia, serif",
               fontSize: 12,
               lineHeight: 1.35,
@@ -2308,7 +2389,7 @@ export default function GameShell({
               className="city-location"
                             style={{ flexShrink: 0 }}
             >
-              <strong>{currentCity}</strong>
+                            <strong>{currentCity}</strong>
               <span>
                 {currentCity === "London"
                   ? "Greater London"
@@ -2317,7 +2398,7 @@ export default function GameShell({
             </div>
 
             <div
-              className="city-weather"
+                              className="city-weather"
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -2447,7 +2528,7 @@ export default function GameShell({
                               ? "nav-item logout-menu-item"
                               : section === item
                                 ? "nav-item active"
-                                                            : "nav-item"
+                                : "nav-item"
                           }
                           onClick={() => navigate(menuGroup === "Messaging" && item === "Crew" ? "Crew Forum" : item)}
                         >
@@ -2517,7 +2598,7 @@ export default function GameShell({
         >
           {view === "desktop" ? (
             <div className="desk-menu">
-              {shownGroups.map((group) => (
+                            {shownGroups.map((group) => (
                 <div key={group.title} className="desk-group">
                   <p className="desk-title">{group.title}</p>
                   {group.items.map((item) => (
