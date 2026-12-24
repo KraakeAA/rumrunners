@@ -168,7 +168,7 @@ export function AppCityCard({
                   lineHeight: 1.1,
                   background: "linear-gradient(180deg, #fff4c8 0%, #e4c04d 100%)",
                   WebkitBackgroundClip: "text",
-                  backgroundClip: "text",
+                                    backgroundClip: "text",
                   WebkitTextFillColor: "transparent",
                   color: "transparent",
                   filter: "drop-shadow(0 2px 3px rgba(0,0,0,0.6))"
@@ -330,7 +330,7 @@ export function CityCarousel({ names, cards, jumpTo, raidCity }: { names: string
 
   // Line the row up exactly on a city, using where that city's slide really starts.
   const place = useCallback((i: number, smooth: boolean) => {
-    const el = scroller.current;
+        const el = scroller.current;
     const slide = el?.children[i] as HTMLElement | undefined;
     if (!el || !slide) return;
     el.scrollTo({ left: slide.offsetLeft, behavior: smooth ? "smooth" : "auto" });
@@ -362,12 +362,23 @@ export function CityCarousel({ names, cards, jumpTo, raidCity }: { names: string
     return () => ro.disconnect();
   }, [place]);
 
-  // A police raid starts somewhere: take the player straight to that city.
+  // A police raid starts somewhere: take the player straight to that city, once.
+  // (The list of names is rebuilt on every render, so it must not be a trigger, or the row snaps back every second.)
+  const namesRef = useRef(names);
+  namesRef.current = names;
+  const jumped = useRef<string | null>(null);
   useEffect(() => {
-    if (!jumpTo) return;
-    const i = names.indexOf(jumpTo);
-    if (i >= 0) go(i);
-  }, [jumpTo, names, go]);
+    if (!jumpTo) {
+      jumped.current = null;
+      return;
+    }
+    if (jumped.current === jumpTo) return;
+    const i = namesRef.current.indexOf(jumpTo);
+    if (i >= 0) {
+      jumped.current = jumpTo;
+      go(i);
+    }
+  }, [jumpTo, go]);
 
   // Keep the chosen chip in the middle of the chip row.
   useEffect(() => {
