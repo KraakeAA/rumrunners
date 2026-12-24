@@ -103,7 +103,7 @@ const CSS = `
   .rr-jl.cp .rr-jl-clk { font-size: 34px; }
   .rr-jl.cp .rr-jl-go { height: 34px; }
   .rr-jl.cp .rr-jl-go.g { height: 30px; margin-top: 5px; }
-  .rr-jl-toast { position: absolute; left: 50%; top: 36%; transform: translate(-50%, -50%); z-index: 22; max-width: 86%; padding: 8px 16px; border-radius: 14px; text-align: center; font-family: Arial, Helvetica, sans-serif; font-size: 13px; line-height: 1.35; color: #fff; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.65); pointer-events: none; transition: opacity 0.7s ease; }
+  .rr-jl-toast { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 22; max-width: 86%; padding: 8px 16px; border-radius: 14px; text-align: center; font-family: Arial, Helvetica, sans-serif; font-size: 13px; line-height: 1.35; color: #fff; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.65); pointer-events: none; transition: opacity 0.7s ease; }
 `;
 export default function JailApp({ onChanged, onBrokeOut }: { onChanged: () => void; onBrokeOut?: () => void }) {
   const { go } = useGame();
@@ -133,7 +133,7 @@ export default function JailApp({ onChanged, onBrokeOut }: { onChanged: () => vo
       // Tell the top-bar jail icon who is inside right now (seconds left on each sentence).
       window.dispatchEvent(new CustomEvent("rr-jail", { detail: (d.inmates ?? []).map((i: { remaining: number }) => i.remaining) }));
     } catch {
-      /* keep what we have */
+            /* keep what we have */
     }
   }, []);
 
@@ -268,7 +268,7 @@ export default function JailApp({ onChanged, onBrokeOut }: { onChanged: () => vo
               ) : (
                 <>
                   <button type="button" className="rr-jl-go" disabled={busy || !!me?.selfBustUsed} onClick={() => act({ action: "self" })}>
-                    {me?.selfBustUsed ? "Already tried to break out" : "Try to break out"}
+                                        {me?.selfBustUsed ? "Already tried to break out" : "Try to break out"}
                   </button>
                   <button type="button" className="rr-jl-go g" disabled={busy} onClick={payOut}>
                     {confirmOut ? "Tap again to spend" : "Get out of jail"}
