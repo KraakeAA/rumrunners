@@ -21,9 +21,6 @@ import {
 // App only. The forums: a hub of picture cards, a board with its topics, and a topic as a chat of posts with a reply bar.
 // It uses the same /api/forum routes as the website boards, so topics, replies, gifts, pins, locks and reports all work the same.
 
-const LIST_PER = 7;
-const POST_PER = 5;
-
 const CSS = `
 .fa.emb{flex:1;min-height:0;max-width:none;margin:0;width:100%}
 .fa{position:relative;display:flex;flex-direction:column;gap:8px;box-sizing:border-box;overflow:hidden;font-family:Georgia,"Times New Roman",serif;color:#f1e8d3;transition:opacity .15s ease-out;max-width:520px;margin:0 auto}
@@ -112,8 +109,32 @@ const CSS = `
 .fa-sheet button.d{color:#f09a8c}
 .fa-empty{padding:26px 14px;text-align:center;font-size:13px;color:#9a917b;line-height:1.45}
 .fa-toast{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);z-index:40;max-width:86%;padding:8px 16px;border-radius:14px;text-align:center;font:13px/1.35 Arial,Helvetica,sans-serif;color:#fff;box-shadow:0 4px 18px rgba(0,0,0,.65);pointer-events:none}
+.fh-s{flex:0 0 auto;display:flex;align-items:center;gap:9px;border:1px solid rgba(255,255,255,.14);border-radius:13px;background:rgba(0,0,0,.35);padding:0 13px}
+.fh-s input{flex:1;min-width:0;background:none;border:0;outline:0;color:#f1e8d3;font-size:16px;padding:11px 0}
+.fh-s i{font-style:normal;color:#8f8873;font-size:14px}
+.fh-s button{background:none;border:0;color:#8f8873;font-size:15px;padding:4px;cursor:pointer}
+.fh-l{flex:0 0 auto;font:10px Arial;letter-spacing:1.8px;color:#8a8f80;text-transform:uppercase;padding:0 6px;margin-bottom:-3px}
+.fh-g{flex:0 0 auto;border:1px solid rgba(176,144,74,.28);border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.015));overflow:hidden}
+.fh-r{display:flex;align-items:center;gap:12px;padding:10px 14px;border:0;border-top:1px solid rgba(255,255,255,.06);background:none;width:100%;box-sizing:border-box;color:inherit;text-align:left;cursor:pointer;font-family:inherit}
+.fh-r:first-child{border-top:0}
+.fh-r:active{background:rgba(176,144,74,.08)}
+.fh-r.pin{background:rgba(176,144,74,.07)}
+.fh-ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:18px;background:rgba(176,144,74,.1);flex:0 0 auto}
+.fh-m{flex:1;min-width:0}
+.fh-n{font-size:14.5px;color:#f1e8d3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fh-sub{font:11.5px Arial;color:#80866f;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fh-dot{width:8px;height:8px;border-radius:50%;background:#e0b94a;box-shadow:0 0 6px #e0b94a;flex:0 0 auto}
+.fh-c{flex:0 0 auto;font:11px Arial;color:#80866f;text-align:right;min-width:34px}
+.fh-c b{display:block;font-size:14px;color:#cfc6ab;font-weight:600}
+.fh-bd{font:700 9.5px Arial;letter-spacing:1px;padding:3px 8px;border-radius:99px;border:1px solid;flex:0 0 auto}
+.fh-bd.live{color:#e0786b;border-color:#7a2a24;background:rgba(224,88,76,.1)}
+.fh-bd.ok{color:#6fcf8a;border-color:#3f7a55}
+.fh-pills{flex:0 0 auto;display:flex;gap:6px}
+.fh-pills button{padding:6px 14px;border-radius:99px;border:1px solid rgba(255,255,255,.12);background:none;font:12.5px Arial;color:#8f8873;cursor:pointer}
+.fh-pills button.on{color:#f3e6bd;border-color:#b0904a;background:rgba(176,144,74,.14)}
+.fh-fab{position:absolute;right:6px;bottom:8px;z-index:20;width:54px;height:54px;border-radius:50%;border:0;background:linear-gradient(180deg,#d8b45a,#a98a3e);color:#1a1405;font-size:28px;line-height:1;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.6);cursor:pointer;padding:0}
+.fh-fab:active{transform:scale(.94)}
 `;
-
 function ago(value: string): string {
   const s = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 1000));
   if (s < 60) return "just now";
@@ -142,15 +163,24 @@ const HUB: { key: ForumCategory; name: string; note: string; icon: string; img: 
 const PAGE_OF: Record<string, string> = { OFFICIAL: "Game", CLASSIFIEDS: "Classifieds", OFF_TOPIC: "Off Topic", CREW: "Crew Forum", SUGGESTIONS: "Suggestion Box" };
 
 type Summary = { count: number; fresh: number; who: string; title: string; locked: boolean };
+type HubTopic = ForumTopic & { _cat: ForumCategory; _fresh: boolean };
+
+// A board's topics, or a topic to open, can be handed from the hub to a board page through the session.
+export const OPEN_KEY = "rr-forum-open";
 
 export function ForumHubApp({ onGo, onBack }: { onGo: (page: string) => void; onBack: () => void }) {
   const { ref, h } = useAppFit();
   const [sums, setSums] = useState<Record<string, Summary> | null>(null);
+  const [all, setAll] = useState<HubTopic[]>([]);
+  const [games, setGames] = useState<{ live: number; open: number }>({ live: 0, open: 0 });
+  const [q, setQ] = useState("");
+  const [pick, setPick] = useState(false);
 
   useEffect(() => {
     let live = true;
     (async () => {
       const out: Record<string, Summary> = {};
+      const topicsAll: HubTopic[] = [];
       await Promise.all(
         HUB.map(async (f) => {
           try {
@@ -166,7 +196,10 @@ export function ForumHubApp({ onGo, onBack }: { onGo: (page: string) => void; on
               seen = Number(localStorage.getItem(seenKey(f.key)) || 0);
             } catch {}
             let latest: ForumTopic | null = null;
-            for (const t of topics) if (!latest || t.updatedAt > latest.updatedAt) latest = t;
+            for (const t of topics) {
+              if (!latest || t.updatedAt > latest.updatedAt) latest = t;
+              topicsAll.push({ ...t, _cat: f.key, _fresh: !!seen && new Date(t.updatedAt).getTime() > seen });
+            }
             out[f.key] = {
               count: topics.length,
               fresh: seen ? topics.filter((t) => new Date(t.updatedAt).getTime() > seen).length : 0,
@@ -179,14 +212,57 @@ export function ForumHubApp({ onGo, onBack }: { onGo: (page: string) => void; on
           }
         })
       );
-      if (live) setSums(out);
+      topicsAll.sort((x, y) => (x.updatedAt < y.updatedAt ? 1 : -1));
+      if (live) {
+        setSums(out);
+        setAll(topicsAll);
+      }
     })();
+    // The Game Room: how many Russian roulette games are on or open.
+    fetch("/api/russianroulette", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!live || !d?.games) return;
+        const g = d.games as { status: string }[];
+        setGames({ live: g.filter((x) => x.status === "live").length, open: g.filter((x) => x.status === "lobby").length });
+      })
+      .catch(() => {});
     return () => {
       live = false;
     };
   }, []);
 
+  const hand = (value: { cat: ForumCategory; id?: string; compose?: boolean }) => {
+    try {
+      sessionStorage.setItem(OPEN_KEY, JSON.stringify(value));
+    } catch {}
+    onGo(PAGE_OF[value.cat]);
+  };
+
+  const term = q.trim().toLowerCase();
+  const found = term.length >= 2 ? all.filter((t) => splitTag(t.title).text.toLowerCase().includes(term)).slice(0, 40) : [];
+  const recent = all.slice(0, 3);
+  const nameOf = (c: string) => HUB.find((x) => x.key === c)?.name ?? "";
   const fresh = sums ? Object.values(sums).reduce((n, s) => n + s.fresh, 0) : 0;
+
+  const topicRow = (t: HubTopic) => {
+    const sp = splitTag(t.title);
+    return (
+      <button key={t.id} type="button" className="fh-r" onClick={() => hand({ cat: t._cat, id: t.id })}>
+        <div className="fa-av">{t.author.username.slice(0, 1).toUpperCase()}</div>
+        <div className="fh-m">
+          <div className="fh-n">{sp.text}</div>
+          <div className="fh-sub">
+            {nameOf(t._cat)} · {t.author.username} · {ago(t.updatedAt)}
+          </div>
+        </div>
+        {t._fresh ? <span className="fh-dot" /> : null}
+        <div className="fh-c">
+          <b>{t._count.posts}</b>replies
+        </div>
+      </button>
+    );
+  };
 
   return (
     <div ref={ref} className="fa" style={{ height: h ?? undefined, opacity: h ? 1 : 0 }}>
@@ -196,60 +272,91 @@ export function ForumHubApp({ onGo, onBack }: { onGo: (page: string) => void; on
           ‹ Home
         </button>
         <span className="t">Forums</span>
+        <button type="button" className="c" aria-label="Start a new topic" onClick={() => setPick((v) => !v)}>
+          ✎
+        </button>
       </div>
-      <div className="fa-strip">
-                <i>💬</i>
-        <div>
-          <b>The talk of the town</b>
-          <br />
-          {!sums ? "Loading…" : fresh > 0 ? `${fresh} ${fresh === 1 ? "topic has" : "topics have"} new posts since you were last here` : "You are all caught up"}
-        </div>
-      </div>
-      <div className="fa-list">
-        {HUB.map((f) => {
-          const s = sums?.[f.key];
-          return (
-            <button
-              key={f.key}
-              type="button"
-              className="fa-card"
-              onClick={() => onGo(PAGE_OF[f.key])}
-              style={{ backgroundImage: `url(/images/banners/${f.img}.webp), url(/images/banners/${f.fallback}.webp)` }}
-            >
-              <div className="fa-ci">
-                <div className="fa-ib">{f.icon}</div>
-                <div className="fa-cm">
-                  <div className="fa-cn">
-                    {f.name}
-                    {s && s.fresh > 0 && <span className="fa-new">{s.fresh} NEW</span>}
-                  </div>
-                  <div className="fa-cs">{s?.locked ? "Join a crew to use this" : f.note}</div>
-                  {s && s.title && (
-                    <div className="fa-cl">
-                      <i>{s.who.slice(0, 1).toUpperCase()}</i>
-                      <span>{s.title}</span>
-                    </div>
-                  )}
-                </div>
-                {s && !s.locked && (
-                  <div className="fa-cnt">
-                    <b>{s.count}</b>
-                    <small>topics</small>
-                  </div>
-                )}
-              </div>
+
+      {pick && (
+        <div className="fa-sheet">
+          {HUB.filter((f) => !sums?.[f.key]?.locked).map((f) => (
+            <button key={f.key} type="button" onClick={() => hand({ cat: f.key, compose: true })}>
+              New topic in {f.name}
             </button>
-          );
-        })}
+          ))}
+        </div>
+      )}
+
+      <div className="fh-s">
+        <i>🔍</i>
+        <input placeholder="Search every board" value={q} onChange={(e) => setQ(e.target.value)} />
+        {q ? (
+          <button type="button" aria-label="Clear search" onClick={() => setQ("")}>
+            ✕
+          </button>
+        ) : null}
       </div>
-      <div className="fa-info">Tap a forum to open it</div>
+
+      <div className="fa-list">
+        {term.length >= 2 ? (
+          found.length ? (
+            <>
+              <div className="fh-l">
+                {found.length} {found.length === 1 ? "topic" : "topics"} found
+              </div>
+              <div className="fh-g">{found.map(topicRow)}</div>
+            </>
+          ) : (
+            <div className="fa-empty">{sums ? "Nothing matches that search." : "Loading…"}</div>
+          )
+        ) : (
+          <>
+            {recent.length > 0 && (
+              <>
+                <div className="fh-l">Jump back in</div>
+                <div className="fh-g">{recent.map(topicRow)}</div>
+              </>
+            )}
+            <div className="fh-l">
+              Boards{sums && fresh > 0 ? ` · ${fresh} new` : ""}
+            </div>
+            <div className="fh-g">
+              <button type="button" className="fh-r" onClick={() => onGo("Game Room")}>
+                <div className="fh-ic">🎲</div>
+                <div className="fh-m">
+                  <div className="fh-n">Game Room</div>
+                  <div className="fh-sub">Russian roulette, hosted live</div>
+                </div>
+                {games.live > 0 ? <span className="fh-bd live">{games.live} LIVE</span> : games.open > 0 ? <span className="fh-bd ok">{games.open} OPEN</span> : null}
+              </button>
+              {HUB.map((f) => {
+                const s = sums?.[f.key];
+                return (
+                  <button key={f.key} type="button" className="fh-r" onClick={() => onGo(PAGE_OF[f.key])}>
+                    <div className="fh-ic">{f.icon}</div>
+                    <div className="fh-m">
+                      <div className="fh-n">{f.name}</div>
+                      <div className="fh-sub">{s?.locked ? "Join a crew to use this" : f.note}</div>
+                    </div>
+                    {s && s.fresh > 0 ? <span className="fh-dot" /> : null}
+                    {s && !s.locked ? (
+                      <div className="fh-c">
+                        <b>{s.count}</b>topics
+                      </div>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }
 
 // ---------------------------------------------------------------------------------------------
 // A board: its topics, a topic as a chat, and the new topic form.
-
 export function ForumBoardApp({
   category,
   title,
@@ -271,9 +378,9 @@ export function ForumBoardApp({
   const [noCrew, setNoCrew] = useState(false);
   const [view, setView] = useState<"list" | "thread" | "new">("list");
   const [selected, setSelected] = useState<ForumTopic | null>(null);
-  const [page, setPage] = useState(0);
-  const [postPage, setPostPage] = useState(0);
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [seenAt, setSeenAt] = useState(0);
+  const [filter, setFilter] = useState<"all" | "new" | "mine">("all");
+  const [jump, setJump] = useState<"top" | "end">("top");
   const [search, setSearch] = useState("");
   const [filterTag, setFilterTag] = useState("");
   const [subject, setSubject] = useState("");
@@ -292,6 +399,8 @@ export function ForumBoardApp({
   const [staff, setStaff] = useState(isAdmin ? 3 : 0);
   const [leader, setLeader] = useState(false);
   const replyRef = useRef<HTMLTextAreaElement>(null);
+  const threadRef = useRef<HTMLDivElement>(null);
+  const handed = useRef(false);
 
   const say = useCallback((t: string, good = false) => {
     if (t) setToast({ t, good });
@@ -329,6 +438,9 @@ export function ForumBoardApp({
       const real: ForumTopic[] = (d.topics ?? []).filter((t: ForumTopic) => !/^forum rules\b/i.test(t.title));
       setTopics(category === "OFFICIAL" ? [RULES_TOPIC, ...real] : real);
       try {
+        // Topics changed since the last visit are marked new. The first visit of this screen decides what counts.
+        const before = Number(localStorage.getItem(seenKey(category)) || 0);
+        setSeenAt((cur) => cur || before);
         localStorage.setItem(seenKey(category), String(Date.now()));
       } catch {}
     } catch (e) {
@@ -342,10 +454,38 @@ export function ForumBoardApp({
     loadTopics();
   }, [loadTopics]);
 
+  // The hub can send us straight to a topic, or to the new topic form.
+  useEffect(() => {
+    if (loading || handed.current) return;
+    handed.current = true;
+    try {
+      const raw = sessionStorage.getItem(OPEN_KEY);
+      if (!raw) return;
+      const o = JSON.parse(raw) as { cat?: string; id?: string; compose?: boolean };
+      sessionStorage.removeItem(OPEN_KEY);
+      if (o.cat !== category) return;
+      if (o.compose) setView("new");
+      else if (o.id) openTopic(o.id);
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, category]);
+
+  // An open topic starts at the top, or at the newest reply after you have just replied.
+  useEffect(() => {
+    if (view !== "thread") return;
+    const el = threadRef.current;
+    if (!el) return;
+    const id = window.requestAnimationFrame(() => {
+      el.scrollTop = jump === "end" ? el.scrollHeight : 0;
+    });
+    return () => window.cancelAnimationFrame(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, selected?.id, selected?.posts.length, jump]);
+
   async function openTopic(id: string, last = false) {
     if (id === RULES_ID) {
       setSelected(RULES_TOPIC);
-      setPostPage(0);
+      setJump("top");
       setView("thread");
       return;
     }
@@ -355,7 +495,7 @@ export function ForumBoardApp({
       if (!r.ok) throw new Error(d.error || "Could not open that topic.");
       const t: ForumTopic = d.topic;
       setSelected(t);
-      setPostPage(last ? Math.floor(t.posts.length / POST_PER) : 0);
+      setJump(last ? "end" : "top");
       setClaimNote("");
       setView("thread");
     } catch (e) {
@@ -386,7 +526,6 @@ export function ForumBoardApp({
       setNewTag("");
       setGiftOn(false);
       setGiftAmount("1");
-      setPage(0);
       await loadTopics();
       if (d.topic?.id) await openTopic(d.topic.id);
       else setView("list");
@@ -417,8 +556,8 @@ export function ForumBoardApp({
       loadTopics();
     } catch {
       say("Unable to connect. Please try again.");
-    } finally {
-            setBusy(false);
+          } finally {
+      setBusy(false);
     }
   }
 
@@ -517,14 +656,14 @@ export function ForumBoardApp({
   const canMod = (t: ForumTopic) => t.id !== RULES_ID && (staff >= 1 || isAdmin || leader || t.authorId === playerId);
 
   // ----- the list -----
+  const isNew = (t: ForumTopic) => t.id !== RULES_ID && seenAt > 0 && new Date(t.updatedAt).getTime() > seenAt && t.authorId !== playerId;
   const shown = topics.filter(
     (t) =>
       (search ? t.title.toLowerCase().includes(search.toLowerCase()) : true) &&
+      (filter === "new" ? isNew(t) : filter === "mine" ? t.authorId === playerId : true) &&
       (category !== "CLASSIFIEDS" || !filterTag || splitTag(t.title).tag === filterTag)
   );
-  const pages = Math.max(1, Math.ceil(shown.length / LIST_PER));
-  const pageNo = Math.min(page, pages - 1);
-  const rows = shown.slice(pageNo * LIST_PER, pageNo * LIST_PER + LIST_PER);
+  const newCount = topics.filter(isNew).length;
 
   // ----- the open topic, as a run of posts: the opening post, then the replies, oldest first -----
   const items = selected
@@ -533,9 +672,7 @@ export function ForumBoardApp({
         ...selected.posts.map((p) => ({ id: p.id, authorId: p.authorId, author: p.author.username, text: p.body, at: p.createdAt, isOp: false }))
       ]
     : [];
-  const postPages = Math.max(1, Math.ceil(items.length / POST_PER));
-  const postPageNo = Math.min(postPage, postPages - 1);
-  const postRows = items.slice(postPageNo * POST_PER, postPageNo * POST_PER + POST_PER);
+  const postRows = items;
 
   const goBack = () => {
     setSheet(false);
@@ -570,11 +707,6 @@ export function ForumBoardApp({
           {backLabel}
         </button>
         <span className="t">{headTitle}</span>
-        {view === "list" && (
-          <button type="button" className="c" aria-label="Search" onClick={() => setSearchOpen((v) => !v)}>
-            🔍
-          </button>
-        )}
         {view === "thread" && selected && canMod(selected) && (
           <button type="button" className="c" aria-label="Topic options" onClick={() => setSheet((v) => !v)}>
             ⋯
@@ -605,70 +737,77 @@ export function ForumBoardApp({
 
       {view === "list" && (
         <>
-          {(searchOpen || embedded) && (
-            <div className="fa-f">
-              <input className="fa-fld" style={{ borderColor: "#3d4a41" }} placeholder="Search topics" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} />
-              {category === "CLASSIFIEDS" && (
-                <select className="fa-fld" style={{ borderColor: "#3d4a41" }} value={filterTag} onChange={(e) => { setFilterTag(e.target.value); setPage(0); }}>
-                  <option value="">All classifieds</option>
-                  {CLASSIFIED_CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
+          <div className="fh-s">
+            <i>🔍</i>
+            <input placeholder={`Search ${title}`} value={search} onChange={(e) => setSearch(e.target.value)} />
+            {search ? (
+              <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>
+                ✕
+              </button>
+            ) : null}
+          </div>
+          <div className="fh-pills">
+            <button type="button" className={filter === "all" ? "on" : ""} onClick={() => setFilter("all")}>
+              All
+            </button>
+            <button type="button" className={filter === "new" ? "on" : ""} onClick={() => setFilter("new")}>
+              New{newCount > 0 ? ` · ${newCount}` : ""}
+            </button>
+            <button type="button" className={filter === "mine" ? "on" : ""} onClick={() => setFilter("mine")}>
+              Mine
+            </button>
+          </div>
+          {category === "CLASSIFIEDS" && (
+            <select className="fa-fld" style={{ borderColor: "#3d4a41", flex: "0 0 auto" }} value={filterTag} onChange={(e) => setFilterTag(e.target.value)}>
+              <option value="">All classifieds</option>
+              {CLASSIFIED_CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
           )}
-          <div className="fa-list">
+          <div className="fa-list" style={{ paddingBottom: 72 }}>
             {loading ? (
               <div className="fa-empty">Loading…</div>
-            ) : rows.length === 0 ? (
-              <div className="fa-empty">{search || filterTag ? "Nothing matches that search." : "No topics yet. Be the first to start one."}</div>
+            ) : shown.length === 0 ? (
+              <div className="fa-empty">
+                {search || filterTag || filter !== "all" ? "Nothing matches that." : "No topics yet. Be the first to start one."}
+              </div>
             ) : (
-              rows.map((t) => {
-                const sp = splitTag(t.title);
-                const rules = t.id === RULES_ID;
-                const count = rules ? 0 : t._count.posts;
-                return (
-                  <button key={t.id} type="button" className={`fa-row${t.pinned ? " pin" : ""}`} onClick={() => openTopic(t.id)}>
-                    <div className={`fa-av${t.pinned ? " st" : ""}`}>{t.pinned ? "📌" : t.locked ? "🔒" : t.author.username.slice(0, 1).toUpperCase()}</div>
-                    <div className="fa-rm">
-                      <div className="fa-rt">
-                        {t.locked && !t.pinned ? <span className="fa-tag l">Locked</span> : null}
-                        {sp.tag ? <span className="fa-tag">{sp.tag}</span> : null}
-                        {sp.text}
-                                              </div>
-                      <div className="fa-rb">
-                        <u>{rules ? "Staff" : t.author.username}</u>
-                        {rules ? " · pinned" : ` · ${ago(t.updatedAt)}`}
+              <div className="fh-g">
+                                {shown.map((t) => {
+                  const sp = splitTag(t.title);
+                  const rules = t.id === RULES_ID;
+                  const count = rules ? 0 : t._count.posts;
+                  return (
+                    <button key={t.id} type="button" className={`fh-r${t.pinned ? " pin" : ""}`} onClick={() => openTopic(t.id)}>
+                      <div className={`fa-av${t.pinned ? " st" : ""}`}>{t.pinned ? "📌" : t.locked ? "🔒" : t.author.username.slice(0, 1).toUpperCase()}</div>
+                      <div className="fh-m">
+                        <div className="fh-n">
+                          {t.locked && !t.pinned ? <span className="fa-tag l">Locked</span> : null}
+                          {sp.tag ? <span className="fa-tag">{sp.tag}</span> : null}
+                          {sp.text}
+                        </div>
+                        <div className="fh-sub">
+                          {rules ? "Staff · pinned" : `${t.author.username} · ${ago(t.updatedAt)}`}
+                        </div>
                       </div>
-                    </div>
-                    {!rules && (
-                      <div className={`fa-bub${count >= 20 ? " hot" : ""}`}>
-                        <i>💬</i>
-                        {count}
-                      </div>
-                    )}
-                  </button>
-                );
-              })
+                      {isNew(t) ? <span className="fh-dot" /> : null}
+                      {!rules && (
+                        <div className="fh-c">
+                          <b>{count}</b>replies
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             )}
           </div>
-          <div className="fa-foot">
-            <button type="button" className="fa-pg on" disabled={pageNo === 0} onClick={() => setPage(pageNo - 1)} aria-label="Previous page">
-              ‹
-            </button>
-            <button type="button" className="fa-go" onClick={() => setView("new")}>
-              + New topic
-            </button>
-            <button type="button" className="fa-pg on" disabled={pageNo >= pages - 1} onClick={() => setPage(pageNo + 1)} aria-label="Next page">
-              ›
-            </button>
-          </div>
-          <div className="fa-pn">
-            Page {pageNo + 1} of {pages}
-          </div>
+          <button type="button" className="fh-fab" aria-label="New topic" onClick={() => setView("new")}>
+            +
+          </button>
         </>
       )}
 
@@ -750,8 +889,7 @@ export function ForumBoardApp({
           </div>
         </>
       )}
-
-      {view === "thread" && selected && (
+            {view === "thread" && selected && (
         <>
           <div className="fa-tb">
             <div className="k">
@@ -764,7 +902,7 @@ export function ForumBoardApp({
               {selected.id === RULES_ID ? "Read before you post" : `${selected._count.posts} ${selected._count.posts === 1 ? "reply" : "replies"} · started ${ago(selected.createdAt)}`}
             </div>
           </div>
-          <div className="fa-list">
+          <div className="fa-list" ref={threadRef}>
             {postRows.map((p) => {
               const rules = selected.id === RULES_ID;
               const st = p.isOp && (rules || false);
@@ -810,19 +948,6 @@ export function ForumBoardApp({
               );
             })}
           </div>
-          {postPages > 1 && (
-            <div className="fa-foot" style={{ padding: "0 0 2px", gap: 6 }}>
-              <button type="button" className="fa-pg on" style={{ width: 34, height: 34, fontSize: 16 }} disabled={postPageNo === 0} onClick={() => setPostPage(postPageNo - 1)} aria-label="Earlier posts">
-                ‹
-              </button>
-              <div className="fa-pn" style={{ flex: 1, margin: 0, padding: 0 }}>
-                Posts {postPageNo * POST_PER + 1} to {Math.min(items.length, postPageNo * POST_PER + POST_PER)} of {items.length}
-              </div>
-              <button type="button" className="fa-pg on" style={{ width: 34, height: 34, fontSize: 16 }} disabled={postPageNo >= postPages - 1} onClick={() => setPostPage(postPageNo + 1)} aria-label="Later posts">
-                ›
-              </button>
-            </div>
-          )}
           {tray && (
             <div className="fa-tray">
               <div className="fa-sm">
