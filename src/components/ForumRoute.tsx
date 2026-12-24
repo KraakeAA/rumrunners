@@ -2,6 +2,8 @@
 
 import ForumBoard from "@/components/ForumBoard";
 import { useGame } from "@/components/GameContext";
+import { ForumBoardApp, ForumHubApp } from "@/components/ForumApp";
+import { useIsApp } from "@/lib/useIsApp";
 
 export type ForumPage =
   | "Classifieds"
@@ -37,8 +39,10 @@ const titleBarStyle = {
 // The forums: the list at /forums and each board on its own page.
 export default function ForumRoute({ page }: { page: ForumPage }) {
   const g = useGame();
+  const isApp = useIsApp();
 
   if (page === "Forums") {
+    if (isApp) return <ForumHubApp onGo={g.go} onBack={() => g.go("Home")} />;
     return (
       <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", display: "grid", gap: 6 }}>
         <div style={titleBarStyle}>Forums</div>
@@ -63,6 +67,9 @@ export default function ForumRoute({ page }: { page: ForumPage }) {
   }
 
   const board = BOARDS[page];
+  if (isApp) {
+    return <ForumBoardApp key={board.category} category={board.category} title={board.title} isAdmin={g.isAdmin} playerId={g.playerId} onBack={() => g.go("Forums")} />;
+  }
   return (
     <ForumBoard
       category={board.category}
