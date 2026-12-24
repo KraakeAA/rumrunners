@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { GIFT_SUPPLIES } from "@/lib/forumgift";
 import { useAppFit } from "@/lib/useAppFit";
 import { useIsApp } from "@/lib/useIsApp";
+import { setGameUrl } from "@/lib/gameurl";
 import { GameChat } from "@/components/GameChat";
 
 // The Game Room: Russian roulette hosted by an admin. A list of games, a game that everyone can watch, and the host's create screen.
@@ -132,11 +133,15 @@ async function post(payload: Record<string, unknown>) {
   return { ok: r.ok, data: d as { error?: string; message?: string; id?: string } };
 }
 
-export function RussianRouletteApp({ onBack }: { onBack: () => void }) {
+export function RussianRouletteApp({ onBack, initialId = "" }: { onBack: () => void; initialId?: string }) {
   const isApp = useIsApp();
   const { ref, h } = useAppFit();
-  const [view, setView] = useState<"list" | "game" | "new">("list");
-  const [openId, setOpenId] = useState("");
+  const [view, setView] = useState<"list" | "game" | "new">(initialId ? "game" : "list");
+  const [openId, setOpenId] = useState(initialId);
+  // The address follows the game, so a refresh comes back to the same one.
+  useEffect(() => {
+    setGameUrl("roulette", view === "game" ? openId : "");
+  }, [view, openId]);
   const [games, setGames] = useState<Game[] | null>(null);
   const [game, setGame] = useState<Game | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -158,7 +163,8 @@ export function RussianRouletteApp({ onBack }: { onBack: () => void }) {
     const t = window.setInterval(() => setNow(Date.now()), 250);
     return () => window.clearInterval(t);
   }, []);
-    const loadList = useCallback(async () => {
+
+  const loadList = useCallback(async () => {
     try {
       const r = await fetch("/api/russianroulette", { cache: "no-store" });
       const d = await r.json().catch(() => ({}));
@@ -263,7 +269,6 @@ export function RussianRouletteApp({ onBack }: { onBack: () => void }) {
     </div>
   );
 }
-
 function Badge({ g }: { g: Game }) {
   if (g.status === "live") return <span className="gr-bd live">● LIVE</span>;
   if (g.status === "lobby") return <span className="gr-bd ok">OPEN {g.taken}/{g.seatCount}</span>;
@@ -327,7 +332,7 @@ function List({ games, isAdmin, open, onNew }: { games: Game[]; isAdmin: boolean
               <button key={g.id} type="button" className="gr-r" onClick={() => open(g.id)}>
                 <span className="gr-ic">👑</span>
                 <div className="m">
-                                    <div className="n">{g.title}</div>
+                  <div className="n">{g.title}</div>
                   <div className="s">Survivor {g.winnerName ?? "none"} · {g.seatCount} players</div>
                 </div>
                 <div className="cnt">
@@ -397,7 +402,6 @@ function NewGame({ busy, onCreate }: { busy: boolean; onCreate: (p: Record<strin
     </div>
   );
 }
-
 function GameScreen({
   g,
   isAdmin,
@@ -467,7 +471,7 @@ function GameScreen({
   return (
     <div className="gr-sc">
       {flash && flash.k === "bang" ? (
-              <div className="gr-flash bang">
+        <div className="gr-flash bang">
           <b>BANG</b>
           <span>{flash.name} is dead</span>
         </div>
