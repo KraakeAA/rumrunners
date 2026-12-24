@@ -7,6 +7,7 @@ import ImagePicker from "@/components/ImagePicker";
 import AchievementBadge from "@/components/AchievementBadge";
 import AchTip from "@/components/AchTip";
 import ProfileEditApp, { type EditSaved } from "@/components/ProfileEditApp";
+import { FriendsApp, AccountApp, SettingsApp, ReferralsApp, TimersApp } from "@/components/ProfileTabsApp";
 import { useIsApp } from "@/lib/useIsApp";
 import type { Tier } from "@/lib/achievements";
 
@@ -147,7 +148,7 @@ export default function ProfileEditor() {
     } catch {
       setGood(false);
       setMsg("Could not reach the server.");
-      return false;
+            return false;
     } finally {
       setBusy(false);
     }
@@ -189,7 +190,7 @@ export default function ProfileEditor() {
           <div style={{ ...cell, textAlign: "center", color: good ? "#7fe08f" : "#f09a8c" }}>{msg}</div>
         )}
 
-        <div style={isApp ? { display: "flex", gap: 6, overflowX: "auto", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", paddingBottom: 2 } : { display: "flex", flexWrap: "wrap", gap: 4, marginBottom: 6 }}>
+        <div style={isApp ? { display: "flex", gap: 2, overflowX: "auto", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", borderBottom: "1px solid #1f2a22" } : { display: "flex", flexWrap: "wrap", gap: 4, marginBottom: 6 }}>
           {TABS.map((t) => (
             <button
               key={t}
@@ -198,18 +199,20 @@ export default function ProfileEditor() {
                 setMsg("");
               }}
               style={
-                                isApp
+                isApp
                   ? {
                       flex: "0 0 auto",
-                      padding: "6px 14px",
+                      padding: "8px 11px 9px",
                       fontSize: 13,
                       fontFamily: "Arial, Helvetica, sans-serif",
                       cursor: "pointer",
                       whiteSpace: "nowrap",
-                      color: tab === t ? "#fff" : "#b7ad93",
-                      background: tab === t ? "linear-gradient(180deg,#35503f,#25382e)" : "#101713",
-                      border: tab === t ? "1px solid #e4c482" : "1px solid #6b5d3a",
-                      borderRadius: 99
+                      color: tab === t ? "#e9d49a" : "#7d8478",
+                      background: "none",
+                      border: 0,
+                      borderBottom: tab === t ? "2px solid #c9a959" : "2px solid transparent",
+                      marginBottom: -1,
+                      borderRadius: 0
                     }
                   : {
                       padding: "4px 10px",
@@ -222,16 +225,22 @@ export default function ProfileEditor() {
                     }
               }
             >
-              {t}
+              {isApp && t === "Notifications" ? "Settings" : t}
             </button>
           ))}
         </div>
 
-        {tab === "Friends" && <FriendsTab />}
-        {tab === "Timers" && <TimersTab />}
-        {tab === "Referrals" && <ReferralTab />}
+        {tab === "Friends" && isApp && <FriendsApp />}
+        {tab === "Timers" && isApp && <TimersApp />}
+        {tab === "Referrals" && isApp && <ReferralsApp />}
+        {tab === "Notifications" && isApp && <SettingsApp />}
+        {tab === "Account" && isApp && <AccountApp />}
 
-        {tab === "Notifications" && (
+        {tab === "Friends" && !isApp && <FriendsTab />}
+        {tab === "Timers" && !isApp && <TimersTab />}
+        {tab === "Referrals" && !isApp && <ReferralTab />}
+
+        {tab === "Notifications" && !isApp && (
           <section>
             <div style={bar}>In-game Notifications</div>
             <div style={{ ...cell, textAlign: "center", color: "#d4cab2" }}>
@@ -289,7 +298,7 @@ export default function ProfileEditor() {
               value={status}
               onChange={(e) => setStatus(e.target.value)}
             />
-            <select style={field} value={mins} onChange={(e) => setMins(Number(e.target.value))}>
+                        <select style={field} value={mins} onChange={(e) => setMins(Number(e.target.value))}>
               {DURATIONS.map((x) => (
                 <option key={x.minutes} value={x.minutes}>
                   {x.label}
@@ -398,7 +407,7 @@ export default function ProfileEditor() {
                     >
                       <AchievementBadge file={a.file} tier={a.tier} size={44} dim={!a.earned} />
                       {a.name}
-                                          </button>
+                    </button>
                   </AchTip>
                 );
               })}
@@ -412,7 +421,7 @@ export default function ProfileEditor() {
         </section>
           </>
         )}
-        {tab === "Account" && (
+        {tab === "Account" && !isApp && (
           <>
             <section>
               <div style={bar}>Account</div>
@@ -429,7 +438,7 @@ export default function ProfileEditor() {
                 {info && !info.verified && (
                   <button
                     className="button"
-                    style={{ ...blue, opacity: busy || left > 0 ? 0.6 : 1 }}
+                                        style={{ ...blue, opacity: busy || left > 0 ? 0.6 : 1 }}
                     disabled={busy || left > 0}
                     onClick={async () => {
                       await post("/api/auth/verify/send", {});
