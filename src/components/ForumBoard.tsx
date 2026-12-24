@@ -5,7 +5,8 @@ import ImagePicker from "@/components/ImagePicker";
 import { withImages } from "@/lib/imgtags";
 import { bbNodes } from "@/lib/bbcode";
 import { RULES_BODY, RULES_ID, RULES_TITLE } from "@/lib/forumrules";
-import { GIFT_SUPPLIES, type GiftKind, type GiftView } from "@/lib/forumgift";
+import { type GiftInput, type GiftView } from "@/lib/forumgift";
+import { DropCard, DropComposer } from "@/components/DropUI";
 
 export type ForumCategory = "OFFICIAL" | "CLASSIFIEDS" | "OFF_TOPIC" | "SUGGESTIONS" | "CREW";
 
@@ -15,6 +16,7 @@ type Post = {
   body: string;
   createdAt: string;
   author: { username: string };
+  gift?: GiftView | null;
 };
 
 export type ForumTopic = Topic;
@@ -196,7 +198,7 @@ export function GiftCard({ gift, busy, onClaim }: { gift: GiftView; busy: boolea
           type="button"
           disabled={busy}
           onClick={onClaim}
-          style={{
+                    style={{
             padding: "5px 12px",
             border: "2px solid #e4c04d",
             borderRadius: 14,
@@ -213,7 +215,7 @@ export function GiftCard({ gift, busy, onClaim }: { gift: GiftView; busy: boolea
           Claim now
         </button>
       )}
-          </div>
+    </div>
   );
 }
 
@@ -416,7 +418,7 @@ function withSmileys(text: string, keyBase: string): ReactNode[] {
     const inner = bold ? bold[1] : chunk;
     const parts = inner.split(/(:(?:smile|sad|shock|tongue|unsure|nerd|grin|happy|cool|laugh|up|down):)/g).map((part, i) => {
       const m = /^:(\w+):$/.exec(part);
-      if (m && (SMILEYS as readonly string[]).includes(m[1])) return <Smiley key={`${keyBase}-${c}-${i}`} name={m[1] as SmileyName} size={15} />;
+            if (m && (SMILEYS as readonly string[]).includes(m[1])) return <Smiley key={`${keyBase}-${c}-${i}`} name={m[1] as SmileyName} size={15} />;
       return <span key={`${keyBase}-${c}-${i}`}>{part}</span>;
     });
     return bold ? [<strong key={`${keyBase}-b${c}`}>{parts}</strong>] : parts;
@@ -428,6 +430,7 @@ const nth = (n: number) => {
   if (t >= 11 && t <= 13) return `${n}th`;
   return `${n}${["th", "st", "nd", "rd"][n % 10 > 3 ? 0 : n % 10]}`;
 };
+
 // "Nov 20th, 2026 10:41:51 AM", UK time.
 export const stamp = (value: string) => {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -511,9 +514,9 @@ export default function ForumBoard({
   const [postPage, setPostPage] = useState(0);
   // Admins only: an item to put on a new topic for players to claim.
   const [giftOn, setGiftOn] = useState(false);
-  const [giftKind, setGiftKind] = useState<GiftKind>("supply");
-  const [giftKey, setGiftKey] = useState<string>("lootbox");
-  const [giftAmount, setGiftAmount] = useState("1");
+  const [giftItems, setGiftItems] = useState<GiftInput[]>([]);
+  const [rGiftOn, setRGiftOn] = useState(false);
+  const [rGiftItems, setRGiftItems] = useState<GiftInput[]>([]);
   const [claimNote, setClaimNote] = useState("");
   const topicRef = useRef<HTMLDivElement>(null);
   // The first time a forum loads, the Forum Rules open by themselves (without scrolling), so the reply box is ready at the top.
@@ -618,9 +621,7 @@ export default function ForumBoard({
           category,
           title: category === "CLASSIFIEDS" && newTag ? `[${newTag}] ${subject.trim()}` : subject,
           body,
-          ...(giftOn
-            ? { gift: { kind: giftKind, key: giftKind === "supply" ? giftKey : null, amount: Number(giftAmount) } }
-            : {})
+          ...(giftOn && giftItems.length ? { gift: { items: giftItems } } : {})
         })
       });
       const d = await r.json().catch(() => ({}));
@@ -632,25 +633,25 @@ export default function ForumBoard({
       setBody("");
       setNewTag("");
       setGiftOn(false);
-      setGiftAmount("1");
+      setGiftItems([]);
       setShowNew(false);
       setPage(0);
       await loadTopics();
       if (d.topic?.id) await openTopic(d.topic.id);
-    } catch {
+          } catch {
       setError("Unable to connect. Please try again.");
     } finally {
       setBusy(false);
     }
-      }
+  }
 
-  async function claimGift() {
-    if (!selected?.gift) return;
+  async function claimGift(giftId: string) {
+    if (!selected) return;
     setBusy(true);
     setError("");
     setClaimNote("");
     try {
-      const r = await fetch(`/api/forum/gift/${selected.id}`, { method: "POST" });
+      const r = await fetch(`/api/forum/drop/${giftId}`, { method: "POST" });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {
         setError(d.error || "Could not claim this.");
@@ -680,7 +681,7 @@ export default function ForumBoard({
       const r = await fetch(`/api/forum/${selected.id}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body: reply })
+        body: JSON.stringify({ body: reply, ...(rGiftOn && rGiftItems.length ? { gift: { items: rGiftItems } } : {}) })
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {
@@ -688,6 +689,8 @@ export default function ForumBoard({
         return;
       }
       setReply("");
+      setRGiftOn(false);
+      setRGiftItems([]);
       await openTopic(selected.id);
       await loadTopics();
     } catch {
@@ -782,7 +785,7 @@ export default function ForumBoard({
     }
   }
 
-  const postCard = (key: string, n: number, author: string, text: string, when: string, del?: () => void) => (
+  const postCard = (key: string, n: number, author: string, text: string, when: string, del?: () => void, gift?: GiftView | null) => (
     <div key={key} style={{ border: "1px solid #6b5d3a", background: "#1f2a25", marginBottom: 8 }}>
       <div
         style={{
@@ -840,6 +843,7 @@ export default function ForumBoard({
       <div style={{ padding: "7px 8px", whiteSpace: "pre-wrap", wordBreak: "break-word", fontSize: SIZE.body, lineHeight: 1.35, color: "#e8dfc8" }}>
         {renderBody(text)}
       </div>
+      {gift && <div style={{ padding: "0 8px 6px" }}><DropCard gift={gift} busy={busy} onClaim={() => claimGift(gift.id)} title="BONUS DROP" /></div>}
       <div style={{ margin: "0 4px 4px", padding: "5px 8px", textAlign: "right", fontSize: SIZE.small, color: "#9a937d", background: "#17201c" }}>
         {when}
       </div>
@@ -850,14 +854,14 @@ export default function ForumBoard({
   // last. The topic itself (its author's opening post) sits above them.
   const thread = selected
     ? selected.posts
-        .map((p, i) => ({ id: p.id, authorId: p.authorId, n: i + 1, author: p.author.username, text: p.body, at: p.createdAt }))
+        .map((p, i) => ({ id: p.id, authorId: p.authorId, n: i + 1, author: p.author.username, text: p.body, at: p.createdAt, gift: p.gift ?? null }))
         .reverse()
     : [];
   const postPages = Math.max(1, Math.ceil(thread.length / POSTS_PER_PAGE));
-  const postPageNo = Math.min(postPage, postPages - 1);
+    const postPageNo = Math.min(postPage, postPages - 1);
   const postRows = thread.slice(postPageNo * POSTS_PER_PAGE, postPageNo * POSTS_PER_PAGE + POSTS_PER_PAGE);
     // The crew forum shows nothing until the server has said whether you are in a crew, so a non-member never sees the board flash up.
-    if (category === "CREW" && !checked) {
+  if (category === "CREW" && !checked) {
     return <div style={{ minHeight: 260 }} />;
   }
 
@@ -905,14 +909,19 @@ export default function ForumBoard({
                   onChange={(e) => setReply(e.target.value)}
                                     style={{ ...whiteBox, minHeight: 96 }}
                 />
+                {(staff >= 3 || isAdmin) && (
+                  <div style={{ margin: "6px 4px" }}>
+                    <DropComposer on={rGiftOn} setOn={setRGiftOn} items={rGiftItems} setItems={setRGiftItems} />
+                  </div>
+                )}
                 <div style={{ margin: "0 4px" }}>
                   <ImagePicker
                     onInsert={(t) => setReply((cur) => `${cur}${cur && !cur.endsWith("\n") ? "\n" : ""}${t}\n`)}
                     right={
                       <button
                         type="button"
-                        style={{ ...blueButton, opacity: busy || !reply.trim() ? 0.55 : 1 }}
-                        disabled={busy || !reply.trim()}
+                        style={{ ...blueButton, opacity: busy || !reply.trim() || (rGiftOn && rGiftItems.length === 0) ? 0.55 : 1 }}
+                        disabled={busy || !reply.trim() || (rGiftOn && rGiftItems.length === 0)}
                         onClick={sendReply}
                       >
                         Post
@@ -974,49 +983,8 @@ export default function ForumBoard({
               </>
             )}
             {(staff >= 3 || isAdmin) && (
-              <div style={{ margin: "0 0 8px", padding: 6, border: "1px solid #6b5d3a", background: "#17201c" }}>
-                <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: SIZE.name, color: "#f2cf5a", fontWeight: 700 }}>
-                  <input type="checkbox" checked={giftOn} onChange={(e) => setGiftOn(e.target.checked)} />
-                  Add item for players to claim
-                </label>
-                {giftOn && (
-                  <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", alignItems: "center", gap: "6px 8px", marginTop: 6, fontSize: SIZE.name, color: "#d4cab2" }}>
-                    <span>Give:</span>
-                    <select
-                      aria-label="What to give"
-                      value={giftKind === "supply" ? `supply:${giftKey}` : giftKind}
-                      onChange={(e) => {
-                        const v = e.target.value;
-                        if (v.startsWith("supply:")) {
-                          setGiftKind("supply");
-                          setGiftKey(v.slice(7));
-                        } else {
-                          setGiftKind(v as GiftKind);
-                        }
-                      }}
-                      style={{ ...pill, height: 28 }}
-                    >
-                      {GIFT_SUPPLIES.map((x) => (
-                        <option key={x.key} value={`supply:${x.key}`}>
-                                                    {x.name}
-                        </option>
-                      ))}
-                      <option value="cash">Cash (£)</option>
-                      <option value="bullets">Bullets</option>
-                      <option value="gold">Gold (head admin only)</option>
-                    </select>
-                    <span>{giftKind === "supply" ? "How many:" : "Amount:"}</span>
-                    <input
-                      aria-label="Amount"
-                      inputMode="numeric"
-                      value={giftAmount}
-                      onChange={(e) => setGiftAmount(e.target.value.replace(/[^0-9]/g, ""))}
-                      style={{ ...field, height: 28 }}
-                    />
-                    <span />
-                    <span style={{ fontSize: SIZE.small, color: "#9a937d" }}>Every player can claim it once.</span>
-                  </div>
-                )}
+              <div style={{ margin: "0 0 8px" }}>
+                <DropComposer on={giftOn} setOn={setGiftOn} items={giftItems} setItems={setGiftItems} />
               </div>
             )}
             <ImagePicker
@@ -1029,7 +997,7 @@ export default function ForumBoard({
                   <button
                     type="button"
                     style={{ ...blueButton, opacity: busy || subject.trim().length < 4 || body.trim().length < 3 ? 0.55 : 1 }}
-                    disabled={busy || subject.trim().length < 4 || body.trim().length < 3 || (giftOn && !Number(giftAmount))}
+                    disabled={busy || subject.trim().length < 4 || body.trim().length < 3 || (giftOn && giftItems.length === 0)}
                     onClick={createTopic}
                   >
                     Post
@@ -1072,7 +1040,7 @@ export default function ForumBoard({
             {CLASSIFIED_CATEGORIES.map((c) => (
               <option key={c} value={c}>
                 {c}
-                              </option>
+              </option>
             ))}
           </select>
         </div>
@@ -1090,7 +1058,7 @@ export default function ForumBoard({
             <button
               key={t.id}
               type="button"
-              onClick={() => openTopic(t.id)}
+                            onClick={() => openTopic(t.id)}
               style={{
                 display: "flex",
                 width: "100%",
@@ -1190,7 +1158,7 @@ export default function ForumBoard({
                 </a>{" "}
                 <button
                   type="button"
-                  aria-label={`Quote ${selected.author.username}`}
+                                    aria-label={`Quote ${selected.author.username}`}
                   title="Quote"
                   onClick={() => quote(selected.author.username, selected.body)}
                   style={{ ...linkButton, textDecoration: "none", color: "#cfc6ad", padding: "4px 2px" }}
@@ -1211,7 +1179,7 @@ export default function ForumBoard({
             <div style={{ padding: "7px 8px", whiteSpace: "pre-wrap", wordBreak: "break-word", fontSize: SIZE.body, lineHeight: 1.35, color: "#e8dfc8" }}>
               {renderBody(selected.body)}
             </div>
-            {selected.gift && <GiftCard gift={selected.gift} busy={busy} onClaim={claimGift} />}
+            {selected.gift && <div style={{ padding: "0 8px 6px" }}><DropCard gift={selected.gift} busy={busy} onClaim={() => claimGift(selected.gift!.id)} /></div>}
             {claimNote && <div style={{ margin: "0 4px 6px", fontSize: SIZE.name, color: "#8fdf9a", textAlign: "center" }}>{claimNote}</div>}
             {selected.id !== RULES_ID && (
               <div style={{ margin: "0 4px 4px", padding: "5px 8px", textAlign: "right", fontSize: SIZE.small, color: "#9a937d", background: "#17201c" }}>
@@ -1221,7 +1189,7 @@ export default function ForumBoard({
           </div>
 
           {postRows.map((p) =>
-            postCard(p.id, p.n, p.author, p.text, stamp(p.at), canDeletePost(p.authorId) ? () => deletePost(p.id, p.author) : undefined)
+            postCard(p.id, p.n, p.author, p.text, stamp(p.at), canDeletePost(p.authorId) ? () => deletePost(p.id, p.author) : undefined, p.gift)
           )}
 
           {postPages > 1 && (
