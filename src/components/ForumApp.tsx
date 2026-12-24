@@ -25,6 +25,7 @@ const LIST_PER = 7;
 const POST_PER = 5;
 
 const CSS = `
+.fa.emb{flex:1;min-height:0;max-width:none;margin:0;width:100%}
 .fa{position:relative;display:flex;flex-direction:column;gap:8px;box-sizing:border-box;overflow:hidden;font-family:Georgia,"Times New Roman",serif;color:#f1e8d3;transition:opacity .15s ease-out;max-width:520px;margin:0 auto}
 .fa button,.fa textarea,.fa input,.fa select{font-family:inherit;-webkit-tap-highlight-color:transparent}
 .fa-hd{position:relative;display:flex;align-items:center;justify-content:center;padding:7px 12px 8px;border:1.5px solid #a08340;border-radius:14px;background:linear-gradient(180deg,#34291a,#14110a);box-shadow:0 0 12px rgba(176,144,74,.25);flex:0 0 auto;min-height:34px;box-sizing:border-box}
@@ -148,7 +149,7 @@ export function ForumHubApp({ onGo, onBack }: { onGo: (page: string) => void; on
 
   useEffect(() => {
     let live = true;
-        (async () => {
+    (async () => {
       const out: Record<string, Summary> = {};
       await Promise.all(
         HUB.map(async (f) => {
@@ -197,7 +198,7 @@ export function ForumHubApp({ onGo, onBack }: { onGo: (page: string) => void; on
         <span className="t">Forums</span>
       </div>
       <div className="fa-strip">
-        <i>💬</i>
+                <i>💬</i>
         <div>
           <b>The talk of the town</b>
           <br />
@@ -254,13 +255,15 @@ export function ForumBoardApp({
   title,
   isAdmin,
   playerId,
-  onBack
+  onBack,
+  embedded = false
 }: {
   category: ForumCategory;
   title: string;
   isAdmin: boolean;
   playerId: string;
   onBack: () => void;
+  embedded?: boolean;
 }) {
   const { ref, h } = useAppFit();
   const [topics, setTopics] = useState<ForumTopic[]>([]);
@@ -328,7 +331,7 @@ export function ForumBoardApp({
       try {
         localStorage.setItem(seenKey(category), String(Date.now()));
       } catch {}
-          } catch (e) {
+    } catch (e) {
       say(e instanceof Error ? e.message : "Could not load the forum.");
     } finally {
       setLoading(false);
@@ -415,7 +418,7 @@ export function ForumBoardApp({
     } catch {
       say("Unable to connect. Please try again.");
     } finally {
-      setBusy(false);
+            setBusy(false);
     }
   }
 
@@ -508,7 +511,7 @@ export function ForumBoardApp({
   const report = (author: string, text: string) => {
     const q = new URLSearchParams({ report: author, quote: text.slice(0, 300) });
     window.location.href = `/helpdesk?${q.toString()}`;
-      };
+  };
 
   const canDeletePost = (authorId: string) => staff >= 1 || isAdmin || (category === "CREW" && leader) || authorId === playerId;
   const canMod = (t: ForumTopic) => t.id !== RULES_ID && (staff >= 1 || isAdmin || leader || t.authorId === playerId);
@@ -560,9 +563,9 @@ export function ForumBoardApp({
   const backLabel = view === "list" ? "‹ Forums" : `‹ ${title}`;
 
   return (
-    <div ref={ref} className="fa" style={{ height: h ?? undefined, opacity: h ? 1 : 0 }}>
+    <div ref={ref} className={`fa${embedded ? " emb" : ""}`} style={embedded ? undefined : { height: h ?? undefined, opacity: h ? 1 : 0 }}>
       <style>{CSS}</style>
-      <div className="fa-hd">
+      <div className="fa-hd" style={embedded && view === "list" ? { display: "none" } : undefined}>
         <button type="button" className="b" onClick={goBack}>
           {backLabel}
         </button>
@@ -602,7 +605,7 @@ export function ForumBoardApp({
 
       {view === "list" && (
         <>
-          {searchOpen && (
+          {(searchOpen || embedded) && (
             <div className="fa-f">
               <input className="fa-fld" style={{ borderColor: "#3d4a41" }} placeholder="Search topics" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} />
               {category === "CLASSIFIEDS" && (
@@ -635,7 +638,7 @@ export function ForumBoardApp({
                         {t.locked && !t.pinned ? <span className="fa-tag l">Locked</span> : null}
                         {sp.tag ? <span className="fa-tag">{sp.tag}</span> : null}
                         {sp.text}
-                      </div>
+                                              </div>
                       <div className="fa-rb">
                         <u>{rules ? "Staff" : t.author.username}</u>
                         {rules ? " · pinned" : ` · ${ago(t.updatedAt)}`}
@@ -688,7 +691,7 @@ export function ForumBoardApp({
               </>
             )}
             <div className="fa-lab">Message</div>
-                        <textarea className="fa-fld ta" value={body} maxLength={5000} onChange={(e) => setBody(e.target.value)} />
+            <textarea className="fa-fld ta" value={body} maxLength={5000} onChange={(e) => setBody(e.target.value)} />
             {(staff >= 3 || isAdmin) && (
               <div className="fa-gift">
                 <label>
