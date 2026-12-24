@@ -17,6 +17,7 @@ type Post = {
   author: { username: string };
 };
 
+export type ForumTopic = Topic;
 type Topic = {
   id: string;
   authorId: string;
@@ -34,7 +35,7 @@ type Topic = {
 };
 
 // The built-in Forum Rules: always pinned and locked, never stored in the database.
-const RULES_TOPIC: Topic = {
+export const RULES_TOPIC: Topic = {
   id: RULES_ID,
   authorId: "",
   category: "OFFICIAL",
@@ -145,7 +146,7 @@ const pill: CSSProperties = {
 };
 
 // A gift an admin put on the topic, with its Claim now button.
-function GiftCard({ gift, busy, onClaim }: { gift: GiftView; busy: boolean; onClaim: () => void }) {
+export function GiftCard({ gift, busy, onClaim }: { gift: GiftView; busy: boolean; onClaim: () => void }) {
   const [bad, setBad] = useState(false);
   const isTile = gift.kind === "supply";
   return (
@@ -212,13 +213,13 @@ function GiftCard({ gift, busy, onClaim }: { gift: GiftView; busy: boolean; onCl
           Claim now
         </button>
       )}
-    </div>
+          </div>
   );
 }
 
 // Classifieds topics carry their category in the title, as "[Cars] Selling my Ford".
-const CLASSIFIED_CATEGORIES = ["Gold", "Crew", "Pictures & Music", "Casino", "Cars", "Organized Crime", "Mission Requests", "Other"];
-function splitTag(title: string): { tag: string; text: string } {
+export const CLASSIFIED_CATEGORIES = ["Gold", "Crew", "Pictures & Music", "Casino", "Cars", "Organized Crime", "Mission Requests", "Other"];
+export function splitTag(title: string): { tag: string; text: string } {
   const m = /^\[([^\]]{1,30})\]\s*(.*)$/.exec(title);
   if (m && CLASSIFIED_CATEGORIES.includes(m[1])) return { tag: m[1], text: m[2] };
   return { tag: "", text: title };
@@ -276,10 +277,10 @@ function ReportButton({ author, onClick, style }: { author: string; onClick: () 
 }
 
 // The forum smileys: yellow faces drawn here, typed into a post as :name:.
-const SMILEYS = ["smile", "sad", "shock", "tongue", "unsure", "nerd", "grin", "happy", "cool", "laugh", "up", "down"] as const;
+export const SMILEYS = ["smile", "sad", "shock", "tongue", "unsure", "nerd", "grin", "happy", "cool", "laugh", "up", "down"] as const;
 type SmileyName = (typeof SMILEYS)[number];
 
-function Smiley({ name, size = 20 }: { name: SmileyName; size?: number }) {
+export function Smiley({ name, size = 20 }: { name: SmileyName; size?: number }) {
   const ink = "#3a2400";
   const defs = (
     <defs>
@@ -427,9 +428,8 @@ const nth = (n: number) => {
   if (t >= 11 && t <= 13) return `${n}th`;
   return `${n}${["th", "st", "nd", "rd"][n % 10 > 3 ? 0 : n % 10]}`;
 };
-
 // "Nov 20th, 2026 10:41:51 AM", UK time.
-const stamp = (value: string) => {
+export const stamp = (value: string) => {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "Europe/London",
     month: "short",
@@ -445,7 +445,7 @@ const stamp = (value: string) => {
 };
 // Turns "[quote=Name]...text...[/quote]" (what the (Q) button adds) into speech bubbles.
 // The older "[Name wrote]" quotes still work too.
-function renderBody(text: string) {
+export function renderBody(text: string) {
     // Pictures first, then BB codes ([b], [color=red], [size=5], [center], [hr]...), then smileys and **bold** in the plain text.
   const sm = (t: string, k: string) =>
     withImages(t, (c, kk) => bbNodes(c, (x, xk) => withSmileys(x, `${kk}-${xk}`), kk), k).flat();
@@ -642,7 +642,7 @@ export default function ForumBoard({
     } finally {
       setBusy(false);
     }
-  }
+      }
 
   async function claimGift() {
     if (!selected?.gift) return;
@@ -857,7 +857,7 @@ export default function ForumBoard({
   const postPageNo = Math.min(postPage, postPages - 1);
   const postRows = thread.slice(postPageNo * POSTS_PER_PAGE, postPageNo * POSTS_PER_PAGE + POSTS_PER_PAGE);
     // The crew forum shows nothing until the server has said whether you are in a crew, so a non-member never sees the board flash up.
-  if (category === "CREW" && !checked) {
+    if (category === "CREW" && !checked) {
     return <div style={{ minHeight: 260 }} />;
   }
 
@@ -1072,7 +1072,7 @@ export default function ForumBoard({
             {CLASSIFIED_CATEGORIES.map((c) => (
               <option key={c} value={c}>
                 {c}
-              </option>
+                              </option>
             ))}
           </select>
         </div>
