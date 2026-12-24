@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
-import { giftImage, giftLabel, type GiftKind, type GiftView } from "@/lib/forumgift";
+import { dropView } from "@/lib/forumdrop";
+import type { GiftView } from "@/lib/forumgift";
 
 type Context = {
   params: Promise<{ topicId: string }>;
@@ -41,7 +42,8 @@ export async function GET(
           include: {
             author: {
               select: { username: true }
-            }
+            },
+            gift: true
           }
         },
         _count: {
@@ -72,22 +74,11 @@ export async function GET(
       topic.body = "(You have blocked this player, so their post is hidden.)";
     }
 
-    // A gift on the topic: what it is, how many have claimed it, and whether this player has had theirs.
+    // The drop on the topic, and on any replies: what is in it, how many have claimed it, and whether this player has had theirs.
     let gift: GiftView | null = null;
-    if (topic.gift) {
-      const g = topic.gift;
-      const had = mine ? await prisma.forumGiftClaim.findUnique({ where: { giftId_playerId: { giftId: g.id, playerId: mine.id } }, select: { id: true } }) : null;
-      gift = {
-        kind: g.kind as GiftKind,
-        key: g.key,
-        amount: g.amount,
-        label: giftLabel(g.kind, g.key, g.amount),
-        image: giftImage(g.kind, g.key),
-        claimed: g.claimed,
-        mine: !!had
-      };
-    }
-    return NextResponse.json({ topic: { ...topic, gift } });
+    if (topic.gift) gift = await dropView(topic.gift, mine?.id ?? null);
+    const posts = await Promise.all(topic.posts.map(async (p) => ({ ...p, gift: p.gift ? await dropView(p.gift, mine?.id ?? null) : null })));
+    return NextResponse.json({ topic: { ...topic, posts, gift } });
 
   } catch (error) {
     console.error("Forum thread loading error:", error);
