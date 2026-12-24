@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type TouchEvent } from "react";
 import { FriendsTab, TimersTab } from "@/components/ProfileTabs";
 import ReferralTab from "@/components/ReferralTab";
 import ImagePicker from "@/components/ImagePicker";
@@ -92,6 +92,32 @@ export default function ProfileEditor() {
   const [left, setLeft] = useState(0);
   const [pw, setPw] = useState({ current: "", next: "", confirm: "" });
   const [confirmClear, setConfirmClear] = useState(false);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+
+  // App only: swipe left or right to move between the tabs, and keep the open tab in view in the tab bar.
+  function swipeStart(e: TouchEvent) {
+    const t = e.touches[0];
+    const skip = (e.target as HTMLElement).closest("[data-noswipe],input,textarea,select,.pt-back,.pe-back");
+    touch.current = skip || !t ? null : { x: t.clientX, y: t.clientY };
+  }
+  function swipeEnd(e: TouchEvent) {
+    const s = touch.current;
+    touch.current = null;
+    const t = e.changedTouches[0];
+    if (!s || !t) return;
+    const dx = t.clientX - s.x;
+    const dy = t.clientY - s.y;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const next = TABS[TABS.indexOf(tab) + (dx < 0 ? 1 : -1)];
+    if (next) {
+      setTab(next);
+      setMsg("");
+    }
+  }
+  useEffect(() => {
+    if (!isApp) return;
+    document.querySelector('[data-tab-on="1"]')?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+  }, [tab, isApp]);
 
   useEffect(() => {
     fetch("/api/profile", { cache: "no-store" })
@@ -185,15 +211,16 @@ export default function ProfileEditor() {
 
   return (
     <div style={{ fontSize: 13 }}>
-      <div style={{ maxWidth: 560, margin: "0 auto", display: "grid", gap: 10 }}>
+      <div style={{ maxWidth: 560, margin: "0 auto", display: "grid", gap: 10 }} onTouchStart={isApp ? swipeStart : undefined} onTouchEnd={isApp ? swipeEnd : undefined}>
         {msg && (
           <div style={{ ...cell, textAlign: "center", color: good ? "#7fe08f" : "#f09a8c" }}>{msg}</div>
         )}
 
-        <div style={isApp ? { display: "flex", gap: 2, overflowX: "auto", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", borderBottom: "1px solid #1f2a22" } : { display: "flex", flexWrap: "wrap", gap: 4, marginBottom: 6 }}>
+        <div data-noswipe="1" style={isApp ? { display: "flex", gap: 0, overflowX: "auto", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", borderBottom: "1px solid #1f2a22" } : { display: "flex", flexWrap: "wrap", gap: 4, marginBottom: 6 }}>
           {TABS.map((t) => (
             <button
               key={t}
+              data-tab-on={tab === t ? "1" : undefined}
               onClick={() => {
                 setTab(t);
                 setMsg("");
@@ -201,9 +228,10 @@ export default function ProfileEditor() {
               style={
                 isApp
                   ? {
-                      flex: "0 0 auto",
-                      padding: "8px 11px 9px",
-                      fontSize: 13,
+                      flex: "1 1 auto",
+                      textAlign: "center",
+                      padding: "8px 4px 9px",
+                      fontSize: 12.5,
                       fontFamily: "Arial, Helvetica, sans-serif",
                       cursor: "pointer",
                       whiteSpace: "nowrap",
@@ -298,7 +326,7 @@ export default function ProfileEditor() {
               value={status}
               onChange={(e) => setStatus(e.target.value)}
             />
-                        <select style={field} value={mins} onChange={(e) => setMins(Number(e.target.value))}>
+            <select style={field} value={mins} onChange={(e) => setMins(Number(e.target.value))}>
               {DURATIONS.map((x) => (
                 <option key={x.minutes} value={x.minutes}>
                   {x.label}
@@ -321,7 +349,7 @@ export default function ProfileEditor() {
             Profile (View) ›
           </a>
           <div style={{ ...cell, background: "#17201c", textAlign: "center", color: "#d4cab2" }}>Quote</div>
-          <div style={{ ...cell, display: "grid", gap: 6 }}>
+                    <div style={{ ...cell, display: "grid", gap: 6 }}>
             <textarea
               style={{ ...field, minHeight: 90, resize: "vertical" }}
               maxLength={2000}
@@ -438,7 +466,7 @@ export default function ProfileEditor() {
                 {info && !info.verified && (
                   <button
                     className="button"
-                                        style={{ ...blue, opacity: busy || left > 0 ? 0.6 : 1 }}
+                    style={{ ...blue, opacity: busy || left > 0 ? 0.6 : 1 }}
                     disabled={busy || left > 0}
                     onClick={async () => {
                       await post("/api/auth/verify/send", {});
@@ -450,7 +478,7 @@ export default function ProfileEditor() {
                 )}
               </div>
               {info && !info.verified && (
-                <div style={{ ...cell, borderTop: 0, display: "grid", gap: 6 }}>
+                            <div style={{ ...cell, borderTop: 0, display: "grid", gap: 6 }}>
                   <div style={{ fontSize: 12, color: "#c9bfa6" }}>
                     Wrong address, or no e-mail? Check your junk folder, or change it here. You can ask for one e-mail every 5 minutes.
                   </div>
