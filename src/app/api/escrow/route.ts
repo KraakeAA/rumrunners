@@ -11,6 +11,7 @@ import { carModel, MAX_HELD_CARS } from "@/lib/era";
 import { cargoOf, cargoTotal } from "@/lib/booze";
 
 import { casinoDef, MIN_OWNER_MAX_BET, OPENING_WINDOW_MS } from "@/lib/venues";
+import { FREE_RESET } from "@/lib/freechips";
 import {
   MAX_AMOUNT,
   MAX_CASH_AMOUNT,
@@ -73,7 +74,6 @@ async function refundOne(tx: Tx, playerId: string, stake: number, city: string, 
 
 const kindLabel = (kind: string) =>
   kind === "cash" ? "Cash" : kind === "gold" ? "Gold" : kind === "casino" ? "Casino" : kind === "statement" ? "Statement" : "Car";
-
 // ---------- reading ----------
 
 export async function GET() {
@@ -193,9 +193,9 @@ async function complete(tx: Tx, escrowId: string) {
     } else if (item.kind === "casino" && item.casinoId) {
       // The chips inside go back to the seller as cash. The buyer starts with an
       // empty casino and a five minute window to stock it.
-      const held = await tx.casino.findUnique({ where: { id: item.casinoId }, select: { chips: true } });
-      if (held && held.chips > 0) {
-        await tx.player.update({ where: { id: from.id }, data: { money: { increment: held.chips } } });
+      const held = await tx.casino.findUnique({ where: { id: item.casinoId }, select: { chips: true, freePool: true } });
+      if (held && held.chips + held.freePool > 0) {
+        await tx.player.update({ where: { id: from.id }, data: { money: { increment: held.chips + held.freePool } } });
       }
       await tx.casino.update({
         where: { id: item.casinoId },
@@ -208,7 +208,8 @@ async function complete(tx: Tx, escrowId: string) {
           openAt: new Date(Date.now() + OPENING_WINDOW_MS),
           profit: 0,
           plays: 0,
-          wagered: 0
+          wagered: 0,
+          ...FREE_RESET
         }
       });
     }
