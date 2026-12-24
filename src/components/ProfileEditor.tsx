@@ -92,27 +92,79 @@ export default function ProfileEditor() {
   const [left, setLeft] = useState(0);
   const [pw, setPw] = useState({ current: "", next: "", confirm: "" });
   const [confirmClear, setConfirmClear] = useState(false);
-  const touch = useRef<{ x: number; y: number } | null>(null);
+  const pane = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; y: number; t: number; lock: "" | "h" | "v"; w: number } | null>(null);
+  const anim = useRef(false);
 
-  // App only: swipe left or right to move between the tabs, and keep the open tab in view in the tab bar.
+  // App only: the open tab follows your finger as you swipe, then slides away and the next one slides in.
   function swipeStart(e: TouchEvent) {
     const t = e.touches[0];
     const skip = (e.target as HTMLElement).closest("[data-noswipe],input,textarea,select,.pt-back,.pe-back");
-    touch.current = skip || !t ? null : { x: t.clientX, y: t.clientY };
+    drag.current = skip || !t || anim.current ? null : { x: t.clientX, y: t.clientY, t: Date.now(), lock: "", w: pane.current?.offsetWidth || 360 };
   }
-  function swipeEnd(e: TouchEvent) {
-    const s = touch.current;
-    touch.current = null;
-    const t = e.changedTouches[0];
-    if (!s || !t) return;
+  function swipeMove(e: TouchEvent) {
+    const s = drag.current;
+    const el = pane.current;
+    const t = e.touches[0];
+    if (!s || !el || !t) return;
     const dx = t.clientX - s.x;
     const dy = t.clientY - s.y;
-    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-    const next = TABS[TABS.indexOf(tab) + (dx < 0 ? 1 : -1)];
-    if (next) {
+    if (!s.lock) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      s.lock = Math.abs(dx) > Math.abs(dy) * 1.2 ? "h" : "v";
+    }
+    if (s.lock !== "h") return;
+    const i = TABS.indexOf(tab);
+    const edge = (dx > 0 && i === 0) || (dx < 0 && i === TABS.length - 1);
+    const x = edge ? dx * 0.25 : dx;
+    el.style.transition = "none";
+    el.style.transform = `translateX(${x}px)`;
+    el.style.opacity = String(1 - Math.min(Math.abs(x) / s.w, 1) * 0.5);
+  }
+  function swipeEnd(e: TouchEvent) {
+    const s = drag.current;
+    const el = pane.current;
+    drag.current = null;
+    if (!s || !el || s.lock !== "h") return;
+    const t = e.changedTouches[0];
+    const dx = (t ? t.clientX : s.x) - s.x;
+    const speed = Math.abs(dx) / Math.max(Date.now() - s.t, 1);
+    const dir = dx < 0 ? 1 : -1;
+    const next = TABS[TABS.indexOf(tab) + dir];
+    const clear = () => {
+      el.style.transition = "";
+      el.style.transform = "";
+      el.style.opacity = "";
+    };
+    if (!next || !(Math.abs(dx) > s.w * 0.28 || (speed > 0.5 && Math.abs(dx) > 30))) {
+      el.style.transition = "transform .2s ease-out, opacity .2s";
+      el.style.transform = "translateX(0)";
+      el.style.opacity = "1";
+      window.setTimeout(clear, 220);
+      return;
+    }
+    anim.current = true;
+    el.style.transition = "transform .16s ease-in, opacity .16s";
+    el.style.transform = `translateX(${-dir * s.w}px)`;
+    el.style.opacity = "0";
+    window.setTimeout(() => {
       setTab(next);
       setMsg("");
-    }
+      el.style.transition = "none";
+      el.style.transform = `translateX(${dir * s.w * 0.35}px)`;
+      el.style.opacity = "0";
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          el.style.transition = "transform .2s ease-out, opacity .2s";
+          el.style.transform = "translateX(0)";
+          el.style.opacity = "1";
+          window.setTimeout(() => {
+            clear();
+            anim.current = false;
+          }, 220);
+        })
+      );
+    }, 160);
   }
   useEffect(() => {
     if (!isApp) return;
@@ -146,7 +198,7 @@ export default function ProfileEditor() {
   }
 
   useEffect(() => {
-    if (tab !== "Account") return;
+        if (tab !== "Account") return;
     loadInfo();
   }, [tab]);
 
@@ -174,7 +226,7 @@ export default function ProfileEditor() {
     } catch {
       setGood(false);
       setMsg("Could not reach the server.");
-            return false;
+      return false;
     } finally {
       setBusy(false);
     }
@@ -211,7 +263,7 @@ export default function ProfileEditor() {
 
   return (
     <div style={{ fontSize: 13 }}>
-      <div style={{ maxWidth: 560, margin: "0 auto", display: "grid", gap: 10 }} onTouchStart={isApp ? swipeStart : undefined} onTouchEnd={isApp ? swipeEnd : undefined}>
+      <div style={{ maxWidth: 560, margin: "0 auto", display: "grid", gap: 10 }}>
         {msg && (
           <div style={{ ...cell, textAlign: "center", color: good ? "#7fe08f" : "#f09a8c" }}>{msg}</div>
         )}
@@ -258,7 +310,15 @@ export default function ProfileEditor() {
           ))}
         </div>
 
-        {tab === "Friends" && isApp && <FriendsApp />}
+        <div
+          ref={pane}
+          style={{ display: "grid", gap: 10, touchAction: isApp ? "pan-y" : undefined }}
+          onTouchStart={isApp ? swipeStart : undefined}
+          onTouchMove={isApp ? swipeMove : undefined}
+          onTouchEnd={isApp ? swipeEnd : undefined}
+          onTouchCancel={isApp ? swipeEnd : undefined}
+        >
+                  {tab === "Friends" && isApp && <FriendsApp />}
         {tab === "Timers" && isApp && <TimersApp />}
         {tab === "Referrals" && isApp && <ReferralsApp />}
         {tab === "Notifications" && isApp && <SettingsApp />}
@@ -349,7 +409,7 @@ export default function ProfileEditor() {
             Profile (View) ›
           </a>
           <div style={{ ...cell, background: "#17201c", textAlign: "center", color: "#d4cab2" }}>Quote</div>
-                    <div style={{ ...cell, display: "grid", gap: 6 }}>
+          <div style={{ ...cell, display: "grid", gap: 6 }}>
             <textarea
               style={{ ...field, minHeight: 90, resize: "vertical" }}
               maxLength={2000}
@@ -602,6 +662,7 @@ export default function ProfileEditor() {
           </section>
           </>
         )}
+        </div>
       </div>
 
     </div>
