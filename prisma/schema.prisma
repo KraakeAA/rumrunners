@@ -1576,3 +1576,54 @@ model RussianRouletteSeat {
   @@unique([gameId, playerId])
   @@index([playerId])
 }
+
+// The Heist Vault, hosted by an admin in the Game Room. Players secretly pick one of nine safes each round; two or more on
+// the same safe are caught and out. Whoever clears the last round splits the prize. Nobody dies.
+// phase: pick (choosing), reveal (the result is on screen) or done. Picks are secret until the round is worked out.
+model HeistGame {
+  id          String      @id @default(cuid())
+  title       String
+  // lobby, live, finished or cancelled
+  status      String      @default("lobby")
+  seatCount   Int         @default(6)
+  rounds      Int         @default(3)
+  prizeKind   String
+  prizeKey    String?
+  prizeAmount Float
+  hostName    String
+  createdAt   DateTime    @default(now())
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  round       Int         @default(1)
+  phase       String      @default("pick")
+  phaseEndsAt DateTime?
+  // How many rounds in a row everyone was caught (the round is played again; after three the game ends with no winner).
+  replays     Int         @default(0)
+  // Bumped on every change so two servers can never work out the same round twice.
+  version     Int         @default(0)
+  winners     Json        @default("[]")
+  // The last round's result: who picked what, who was caught and who cleared it.
+  reveal      Json?
+  log         Json        @default("[]")
+  seats       HeistSeat[]
+
+  @@index([status, phaseEndsAt])
+}
+
+model HeistSeat {
+  id        String    @id @default(cuid())
+  gameId    String
+  game      HeistGame @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  playerId  String
+  username  String
+  order     Int
+  // Still in the game (not caught yet).
+  alive     Boolean   @default(true)
+  // The safe they locked in this round (1 to 9), empty until they lock in. Never sent to other players until the result.
+  pick      Int?
+  outRound  Int?
+  joinedAt  DateTime  @default(now())
+
+  @@unique([gameId, playerId])
+  @@index([playerId])
+}
