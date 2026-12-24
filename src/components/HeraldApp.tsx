@@ -84,6 +84,11 @@ const CSS = `
 .ha .ha-mast .b{font-size:clamp(28px,8vw,34px)}
 .ha .ha-ph{height:84px}
 .ha .ha-sp{margin-top:10px}
+.ha .ha-paper{touch-action:pan-y}
+.ha-in{animation:ha-in-r .22s ease-out}
+.ha-in.l{animation-name:ha-in-l}
+@keyframes ha-in-r{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+@keyframes ha-in-l{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:none}}
 `;
 
 // Player names are written [[like this]] in the stories; they become links to the profile.
@@ -140,7 +145,6 @@ function StoryView({ s, lead = false }: { s: Story; lead?: boolean }) {
     </article>
   );
 }
-
 function HeraldApp() {
   const { ref, h } = useAppFit();
   const g = useGame();
@@ -151,6 +155,8 @@ function HeraldApp() {
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(true);
   const [sec, setSec] = useState<Section>("Front");
+  const [dir, setDir] = useState(1);
+  const touch = useRef<{ x: number; y: number } | null>(null);
 
   const load = useCallback(async (d: string) => {
     setLoading(true);
@@ -177,9 +183,22 @@ function HeraldApp() {
   }, [load]);
 
   const pick = (s: Section) => {
+    setDir(SECTIONS.indexOf(s) >= SECTIONS.indexOf(sec) ? 1 : -1);
     setSec(s);
     paper.current?.scrollTo({ top: 0 });
   };
+
+  // Swipe the paper left or right to move between sections.
+  const swipe = (dx: number, dy: number) => {
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const i = SECTIONS.indexOf(sec) + (dx < 0 ? 1 : -1);
+    if (i >= 0 && i < SECTIONS.length) pick(SECTIONS[i]);
+  };
+
+  // Keep the chosen section pill in view when it changes by swiping.
+  useEffect(() => {
+    document.querySelector(".ha-pills.s button.on")?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [sec]);
 
   const front = ed && (
     <>
@@ -460,12 +479,27 @@ function HeraldApp() {
         ))}
       </div>
       {err && <div className="ha-err">{err}</div>}
-      <div ref={paper} className="ha-paper" style={{ opacity: loading && ed ? 0.6 : 1, transition: "opacity .2s" }}>
+      <div
+        ref={paper}
+        className="ha-paper"
+        style={{ opacity: loading && ed ? 0.6 : 1, transition: "opacity .2s" }}
+        onTouchStart={(e) => {
+          const t = e.touches[0];
+          touch.current = { x: t.clientX, y: t.clientY };
+        }}
+        onTouchEnd={(e) => {
+          const st = touch.current;
+          touch.current = null;
+          if (!st) return;
+          const t = e.changedTouches[0];
+          swipe(t.clientX - st.x, t.clientY - st.y);
+        }}
+      >
         {ed ? (
-          <>
+          <div key={sec} className={`ha-in${dir < 0 ? " l" : ""}`}>
             {body[sec]}
             <div className="ha-foot">PRINTED AND PUBLISHED BY THE HERALD PRESS, FLEET STREET, LONDON E.C.4</div>
-          </>
+          </div>
         ) : (
           <div className="ha-load">{loading ? "Hot off the press…" : ""}</div>
         )}
