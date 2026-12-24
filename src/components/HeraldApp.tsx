@@ -74,6 +74,16 @@ const CSS = `
 .ha-foot{text-align:center;font-size:9.5px;color:#5a5040;letter-spacing:1px;border-top:3px double #1b1712;margin-top:12px;padding-top:5px}
 .ha-load{position:absolute;inset:0;display:grid;place-items:center;color:#5a5040;font-style:italic;font-size:14px}
 .ha-err{flex:0 0 auto;font-size:12px;color:#f09a8c;text-align:center}
+.ha .ha-paper{scrollbar-width:none}
+.ha .ha-paper::-webkit-scrollbar{display:none}
+.ha .ha-paper p{color:#1b1712;line-height:1.38}
+.ha .ha-paper p.ha-dk{color:#2e281f;line-height:1.3}
+.ha .ha-paper h2.ha-h{font-family:"Playfair Display","Times New Roman",Georgia,serif;font-weight:900;color:#1b1712;margin:2px 0 4px}
+.ha .ha-lead h2.ha-h{font-size:clamp(20px,6vw,25px)}
+.ha .ha-story h2.ha-h{font-size:17px}
+.ha .ha-mast .b{font-size:clamp(28px,8vw,34px)}
+.ha .ha-ph{height:84px}
+.ha .ha-sp{margin-top:10px}
 `;
 
 // Player names are written [[like this]] in the stories; they become links to the profile.
