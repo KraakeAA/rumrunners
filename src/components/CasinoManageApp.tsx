@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { commas } from "@/lib/commas";
+import { FreeChipsOwnerPanel } from "@/components/FreeChips";
 import { MIN_OWNER_MAX_BET, SLOT_MAX_BETS, snapSlotMaxBet, UNLIMITED_BET, type CasinoView } from "@/lib/venues";
 
-// App only. The casino owner's management screen, in three tabs so each one fits the screen.
+// App only. The casino owner's management screen, in four tabs so each one fits the screen.
 // Same actions as the website panel in Venues.tsx (deposit, withdraw, set maximum bet, drop); this only draws them differently.
 
 const GOLD = "#a08340";
@@ -87,7 +88,6 @@ const CSS = `
   .rr-cm-drop button { background: none; border: 0; font: 12px Arial, sans-serif; color: #e0847a; cursor: pointer; padding: 4px 10px; }
   .rr-cm button:active { filter: brightness(1.2); }
 `;
-
 export default function CasinoManageApp({
   casino,
   game,
@@ -96,7 +96,8 @@ export default function CasinoManageApp({
   busy,
   msg,
   openLeft,
-  act
+  act,
+  onCash
 }: {
   casino: CasinoView;
   game: string;
@@ -106,10 +107,11 @@ export default function CasinoManageApp({
   msg: string;
   openLeft: number;
   act: (payload: Record<string, unknown>) => Promise<void>;
+  onCash?: (cash: number) => void;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [fitH, setFitH] = useState<number | null>(null);
-  const [tab, setTab] = useState<"overview" | "chips" | "bet">("overview");
+  const [tab, setTab] = useState<"overview" | "chips" | "free" | "bet">("overview");
   const [chipInput, setChipInput] = useState("");
   const [maxBetInput, setMaxBetInput] = useState("");
   const [noLimit, setNoLimit] = useState(false);
@@ -225,10 +227,10 @@ export default function CasinoManageApp({
                     Closed to players for {Math.floor(openLeft / 60)}m {String(openLeft % 60).padStart(2, "0")}s. Stock it with chips.
         </div>
       )}
-
-      <div className="rr-cm-tabs" role="tablist">
+            <div className="rr-cm-tabs" role="tablist">
         <button type="button" className={tab === "overview" ? "on" : ""} onClick={() => setTab("overview")}>Overview</button>
         <button type="button" className={tab === "chips" ? "on" : ""} onClick={() => setTab("chips")}>Chips</button>
+        <button type="button" className={tab === "free" ? "on" : ""} onClick={() => setTab("free")}>Free chips</button>
         <button type="button" className={tab === "bet" ? "on" : ""} onClick={() => setTab("bet")}>Max bet</button>
       </div>
 
@@ -373,6 +375,8 @@ export default function CasinoManageApp({
             </div>
           </>
         )}
+
+        {tab === "free" && <FreeChipsOwnerPanel city={casino.city} game={game} cash={cash} onCash={onCash} />}
 
         {tab === "bet" && (
           <>
