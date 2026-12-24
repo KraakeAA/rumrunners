@@ -1,0 +1,564 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { GIFT_SUPPLIES } from "@/lib/forumgift";
+import { useAppFit } from "@/lib/useAppFit";
+import { useIsApp } from "@/lib/useIsApp";
+
+// The Game Room: Russian roulette hosted by an admin. A list of games, a game that everyone can watch, and the host's create screen.
+// Everything is decided on the server (src/lib/russianroulette.ts). This screen only shows it and asks the server to act.
+
+type Ev = { t: string; k: "start" | "click" | "bang" | "fell" | "win" | "cancel"; name?: string; round?: number };
+type Seat = { username: string; order: number; alive: boolean; diedRound: number | null };
+type Game = {
+  id: string;
+  title: string;
+  status: "lobby" | "live" | "finished" | "cancelled";
+  seatCount: number;
+  taken: number;
+  prize: { label: string; kind: string; key: string | null; amount: number };
+  hostName: string;
+  round: number;
+  rounds: number;
+  nextPullAt: string | null;
+  turnName: string | null;
+  winnerName: string | null;
+  watching: number;
+  seats?: Seat[];
+  log?: Ev[];
+  mine?: { seated: boolean; alive: boolean };
+};
+
+const CSS = `
+.gr{position:relative;display:flex;flex-direction:column;gap:9px;box-sizing:border-box;overflow:hidden;font-family:Georgia,"Times New Roman",serif;color:#f1e8d3;max-width:520px;margin:0 auto;width:100%;transition:opacity .15s ease-out}
+.gr button,.gr input,.gr select{font-family:inherit;-webkit-tap-highlight-color:transparent}
+.gr-hd{position:relative;display:flex;align-items:center;justify-content:center;height:38px;flex:0 0 auto}
+.gr-hd:after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,#8a7038 25%,#c9a959 50%,#8a7038 75%,transparent)}
+.gr-hd .t{font-size:15px;letter-spacing:4px;color:#e9dcb4;text-transform:uppercase;max-width:62%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gr-hd .b{position:absolute;left:2px;top:50%;transform:translateY(-50%);background:none;border:0;padding:6px 2px;font-size:14px;color:#c9a959;cursor:pointer}
+.gr-sc{flex:1 1 0px;height:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:10px;padding-bottom:6px}
+.gr .gr-l{font:10px Arial;letter-spacing:1.8px;color:#8a8f80;text-transform:uppercase;padding:0 6px;margin-bottom:-4px;flex:0 0 auto}
+.gr-evt{border:1.5px solid #a08340;border-radius:18px;background:radial-gradient(ellipse at 100% 0,rgba(176,144,74,.2),transparent 60%),#0c130f;padding:14px;flex:0 0 auto;cursor:pointer;text-align:left;color:inherit;width:100%;display:block;box-sizing:border-box}
+.gr-evt .gr-ti{font-size:22px;color:#f3e6bd;margin:10px 0 3px}
+.gr-evt .gr-sub{font:12.5px Arial;color:#9a9580;line-height:1.5}
+.gr-pr{display:flex;justify-content:space-between;align-items:flex-end;margin:12px 0 4px}
+.gr-pr .k{font:10px Arial;letter-spacing:2px;color:#8a8f80}
+.gr-pr .v{font-size:20px;font-weight:600;color:#e9d49a}
+.gr-grp{border:1px solid rgba(176,144,74,.28);border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.015));overflow:hidden;flex:0 0 auto}
+.gr-r{display:flex;align-items:center;gap:12px;padding:11px 14px;border-top:1px solid rgba(255,255,255,.06);width:100%;box-sizing:border-box;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;text-align:left;cursor:pointer}
+.gr-r:first-child{border-top:0}
+.gr-r .m{flex:1;min-width:0}.gr-r .n{font-size:14.5px;color:#f1e8d3}.gr-r .s{font:11.5px Arial;color:#80866f;margin-top:2px}
+.gr-r .cnt{font:11px Arial;color:#80866f;text-align:right}.gr-r .cnt b{display:block;font-size:14px;color:#cfc6ab;font-weight:600}
+.gr-ic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:#c9a959;font-size:16px;background:rgba(176,144,74,.1);flex:0 0 auto}
+.gr-bd{font:700 9.5px Arial;letter-spacing:1px;padding:3px 8px;border-radius:99px;border:1px solid;flex:0 0 auto;display:inline-block}
+.gr-bd.live{color:#e0786b;border-color:#7a2a24;background:rgba(224,88,76,.1)}.gr-bd.ok{color:#6fcf8a;border-color:#3f7a55}.gr-bd.gold{color:#d9b95f;border-color:#8a7038}
+.gr-btn{display:block;width:100%;box-sizing:border-box;padding:13px 20px;border-radius:12px;border:0;background:linear-gradient(180deg,#cfae5c,#a98a3e);color:#1a1405;font:700 12px Arial;letter-spacing:1.6px;text-transform:uppercase;text-align:center;cursor:pointer;flex:0 0 auto}
+.gr-btn:disabled{opacity:.45}
+.gr-gh{display:block;width:100%;box-sizing:border-box;padding:11px 14px;border-radius:12px;border:1px solid rgba(176,144,74,.5);background:none;color:#d9c07a;font:13px Arial;text-align:center;cursor:pointer;flex:0 0 auto}
+.gr-gh.red{color:#e0786b;border-color:rgba(224,88,76,.5)}
+.gr-stage{border:1.5px solid #a08340;border-radius:20px;background:radial-gradient(ellipse at 50% 0,rgba(176,144,74,.22),transparent 60%),#0a110d;padding:14px 12px 14px;flex:0 0 auto}
+.gr-top{display:flex;justify-content:space-between;align-items:center}
+.gr-watch{font:11px Arial;color:#cfc6ab}
+.gr-rd{text-align:center;font:11px Arial;letter-spacing:3px;color:#c9a959;margin-top:10px}
+.gr-pips{display:flex;gap:6px;justify-content:center;margin:6px 0 2px}.gr-pips i{width:30px;height:5px;border-radius:3px;background:rgba(255,255,255,.1)}.gr-pips .d{background:#8a7038}.gr-pips .c{background:#e9d49a;box-shadow:0 0 8px #e0b94a}
+.gr-big{position:relative;width:216px;height:216px;margin:12px auto 8px;border-radius:50%;border:2px solid #6b5d3a;background:radial-gradient(circle,#18211b 35%,#0a0f0c);box-shadow:inset 0 0 30px #000}
+.gr-seat{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;display:grid;place-items:center;font-size:20px;border:2px solid #b0904a;background:#1b2a21;color:#f1e8d3;box-sizing:border-box}
+.gr-seat.out{border-color:#5a2a26;background:#1a0f0e;color:#8a4a44}
+.gr-seat.empty{border:2px dashed #4a4f49;background:transparent;color:#6b5d3a}
+.gr-seat.now{border-color:#f0d27a;background:#3a3015;box-shadow:0 0 18px #e0b94a;color:#fff;animation:grp 1.4s ease-in-out infinite}
+.gr-seat.win{border-color:#f0d27a;background:#3a3015;box-shadow:0 0 24px #e0b94a;color:#fff}
+.gr-seat.hit{animation:grs .5s ease-in-out 2}
+.gr-hub{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:#14130c;border:1.5px solid #6b5d3a;display:grid;place-items:center;font:700 10px Arial;letter-spacing:1px;color:#c9a959;text-align:center;line-height:1.3}
+.gr-spot{text-align:center;font-size:22px;color:#f3e6bd;margin-top:4px;min-height:30px}
+.gr-spot small{display:block;font:12px Arial;color:#8f8873;margin-top:4px;letter-spacing:.5px}
+.gr-spot.bang{color:#e0786b;animation:grs .5s ease-in-out 2}.gr-spot.click{color:#6fcf8a}
+.gr-big2{font-size:34px;letter-spacing:4px;display:block}
+.gr-pot{text-align:center;margin-top:10px}.gr-pot .k{font:10px Arial;letter-spacing:2px;color:#8a8f80}.gr-pot .v{font-size:22px;font-weight:600;color:#e9d49a}
+.gr-pl{display:flex;align-items:center;gap:10px;padding:9px 14px;border-top:1px solid rgba(255,255,255,.06);font-size:14px}
+.gr-pl:first-child{border-top:0}
+.gr-pl .a{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:#1b2a21;border:1px solid rgba(176,144,74,.4);color:#e9dcb4;flex:0 0 auto}
+.gr-pl .st{margin-left:auto;font:600 10.5px Arial;letter-spacing:1px}
+.gr-log{font:12px Arial;color:#9a9580;line-height:1.75;padding:10px 14px}.gr-log b{color:#d9c07a;font-weight:600}
+.gr-in{width:100%;box-sizing:border-box;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:rgba(0,0,0,.35);padding:11px 13px;font:14px Arial;color:#f1e8d3;flex:0 0 auto}
+.gr-seg{display:flex;border:1px solid rgba(176,144,74,.4);border-radius:12px;overflow:hidden;flex:0 0 auto}.gr-seg button{flex:1;padding:10px 0;font:13px Arial;color:#8f8873;background:none;border:0;cursor:pointer}.gr-seg .on{background:rgba(176,144,74,.2);color:#f3e6bd}
+.gr-note{position:absolute;left:12px;right:12px;bottom:10px;z-index:5;padding:10px 14px;border-radius:12px;background:#1d2418;border:1px solid #8a7038;color:#f3e6bd;font:13px Arial;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.6)}
+.gr-note.bad{border-color:#7a2a24;color:#e8a89f}
+@keyframes grp{0%,100%{box-shadow:0 0 10px #e0b94a}50%{box-shadow:0 0 26px #f0d27a}}
+@keyframes grs{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+`;
+
+const POLL_LIST = 5000;
+const POLL_GAME = 2000;
+
+function mmss(ms: number) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+function ring(count: number, r: number, c: number) {
+  return Array.from({ length: count }, (_, k) => {
+    const a = ((-90 + (k * 360) / count) * Math.PI) / 180;
+    return { left: c + r * Math.cos(a), top: c + r * Math.sin(a) };
+  });
+}
+
+async function post(payload: Record<string, unknown>) {
+  const r = await fetch("/api/russianroulette", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+  const d = await r.json().catch(() => ({}));
+  return { ok: r.ok, data: d as { error?: string; message?: string; id?: string } };
+}
+export function RussianRouletteApp({ onBack }: { onBack: () => void }) {
+  const isApp = useIsApp();
+  const { ref, h } = useAppFit();
+  const [view, setView] = useState<"list" | "game" | "new">("list");
+  const [openId, setOpenId] = useState("");
+  const [games, setGames] = useState<Game[] | null>(null);
+  const [game, setGame] = useState<Game | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [err, setErr] = useState("");
+  const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const skew = useRef(0);
+  const [now, setNow] = useState(() => Date.now());
+
+  const flash = useCallback((text: string, bad = false) => {
+    setNote({ text, bad });
+    window.setTimeout(() => setNote(null), 3200);
+  }, []);
+
+  // A clock for the countdown.
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(t);
+  }, []);
+
+  const loadList = useCallback(async () => {
+    try {
+      const r = await fetch("/api/russianroulette", { cache: "no-store" });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        setErr(d.error || "Unable to load the Game Room.");
+        return;
+      }
+      setErr("");
+      skew.current = d.serverNow ? new Date(d.serverNow).getTime() - Date.now() : 0;
+      setGames(d.games ?? []);
+      setIsAdmin(!!d.isAdmin);
+    } catch {
+      setErr("Unable to load the Game Room.");
+    }
+  }, []);
+
+  const loadGame = useCallback(async (id: string) => {
+    try {
+      const r = await fetch(`/api/russianroulette?id=${encodeURIComponent(id)}`, { cache: "no-store" });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        setErr(d.error || "Unable to load this game.");
+        return;
+      }
+      setErr("");
+      skew.current = d.serverNow ? new Date(d.serverNow).getTime() - Date.now() : 0;
+      setGame(d.game);
+      setIsAdmin(!!d.isAdmin);
+    } catch {
+      setErr("Unable to load this game.");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (view === "list") {
+      loadList();
+      const t = window.setInterval(loadList, POLL_LIST);
+      return () => window.clearInterval(t);
+    }
+    if (view === "game" && openId) {
+      loadGame(openId);
+      const t = window.setInterval(() => loadGame(openId), POLL_GAME);
+      return () => window.clearInterval(t);
+    }
+    return undefined;
+  }, [view, openId, loadList, loadGame]);
+
+  async function act(payload: Record<string, unknown>, after?: (id?: string) => void) {
+    if (busy) return;
+    setBusy(true);
+    const res = await post(payload);
+    setBusy(false);
+    if (!res.ok) {
+      flash(res.data.error || "That didn't work.", true);
+      return;
+    }
+    flash(res.data.message || "Done.");
+    if (after) after(res.data.id);
+    if (view === "game" && openId) loadGame(openId);
+  }
+
+  const open = (id: string) => {
+    setGame(null);
+    setOpenId(id);
+    setView("game");
+  };
+
+  const title = view === "new" ? "New game" : view === "game" ? game?.title ?? "Game" : "Game Room";
+  const back = view === "list" ? onBack : () => setView("list");
+
+  return (
+    <div ref={ref} className="gr" style={{ height: isApp ? h ?? undefined : 700, opacity: isApp ? (h ? 1 : 0) : 1 }}>
+      <style>{CSS}</style>
+      <div className="gr-hd">
+        <button type="button" className="b" onClick={back}>
+          ‹ {view === "list" ? "Back" : "Game Room"}
+        </button>
+        <span className="t">{title}</span>
+      </div>
+
+      {err && !games && view === "list" ? <div style={{ padding: 20, textAlign: "center", color: "#e8a89f", font: "13px Arial" }}>{err}</div> : null}
+
+      {view === "list" && games ? <List games={games} isAdmin={isAdmin} open={open} onNew={() => setView("new")} skew={skew.current} now={now} /> : null}
+
+      {view === "new" ? (
+        <NewGame
+          busy={busy}
+          onCreate={(payload) =>
+            act({ action: "create", ...payload }, (id) => {
+              if (id) open(id);
+              else setView("list");
+            })
+          }
+        />
+      ) : null}
+
+      {view === "game" && game ? <GameScreen g={game} isAdmin={isAdmin} busy={busy} act={act} now={now + skew.current} /> : null}
+      {view === "game" && !game && !err ? <div style={{ padding: 30, textAlign: "center", color: "#8f8873", font: "13px Arial" }}>Loading…</div> : null}
+      {view === "game" && !game && err ? <div style={{ padding: 20, textAlign: "center", color: "#e8a89f", font: "13px Arial" }}>{err}</div> : null}
+
+      {note ? <div className={`gr-note${note.bad ? " bad" : ""}`}>{note.text}</div> : null}
+    </div>
+  );
+}
+function Badge({ g }: { g: Game }) {
+  if (g.status === "live") return <span className="gr-bd live">● LIVE</span>;
+  if (g.status === "lobby") return <span className="gr-bd ok">OPEN {g.taken}/{g.seatCount}</span>;
+  if (g.status === "finished") return <span className="gr-bd gold">WON · {g.winnerName ?? "none"}</span>;
+  return <span className="gr-bd gold">CANCELLED</span>;
+}
+
+function List({ games, isAdmin, open, onNew }: { games: Game[]; isAdmin: boolean; open: (id: string) => void; onNew: () => void; skew: number; now: number }) {
+  const active = games.filter((g) => g.status === "lobby" || g.status === "live");
+  const past = games.filter((g) => g.status === "finished");
+  return (
+    <div className="gr-sc">
+      {active.length === 0 ? (
+        <div className="gr-grp">
+          <div className="gr-r" style={{ cursor: "default" }}>
+            <span className="gr-ic">🎲</span>
+            <div className="m">
+              <div className="n">No game tonight yet</div>
+              <div className="s">An admin hosts Russian roulette here. Check back soon.</div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {active.map((g) => (
+        <button key={g.id} type="button" className="gr-evt" onClick={() => open(g.id)}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <Badge g={g} />
+            <span className="gr-watch">👁 {g.watching} watching</span>
+          </div>
+          <div className="gr-ti">{g.title}</div>
+          <div className="gr-sub">
+            Hosted by {g.hostName}. {g.seatCount} players, one survivor.
+          </div>
+          <div className="gr-pr">
+            <div>
+              <div className="k">PRIZE</div>
+              <div className="v">{g.prize.label}</div>
+            </div>
+            <div style={{ textAlign: "right" }}>
+              <div className="k">SEATS</div>
+              <div className="v" style={{ color: "#f1e8d3" }}>
+                {g.taken} / {g.seatCount}
+              </div>
+            </div>
+          </div>
+          <span className="gr-btn" style={{ marginTop: 10 }}>
+            {g.status === "live" ? "Watch live" : "Open"}
+          </span>
+        </button>
+      ))}
+      {isAdmin ? (
+        <button type="button" className="gr-gh" onClick={onNew}>
+          + Host a new game
+        </button>
+      ) : null}
+      {past.length ? (
+        <>
+          <div className="gr-l">Past games</div>
+          <div className="gr-grp">
+            {past.map((g) => (
+              <button key={g.id} type="button" className="gr-r" onClick={() => open(g.id)}>
+                <span className="gr-ic">👑</span>
+                <div className="m">
+                  <div className="n">{g.title}</div>
+                  <div className="s">Survivor {g.winnerName ?? "none"} · {g.seatCount} players</div>
+                </div>
+                <div className="cnt">
+                  <b>{g.prize.label}</b>prize
+                </div>
+              </button>
+            ))}
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function NewGame({ busy, onCreate }: { busy: boolean; onCreate: (p: Record<string, unknown>) => void }) {
+  const [title, setTitle] = useState("Russian Roulette");
+  const [seats, setSeats] = useState(6);
+  const [kind, setKind] = useState("cash");
+  const [key, setKey] = useState(GIFT_SUPPLIES[0]?.key ?? "");
+  const [amount, setAmount] = useState("30000000");
+  return (
+    <div className="gr-sc">
+      <div className="gr-l">Game</div>
+      <input className="gr-in" value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} placeholder="Title" />
+      <div className="gr-l">Seats</div>
+      <div className="gr-seg">
+        {[2, 3, 4, 5, 6].map((n) => (
+          <button key={n} type="button" className={seats === n ? "on" : ""} onClick={() => setSeats(n)}>
+            {n}
+          </button>
+        ))}
+      </div>
+      <div className="gr-l">Prize for the survivor</div>
+      <div className="gr-seg">
+        {[
+          ["cash", "Cash"],
+          ["bullets", "Bullets"],
+          ["gold", "Gold"],
+          ["supply", "Item"]
+        ].map(([k, label]) => (
+          <button key={k} type="button" className={kind === k ? "on" : ""} onClick={() => setKind(k)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {kind === "supply" ? (
+        <select className="gr-in" value={key} onChange={(e) => setKey(e.target.value)}>
+          {GIFT_SUPPLIES.map((s) => (
+            <option key={s.key} value={s.key}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+      ) : null}
+      <input className="gr-in" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ""))} placeholder="Amount" />
+      <div style={{ font: "11.5px Arial", color: "#80866f", lineHeight: 1.5, padding: "0 6px" }}>
+        Players sit for free. When you press Start the gun is loaded in secret, and one player pulls every minute. Whoever is hit dies for real. The last one alive wins the prize.
+      </div>
+      <button
+        type="button"
+        className="gr-btn"
+        disabled={busy}
+        onClick={() => onCreate({ title, seats, prize: { kind, key: kind === "supply" ? key : null, amount: Number(amount) } })}
+      >
+        Open the game
+      </button>
+    </div>
+  );
+}
+function GameScreen({
+  g,
+  isAdmin,
+  busy,
+  act,
+  now
+}: {
+  g: Game;
+  isAdmin: boolean;
+  busy: boolean;
+  act: (p: Record<string, unknown>, after?: (id?: string) => void) => void;
+  now: number;
+}) {
+  const seats = g.seats ?? [];
+  const log = g.log ?? [];
+  const lobby = g.status === "lobby";
+  const live = g.status === "live";
+  const done = g.status === "finished";
+
+  const slots = ring(g.seatCount, 78, 108);
+  const turnIdx = seats.findIndex((s) => s.username === g.turnName && s.alive);
+
+  const last = [...log].reverse().find((e) => e.k === "click" || e.k === "bang");
+  const lastAge = last ? now - new Date(last.t).getTime() : Infinity;
+  const showResult = live && last && lastAge < 22000;
+  const left = g.nextPullAt ? new Date(g.nextPullAt).getTime() - now : 0;
+
+  let spot: ReactNode;
+  let spotCls = "";
+  if (lobby) {
+    spot = (
+      <>
+        {g.taken} of {g.seatCount} seats taken<small>The host starts the game when the seats are ready</small>
+      </>
+    );
+  } else if (done) {
+    spot = g.winnerName ? (
+      <>
+        {g.winnerName} survives<small>The last one standing</small>
+      </>
+    ) : (
+      <>No survivor</>
+    );
+  } else if (g.status === "cancelled") {
+    spot = <>The game was cancelled</>;
+  } else if (showResult && last) {
+    spotCls = last.k === "bang" ? "bang" : "click";
+    spot =
+      last.k === "bang" ? (
+        <>
+          <span className="gr-big2">BANG</span>
+          {last.name} is dead
+        </>
+      ) : (
+        <>
+          <span className="gr-big2">CLICK</span>
+          {last.name} survives
+        </>
+      );
+  } else if (g.turnName && left > 0) {
+    spot = (
+      <>
+        {g.turnName}
+        <small>{left < 10000 ? "has the gun to their head…" : `pulls the trigger in ${mmss(left)}`}</small>
+      </>
+    );
+  } else {
+    spot = (
+      <>
+        {g.turnName ?? "…"}
+        <small>pulls the trigger…</small>
+      </>
+    );
+  }
+
+  const hitIdx = showResult && last?.k === "bang" ? seats.findIndex((s) => s.username === last.name) : -1;
+
+  return (
+    <div className="gr-sc">
+      <div className="gr-stage">
+        <div className="gr-top">
+          {lobby ? <span className="gr-bd ok">LOBBY OPEN</span> : live ? <span className="gr-bd live">● LIVE</span> : <span className="gr-bd gold">{done ? "FINISHED" : "CANCELLED"}</span>}
+          <span className="gr-watch">👁 {g.watching} watching</span>
+        </div>
+        {live ? (
+          <>
+            <div className="gr-rd">ROUND {g.round} OF {g.rounds}</div>
+            <div className="gr-pips">
+              {Array.from({ length: g.rounds }, (_, k) => (
+                <i key={k} className={k < g.round - 1 ? "d" : k === g.round - 1 ? "c" : ""} />
+              ))}
+            </div>
+          </>
+        ) : null}
+        <div className="gr-big">
+          {slots.map((p, k) => {
+            const s = seats[k];
+            let cls = "gr-seat";
+            let inner: ReactNode = "+";
+            if (!s) cls += " empty";
+            else {
+              inner = s.username.charAt(0).toUpperCase();
+              if (!s.alive) {
+                cls += " out";
+                inner = "☠";
+              } else if (done && g.winnerName === s.username) {
+                cls += " win";
+                inner = "♛";
+              } else if (live && k === turnIdx && !showResult) cls += " now";
+              if (k === hitIdx) cls += " hit";
+            }
+            return (
+              <div key={k} className={cls} style={{ left: p.left, top: p.top }}>
+                {inner}
+              </div>
+            );
+          })}
+          <div className="gr-hub">{lobby ? "WAITING" : done ? "🏆" : "🎯"}</div>
+        </div>
+        <div className={`gr-spot ${spotCls}`}>{spot}</div>
+        <div className="gr-pot">
+          <div className="k">{done ? "WON THE PRIZE" : "PRIZE"}</div>
+          <div className="v">{g.prize.label}</div>
+        </div>
+      </div>
+
+      {lobby && !isAdmin ? (
+        g.mine?.seated ? (
+          <button type="button" className="gr-gh" disabled={busy} onClick={() => act({ action: "leave", id: g.id })}>
+            Leave my seat
+          </button>
+        ) : (
+          <button type="button" className="gr-btn" disabled={busy || g.taken >= g.seatCount} onClick={() => act({ action: "join", id: g.id })}>
+            {g.taken >= g.seatCount ? "Full" : "Take a seat"}
+          </button>
+        )
+      ) : null}
+      {lobby && !isAdmin ? <div style={{ font: "11.5px Arial", color: "#80866f", textAlign: "center", lineHeight: 1.5 }}>Seats are free. If the gun finds you, you die for real. Last one alive wins the prize.</div> : null}
+
+      {isAdmin && (lobby || live) ? (
+        <>
+          {lobby ? (
+            <button type="button" className="gr-btn" disabled={busy || g.taken < 2} onClick={() => act({ action: "start", id: g.id })}>
+              Start the game ({g.taken} seated)
+            </button>
+          ) : null}
+          <button type="button" className="gr-gh red" disabled={busy} onClick={() => window.confirm("Cancel this game?") && act({ action: "cancel", id: g.id })}>
+            Cancel game
+          </button>
+        </>
+      ) : null}
+
+      {seats.length ? (
+        <>
+          <div className="gr-l">Players</div>
+          <div className="gr-grp">
+            {seats.map((s) => (
+              <div key={s.order + s.username} className="gr-pl">
+                <span className="a">{s.username.charAt(0).toUpperCase()}</span>
+                <span style={{ color: s.alive ? "#f1e8d3" : "#8a6a66" }}>{s.username}</span>
+                <span className="st" style={{ color: !s.alive ? "#d9786b" : done && g.winnerName === s.username ? "#e9d49a" : g.turnName === s.username && live ? "#e0b94a" : "#6fcf8a" }}>
+                  {!s.alive ? `DEAD · ROUND ${s.diedRound ?? ""}` : done && g.winnerName === s.username ? "SURVIVOR" : g.turnName === s.username && live ? "UP NEXT" : "ALIVE"}
+                </span>
+              </div>
+            ))}
+          </div>
+        </>
+      ) : null}
+
+      {log.length ? (
+        <>
+          <div className="gr-l">What has happened</div>
+          <div className="gr-grp">
+            <div className="gr-log">
+              {[...log].reverse().map((e, i) => (
+                <div key={i}>
+                  {e.k === "start" ? <><b>Start</b> The gun is loaded.</> : null}
+                  {e.k === "click" ? <><b>Round {e.round}</b> {e.name} pulled. Click.</> : null}
+                  {e.k === "bang" ? <><b>Round {e.round}</b> {e.name} pulled. Bang. Dead.</> : null}
+                  {e.k === "fell" ? <><b>Round {e.round}</b> {e.name} died elsewhere and is out.</> : null}
+                  {e.k === "win" ? <><b>Winner</b> {e.name} survives.</> : null}
+                  {e.k === "cancel" ? <><b>Over</b> No survivor.</> : null}
+                </div>
+              ))}
+            </div>
+          </div>
+        </>
+      ) : null}
+      <div style={{ font: "11px Arial", color: "#6b6b5c", textAlign: "center" }}>Hosted by {g.hostName}</div>
+    </div>
+  );
+}
