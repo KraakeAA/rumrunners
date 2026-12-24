@@ -7,6 +7,33 @@ import { settleHunts } from "@/lib/whack";
 import { carModel } from "@/lib/era";
 import { describeItem } from "@/lib/tradeitems";
 import { activeSpike } from "@/lib/booze";
+import { giftLabel } from "@/lib/forumgift";
+
+// A Game Room game that has just gone live (Russian roulette or Heist Vault), so every player's screen can announce it.
+// Looked up at most once every few seconds for everybody together, because this route is asked so often.
+type GameNew = { id: string; kind: "roulette" | "heist"; title: string; prize: string; host: string; players: number; startedAt: number };
+const gameCache = globalThis as unknown as { __rrGameNew?: { at: number; value: GameNew | null } };
+async function liveGame(): Promise<GameNew | null> {
+  const hit = gameCache.__rrGameNew;
+  if (hit && Date.now() - hit.at < 5000) return hit.value;
+  let value: GameNew | null = null;
+  try {
+    const since = new Date(Date.now() - 5 * 60 * 1000);
+    const [rr, hv] = await Promise.all([
+      prisma.russianRouletteGame.findFirst({ where: { status: "live", startedAt: { gte: since } }, orderBy: { startedAt: "desc" }, include: { seats: { select: { id: true } } } }),
+      prisma.heistGame.findFirst({ where: { status: "live", startedAt: { gte: since } }, orderBy: { startedAt: "desc" }, include: { seats: { select: { id: true } } } })
+    ]);
+    const pick = [
+      rr && rr.startedAt ? { at: rr.startedAt.getTime(), v: { id: rr.id, kind: "roulette" as const, title: rr.title, prize: giftLabel(rr.prizeKind, rr.prizeKey, rr.prizeAmount), host: rr.hostName, players: rr.seats.length, startedAt: rr.startedAt.getTime() } } : null,
+      hv && hv.startedAt ? { at: hv.startedAt.getTime(), v: { id: hv.id, kind: "heist" as const, title: hv.title, prize: giftLabel(hv.prizeKind, hv.prizeKey, hv.prizeAmount), host: hv.hostName, players: hv.seats.length, startedAt: hv.startedAt.getTime() } } : null
+    ].filter((x): x is { at: number; v: GameNew } => !!x).sort((a, b) => b.at - a.at)[0];
+    value = pick ? pick.v : null;
+  } catch {
+    value = null;
+  }
+  gameCache.__rrGameNew = { at: Date.now(), value };
+  return value;
+}
 
 // A tiny read so the top bar can keep cash, bank, gold and bullets current
 // when other people's actions change them (a gambler at your casino, a sale).
@@ -83,6 +110,7 @@ export async function GET() {
   const spikeNow = activeSpike(nowMs);
   const bootSpike = !!spikeNow && spikeNow.city === me.currentCity;
 
+  const gameNew = await liveGame();
   const { id: _id, user, auctionBanner: _banner, currentCity: _city, ...cash } = me;
-  return NextResponse.json({ ...cash, staff: staffLevel(user), unreadMail, jailCount, jailLeft, latestMailId: latest?.id ?? "", bootSpike, auctionLots, auctionLive: auctionLive > 0, auctionNew }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ ...cash, staff: staffLevel(user), unreadMail, jailCount, jailLeft, latestMailId: latest?.id ?? "", bootSpike, auctionLots, auctionLive: auctionLive > 0, auctionNew, gameNew }, { headers: { "Cache-Control": "no-store" } });
 }
