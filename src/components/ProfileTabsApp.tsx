@@ -12,7 +12,7 @@ const CSS = `
 .pt{position:relative;display:flex;flex-direction:column;gap:10px;font-family:Georgia,serif;color:#ece3cc;min-height:0;overflow:hidden}
 .pt *{box-sizing:border-box}
 .pt button{appearance:none;-webkit-appearance:none;font-family:inherit;margin:0;cursor:pointer}
-.pt .pt-sc{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:10px;scrollbar-width:none}
+.pt .pt-sc{flex:1 1 0px;height:0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:10px;scrollbar-width:none}
 .pt .pt-sc::-webkit-scrollbar{display:none}
 .pt .pt-lbl{font:10px Arial,sans-serif;letter-spacing:1.8px;color:#8a8f80;text-transform:uppercase;padding:0 6px;flex:0 0 auto;margin-bottom:-4px}
 .pt .pt-grp{border:1px solid rgba(176,144,74,.28);border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.015));overflow:hidden;flex:0 0 auto}
