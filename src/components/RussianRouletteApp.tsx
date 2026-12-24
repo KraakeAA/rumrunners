@@ -34,7 +34,7 @@ const CSS = `
 .gr button,.gr input,.gr select{font-family:inherit;-webkit-tap-highlight-color:transparent}
 .gr-hd{position:relative;display:flex;align-items:center;justify-content:center;height:38px;flex:0 0 auto}
 .gr-hd:after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,#8a7038 25%,#c9a959 50%,#8a7038 75%,transparent)}
-.gr-hd .t{font-size:15px;letter-spacing:4px;color:#e9dcb4;text-transform:uppercase;max-width:62%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gr-hd .t{font-size:14px;letter-spacing:3px;color:#e9dcb4;text-transform:uppercase;max-width:54%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gr-hd .b{position:absolute;left:2px;top:50%;transform:translateY(-50%);background:none;border:0;padding:6px 2px;font-size:14px;color:#c9a959;cursor:pointer}
 .gr-sc{flex:1 1 0px;height:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:10px;padding-bottom:6px}
 .gr .gr-l{font:10px Arial;letter-spacing:1.8px;color:#8a8f80;text-transform:uppercase;padding:0 6px;margin-bottom:-4px;flex:0 0 auto}
@@ -107,6 +107,7 @@ async function post(payload: Record<string, unknown>) {
   const d = await r.json().catch(() => ({}));
   return { ok: r.ok, data: d as { error?: string; message?: string; id?: string } };
 }
+
 export function RussianRouletteApp({ onBack }: { onBack: () => void }) {
   const isApp = useIsApp();
   const { ref, h } = useAppFit();
@@ -121,9 +122,11 @@ export function RussianRouletteApp({ onBack }: { onBack: () => void }) {
   const skew = useRef(0);
   const [now, setNow] = useState(() => Date.now());
 
+  const noteTimer = useRef(0);
   const flash = useCallback((text: string, bad = false) => {
     setNote({ text, bad });
-    window.setTimeout(() => setNote(null), 3200);
+    window.clearTimeout(noteTimer.current);
+    noteTimer.current = window.setTimeout(() => setNote(null), 3200);
   }, []);
 
   // A clock for the countdown.
@@ -148,8 +151,7 @@ export function RussianRouletteApp({ onBack }: { onBack: () => void }) {
       setErr("Unable to load the Game Room.");
     }
   }, []);
-
-  const loadGame = useCallback(async (id: string) => {
+    const loadGame = useCallback(async (id: string) => {
     try {
       const r = await fetch(`/api/russianroulette?id=${encodeURIComponent(id)}`, { cache: "no-store" });
       const d = await r.json().catch(() => ({}));
@@ -208,7 +210,7 @@ export function RussianRouletteApp({ onBack }: { onBack: () => void }) {
       <style>{CSS}</style>
       <div className="gr-hd">
         <button type="button" className="b" onClick={back}>
-          ‹ {view === "list" ? "Back" : "Game Room"}
+          ‹ Back
         </button>
         <span className="t">{title}</span>
       </div>
@@ -237,6 +239,7 @@ export function RussianRouletteApp({ onBack }: { onBack: () => void }) {
     </div>
   );
 }
+
 function Badge({ g }: { g: Game }) {
   if (g.status === "live") return <span className="gr-bd live">● LIVE</span>;
   if (g.status === "lobby") return <span className="gr-bd ok">OPEN {g.taken}/{g.seatCount}</span>;
@@ -296,7 +299,7 @@ function List({ games, isAdmin, open, onNew }: { games: Game[]; isAdmin: boolean
         <>
           <div className="gr-l">Past games</div>
           <div className="gr-grp">
-            {past.map((g) => (
+                        {past.map((g) => (
               <button key={g.id} type="button" className="gr-r" onClick={() => open(g.id)}>
                 <span className="gr-ic">👑</span>
                 <div className="m">
@@ -370,6 +373,7 @@ function NewGame({ busy, onCreate }: { busy: boolean; onCreate: (p: Record<strin
     </div>
   );
 }
+
 function GameScreen({
   g,
   isAdmin,
@@ -385,6 +389,12 @@ function GameScreen({
 }) {
   const seats = g.seats ?? [];
   const log = g.log ?? [];
+  const [sure, setSure] = useState(false);
+  useEffect(() => {
+    if (!sure) return undefined;
+    const t = window.setTimeout(() => setSure(false), 4000);
+    return () => window.clearTimeout(t);
+  }, [sure]);
   const lobby = g.status === "lobby";
   const live = g.status === "live";
   const done = g.status === "finished";
@@ -441,7 +451,7 @@ function GameScreen({
       <>
         {g.turnName ?? "…"}
         <small>pulls the trigger…</small>
-      </>
+              </>
     );
   }
 
@@ -516,8 +526,20 @@ function GameScreen({
               Start the game ({g.taken} seated)
             </button>
           ) : null}
-          <button type="button" className="gr-gh red" disabled={busy} onClick={() => window.confirm("Cancel this game?") && act({ action: "cancel", id: g.id })}>
-            Cancel game
+          <button
+            type="button"
+            className="gr-gh red"
+            disabled={busy}
+            onClick={() => {
+              if (!sure) {
+                setSure(true);
+                return;
+              }
+              setSure(false);
+              act({ action: "cancel", id: g.id });
+            }}
+          >
+            {sure ? "Tap again to cancel the game" : "Cancel game"}
           </button>
         </>
       ) : null}
