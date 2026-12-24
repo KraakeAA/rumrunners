@@ -1522,3 +1522,49 @@ model PokerChatLine {
 
   @@index([roomId, createdAt])
 }
+
+// Russian roulette, hosted by an admin in the Game Room. Six players sit, one pull a minute, last one alive wins the prize.
+// bulletSlot is secret: it is never sent to the app.
+model RussianRouletteGame {
+  id         String         @id @default(cuid())
+  title      String
+  // lobby, live, finished or cancelled
+  status     String         @default("lobby")
+  seatCount  Int            @default(6)
+  prizeKind  String
+  prizeKey   String?
+  prizeAmount Int
+  hostName   String
+  createdAt  DateTime       @default(now())
+  startedAt  DateTime?
+  finishedAt DateTime?
+  // Each round ends with one death. pullIndex counts the pulls made so far this round.
+  round      Int            @default(1)
+  pullIndex  Int            @default(0)
+  bulletSlot Int            @default(0)
+  // The next player to pull is the first one alive whose seat order is at least this.
+  turnOrder  Int            @default(0)
+  nextPullAt DateTime?
+  // Bumped on every change so two servers can never resolve the same pull twice.
+  version    Int            @default(0)
+  winnerName String?
+  log        Json           @default("[]")
+  seats      RussianRouletteSeat[]
+
+  @@index([status, nextPullAt])
+}
+
+model RussianRouletteSeat {
+  id        String       @id @default(cuid())
+  gameId    String
+  game      RussianRouletteGame @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  playerId  String
+  username  String
+  order     Int
+  alive     Boolean      @default(true)
+  diedRound Int?
+  joinedAt  DateTime     @default(now())
+
+  @@unique([gameId, playerId])
+  @@index([playerId])
+}
