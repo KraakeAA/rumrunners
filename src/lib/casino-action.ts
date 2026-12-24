@@ -9,6 +9,7 @@ import { expireEscrowIfStale } from "@/lib/escrow";
 import { getPlinkoSettings } from "@/lib/plinko-settings";
 import { STAFF_ONLY_CASINO_CITIES, staffLevel } from "@/lib/staff";
 import { pushCasino } from "@/lib/casino-live";
+import { FREE_RESET } from "@/lib/freechips";
 // Casinos in STAFF_ONLY_CASINO_CITIES (see src/lib/staff.ts) belong to the staff. Admins and moderators may only gamble
 // there, and everyone else is turned away at the door. Every other city is for players only.
 
@@ -83,10 +84,25 @@ async function openTable(tx: Tx, userId: string, game: string, bet: number) {
   return { player, casino, city };
 }
 
-async function takeBet(tx: Tx, playerId: string, bet: number) {
+// Takes a bet. At a player-owned casino the player's free chips for that casino are bet first, then their cash.
+// If there is not enough of both together, nothing is taken (the caller's transaction is rolled back).
+async function takeBet(tx: Tx, playerId: string, bet: number, casinoId?: string | null) {
+  let rest = bet;
+  if (casinoId) {
+    const row = await tx.casinoFreeChip.findUnique({ where: { casinoId_playerId: { casinoId, playerId } } });
+    const use = Math.min(row?.balance ?? 0, bet);
+    if (row && use > 0) {
+      const took = await tx.casinoFreeChip.updateMany({
+        where: { casinoId, playerId, balance: { gte: use } },
+        data: { balance: { decrement: use } }
+      });
+      if (took.count === 1) rest = bet - use;
+    }
+  }
+  if (rest <= 0) return;
   const debit = await tx.player.updateMany({
-    where: { id: playerId, money: { gte: bet } },
-    data: { money: { decrement: bet } }
+    where: { id: playerId, money: { gte: rest } },
+    data: { money: { decrement: rest } }
   });
   if (debit.count !== 1) throw new Error("INSUFFICIENT_FUNDS");
 }
@@ -104,7 +120,7 @@ async function settle(
   city: string,
   fixedPayout?: number
 ) {
-  if (!prepaid) await takeBet(tx, player.id, bet);
+  if (!prepaid) await takeBet(tx, player.id, bet, casino.ownerId ? casino.id : null);
     // Tell the owner's page (if it is open) that something happened at their casino.
   if (casino.ownerId) pushCasino(city, game);
 
@@ -152,6 +168,8 @@ async function settle(
         // The owner could not pay in full, so the player takes the casino over.
         const oldOwner = await tx.player.findUnique({ where: { id: casino.ownerId }, select: { id: true, username: true } });
         const winner = await tx.player.findUnique({ where: { id: player.id }, select: { username: true } });
+        const freeBank = await tx.casino.findUnique({ where: { id: casino.id }, select: { freePool: true } });
+        const freePoolLeft = freeBank?.freePool ?? 0;
         takeover = true;
         previousOwner = oldOwner?.username ?? null;
         await tx.casino.update({
@@ -164,9 +182,14 @@ async function settle(
             maxBet: MIN_OWNER_MAX_BET,
             profit: 0,
             plays: 0,
-            wagered: 0
+            wagered: 0,
+            ...FREE_RESET
           }
         });
+        // Whatever was left in the old owner's free chip pool goes back to them as cash.
+        if (oldOwner && freePoolLeft > 0) {
+                    await tx.player.update({ where: { id: oldOwner.id }, data: { money: { increment: freePoolLeft } } });
+        }
         if (oldOwner) {
           const who = userTag(winner?.username ?? "A player");
           await tx.message.create({
@@ -318,14 +341,19 @@ export async function runWager(
 }
 
 // More stake put down in the middle of a hand (a double, a split or insurance).
-export async function takeExtra(tx: Tx, playerId: string, amount: number) {
-  await takeBet(tx, playerId, amount);
+export async function takeExtra(tx: Tx, playerId: string, amount: number, city?: string, game?: string) {
+  let casinoId: string | null = null;
+  if (city && game) {
+    const c = await tx.casino.findUnique({ where: { city_game: { city, game } }, select: { id: true, ownerId: true } });
+    if (c?.ownerId && c.ownerId !== playerId) casinoId = c.id;
+  }
+  await takeBet(tx, playerId, amount, casinoId);
 }
 
 // Multi-step games (blackjack): the bet is taken when the hand starts...
 export async function startEscrow(tx: Tx, userId: string, game: string, bet: number) {
-  const { player, city } = await openTable(tx, userId, game, bet);
-  await takeBet(tx, player.id, bet);
+  const { player, casino, city } = await openTable(tx, userId, game, bet);
+  await takeBet(tx, player.id, bet, casino.ownerId ? casino.id : null);
   return { player, city };
 }
 
