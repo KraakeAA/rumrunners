@@ -173,7 +173,8 @@ export default function ChatDrawer() {
     let sy = 0;
     const down = (e: TouchEvent) => {
       const t = e.touches[0];
-      sx = window.innerWidth < 900 && t.clientX > window.innerWidth - 30 ? t.clientX : -1;
+      const blocked = e.target instanceof Element && e.target.closest("[data-noedge]");
+      sx = !blocked && window.innerWidth < 900 && t.clientX > window.innerWidth - 30 ? t.clientX : -1;
       sy = t.clientY;
     };
     const up = (e: TouchEvent) => {
@@ -196,7 +197,7 @@ export default function ChatDrawer() {
   if (!signedIn || NO_TAB.test(pathname)) return null;
 
   const onDown = (e: React.PointerEvent<HTMLButtonElement>) => {
-    drag.current = { startY: e.clientY, startTop: e.currentTarget.getBoundingClientRect().top, moved: false };
+        drag.current = { startY: e.clientY, startTop: e.currentTarget.getBoundingClientRect().top, moved: false };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
   const onMove = (e: React.PointerEvent<HTMLButtonElement>) => {
