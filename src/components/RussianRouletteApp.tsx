@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { GIFT_SUPPLIES } from "@/lib/forumgift";
 import { useAppFit } from "@/lib/useAppFit";
 import { useIsApp } from "@/lib/useIsApp";
+import { GameChat } from "@/components/GameChat";
 
 // The Game Room: Russian roulette hosted by an admin. A list of games, a game that everyone can watch, and the host's create screen.
 // Everything is decided on the server (src/lib/russianroulette.ts). This screen only shows it and asks the server to act.
@@ -83,6 +84,36 @@ const CSS = `
 .gr-seg{display:flex;border:1px solid rgba(176,144,74,.4);border-radius:12px;overflow:hidden;flex:0 0 auto}.gr-seg button{flex:1;padding:10px 0;font:13px Arial;color:#8f8873;background:none;border:0;cursor:pointer}.gr-seg .on{background:rgba(176,144,74,.2);color:#f3e6bd}
 .gr-note{position:absolute;left:12px;right:12px;bottom:10px;z-index:5;padding:10px 14px;border-radius:12px;background:#1d2418;border:1px solid #8a7038;color:#f3e6bd;font:13px Arial;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.6)}
 .gr-note.bad{border-color:#7a2a24;color:#e8a89f}
+.gr-cyl{display:block;width:100%;max-width:300px;margin:8px auto 2px;overflow:visible}
+.gr-cyl .ch{fill:#17231c;stroke:#6b5d3a;stroke-width:2}
+.gr-cyl .ch.now{fill:#3a3015;stroke:#f0d27a;stroke-width:4;transform-box:fill-box;transform-origin:center;animation:grb 1.3s ease-in-out infinite}
+.gr-cyl.tense .ch.now{animation-duration:.5s}
+.gr-cyl .ch.out{fill:#1a0f0e;stroke:#5a2a26}
+.gr-cyl .ch.win{fill:#3a3015;stroke:#f0d27a;stroke-width:4}
+.gr-cyl .ch.empty{fill:none;stroke:#4a4f49;stroke-dasharray:5 5}
+.gr-cyl .ch.hit{animation:grs .5s ease-in-out 3}
+.gr-cyl .ini{font:700 20px Georgia,serif;fill:#f1e8d3;text-anchor:middle}
+.gr-cyl .nm{font:10px Arial;fill:#a8a08a;text-anchor:middle}
+.gr-cyl .out+.ini,.gr-cyl .out~.ini{fill:#8a4a44}
+.gr-cyl .rim{fill:none;stroke:#a08340;stroke-width:2}
+.gr-cyl .spin{transform-box:fill-box;transform-origin:center;animation:grr 40s linear infinite}
+.gr-cyl.tense .spin{animation-duration:4s}
+.gr-cyl .cnt{font:700 30px Georgia,serif;fill:#f3e6bd;text-anchor:middle}
+.gr-cyl .cnt.red{fill:#e0786b}
+.gr-cyl .sm{font:700 9px Arial;fill:#c9a959;letter-spacing:2px;text-anchor:middle}
+.gr-flash{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;animation:grf 2.6s ease-out forwards}
+.gr-flash.bang{background:rgba(110,10,6,.82)}
+.gr-flash b{display:block;font:700 76px Georgia,serif;letter-spacing:8px;color:#fff;text-shadow:0 0 30px #ff4a3a}
+.gr-flash span{font:20px Georgia,serif;color:#ffd9d3;margin-top:6px}
+.gr-click{text-align:center;font:700 12px Arial;letter-spacing:2px;color:#6fcf8a;margin-top:2px;min-height:16px}
+.gr-win{text-align:center;padding:12px;border:1.5px solid #f0d27a;border-radius:16px;background:rgba(176,144,74,.16);margin-top:6px}
+.gr-win b{display:block;font-size:24px;color:#f3e6bd;letter-spacing:2px}
+.gr-win span{font:12px Arial;color:#cfc6ab}
+.gr-rules{border:1px solid rgba(176,144,74,.35);border-radius:16px;padding:10px 14px;font:13px/1.55 Arial;color:#b9b39c;flex:0 0 auto}
+.gr-rules ol{margin:6px 0 0;padding-left:18px}.gr-rules li{margin-bottom:5px}.gr-rules b{color:#e9dcb4}
+@keyframes grb{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+@keyframes grr{to{transform:rotate(360deg)}}
+@keyframes grf{0%{opacity:0}8%{opacity:1}70%{opacity:1}100%{opacity:0}}
 @keyframes grp{0%,100%{box-shadow:0 0 10px #e0b94a}50%{box-shadow:0 0 26px #f0d27a}}
 @keyframes grs{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 `;
@@ -93,13 +124,6 @@ const POLL_GAME = 2000;
 function mmss(ms: number) {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-}
-
-function ring(count: number, r: number, c: number) {
-  return Array.from({ length: count }, (_, k) => {
-    const a = ((-90 + (k * 360) / count) * Math.PI) / 180;
-    return { left: c + r * Math.cos(a), top: c + r * Math.sin(a) };
-  });
 }
 
 async function post(payload: Record<string, unknown>) {
@@ -134,8 +158,7 @@ export function RussianRouletteApp({ onBack }: { onBack: () => void }) {
     const t = window.setInterval(() => setNow(Date.now()), 250);
     return () => window.clearInterval(t);
   }, []);
-
-  const loadList = useCallback(async () => {
+    const loadList = useCallback(async () => {
     try {
       const r = await fetch("/api/russianroulette", { cache: "no-store" });
       const d = await r.json().catch(() => ({}));
@@ -151,7 +174,8 @@ export function RussianRouletteApp({ onBack }: { onBack: () => void }) {
       setErr("Unable to load the Game Room.");
     }
   }, []);
-    const loadGame = useCallback(async (id: string) => {
+
+  const loadGame = useCallback(async (id: string) => {
     try {
       const r = await fetch(`/api/russianroulette?id=${encodeURIComponent(id)}`, { cache: "no-store" });
       const d = await r.json().catch(() => ({}));
@@ -299,11 +323,11 @@ function List({ games, isAdmin, open, onNew }: { games: Game[]; isAdmin: boolean
         <>
           <div className="gr-l">Past games</div>
           <div className="gr-grp">
-                        {past.map((g) => (
+            {past.map((g) => (
               <button key={g.id} type="button" className="gr-r" onClick={() => open(g.id)}>
                 <span className="gr-ic">👑</span>
                 <div className="m">
-                  <div className="n">{g.title}</div>
+                                    <div className="n">{g.title}</div>
                   <div className="s">Survivor {g.winnerName ?? "none"} · {g.seatCount} players</div>
                 </div>
                 <div className="cnt">
@@ -389,76 +413,65 @@ function GameScreen({
 }) {
   const seats = g.seats ?? [];
   const log = g.log ?? [];
+  const lobby = g.status === "lobby";
+  const live = g.status === "live";
+  const done = g.status === "finished";
   const [sure, setSure] = useState(false);
+  const [rules, setRules] = useState(lobby);
+  const [flash, setFlash] = useState<{ k: "bang" | "click"; name: string } | null>(null);
+  const seenT = useRef<string | null>(null);
   useEffect(() => {
     if (!sure) return undefined;
     const t = window.setTimeout(() => setSure(false), 4000);
     return () => window.clearTimeout(t);
   }, [sure]);
-  const lobby = g.status === "lobby";
-  const live = g.status === "live";
-  const done = g.status === "finished";
-
-  const slots = ring(g.seatCount, 78, 108);
-  const turnIdx = seats.findIndex((s) => s.username === g.turnName && s.alive);
 
   const last = [...log].reverse().find((e) => e.k === "click" || e.k === "bang");
   const lastAge = last ? now - new Date(last.t).getTime() : Infinity;
-  const showResult = live && last && lastAge < 22000;
+  const showResult = live && !!last && lastAge < 22000;
   const left = g.nextPullAt ? new Date(g.nextPullAt).getTime() - now : 0;
+  const tense = live && !showResult && left > 0 && left < 10000;
 
-  let spot: ReactNode;
-  let spotCls = "";
-  if (lobby) {
-    spot = (
-      <>
-        {g.taken} of {g.seatCount} seats taken<small>The host starts the game when the seats are ready</small>
-      </>
-    );
-  } else if (done) {
-    spot = g.winnerName ? (
-      <>
-        {g.winnerName} survives<small>The last one standing</small>
-      </>
-    ) : (
-      <>No survivor</>
-    );
-  } else if (g.status === "cancelled") {
-    spot = <>The game was cancelled</>;
-  } else if (showResult && last) {
-    spotCls = last.k === "bang" ? "bang" : "click";
-    spot =
-      last.k === "bang" ? (
-        <>
-          <span className="gr-big2">BANG</span>
-          {last.name} is dead
-        </>
-      ) : (
-        <>
-          <span className="gr-big2">CLICK</span>
-          {last.name} survives
-        </>
-      );
-  } else if (g.turnName && left > 0) {
-    spot = (
-      <>
-        {g.turnName}
-        <small>{left < 10000 ? "has the gun to their head…" : `pulls the trigger in ${mmss(left)}`}</small>
-      </>
-    );
-  } else {
-    spot = (
-      <>
-        {g.turnName ?? "…"}
-        <small>pulls the trigger…</small>
-              </>
-    );
-  }
+  // A new pull is announced across the screen once: a red BANG for a death, a quiet CLICK for a miss.
+  useEffect(() => {
+    if (!last) return undefined;
+    if (seenT.current === null) {
+      seenT.current = last.t;
+      return undefined;
+    }
+    if (seenT.current === last.t) return undefined;
+    seenT.current = last.t;
+    if (Date.now() - new Date(last.t).getTime() > 8000) return undefined;
+    setFlash({ k: last.k === "bang" ? "bang" : "click", name: last.name ?? "" });
+    const t = window.setTimeout(() => setFlash(null), 2600);
+    return () => window.clearTimeout(t);
+  }, [last?.t]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const count = Math.max(2, g.seatCount);
+  const slots = Array.from({ length: count }, (_, k) => {
+    const a = ((-90 + (k * 360) / count) * Math.PI) / 180;
+    return { x: 150 + 98 * Math.cos(a), y: 150 + 98 * Math.sin(a) };
+  });
+  const turnIdx = seats.findIndex((s) => s.username === g.turnName && s.alive);
   const hitIdx = showResult && last?.k === "bang" ? seats.findIndex((s) => s.username === last.name) : -1;
+  const aliveN = seats.filter((s) => s.alive).length;
+  const secs = Math.max(0, Math.ceil(left / 1000));
+
+  let hub: ReactNode;
+  if (lobby) hub = <><text className="sm" x="150" y="143">WAITING</text><text className="cnt" x="150" y="172">{g.taken}/{g.seatCount}</text></>;
+  else if (done) hub = <text className="cnt" x="150" y="162">{g.winnerName ? "♛" : "✕"}</text>;
+  else if (g.status === "cancelled") hub = <text className="sm" x="150" y="154">CANCELLED</text>;
+  else if (showResult) hub = <text className={`cnt${last?.k === "bang" ? " red" : ""}`} x="150" y="162" style={{ fontSize: 22 }}>{last?.k === "bang" ? "BANG" : "CLICK"}</text>;
+  else hub = <><text className="sm" x="150" y="140">NEXT PULL</text><text className={`cnt${tense ? " red" : ""}`} x="150" y="172">{secs > 59 ? mmss(left) : secs}</text></>;
 
   return (
     <div className="gr-sc">
+      {flash && flash.k === "bang" ? (
+              <div className="gr-flash bang">
+          <b>BANG</b>
+          <span>{flash.name} is dead</span>
+        </div>
+      ) : null}
       <div className="gr-stage">
         <div className="gr-top">
           {lobby ? <span className="gr-bd ok">LOBBY OPEN</span> : live ? <span className="gr-bd live">● LIVE</span> : <span className="gr-bd gold">{done ? "FINISHED" : "CANCELLED"}</span>}
@@ -466,7 +479,7 @@ function GameScreen({
         </div>
         {live ? (
           <>
-            <div className="gr-rd">ROUND {g.round} OF {g.rounds}</div>
+            <div className="gr-rd">ROUND {g.round} OF {g.rounds} · {aliveN} LEFT · 1 BULLET</div>
             <div className="gr-pips">
               {Array.from({ length: g.rounds }, (_, k) => (
                 <i key={k} className={k < g.round - 1 ? "d" : k === g.round - 1 ? "c" : ""} />
@@ -474,50 +487,87 @@ function GameScreen({
             </div>
           </>
         ) : null}
-        <div className="gr-big">
+
+        <svg className={`gr-cyl${tense ? " tense" : ""}`} viewBox="0 0 300 300" role="img" aria-label="The revolver cylinder, one chamber for each player">
+          <circle cx="150" cy="150" r="144" fill="#0a0f0c" stroke="#6b5d3a" strokeWidth="2" />
+          <g className="spin">
+            <circle className="rim" cx="150" cy="150" r="138" strokeDasharray="3 9" />
+          </g>
+          <circle cx="150" cy="150" r="46" fill="#14130c" stroke="#6b5d3a" strokeWidth="1.5" />
           {slots.map((p, k) => {
             const s = seats[k];
-            let cls = "gr-seat";
-            let inner: ReactNode = "+";
+            let cls = "ch";
+            let ini = "+";
+            let name = "";
             if (!s) cls += " empty";
             else {
-              inner = s.username.charAt(0).toUpperCase();
+              ini = s.username.charAt(0).toUpperCase();
+              name = s.username.length > 8 ? s.username.slice(0, 7) + "…" : s.username;
               if (!s.alive) {
                 cls += " out";
-                inner = "☠";
+                ini = "✕";
               } else if (done && g.winnerName === s.username) {
                 cls += " win";
-                inner = "♛";
+                ini = "♛";
               } else if (live && k === turnIdx && !showResult) cls += " now";
               if (k === hitIdx) cls += " hit";
             }
             return (
-              <div key={k} className={cls} style={{ left: p.left, top: p.top }}>
-                {inner}
-              </div>
+              <g key={k}>
+                <circle className={cls} cx={p.x} cy={p.y} r="34" />
+                <text className="ini" x={p.x} y={p.y + (name ? 2 : 7)}>{ini}</text>
+                {name ? <text className="nm" x={p.x} y={p.y + 19}>{name}</text> : null}
+              </g>
             );
           })}
-          <div className="gr-hub">{lobby ? "WAITING" : done ? "🏆" : "🎯"}</div>
+          {hub}
+        </svg>
+
+        <div className="gr-spot">
+          {lobby ? (
+            <>
+              {g.taken} of {g.seatCount} seats taken<small>The host starts the game when the seats are ready</small>
+            </>
+          ) : g.status === "cancelled" ? (
+            <>The game was cancelled</>
+          ) : done ? null : showResult && last ? (
+            <>
+              <span className={`gr-big2 ${last.k === "bang" ? "bang" : "click"}`} style={{ color: last.k === "bang" ? "#e0786b" : "#6fcf8a" }}>{last.k === "bang" ? "BANG" : "CLICK"}</span>
+              {last.name} {last.k === "bang" ? "is dead" : "survives"}
+            </>
+          ) : (
+            <>
+              {g.turnName ?? "…"}
+              <small>{left > 0 ? (tense ? "has the gun to their head…" : `pulls the trigger in ${mmss(left)}`) : "pulls the trigger…"}</small>
+            </>
+          )}
         </div>
-        <div className={`gr-spot ${spotCls}`}>{spot}</div>
-        <div className="gr-pot">
-          <div className="k">{done ? "WON THE PRIZE" : "PRIZE"}</div>
-          <div className="v">{g.prize.label}</div>
-        </div>
+        {done && g.winnerName ? (
+          <div className="gr-win">
+            <b>♛ {g.winnerName} survives</b>
+            <span>The last one standing wins {g.prize.label}</span>
+          </div>
+        ) : (
+          <div className="gr-pot">
+            <div className="k">PRIZE FOR THE SURVIVOR</div>
+            <div className="v">{g.prize.label}</div>
+          </div>
+        )}
       </div>
 
       {lobby && !isAdmin ? (
         g.mine?.seated ? (
-          <button type="button" className="gr-gh" disabled={busy} onClick={() => act({ action: "leave", id: g.id })}>
-            Leave my seat
-          </button>
+          <div className="gr-win" style={{ marginTop: 0 }}>
+            <b style={{ fontSize: 16 }}>You are seated</b>
+            <span>There is no leaving once you sit down. Stay close.</span>
+          </div>
         ) : (
           <button type="button" className="gr-btn" disabled={busy || g.taken >= g.seatCount} onClick={() => act({ action: "join", id: g.id })}>
             {g.taken >= g.seatCount ? "Full" : "Take a seat"}
           </button>
         )
       ) : null}
-      {lobby && !isAdmin ? <div style={{ font: "11.5px Arial", color: "#80866f", textAlign: "center", lineHeight: 1.5 }}>Seats are free. If the gun finds you, you die for real. Last one alive wins the prize.</div> : null}
+      {lobby && !isAdmin ? <div style={{ font: "11.5px Arial", color: "#80866f", textAlign: "center", lineHeight: 1.5 }}>Seats are free, but once you sit you can't leave. If the gun finds you, you die for real. Last one alive wins the prize.</div> : null}
 
       {isAdmin && (lobby || live) ? (
         <>
@@ -543,6 +593,26 @@ function GameScreen({
           </button>
         </>
       ) : null}
+
+      <button type="button" className="gr-gh" onClick={() => setRules((v) => !v)}>
+        {rules ? "Hide the rules" : "How it works"}
+      </button>
+      {rules ? (
+        <div className="gr-rules">
+          <b>The rules</b>
+          <ol>
+            <li>Up to six players take a seat for free. You need to be rank {3} or higher. The host starts the game and the seating order is drawn by the game.</li>
+            <li>The gun has <b>one chamber for every player left</b> and <b>one bullet</b>. Nobody knows which chamber it is in.</li>
+            <li>Every minute the next player pulls the trigger. <b>Click</b> means they live. <b>Bang</b> means they die, for real, the same as being shot.</li>
+            <li>After a bang the gun is reloaded with a new bullet for everyone still alive, and the next round begins.</li>
+            <li>In a round every player has the <b>same chance</b> of getting the bullet. Nobody can change it, not even the host.</li>
+            <li>The last player alive <b>wins the prize</b>. It is paid to them straight away and they get a letter.</li>
+            <li>If you die somewhere else while the game is on, you are out of it.</li>
+          </ol>
+        </div>
+      ) : null}
+
+      <GameChat kind="roulette" gameId={g.id} isAdmin={isAdmin} hostName={g.hostName} canWrite={g.status !== "cancelled"} />
 
       {seats.length ? (
         <>
