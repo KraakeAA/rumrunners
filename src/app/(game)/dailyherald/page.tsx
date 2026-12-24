@@ -1,5 +1,5 @@
-import DailyHerald from "@/components/DailyHerald";
+import HeraldEntry from "@/components/HeraldApp";
 
 export default function Page() {
-  return <DailyHerald />;
+  return <HeraldEntry />;
 }
