@@ -215,7 +215,8 @@ model Player {
   forumPosts  ForumPost[]  @relation("ForumPostAuthor")
   forumGiftClaims ForumGiftClaim[]
   bustMilestones BustMilestone[]
-    ownedCasinos         Casino[]        @relation("CasinoOwner")
+
+  ownedCasinos         Casino[]        @relation("CasinoOwner")
   ownedBulletFactories BulletFactory[] @relation("BulletFactoryOwner")
   cars                 Car[]
 
@@ -422,7 +423,6 @@ model BulletFactory {
 
   @@index([ownerId])
 }
-
 model InventoryItem {
   id       String @id @default(cuid())
   playerId String
@@ -430,7 +430,8 @@ model InventoryItem {
   quantity Int    @default(1)
   // Condition of this item, 0 to 100. Protection wears down when its owner is shot; the Store repairs it.
   condition Int   @default(100)
-    player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
 
   @@unique([playerId, itemType])
 }
@@ -485,14 +486,18 @@ model ForumTopic {
 // Every player can claim it, once each. claimed counts how many have.
 model ForumGift {
   id        String   @id @default(cuid())
-  topicId   String   @unique
+  topicId   String?  @unique
+  postId    String?  @unique
   kind      String
   key       String?
-  amount    Int
+  amount    Float
+  // Everything in the drop, as a list of { kind, key, amount }. Older gifts have none and use kind/key/amount above.
+  items     Json?
   claimed   Int      @default(0)
   createdAt DateTime @default(now())
 
-  topic  ForumTopic       @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  topic  ForumTopic?      @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  post   ForumPost?       @relation(fields: [postId], references: [id], onDelete: Cascade)
   claims ForumGiftClaim[]
 }
 
@@ -517,6 +522,7 @@ model ForumPost {
 
   author Player     @relation("ForumPostAuthor", fields: [authorId], references: [id], onDelete: Cascade)
   topic  ForumTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  gift   ForumGift?
 
   @@index([topicId, createdAt])
 }
@@ -644,7 +650,7 @@ model MailBlock {
 model StockHolding {
   id        String   @id @default(cuid())
   playerId  String
-    symbol    String
+  symbol    String
   shares    Int      @default(0)
   // What the shares in hand cost in total, so profit can be shown.
   spent     Float    @default(0)
@@ -875,6 +881,7 @@ model Transfer {
   @@index([fromId, createdAt])
   @@index([toId, createdAt])
 }
+
 // Gold put up for sale on the Marketplace. The gold is taken from the seller when listed and held here.
 // remaining = gold still unsold. Buyers take whole batches (batchSize 1 = sold individually,
 // batchSize = the full amount = sold all together). status: active, sold, removed.
@@ -1083,13 +1090,14 @@ model PlayerRacket {
 
 // When each Brothel hostess can next be booked by a player. key points into src/lib/brothel.ts.
 model BrothelVisit {
-  id       String   @id @default(cuid())
+  id       String @id @default(cuid())
   playerId String
   key      String
     readyAt  DateTime
   // Used by the "ocshave" row: how many milliseconds have been taken off the organised crime wait.
   amount   Int      @default(0)
-    @@unique([playerId, key])
+
+  @@unique([playerId, key])
 }
 
 // A friend one player invited. The referrer can claim the gold once the friend has met the requirements and claims are open.
@@ -1303,7 +1311,7 @@ model SportsMatch {
   compName  String
   home      String
   away      String
-    kickoff   DateTime
+  kickoff   DateTime
   status    String   @default("TIMED")
   homeGoals Int?
   awayGoals Int?
@@ -1533,7 +1541,7 @@ model RussianRouletteGame {
   seatCount  Int            @default(6)
   prizeKind  String
   prizeKey   String?
-  prizeAmount Int
+  prizeAmount Float
   hostName   String
   createdAt  DateTime       @default(now())
   startedAt  DateTime?
