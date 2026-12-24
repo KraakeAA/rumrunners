@@ -166,10 +166,6 @@ export default function ProfileEditor() {
       );
     }, 160);
   }
-  useEffect(() => {
-    if (!isApp) return;
-    document.querySelector('[data-tab-on="1"]')?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
-  }, [tab, isApp]);
 
   useEffect(() => {
     fetch("/api/profile", { cache: "no-store" })
@@ -272,7 +268,6 @@ export default function ProfileEditor() {
           {TABS.map((t) => (
             <button
               key={t}
-              data-tab-on={tab === t ? "1" : undefined}
               onClick={() => {
                 setTab(t);
                 setMsg("");
@@ -310,6 +305,7 @@ export default function ProfileEditor() {
           ))}
         </div>
 
+        <div style={{ overflow: "hidden" }}>
         <div
           ref={pane}
           style={{ display: "grid", gap: 10, touchAction: isApp ? "pan-y" : undefined }}
@@ -662,6 +658,7 @@ export default function ProfileEditor() {
           </section>
           </>
         )}
+        </div>
         </div>
       </div>
 
