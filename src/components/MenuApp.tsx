@@ -121,7 +121,7 @@ const ITEM_ICON: Record<string, IconName> = {
   Home: "home", Updates: "bell", "Suggestion Box": "box", "Daily Herald": "news", Guide: "book",
   "Terms of Service": "doc", "Find Player": "search", "Help Desk": "help", Profile: "user", Cities: "city",
   Statistics: "chart", "Users Online": "users", "Full Site": "screen", Logout: "door",
-  Forums: "chat", Crew: "users", Game: "chat", Classifieds: "tag", "Off Topic": "chat", Chat: "chat",
+  Forums: "chat", "Game Room": "crosshair", Crew: "users", Game: "chat", Classifieds: "tag", "Off Topic": "chat", Chat: "chat",
   Polls: "chart", Mailbox: "mail", "Saved Mail": "mail", "Send Letter": "pen", Discord: "chat",
   "Auto Theft": "car", Bootlegging: "bottle", Crimes: "shield", Graveyard: "skull", Gymnasium: "dumbbell",
   Whack: "crosshair", Hitlist: "crosshair", "Organised Crime": "users", Rackets: "coins", Search: "search",
