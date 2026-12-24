@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import ImagePicker from "@/components/ImagePicker";
-import { GIFT_SUPPLIES, type GiftKind } from "@/lib/forumgift";
+import { DropCard, DropComposer } from "@/components/DropUI";
+import type { GiftInput, GiftView } from "@/lib/forumgift";
 import { RULES_ID } from "@/lib/forumrules";
 import { useAppFit } from "@/lib/useAppFit";
 import {
   CLASSIFIED_CATEGORIES,
-  GiftCard,
   RULES_TOPIC,
   SMILEYS,
   Smiley,
@@ -135,6 +135,7 @@ const CSS = `
 .fh-fab{position:absolute;right:6px;bottom:8px;z-index:20;width:54px;height:54px;border-radius:50%;border:0;background:linear-gradient(180deg,#d8b45a,#a98a3e);color:#1a1405;font-size:28px;line-height:1;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.6);cursor:pointer;padding:0}
 .fh-fab:active{transform:scale(.94)}
 `;
+
 function ago(value: string): string {
   const s = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 1000));
   if (s < 60) return "just now";
@@ -167,7 +168,6 @@ type HubTopic = ForumTopic & { _cat: ForumCategory; _fresh: boolean };
 
 // A board's topics, or a topic to open, can be handed from the hub to a board page through the session.
 export const OPEN_KEY = "rr-forum-open";
-
 export function ForumHubApp({ onGo, onBack }: { onGo: (page: string) => void; onBack: () => void }) {
   const { ref, h } = useAppFit();
   const [sums, setSums] = useState<Record<string, Summary> | null>(null);
@@ -387,10 +387,10 @@ export function ForumBoardApp({
   const [body, setBody] = useState("");
   const [newTag, setNewTag] = useState("");
   const [giftOn, setGiftOn] = useState(false);
-  const [giftKind, setGiftKind] = useState<GiftKind>("supply");
-  const [giftKey, setGiftKey] = useState("lootbox");
-  const [giftAmount, setGiftAmount] = useState("1");
-  const [claimNote, setClaimNote] = useState("");
+  const [giftItems, setGiftItems] = useState<GiftInput[]>([]);
+  const [rGiftOn, setRGiftOn] = useState(false);
+  const [rGiftItems, setRGiftItems] = useState<GiftInput[]>([]);
+  const [dropPanel, setDropPanel] = useState(false);
   const [reply, setReply] = useState("");
   const [tray, setTray] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -496,7 +496,6 @@ export function ForumBoardApp({
       const t: ForumTopic = d.topic;
       setSelected(t);
       setJump(last ? "end" : "top");
-      setClaimNote("");
       setView("thread");
     } catch (e) {
       say(e instanceof Error ? e.message : "Could not open that topic.");
@@ -513,7 +512,7 @@ export function ForumBoardApp({
           category,
           title: category === "CLASSIFIEDS" && newTag ? `[${newTag}] ${subject.trim()}` : subject,
           body,
-          ...(giftOn ? { gift: { kind: giftKind, key: giftKind === "supply" ? giftKey : null, amount: Number(giftAmount) } } : {})
+          ...(giftOn && giftItems.length ? { gift: { items: giftItems } } : {})
         })
       });
       const d = await r.json().catch(() => ({}));
@@ -525,7 +524,7 @@ export function ForumBoardApp({
       setBody("");
       setNewTag("");
       setGiftOn(false);
-      setGiftAmount("1");
+      setGiftItems([]);
       await loadTopics();
       if (d.topic?.id) await openTopic(d.topic.id);
       else setView("list");
@@ -543,7 +542,7 @@ export function ForumBoardApp({
       const r = await fetch(`/api/forum/${selected.id}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body: reply })
+        body: JSON.stringify({ body: reply, ...(rGiftOn && rGiftItems.length ? { gift: { items: rGiftItems } } : {}) })
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {
@@ -552,23 +551,26 @@ export function ForumBoardApp({
       }
       setReply("");
       setTray(false);
+      setRGiftOn(false);
+      setRGiftItems([]);
+      setDropPanel(false);
       await openTopic(selected.id, true);
       loadTopics();
-    } catch {
+          } catch {
       say("Unable to connect. Please try again.");
-          } finally {
+    } finally {
       setBusy(false);
     }
   }
 
-  async function claimGift() {
-    if (!selected?.gift) return;
+  async function claimGift(giftId: string) {
+    if (!selected) return;
     setBusy(true);
     try {
-      const r = await fetch(`/api/forum/gift/${selected.id}`, { method: "POST" });
+      const r = await fetch(`/api/forum/drop/${giftId}`, { method: "POST" });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) say(d.error || "Could not claim this.");
-      else setClaimNote(d.message || "Claimed.");
+      else say(d.message || "Claimed.", true);
       const tr = await fetch(`/api/forum/topic/${selected.id}`, { cache: "no-store" });
       const td = await tr.json().catch(() => ({}));
       if (tr.ok && td.topic) setSelected(td.topic);
@@ -668,8 +670,16 @@ export function ForumBoardApp({
   // ----- the open topic, as a run of posts: the opening post, then the replies, oldest first -----
   const items = selected
     ? [
-        { id: "op", authorId: selected.authorId, author: selected.author.username, text: selected.body, at: selected.createdAt, isOp: true },
-        ...selected.posts.map((p) => ({ id: p.id, authorId: p.authorId, author: p.author.username, text: p.body, at: p.createdAt, isOp: false }))
+        { id: "op", authorId: selected.authorId, author: selected.author.username, text: selected.body, at: selected.createdAt, isOp: true, gift: selected.gift ?? null },
+        ...selected.posts.map((p) => ({
+          id: p.id,
+          authorId: p.authorId,
+          author: p.author.username,
+          text: p.body,
+          at: p.createdAt,
+          isOp: false,
+          gift: (p as typeof p & { gift?: GiftView | null }).gift ?? null
+        }))
       ]
     : [];
   const postRows = items;
@@ -766,7 +776,7 @@ export function ForumBoardApp({
                 </option>
               ))}
             </select>
-          )}
+                    )}
           <div className="fa-list" style={{ paddingBottom: 72 }}>
             {loading ? (
               <div className="fa-empty">Loading…</div>
@@ -776,7 +786,7 @@ export function ForumBoardApp({
               </div>
             ) : (
               <div className="fh-g">
-                                {shown.map((t) => {
+                {shown.map((t) => {
                   const sp = splitTag(t.title);
                   const rules = t.id === RULES_ID;
                   const count = rules ? 0 : t._count.posts;
@@ -831,47 +841,7 @@ export function ForumBoardApp({
             )}
             <div className="fa-lab">Message</div>
             <textarea className="fa-fld ta" value={body} maxLength={5000} onChange={(e) => setBody(e.target.value)} />
-            {(staff >= 3 || isAdmin) && (
-              <div className="fa-gift">
-                <label>
-                  <input type="checkbox" checked={giftOn} onChange={(e) => setGiftOn(e.target.checked)} />
-                  Add item for players to claim
-                </label>
-                {giftOn && (
-                  <div style={{ display: "grid", gap: 6, marginTop: 8 }}>
-                    <select
-                      className="fa-fld"
-                      style={{ borderColor: "#3d4a41" }}
-                      value={giftKind === "supply" ? `supply:${giftKey}` : giftKind}
-                      onChange={(e) => {
-                        const v = e.target.value;
-                        if (v.startsWith("supply:")) {
-                          setGiftKind("supply");
-                          setGiftKey(v.slice(7));
-                        } else setGiftKind(v as GiftKind);
-                      }}
-                    >
-                      {GIFT_SUPPLIES.map((x) => (
-                        <option key={x.key} value={`supply:${x.key}`}>
-                          {x.name}
-                        </option>
-                      ))}
-                      <option value="cash">Cash (£)</option>
-                      <option value="bullets">Bullets</option>
-                      <option value="gold">Gold (head admin only)</option>
-                    </select>
-                    <input
-                      className="fa-fld"
-                      style={{ borderColor: "#3d4a41" }}
-                      inputMode="numeric"
-                      placeholder={giftKind === "supply" ? "How many" : "Amount"}
-                      value={giftAmount}
-                      onChange={(e) => setGiftAmount(e.target.value.replace(/[^0-9]/g, ""))}
-                    />
-                  </div>
-                )}
-              </div>
-            )}
+            {(staff >= 3 || isAdmin) && <DropComposer on={giftOn} setOn={setGiftOn} items={giftItems} setItems={setGiftItems} />}
             <ImagePicker onInsert={(t) => setBody((cur) => `${cur}${cur && !cur.endsWith("\n") ? "\n" : ""}${t}\n`)} />
           </div>
           <div className="fa-foot">
@@ -881,7 +851,7 @@ export function ForumBoardApp({
             <button
               type="button"
               className="fa-go"
-              disabled={busy || subject.trim().length < 4 || body.trim().length < 3 || (giftOn && !Number(giftAmount))}
+              disabled={busy || subject.trim().length < 4 || body.trim().length < 3 || (giftOn && giftItems.length === 0)}
               onClick={createTopic}
             >
               Post
@@ -936,12 +906,7 @@ export function ForumBoardApp({
                       )}
                     </div>
                     <div className="fa-body">{renderBody(p.text)}</div>
-                    {p.isOp && selected.gift && (
-                      <div style={{ marginTop: 6 }}>
-                        <GiftCard gift={selected.gift} busy={busy} onClaim={claimGift} />
-                      </div>
-                    )}
-                    {p.isOp && claimNote && <div style={{ fontSize: 12, color: "#8fdf9a", textAlign: "center", marginTop: 4 }}>{claimNote}</div>}
+                    {p.gift && <DropCard gift={p.gift} title={p.isOp ? "DROP" : "BONUS DROP"} busy={busy} onClaim={() => claimGift(p.gift!.id)} />}
                     {p.isOp && !rules && <div style={{ fontSize: 9.5, color: "#7d7663", textAlign: "right", marginTop: 4 }}>{stamp(p.at)}</div>}
                   </div>
                 </div>
@@ -960,17 +925,34 @@ export function ForumBoardApp({
               <ImagePicker onInsert={(t) => setReply((cur) => `${cur}${cur && !cur.endsWith("\n") ? "\n" : ""}${t}\n`)} />
             </div>
           )}
+          {dropPanel && (staff >= 3 || isAdmin) && (
+            <div style={{ flex: "0 0 auto", maxHeight: "46%", overflowY: "auto", marginBottom: 6 }}>
+              <DropComposer on={rGiftOn} setOn={setRGiftOn} items={rGiftItems} setItems={setRGiftItems} />
+            </div>
+          )}
           {selected.locked || selected.id === RULES_ID ? (
             <div className="fa-lockd">{selected.id === RULES_ID ? "These rules can't be replied to." : "This topic is locked, so it can't be replied to."}</div>
           ) : (
             <div className="fa-cmp">
               <div className="fa-in">
                 <textarea ref={replyRef} rows={1} maxLength={5000} placeholder="Write a reply…" value={reply} onChange={(e) => setReply(e.target.value)} />
+                {(staff >= 3 || isAdmin) && (
+                  <button
+                    type="button"
+                    aria-label="Add a drop to this reply"
+                    onClick={() => {
+                      setDropPanel((v) => !v);
+                      setTray(false);
+                    }}
+                  >
+                    {rGiftOn && rGiftItems.length ? "🎁✓" : "🎁"}
+                  </button>
+                )}
                 <button type="button" aria-label="Smileys and pictures" onClick={() => setTray((v) => !v)}>
                   ☺
                 </button>
               </div>
-              <button type="button" className="fa-sd" aria-label="Send reply" disabled={busy || !reply.trim()} onClick={sendReply}>
+              <button type="button" className="fa-sd" aria-label="Send reply" disabled={busy || !reply.trim() || (rGiftOn && rGiftItems.length === 0)} onClick={sendReply}>
                 ➤
               </button>
             </div>
