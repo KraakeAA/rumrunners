@@ -197,6 +197,13 @@ export async function POST(req: Request) {
           `Caught stealing a car (${level.name})`,
           now
         );
+        // The wait for this job starts when you come out, not when you were caught.
+        if (jailSeconds > 0) {
+          await tx.player.update({
+            where: { id: player.id },
+            data: { theftTimes: { ...times, [String(level.level)]: new Date(now.getTime() + jailSeconds * 1000).toISOString() } }
+          });
+        }
       }
 
       let carId: string | null = null;
