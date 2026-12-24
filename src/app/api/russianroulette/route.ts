@@ -6,8 +6,9 @@ import { isAdminUser } from "@/lib/admin-bypass";
 import { cleanGift } from "@/lib/forumgift";
 import { advance, advanceAll, noteWatcher, viewOf, MIN_RANK, START_DELAY_MS, type Ev } from "@/lib/russianroulette";
 import { RANKS } from "@/lib/ranks";
+import { isHeadAdmin } from "@/lib/staff";
 
-// The Game Room: Russian roulette hosted by an admin. The list, one game, and the actions (create, join, leave, start, cancel).
+// The Game Room: Russian roulette hosted by an admin. The list, one game, and the actions (create, join, start, cancel). A seat can't be given up once taken.
 
 const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
 const shuffle = <T,>(a: T[]) => {
@@ -74,6 +75,11 @@ export async function POST(request: NextRequest) {
       if (!Number.isFinite(seatCount) || seatCount < 2 || seatCount > 6) return fail("A game has between 2 and 6 seats.");
       const cleaned = cleanGift(body.prize);
       if ("error" in cleaned) return fail(cleaned.error);
+      // Same rule as forum gifts: only the head administrator can give gold.
+      if (cleaned.gift.kind === "gold") {
+        const u = await prisma.user.findUnique({ where: { id: userId }, select: { isAdmin: true, staffRole: true } });
+        if (!isHeadAdmin(u)) return fail("Only the head administrator can give gold.", 403);
+      }
       const open = await prisma.russianRouletteGame.count({ where: { status: { in: ["lobby", "live"] } } });
       if (open >= 3) return fail("There are already three games open. Finish or cancel one first.");
       const g = await prisma.russianRouletteGame.create({
@@ -113,14 +119,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (action === "leave") {
-      await prisma.$transaction(async (tx) => {
-        await lockPlayer(tx, userId);
-        const g = await tx.russianRouletteGame.findUnique({ where: { id: gameId }, select: { status: true } });
-        if (!g || g.status !== "lobby") throw new Error("STARTED");
-        await tx.russianRouletteGame.update({ where: { id: gameId }, data: { version: { increment: 1 } } });
-        await tx.russianRouletteSeat.deleteMany({ where: { gameId, playerId: me.id } });
-      });
-      return NextResponse.json({ ok: true, message: "You left the game." });
+      return fail("Once you sit down, there is no getting up.", 403);
     }
 
     if (action === "start") {
