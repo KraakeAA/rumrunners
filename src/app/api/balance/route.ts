@@ -23,10 +23,11 @@ async function liveGame(): Promise<GameNew | null> {
       prisma.russianRouletteGame.findFirst({ where: { status: "live", startedAt: { gte: since } }, orderBy: { startedAt: "desc" }, include: { seats: { select: { id: true } } } }),
       prisma.heistGame.findFirst({ where: { status: "live", startedAt: { gte: since } }, orderBy: { startedAt: "desc" }, include: { seats: { select: { id: true } } } })
     ]);
-    const pick = [
+    const found: ({ at: number; v: GameNew } | null)[] = [
       rr && rr.startedAt ? { at: rr.startedAt.getTime(), v: { id: rr.id, kind: "roulette" as const, title: rr.title, prize: giftLabel(rr.prizeKind, rr.prizeKey, rr.prizeAmount), host: rr.hostName, players: rr.seats.length, startedAt: rr.startedAt.getTime() } } : null,
       hv && hv.startedAt ? { at: hv.startedAt.getTime(), v: { id: hv.id, kind: "heist" as const, title: hv.title, prize: giftLabel(hv.prizeKind, hv.prizeKey, hv.prizeAmount), host: hv.hostName, players: hv.seats.length, startedAt: hv.startedAt.getTime() } } : null
-    ].filter((x): x is { at: number; v: GameNew } => !!x).sort((a, b) => b.at - a.at)[0];
+    ];
+    const pick = found.filter((x): x is { at: number; v: GameNew } => x !== null).sort((a, b) => b.at - a.at)[0];
     value = pick ? pick.v : null;
   } catch {
     value = null;
