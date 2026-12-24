@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import ItemIcon from "@/components/ItemIcon";
 import { CashIcon } from "@/components/CurrencyIcons";
 import { CREW_COLOURS, MAX_MOTTO_LENGTH, MAX_QUESTIONS, MAX_QUESTION_LENGTH } from "@/lib/crew";
@@ -192,6 +192,7 @@ export function CrewBankApp({ crew, data, busy, act }: { crew: Mine; data: Data;
     </div>
   );
 }
+
 // ---------------------------------------------------------------------- Perks
 export function CrewPerksApp({ crew, busy, act }: { crew: Mine; busy: boolean; act: Act }) {
   const now = Date.now();
@@ -208,11 +209,7 @@ export function CrewPerksApp({ crew, busy, act }: { crew: Mine; busy: boolean; a
     <>
       <div className="cr-sum">
         <div>
-          <b>{running}</b>
-          <small>Running</small>
-        </div>
-        <div>
-          <b>{perks.length}</b>
+                    <b>{perks.length}</b>
           <small>Available</small>
         </div>
         <div>
@@ -297,6 +294,7 @@ export function CrewApplicationsApp({ crew, busy, act }: { crew: Mine; busy: boo
     </div>
   );
 }
+
 // ------------------------------------------------------------------- Settings
 export function CrewSettingsApp({ crew, data, busy, act, setTab }: { crew: Mine; data: Data; busy: boolean; act: Act; setTab: (t: "overview") => void }) {
   const [sheet, setSheet] = useState<"" | "about" | "name" | "give" | "disband">("");
@@ -403,7 +401,8 @@ export function CrewSettingsApp({ crew, data, busy, act, setTab }: { crew: Mine;
           </button>
         </Pane>
       )}
-            {sheet === "name" && (
+
+      {sheet === "name" && (
         <Pane onClose={close} title="Name and colour" sub={`Each change costs ${gbp(fee)}, paid from your own cash`}>
           <div className="cr-lbl" style={{ padding: 0 }}>Crew name</div>
           <input className="cr-in" value={newName} maxLength={24} placeholder={crew.name} onChange={(e) => setNewName(e.target.value)} />
@@ -415,7 +414,7 @@ export function CrewSettingsApp({ crew, data, busy, act, setTab }: { crew: Mine;
             {CREW_COLOURS.map((c) => {
               const used = taken.includes(c);
               return (
-                <button
+                                <button
                   key={c}
                   type="button"
                   disabled={used}
@@ -489,6 +488,138 @@ export function CrewSettingsApp({ crew, data, busy, act, setTab }: { crew: Mine;
           </button>
         </Pane>
       )}
+    </div>
+  );
+}
+
+// ----------------------------------------------------------------------- Ledger (boss only)
+type LedgerRow = {
+  id: string;
+  kind: string;
+  into: boolean;
+  actor: string;
+  target: string | null;
+  amount: number;
+  note: string | null;
+  day: string | null;
+  at: string;
+};
+type LedgerData = { weekIn: number; weekOut: number; rows: LedgerRow[] };
+
+const LEDGER_WORDS: Record<string, string> = {
+  donate: "Donation",
+  perk: "Perk",
+  tax: "Crew tax",
+  withdraw: "Withdrawal",
+  pay: "Paid to member",
+  gear: "Armoury",
+  layers: "Layers"
+};
+
+function ledgerLine(r: LedgerRow): string {
+  if (r.kind === "donate") return `${r.actor} put money in`;
+  if (r.kind === "tax") return `Tax on ${r.actor}'s winnings`;
+  if (r.kind === "withdraw") return `${r.actor} took money out${r.note ? `, ${r.note}` : ""}`;
+  if (r.kind === "pay") return `${r.actor} sent ${r.target ?? "a member"} money${r.note ? `, ${r.note}` : ""}`;
+  if (r.kind === "gear") return `${r.actor} bought ${r.target ?? "a member"} the ${r.note ?? "kit"}`;
+  if (r.kind === "layers") return r.note ?? "Layers";
+  if (r.kind === "perk") return `${r.actor} bought ${r.note ?? "a perk"}`;
+  return r.actor;
+}
+
+export function CrewLedgerApp() {
+  const [ledger, setLedger] = useState<LedgerData | null>(null);
+  const [error, setError] = useState("");
+  const [show, setShow] = useState<"all" | "in" | "out">("all");
+
+  const load = useCallback(async () => {
+    setError("");
+    try {
+      const r = await fetch("/api/crew?log=1", { cache: "no-store" });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        setError(d.error ?? "The ledger could not be loaded.");
+        return;
+      }
+      setLedger(d);
+    } catch {
+      setError("The ledger could not be loaded.");
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  if (error) {
+    return (
+      <div className="cr-body">
+        <div className="cr-card cr-txt" style={{ textAlign: "center", color: "#f09a8c" }}>
+          {error}
+        </div>
+      </div>
+    );
+  }
+  if (!ledger) {
+    return (
+      <div className="cr-body">
+        <div className="cr-card cr-txt" style={{ textAlign: "center" }}>
+          Loading the ledger…
+        </div>
+      </div>
+    );
+  }
+
+  const rows = ledger.rows.filter((r) => (show === "all" ? true : show === "in" ? r.into : !r.into));
+
+  return (
+    <div className="cr-body">
+      <div className="cr-sum">
+        <div>
+          <b style={{ color: "#7fe08f" }}>{gbp(ledger.weekIn)}</b>
+          <small>In, last 7 days</small>
+        </div>
+        <div>
+          <b style={{ color: "#f09a8c" }}>{gbp(ledger.weekOut)}</b>
+          <small>Out, last 7 days</small>
+        </div>
+      </div>
+      <div className="cr-pills">
+        <button type="button" className={show === "all" ? "on" : ""} onClick={() => setShow("all")}>
+          All
+        </button>
+        <button type="button" className={show === "in" ? "on" : ""} onClick={() => setShow("in")}>
+          Money in
+        </button>
+        <button type="button" className={show === "out" ? "on" : ""} onClick={() => setShow("out")}>
+          Money out
+        </button>
+        <button type="button" aria-label="Refresh" style={{ flex: "0 0 40px" }} onClick={load}>
+          ↻
+        </button>
+      </div>
+      {rows.length === 0 ? (
+        <div className="cr-card cr-txt" style={{ textAlign: "center" }}>
+          Nothing here yet. Payments show here from now on.
+        </div>
+      ) : (
+        rows.map((r) => (
+          <div key={r.id} className={`cr-lr ${r.into ? "in" : "out"}`}>
+            <div className="m">
+              <small>{LEDGER_WORDS[r.kind] ?? r.kind}</small>
+              <div className="l">{ledgerLine(r)}</div>
+              <em>{new Date(r.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</em>
+            </div>
+            <b>
+              {r.into ? "+" : "−"}
+              {gbp(r.amount)}
+            </b>
+          </div>
+        ))
+      )}
+      <div className="cr-txt" style={{ textAlign: "center", fontSize: 11.5 }}>
+        Only you, the crew boss, can see this. It shows the last 200 payments. Crew tax is added up into one line per member each day.
+      </div>
     </div>
   );
 }
