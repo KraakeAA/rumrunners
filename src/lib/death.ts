@@ -4,6 +4,7 @@ import { amountIn, asCurrency } from "@/lib/fees";
 import { credit } from "@/lib/wallet";
 import { releaseItem } from "@/lib/tradeitems";
 import { FACTORY } from "@/lib/venues";
+import { FREE_RESET } from "@/lib/freechips";
 
 type Db = Prisma.TransactionClient;
 
@@ -19,9 +20,9 @@ export async function dropCasinosOf(tx: Db, playerId: string) {
   for (const c of owned) {
     const released = await tx.casino.updateMany({
       where: { id: c.id, ownerId: playerId },
-      data: { ownerId: null, ownedSince: null, openAt: null, chips: 0, maxBet: 500, profit: 0, plays: 0, wagered: 0 }
+      data: { ownerId: null, ownedSince: null, openAt: null, chips: 0, maxBet: 500, profit: 0, plays: 0, wagered: 0, ...FREE_RESET }
     });
-    if (released.count === 1) chips += c.chips;
+    if (released.count === 1) chips += c.chips + c.freePool;
   }
   if (chips > 0) await tx.player.update({ where: { id: playerId }, data: { money: { increment: chips } } });
 }
