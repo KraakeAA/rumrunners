@@ -46,16 +46,17 @@ const CSS = `
 .hv-sc{flex:1 1 0px;height:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:10px;padding-bottom:6px}
 .hv .hv-l{font:10px Arial;letter-spacing:1.8px;color:#8a8f80;text-transform:uppercase;padding:0 6px;margin-bottom:-4px;flex:0 0 auto}
 .hv-evt{border:1.5px solid #a08340;border-radius:18px;background:radial-gradient(ellipse at 100% 0,rgba(176,144,74,.2),transparent 60%),#0c130f;padding:14px;flex:0 0 auto;cursor:pointer;text-align:left;color:inherit;width:100%;display:block;box-sizing:border-box}
-.hv-evt .hv-ti{font-size:22px;color:#f3e6bd;margin:10px 0 3px}
-.hv-evt .hv-sub{font:12.5px Arial;color:#9a9580;line-height:1.5}
+.hv-evt .hv-ti{font-size:21px;color:#f3e6bd;margin:10px 0 3px;overflow-wrap:anywhere}
+.hv-evt .hv-sub{font:12.5px Arial;color:#9a9580;line-height:1.5;overflow-wrap:anywhere}
 .hv-pr{display:flex;justify-content:space-between;align-items:flex-end;margin:12px 0 4px}
 .hv-pr .k{font:10px Arial;letter-spacing:2px;color:#8a8f80}
-.hv-pr .v{font-size:20px;font-weight:600;color:#e9d49a}
+.hv-pr .v{font-size:18px;font-weight:600;color:#e9d49a;overflow-wrap:anywhere;line-height:1.2}
+.hv-pr>div{min-width:0;max-width:60%}
 .hv-grp{border:1px solid rgba(176,144,74,.28);border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.015));overflow:hidden;flex:0 0 auto}
 .hv-r{display:flex;align-items:center;gap:12px;padding:11px 14px;border-top:1px solid rgba(255,255,255,.06);width:100%;box-sizing:border-box;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;text-align:left;cursor:pointer}
 .hv-r:first-child{border-top:0}
-.hv-r .m{flex:1;min-width:0}.hv-r .n{font-size:14.5px;color:#f1e8d3}.hv-r .s{font:11.5px Arial;color:#80866f;margin-top:2px}
-.hv-r .cnt{font:11px Arial;color:#80866f;text-align:right}.hv-r .cnt b{display:block;font-size:14px;color:#cfc6ab;font-weight:600}
+.hv-r .m{flex:1;min-width:0}.hv-r .n{font-size:14.5px;color:#f1e8d3;overflow-wrap:anywhere}.hv-r .s{font:11.5px Arial;color:#80866f;margin-top:2px;overflow-wrap:anywhere}
+.hv-r .cnt{font:11px Arial;color:#80866f;text-align:right;max-width:38%;overflow-wrap:anywhere;flex:0 0 auto}.hv-r .cnt b{display:block;font-size:14px;color:#cfc6ab;font-weight:600}
 .hv-ic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:#c9a959;font-size:16px;background:rgba(176,144,74,.1);flex:0 0 auto}
 .hv-bd{font:700 9.5px Arial;letter-spacing:1px;padding:3px 8px;border-radius:99px;border:1px solid;flex:0 0 auto;display:inline-block}
 .hv-bd.live{color:#e0786b;border-color:#7a2a24;background:rgba(224,88,76,.1)}.hv-bd.ok{color:#6fcf8a;border-color:#3f7a55}.hv-bd.gold{color:#d9b95f;border-color:#8a7038}
@@ -76,19 +77,20 @@ button.hv-safe{cursor:pointer}
 .hv-safe.hit{border-color:#7a2a24;background:#241210;color:#e0786b}
 .hv-safe.ok{border-color:#3f7a55;background:#10241a;color:#6fcf8a}
 .hv-av{position:absolute;bottom:4px;right:4px;display:flex;gap:2px}.hv-av b{width:17px;height:17px;border-radius:50%;background:#1b2a21;border:1px solid #b0904a;font:700 9px Arial;display:grid;place-items:center;color:#e9dcb4}
-.hv-spot{text-align:center;font-size:21px;color:#f3e6bd;margin-top:2px;min-height:30px}
+.hv-spot{text-align:center;font-size:19px;color:#f3e6bd;margin-top:2px;min-height:30px;overflow-wrap:anywhere;line-height:1.25;padding:0 4px}
 .hv-spot small{display:block;font:12px Arial;color:#8f8873;margin-top:4px;letter-spacing:.5px}
 .hv-spot.bad{color:#e0786b}.hv-spot.good{color:#6fcf8a}
-.hv-big{font-size:30px;letter-spacing:3px;display:block}
+.hv-big{font-size:26px;letter-spacing:2px;display:block}
 .hv-bar{height:5px;background:rgba(255,255,255,.1);border-radius:3px;margin:10px 0 2px;overflow:hidden}.hv-bar i{display:block;height:100%;background:#e9d49a;transition:width .3s linear}
-.hv-pot{text-align:center;margin-top:10px}.hv-pot .k{font:10px Arial;letter-spacing:2px;color:#8a8f80}.hv-pot .v{font-size:22px;font-weight:600;color:#e9d49a}
-.hv-pl{display:flex;align-items:center;gap:10px;padding:9px 14px;border-top:1px solid rgba(255,255,255,.06);font-size:14px}
+.hv-pot{text-align:center;margin-top:10px}.hv-pot .k{font:10px Arial;letter-spacing:2px;color:#8a8f80}.hv-pot .v{font-size:20px;font-weight:600;color:#e9d49a;overflow-wrap:anywhere;line-height:1.2}
+.hv-pl{display:flex;align-items:center;gap:10px;padding:9px 14px;border-top:1px solid rgba(255,255,255,.06);font-size:14px;min-width:0}
+.hv-pl .nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hv-pl:first-child{border-top:0}
 .hv-pl .a{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:#1b2a21;border:1px solid rgba(176,144,74,.4);color:#e9dcb4;flex:0 0 auto}
-.hv-pl .st{margin-left:auto;font:600 10.5px Arial;letter-spacing:1px}
+.hv-pl .st{margin-left:auto;font:600 10px Arial;letter-spacing:.6px;flex:0 0 auto;white-space:nowrap}
 .hv-in{width:100%;box-sizing:border-box;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:rgba(0,0,0,.35);padding:11px 13px;font:14px Arial;color:#f1e8d3;flex:0 0 auto}
 .hv-seg{display:flex;border:1px solid rgba(176,144,74,.4);border-radius:12px;overflow:hidden;flex:0 0 auto}.hv-seg button{flex:1;padding:10px 0;font:13px Arial;color:#8f8873;background:none;border:0;cursor:pointer}.hv-seg .on{background:rgba(176,144,74,.2);color:#f3e6bd}
-.hv-rules{font:11.5px Arial;color:#80866f;line-height:1.5;text-align:center;padding:0 6px}
+.hv-rules{font:11.5px Arial;color:#80866f;line-height:1.5;text-align:center;padding:0 6px;overflow-wrap:anywhere}
 .hv-note{position:absolute;left:12px;right:12px;bottom:10px;z-index:5;padding:10px 14px;border-radius:12px;background:#1d2418;border:1px solid #8a7038;color:#f3e6bd;font:13px Arial;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.6)}
 .hv-note.bad{border-color:#7a2a24;color:#e8a89f}
 `;
@@ -328,13 +330,13 @@ function NewGame({ busy, onCreate }: { busy: boolean; onCreate: (p: Record<strin
   const [rounds, setRounds] = useState(3);
   const [kind, setKind] = useState("cash");
   const [key, setKey] = useState<string>(GIFT_SUPPLIES[0]?.key ?? "");
-    const [amount, setAmount] = useState("10000000000");
+  const [amount, setAmount] = useState("10000000000");
   return (
     <div className="hv-sc">
       <div className="hv-l">Game</div>
       <input className="hv-in" value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} placeholder="Title" />
       <div className="hv-l">Players</div>
-      <div className="hv-seg">
+            <div className="hv-seg">
         {[4, 5, 6, 8].map((n) => (
           <button key={n} type="button" className={seats === n ? "on" : ""} onClick={() => setSeats(n)}>
             {n}
@@ -357,7 +359,10 @@ function NewGame({ busy, onCreate }: { busy: boolean; onCreate: (p: Record<strin
           ["gold", "Gold"],
           ["supply", "Item"]
         ].map(([k, label]) => (
-          <button key={k} type="button" className={kind === k ? "on" : ""} onClick={() => setKind(k)}>
+          <button key={k} type="button" className={kind === k ? "on" : ""} onClick={() => {
+              setKind(k);
+              setAmount(k === "cash" ? "10000000000" : k === "bullets" ? "1000" : k === "gold" ? "10" : "1");
+            }}>
             {label}
           </button>
         ))}
@@ -421,7 +426,10 @@ function GameScreen({
   const me = g.mine;
   const canPick = picking && !!me?.seated && !!me.alive && me.pick == null;
   const left = g.phaseEndsAt ? new Date(g.phaseEndsAt).getTime() - now : 0;
-  const total = g.round === 1 ? 45000 : 30000;
+  const seen = useRef({ key: "", max: 0 });
+  if (seen.current.key !== (g.phaseEndsAt ?? "")) seen.current = { key: g.phaseEndsAt ?? "", max: left };
+  else seen.current.max = Math.max(seen.current.max, left);
+  const total = Math.max(seen.current.max, 1000);
   const alive = seats.filter((s) => s.alive);
   const lockedIn = alive.filter((s) => s.picked).length;
 
@@ -488,9 +496,9 @@ function GameScreen({
         <small>{lockedIn} of {alive.length} players have locked in · {secs(left)}s</small>
       </>
     );
-      } else {
+  } else {
     spot = (
-      <>
+            <>
         The players are choosing
         <small>{lockedIn} of {alive.length} have locked in · {secs(left)}s</small>
       </>
@@ -637,7 +645,7 @@ function GameScreen({
               return (
                 <div key={s.order + s.username} className="hv-pl">
                   <span className="a">{s.username.charAt(0).toUpperCase()}</span>
-                  <span style={{ color: s.alive ? "#f1e8d3" : "#8a6a66" }}>{s.username}</span>
+                  <span className="nm" style={{ color: s.alive ? "#f1e8d3" : "#8a6a66" }}>{s.username}</span>
                   <span className="st" style={{ color }}>
                     {label}
                   </span>
