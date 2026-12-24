@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
-import { staffLevel } from "@/lib/staff";
+import { isHeadAdmin, staffLevel } from "@/lib/staff";
+import { cleanDrop, type GiftInput } from "@/lib/forumgift";
 import { VERIFY_MESSAGE } from "@/lib/verify";
 import { BANNED_MESSAGE, hasBannedWord } from "@/lib/filter";
 import { forumLimit } from "@/lib/forumlimit";
@@ -89,11 +90,26 @@ export async function POST(
       if (wait) return NextResponse.json({ error: wait }, { status: 429 });
     }
 
+    // Admins can put a drop on a reply too. Only the head administrator can give gold.
+    let drop: GiftInput[] | null = null;
+    if (data?.gift) {
+      if (staffLevel(user) < 3) {
+        return NextResponse.json({ error: "Only admins can add items to a post." }, { status: 403 });
+      }
+      const checked = cleanDrop(data.gift);
+      if ("error" in checked) return NextResponse.json({ error: checked.error }, { status: 400 });
+      if (checked.items.some((i) => i.kind === "gold") && !isHeadAdmin(user)) {
+        return NextResponse.json({ error: "Only the head administrator can give gold." }, { status: 403 });
+      }
+      drop = checked.items;
+    }
+
     const post = await prisma.forumPost.create({
       data: {
         topicId,
         authorId: user.player.id,
-        body: body.trim()
+        body: body.trim(),
+        ...(drop ? { gift: { create: { kind: drop[0].kind, key: drop[0].key ?? null, amount: drop[0].amount, items: JSON.parse(JSON.stringify(drop)) } } } : {})
       },
       include: {
         author: {
