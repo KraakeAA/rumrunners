@@ -15,6 +15,7 @@ import {
   snapSlotMaxBet,
 } from "@/lib/venues";
 import { ensureVenues } from "@/lib/venues-server";
+import { FREE_RESET } from "@/lib/freechips";
 
 export async function POST(req: Request) {
   const __dead = await denyIfDead();
@@ -72,6 +73,7 @@ export async function POST(req: Request) {
             profit: 0,
             plays: 0,
             wagered: 0,
+            ...FREE_RESET,
           },
         });
         if (claimed.count !== 1) throw new Error("ALREADY_OWNED");
@@ -121,11 +123,11 @@ export async function POST(req: Request) {
         if (casino.escrowId) throw new Error("IN_ESCROW");
         const released = await tx.casino.updateMany({
           where: { id: casino.id, ownerId: player.id },
-          data: { ownerId: null, ownedSince: null, openAt: null, chips: 0, maxBet: HOUSE_MAX_BET, profit: 0, plays: 0, wagered: 0 }
+          data: { ownerId: null, ownedSince: null, openAt: null, chips: 0, maxBet: HOUSE_MAX_BET, profit: 0, plays: 0, wagered: 0, ...FREE_RESET }
         });
         // The chips go back to the owner as cash.
-        if (released.count === 1 && casino.chips > 0) {
-          await tx.player.update({ where: { id: player.id }, data: { money: { increment: casino.chips } } });
+        if (released.count === 1 && casino.chips + casino.freePool > 0) {
+          await tx.player.update({ where: { id: player.id }, data: { money: { increment: casino.chips + casino.freePool } } });
         }
         return { message: `You have dropped the ${city} ${casinoDef(game).label} casino. It is back on the market.` };
       }
