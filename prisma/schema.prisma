@@ -1646,3 +1646,19 @@ model CasinoFreeChip {
   @@unique([casinoId, playerId])
   @@index([playerId])
 }
+
+// A line of chat in a Game Room game (Russian roulette or Heist Vault). Everyone watching can read it; the host's lines are marked.
+// gameId is the game's id, kind says which game ("roulette" or "heist"). Nothing here touches the game itself.
+model GameChat {
+  id        String   @id @default(cuid())
+  kind      String
+  gameId    String
+  playerId  String
+  name      String
+  isHost    Boolean  @default(false)
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([gameId, createdAt])
+  @@index([playerId, createdAt])
+}
