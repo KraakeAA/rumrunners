@@ -17,7 +17,7 @@ const CSS = `
 .dr-im{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:8px;background:rgba(176,144,74,.12);overflow:hidden;font-size:18px}
 .dr-im img{width:100%;height:100%;object-fit:contain;display:block}
 .dr-it div.t{min-width:0}
-.dr-it b{display:block;font-size:14px;color:#e9d49a;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dr-it b{display:block;font-size:13px;line-height:1.2;color:#e9d49a;font-weight:600;white-space:normal;overflow-wrap:anywhere}
 .dr-it small{display:block;font:10.5px Arial;color:#80866f;margin-top:1px}
 .dr-btn{display:block;width:100%;margin-top:11px;padding:13px;border-radius:12px;border:0;background:linear-gradient(180deg,#cfae5c,#a98a3e);color:#1a1405;font:700 12px Arial;letter-spacing:1.8px;text-align:center;text-transform:uppercase;cursor:pointer;box-sizing:border-box}
 .dr-btn:disabled{opacity:.5}
@@ -31,7 +31,7 @@ const CSS = `
 .dr-lab{font:10px Arial;letter-spacing:1.8px;color:#8a8f80;text-transform:uppercase;margin:12px 2px 6px}
 .dr-row{display:flex;align-items:center;gap:9px;border:1px solid rgba(176,144,74,.3);border-radius:12px;background:rgba(0,0,0,.28);padding:7px 10px;margin-bottom:6px}
 .dr-row .dr-im{width:30px;height:30px;flex:0 0 30px}
-.dr-row .t{flex:1;font-size:14px;color:#e9d49a;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dr-row .t{flex:1;font-size:13px;line-height:1.2;color:#e9d49a;min-width:0;white-space:normal;overflow-wrap:anywhere}
 .dr-row button{background:none;border:0;color:#c06a60;font-size:15px;padding:4px 6px;cursor:pointer}
 .dr-add{display:block;width:100%;border:1px dashed rgba(176,144,74,.6);border-radius:12px;background:none;padding:11px;text-align:center;font:13px Arial;color:#d9c07a;cursor:pointer;box-sizing:border-box}
 .dr-pan{border:1px solid rgba(176,144,74,.4);border-radius:12px;background:#101a15;padding:10px;margin-top:6px}
@@ -116,7 +116,7 @@ export function DropComposer({
     else setItems([...items, { kind, key: k, amount: n }]);
     setAmount("");
     setAdding(false);
-  }
+      }
 
   function toggle() {
     const v = !on;
