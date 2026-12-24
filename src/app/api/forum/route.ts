@@ -4,7 +4,7 @@ import { getSessionUserId } from "@/lib/session";
 import { BANNED_MESSAGE, hasBannedWord } from "@/lib/filter";
 import { forumLimit } from "@/lib/forumlimit";
 import { isHeadAdmin, staffLevel } from "@/lib/staff";
-import { cleanGift, type GiftInput } from "@/lib/forumgift";
+import { cleanDrop, type GiftInput } from "@/lib/forumgift";
 import { VERIFY_MESSAGE } from "@/lib/verify";
 
 const categories = ["OFFICIAL", "CLASSIFIEDS", "OFF_TOPIC", "SUGGESTIONS", "CREW"];
@@ -161,18 +161,18 @@ export async function POST(request: NextRequest) {
       if (wait) return NextResponse.json({ error: wait }, { status: 429 });
     }
 
-    // Admins can put a gift on the topic for players to claim. Only the head administrator can give gold.
-    let gift: GiftInput | null = null;
+    // Admins can put a drop on the topic for players to claim. Only the head administrator can give gold.
+    let drop: GiftInput[] | null = null;
     if (giftRaw) {
       if (staffLevel(user) < 3) {
         return NextResponse.json({ error: "Only admins can add items to a post." }, { status: 403 });
       }
-      const checked = cleanGift(giftRaw);
+      const checked = cleanDrop(giftRaw);
       if ("error" in checked) return NextResponse.json({ error: checked.error }, { status: 400 });
-      if (checked.gift.kind === "gold" && !isHeadAdmin(user)) {
+      if (checked.items.some((i) => i.kind === "gold") && !isHeadAdmin(user)) {
         return NextResponse.json({ error: "Only the head administrator can give gold." }, { status: 403 });
       }
-      gift = checked.gift;
+      drop = checked.items;
     }
 
     let stored: string = category;
@@ -190,7 +190,7 @@ export async function POST(request: NextRequest) {
         title: title.trim(),
         body: body.trim(),
         authorId: user.player.id,
-        ...(gift ? { gift: { create: { kind: gift.kind, key: gift.key ?? null, amount: gift.amount } } } : {})
+        ...(drop ? { gift: { create: { kind: drop[0].kind, key: drop[0].key ?? null, amount: drop[0].amount, items: JSON.parse(JSON.stringify(drop)) } } } : {})
       },
       include: {
         author: {
