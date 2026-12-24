@@ -15,10 +15,14 @@ export function useAppFit() {
     const body = document.body;
     const prevHtml = html.style.overflow;
     const prevBody = body.style.overflow;
-    html.style.overflow = "hidden";
-    body.style.overflow = "hidden";
+    // Only the real app (or the ?app=1 preview) locks the page. Desktop and ordinary browsers must still scroll.
+    const inApp = html.getAttribute("data-app") === "1";
+    if (inApp) {
+      html.style.overflow = "hidden";
+      body.style.overflow = "hidden";
+    }
     const fit = () => {
-      if (window.scrollY !== 0) window.scrollTo(0, 0);
+      if (inApp && window.scrollY !== 0) window.scrollTo(0, 0);
       const bar = document.querySelector(".rr-app-bar");
       const barTop = bar ? bar.getBoundingClientRect().top : window.innerHeight;
       const top = root.getBoundingClientRect().top;
@@ -38,8 +42,10 @@ export function useAppFit() {
       vv?.removeEventListener("resize", fit);
       window.removeEventListener("resize", fit);
       window.removeEventListener("orientationchange", fit);
-      html.style.overflow = prevHtml;
-      body.style.overflow = prevBody;
+      if (inApp) {
+        html.style.overflow = prevHtml;
+        body.style.overflow = prevBody;
+      }
     };
   }, []);
 
