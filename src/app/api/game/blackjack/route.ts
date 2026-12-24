@@ -208,7 +208,7 @@ async function save(tx: Tx, row: Row, st: BJState, deck: Card[]) {
 function advance(st: BJState) {
   for (let i = 0; i < st.hands.length; i++) {
     const h = st.hands[i];
-    if (!h.done && handValue(h.cards) >= 21) h.done = true;
+        if (!h.done && handValue(h.cards) >= 21) h.done = true;
   }
   const next = st.hands.findIndex((x) => !x.done);
   if (next === -1) return false;
