@@ -75,7 +75,7 @@ function stateOf(h: Row): BJState {
 const isNatural = (st: BJState, hand: BJHand) => !st.split && isBlackjack(hand.cards);
 
 // What the browser may see: the dealer's second card stays face down until the hand ends.
-function view(st: BJState, dealer: Card[], money: number, done: boolean) {
+function view(st: BJState, dealer: Card[], money: number, done: boolean, spend: number = money) {
   const shown = done ? dealer : [dealer[0]];
   const active = st.hands[st.active];
   const playing = !done && st.phase === "play" && active && !active.done;
@@ -94,15 +94,16 @@ function view(st: BJState, dealer: Card[], money: number, done: boolean) {
     dealerTotal: handValue(shown),
     hidden: !done,
     // Double on any two cards, including each hand after a split (split aces are dealt one card and stand).
-    canDouble: Boolean(playing && active.cards.length === 2 && money >= active.bet),
+    canDouble: Boolean(playing && active.cards.length === 2 && spend >= active.bet),
     canSplit: Boolean(
       playing &&
         !st.split &&
         active.cards.length === 2 &&
         points(active.cards[0]) === points(active.cards[1]) &&
-        money >= active.bet
+        spend >= active.bet
     ),
     money,
+    spend,
     bet: st.hands.reduce((n, x) => n + x.bet, 0)
   };
 }
@@ -222,12 +223,21 @@ async function afterInsurance(tx: Tx, row: Row, st: BJState, dealer: Card[], dec
   if (natural) return finish(tx, row, st, dealer, deck);
   if (!advance(st)) return finish(tx, row, st, dealer, deck);
   await save(tx, row, st, deck);
-  return { done: false, ...view(st, dealer, money, false) };
+  return { done: false, ...view(st, dealer, money, false, await spendOf(tx, row.playerId, row.city)) };
 }
 
 async function moneyOf(tx: Tx, playerId: string) {
   const p = await tx.player.findUnique({ where: { id: playerId }, select: { money: true } });
   return p?.money ?? 0;
+}
+
+// What the player can put down at this table: their cash plus any free chips the owner gave them for it.
+async function spendOf(tx: Tx, playerId: string, city: string) {
+  const cash = await moneyOf(tx, playerId);
+  const casino = await tx.casino.findUnique({ where: { city_game: { city, game: GAME } }, select: { id: true, ownerId: true } });
+  if (!casino?.ownerId || casino.ownerId === playerId) return cash;
+  const free = await tx.casinoFreeChip.findUnique({ where: { casinoId_playerId: { casinoId: casino.id, playerId } }, select: { balance: true } });
+  return cash + (free?.balance ?? 0);
 }
 
 async function me() {
@@ -253,7 +263,7 @@ export async function GET() {
   return NextResponse.json({
     inPlay: true,
     done: false,
-    ...view(st, h.dealer as Card[], who.player.money, false)
+    ...view(st, h.dealer as Card[], who.player.money, false, await prisma.$transaction((tx) => spendOf(tx, who.player.id, h.city)))
   });
 }
 export async function POST(req: Request) {
@@ -310,7 +320,7 @@ export async function POST(req: Request) {
         if (dealer[0].r === 1 && Math.floor(bet / 2) >= 1) {
           st.phase = "insurance";
           await save(tx, row, st, rest);
-          return { done: false, ...view(st, dealer, money, false) };
+          return { done: false, ...view(st, dealer, money, false, await spendOf(tx, playerId, city)) };
         }
         return afterInsurance(tx, row, st, dealer, rest, money);
       }
@@ -327,7 +337,7 @@ export async function POST(req: Request) {
         if (body.take) {
           const cost = Math.floor(st.hands[0].bet / 2);
           if (cost < 1) throw new Error("BAD_MOVE");
-          await takeExtra(tx, playerId, cost);
+          await takeExtra(tx, playerId, cost, row.city, GAME);
           st.insurance = cost;
         }
         return afterInsurance(tx, row, st, dealer, deck, await moneyOf(tx, playerId));
@@ -344,7 +354,7 @@ export async function POST(req: Request) {
         hand.done = true;
       } else if (action === "double") {
         if (hand.cards.length !== 2) throw new Error("BAD_MOVE");
-        await takeExtra(tx, playerId, hand.bet);
+        await takeExtra(tx, playerId, hand.bet, row.city, GAME);
         hand.bet = hand.bet * 2;
         hand.doubled = true;
         hand.cards = [...hand.cards, deck[0]];
@@ -358,7 +368,7 @@ export async function POST(req: Request) {
         ) {
           throw new Error("BAD_MOVE");
         }
-        await takeExtra(tx, playerId, hand.bet);
+        await takeExtra(tx, playerId, hand.bet, row.city, GAME);
         const [a, b] = hand.cards;
         const aces = a.r === 1;
         st.hands = [
@@ -374,7 +384,7 @@ export async function POST(req: Request) {
 
       if (!advance(st)) return finish(tx, row, st, dealer, deck);
       await save(tx, row, st, deck);
-      return { done: false, ...view(st, dealer, await moneyOf(tx, playerId), false) };
+      return { done: false, ...view(st, dealer, await moneyOf(tx, playerId), false, await spendOf(tx, playerId, row.city)) };
     });
 
     return NextResponse.json(out);
