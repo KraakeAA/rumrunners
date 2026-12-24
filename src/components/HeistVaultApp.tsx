@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { GIFT_SUPPLIES } from "@/lib/forumgift";
 import { useAppFit } from "@/lib/useAppFit";
 import { useIsApp } from "@/lib/useIsApp";
+import { setGameUrl } from "@/lib/gameurl";
 
 // The Game Room: the Heist Vault hosted by an admin. A list of games, a game that everyone can watch, and the host's create screen.
 // Everything is decided on the server (src/lib/heistvault.ts). This screen only shows it and asks the server to act.
@@ -113,11 +114,15 @@ function names(list: string[]) {
   return `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
 }
 
-export function HeistVaultApp({ onBack }: { onBack: () => void }) {
+export function HeistVaultApp({ onBack, initialId = "" }: { onBack: () => void; initialId?: string }) {
   const isApp = useIsApp();
   const { ref, h } = useAppFit();
-  const [view, setView] = useState<"list" | "game" | "new">("list");
-  const [openId, setOpenId] = useState("");
+  const [view, setView] = useState<"list" | "game" | "new">(initialId ? "game" : "list");
+  const [openId, setOpenId] = useState(initialId);
+  // The address follows the game, so a refresh comes back to the same one.
+  useEffect(() => {
+    setGameUrl("heist", view === "game" ? openId : "");
+  }, [view, openId]);
   const [games, setGames] = useState<Game[] | null>(null);
   const [game, setGame] = useState<Game | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -170,7 +175,7 @@ export function HeistVaultApp({ onBack }: { onBack: () => void }) {
       setGame(d.game);
       setIsAdmin(!!d.isAdmin);
     } catch {
-            setErr("Unable to load this game.");
+      setErr("Unable to load this game.");
     }
   }, []);
 
@@ -222,8 +227,7 @@ export function HeistVaultApp({ onBack }: { onBack: () => void }) {
       </div>
 
       {err && !games && view === "list" ? <div style={{ padding: 20, textAlign: "center", color: "#e8a89f", font: "13px Arial" }}>{err}</div> : null}
-
-      {view === "list" && games ? <List games={games} isAdmin={isAdmin} open={open} onNew={() => setView("new")} /> : null}
+            {view === "list" && games ? <List games={games} isAdmin={isAdmin} open={open} onNew={() => setView("new")} /> : null}
 
       {view === "new" ? (
         <NewGame
@@ -336,7 +340,7 @@ function NewGame({ busy, onCreate }: { busy: boolean; onCreate: (p: Record<strin
       <div className="hv-l">Game</div>
       <input className="hv-in" value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} placeholder="Title" />
       <div className="hv-l">Players</div>
-            <div className="hv-seg">
+      <div className="hv-seg">
         {[4, 5, 6, 8].map((n) => (
           <button key={n} type="button" className={seats === n ? "on" : ""} onClick={() => setSeats(n)}>
             {n}
@@ -443,7 +447,7 @@ function GameScreen({
       <>
         {g.taken} of {g.seatCount} players seated<small>The host starts the game when the seats are ready</small>
       </>
-    );
+          );
   } else if (g.status === "cancelled") {
     spot = <>The game was cancelled</>;
   } else if (done) {
@@ -498,7 +502,7 @@ function GameScreen({
     );
   } else {
     spot = (
-            <>
+      <>
         The players are choosing
         <small>{lockedIn} of {alive.length} have locked in · {secs(left)}s</small>
       </>
