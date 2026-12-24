@@ -5,6 +5,16 @@ export async function register() {
   // Only on the real server, not in the edge runtime or during a build.
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
 
+  // The Game Room clock: settles any Russian roulette pull that is due, every 5 seconds.
+  const rr = globalThis as unknown as { __rrRussianRouletteClock?: boolean };
+  if (!rr.__rrRussianRouletteClock) {
+    rr.__rrRussianRouletteClock = true;
+    const { advanceAll } = await import("@/lib/russianroulette");
+    setInterval(() => {
+      advanceAll().catch((error) => console.error("Russian roulette clock failed:", error));
+    }, 5000);
+  }
+
   // Never start two clocks (the dev server can load this file more than once).
   const flag = globalThis as unknown as { __rrStatsClock?: boolean };
   if (flag.__rrStatsClock) return;
