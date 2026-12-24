@@ -27,6 +27,7 @@ type View = {
   canDouble: boolean;
   canSplit: boolean;
   money?: number;
+  spend?: number;
   bet: number;
   label?: string;
   results?: string[];
@@ -166,7 +167,6 @@ function chipsFor(amount: number) {
   }
   return out;
 }
-
 const colsHeight = (amount: number) => 2.7 + (Math.max(1, ...chipsFor(amount).map((c) => c.n)) - 1) * 0.55;
 
 function ChipStack({
@@ -337,7 +337,7 @@ export default function BlackjackTable({
 
   const inPlay = !!view && !view.done;
   const insuring = inPlay && view!.phase === "insurance";
-  const myTurn = inPlay && view!.phase === "play";
+    const myTurn = inPlay && view!.phase === "play";
   const hands = view?.hands ?? [];
   const split = hands.length > 1;
   const crowded = split && hands.some((h) => h.cards.length >= 4);
@@ -438,7 +438,7 @@ export default function BlackjackTable({
                 <button
                   type="button"
                   className="bj-btn"
-                  disabled={busy || (view!.money ?? 0) < Math.floor((view!.hands[0]?.bet ?? 0) / 2)}
+                  disabled={busy || (view!.spend ?? view!.money ?? 0) < Math.floor((view!.hands[0]?.bet ?? 0) / 2)}
                   onClick={() => send({ action: "insurance", take: true })}
                 >
                   INSURANCE {gbp(Math.floor((view!.hands[0]?.bet ?? 0) / 2))}
@@ -446,7 +446,7 @@ export default function BlackjackTable({
                 <button type="button" className="bj-btn" disabled={busy} onClick={() => send({ action: "insurance", take: false })}>
                   NO INSURANCE
                 </button>
-                {(view!.money ?? 0) < Math.floor((view!.hands[0]?.bet ?? 0) / 2) && (
+                {(view!.spend ?? view!.money ?? 0) < Math.floor((view!.hands[0]?.bet ?? 0) / 2) && (
                   <p className="notice" style={{ margin: "6px 0 0", textAlign: "center" }}>
                     Not enough cash for insurance.
                   </p>
