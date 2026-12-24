@@ -1,3 +1,4 @@
+import { FREE_RESET } from "@/lib/freechips";
 import { NextResponse } from "next/server";
 import { fileGrave } from "@/lib/grave";
 import { lockPlayer } from "@/lib/lock";
@@ -125,10 +126,10 @@ export async function POST(req: Request) {
       await tx.car.deleteMany({ where: { ownerId: me.id } });
       await tx.playerRacket.deleteMany({ where: { playerId: me.id } });
       await tx.crimeLog.deleteMany({ where: { playerId: me.id } });
-      await tx.casinoLog.deleteMany({ where: { playerId: me.id } });
+            await tx.casinoLog.deleteMany({ where: { playerId: me.id } });
       await tx.bustMilestone.deleteMany({ where: { playerId: me.id } });
       await tx.lotteryTicket.deleteMany({ where: { playerId: me.id } });
-            await tx.blackjackHand.deleteMany({ where: { playerId: me.id } });
+      await tx.blackjackHand.deleteMany({ where: { playerId: me.id } });
       await tx.pokerHand.deleteMany({ where: { playerId: me.id } });
       await tx.organisedCrime.deleteMany({ where: { leaderId: me.id } });
       await tx.ocSlot.updateMany({
@@ -149,7 +150,7 @@ export async function POST(req: Request) {
         where: { targetId: me.id, status: "active" },
         data: { status: "expired", resolvedAt: new Date() }
       });
-      await tx.casino.updateMany({ where: { ownerId: me.id }, data: { ownerId: null, escrowId: null, ownedSince: null, openAt: null, chips: 0, profit: 0, plays: 0, wagered: 0 } });
+      await tx.casino.updateMany({ where: { ownerId: me.id }, data: { ownerId: null, escrowId: null, ownedSince: null, openAt: null, chips: 0, profit: 0, plays: 0, wagered: 0, ...FREE_RESET } });
       await tx.bulletFactory.updateMany({ where: { ownerId: me.id }, data: { ownerId: null, escrowId: null, stock: 0, pricePerBullet: 3 } });
 
       // Gold held in Marketplace listings goes back to the player; gold is the one thing that survives.
