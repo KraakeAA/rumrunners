@@ -152,18 +152,25 @@ export default function HomeApp({
       setFitH(Math.max(260, Math.floor(barTop - top - 4)));
     };
     fit();
-    const t = window.setTimeout(fit, 150);
+    const ticks = [150, 400, 900, 1800].map((ms) => window.setTimeout(fit, ms));
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(fit) : null;
+    ro?.observe(body);
+    const vv = window.visualViewport;
+    vv?.addEventListener("resize", fit);
     window.addEventListener("resize", fit);
-    window.addEventListener("orientationchange", fit);
+        window.addEventListener("orientationchange", fit);
     return () => {
-      window.clearTimeout(t);
+      ticks.forEach((x) => window.clearTimeout(x));
+      ro?.disconnect();
+      vv?.removeEventListener("resize", fit);
       window.removeEventListener("resize", fit);
       window.removeEventListener("orientationchange", fit);
       html.style.overflow = prevHtml;
-      body.style.overflow = prevBody;
+            body.style.overflow = prevBody;
     };
   }, []);
-    // Is today's reward waiting, and what is the newest update called.
+
+  // Is today's reward waiting, and what is the newest update called.
   useEffect(() => {
     let alive = true;
     fetch("/api/daily", { cache: "no-store" })
