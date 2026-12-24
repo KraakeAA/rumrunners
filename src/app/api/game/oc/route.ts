@@ -33,6 +33,7 @@ import {
   type OcChoice
 } from "@/lib/oc";
 import { chaosXp } from "@/lib/chaos";
+import { storeOpen } from "@/christmas/config";
 
 const ROLE_KEYS = OC_ROLES.map((r) => r.key as string);
 
@@ -197,7 +198,7 @@ export async function GET() {
       sharesSet,
       // Exactly one weapons expert, one explosive expert and one driver, or the job fails.
       comboOk: OC_ROLES.every((r) => oc.slots.filter((x) => x.state !== "empty" && posOf(x) === r.key).length === 1),
-      city: oc.city,
+            city: oc.city,
       leader: oc.leader.username,
       isLeader,
       leaderPercent: Math.max(0, 100 - members),
@@ -397,7 +398,7 @@ export async function POST(req: Request) {
         if (!OC_CHOICES.includes(choice)) throw new Error("BAD_CHOICE");
 
         const kitCost = ocCost(posOf(joined), choice, me.rankLevel);
-        const paidKit = await tx.player.updateMany({
+                const paidKit = await tx.player.updateMany({
           where: { id: me.id, money: { gte: kitCost } },
           data: { money: { decrement: kitCost } }
         });
@@ -597,7 +598,7 @@ export async function POST(req: Request) {
         ];
 
         // Rank comes from experience: each person earns XP by their own rank (see ocXp), one job per rank at Scum, two at Mug, and so on.
-        const chance = jobChanceFromOdds(members.map(oddsOf));
+                const chance = jobChanceFromOdds(members.map(oddsOf));
         let leaderTax = 0;
         for (const p of payouts) {
           // Each person's crew takes its tax off their share, into that crew's bank.
@@ -628,6 +629,16 @@ export async function POST(req: Request) {
             }
           });
 
+          // Christmas: every person on a successful job also gets a random pile of ornaments.
+          const baubles = storeOpen(now.getTime()) ? 600 + Math.floor(Math.random() * 1101) : 0;
+          if (baubles > 0) {
+            await tx.ornament.upsert({
+              where: { playerId: p.playerId },
+              update: { count: { increment: baubles }, ever: { increment: baubles } },
+              create: { playerId: p.playerId, count: baubles, ever: baubles }
+            });
+          }
+
           await tx.ocRecord.create({
             data: {
               createdAt: now,
@@ -649,7 +660,7 @@ export async function POST(req: Request) {
             [
               `Organised Crime:`,
               ``,
-              `Your team successfully committed the organised crime! There was **£${take.vault.toLocaleString("en-GB")}** in the vault. You received **£${p.amount.toLocaleString("en-GB")}** (**${p.percent}%**) of the profit.${crewTook > 0 ? ` Your crew took **£${crewTook.toLocaleString("en-GB")}** for the crew bank.` : ""}`
+              `Your team successfully committed the organised crime! There was **£${take.vault.toLocaleString("en-GB")}** in the vault. You received **£${p.amount.toLocaleString("en-GB")}** (**${p.percent}%**) of the profit.${crewTook > 0 ? ` Your crew took **£${crewTook.toLocaleString("en-GB")}** for the crew bank.` : ""}${baubles > 0 ? ` You also found **${baubles.toLocaleString("en-GB")} Christmas ornaments** in the vault.` : ""}`
             ]
               .filter((line, i, all) => line !== "" || all[i - 1] !== "")
               .join("\n")
@@ -767,7 +778,7 @@ export async function POST(req: Request) {
 
         // The leader picks the part. The box only holds the place.
         const position = String(body.position ?? role);
-        if (!ROLE_KEYS.includes(position)) throw new Error("BAD_ROLE");
+                if (!ROLE_KEYS.includes(position)) throw new Error("BAD_ROLE");
 
         const name = String(body.username ?? "").trim();
         if (!name) throw new Error("NO_NAME");
