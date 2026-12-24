@@ -1,3 +1,4 @@
+import { FREE_RESET } from "@/lib/freechips";
 import { BAN_CATEGORIES, BAN_DAYS } from "@/lib/ban";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -232,13 +233,13 @@ export async function GET(req: Request) {
 
     const url = new URL(req.url);
     const username = url.searchParams.get("username");
-    const list = url.searchParams.get("list");
+        const list = url.searchParams.get("list");
 
     // The staff activity log: the head administrator only.
     if (url.searchParams.get("log") !== null) {
       if (!admin.headAdmin) return NextResponse.json({ error: "Only the head administrator can see this." }, { status: 403 });
       const group = url.searchParams.get("group") ?? "";
-            const q = (url.searchParams.get("q") ?? "").trim();
+      const q = (url.searchParams.get("q") ?? "").trim();
       const entries = await prisma.adminLog.findMany({
         where: {
           ...(LOG_GROUPS[group] ? { action: { in: LOG_GROUPS[group] } } : {}),
@@ -477,8 +478,8 @@ export async function POST(req: Request) {
     if (!admin) return NextResponse.json({ error: "You don't have access to that." }, { status: 403 });
 
     // The head administrator sets how much other admins can hand out in a day.
-    if (action === "setcaps") {
-            if (!admin.headAdmin) throw new Refuse("Only the head administrator can change the limits.");
+        if (action === "setcaps") {
+      if (!admin.headAdmin) throw new Refuse("Only the head administrator can change the limits.");
       const caps = await saveAdminCaps({ cash: body.cash, bullets: body.bullets, cars: body.cars, properties: body.properties });
       const text = `Admin daily limits: £${caps.cash.toLocaleString("en-GB")} cash, ${caps.bullets.toLocaleString("en-GB")} bullets, ${caps.cars} cars, ${caps.properties} casinos or factories.`;
       await logAdmin(admin.id, admin.username, "setcaps", "", text);
@@ -534,7 +535,7 @@ export async function POST(req: Request) {
         const crews = await tx.crew.updateMany({ data: { bank: 0 } });
         // Every casino goes back to the house, with its chips, profit and history cleared (no refund: the chips are wiped too).
         const casinos = await tx.casino.updateMany({
-          data: { ownerId: null, ownedSince: null, openAt: null, escrowId: null, chips: 0, maxBet: HOUSE_MAX_BET, profit: 0, plays: 0, wagered: 0 }
+          data: { ownerId: null, ownedSince: null, openAt: null, escrowId: null, chips: 0, maxBet: HOUSE_MAX_BET, profit: 0, plays: 0, wagered: 0, ...FREE_RESET }
         });
         // Every bullet factory too, with its stock and takings cleared.
         const factories = await tx.bulletFactory.updateMany({
@@ -717,8 +718,8 @@ export async function POST(req: Request) {
             const used = await givenInLastDay(admin.id, logKind);
             if (used + handed > cap) {
               const left = Math.max(0, cap - used);
-              throw new Refuse(`That is over your daily limit. You can still hand out ${logKind === "bullets" ? "" : "£"}${left.toLocaleString("en-GB")}${logKind === "bullets" ? " bullets" : ""} in the next 24 hours.`);
-                          }
+                            throw new Refuse(`That is over your daily limit. You can still hand out ${logKind === "bullets" ? "" : "£"}${left.toLocaleString("en-GB")}${logKind === "bullets" ? " bullets" : ""} in the next 24 hours.`);
+            }
           }
         }
         await tx.player.update({ where: { id: target.id }, data: { [field]: next } });
@@ -880,15 +881,15 @@ export async function POST(req: Request) {
       logKind = "properties";
       logAmount = 1;
       if (body.kind === "casino") {
-        const before = await prisma.casino.findUnique({ where: { id }, select: { ownerId: true, chips: true } });
+        const before = await prisma.casino.findUnique({ where: { id }, select: { ownerId: true, chips: true, freePool: true } });
         const done = await prisma.casino.updateMany({
           where: { id },
-          data: { ownerId: target.id, ownedSince: new Date(), chips: 0, maxBet: MIN_OWNER_MAX_BET, openAt: new Date(Date.now() + OPENING_WINDOW_MS) }
+          data: { ownerId: target.id, ownedSince: new Date(), chips: 0, maxBet: MIN_OWNER_MAX_BET, openAt: new Date(Date.now() + OPENING_WINDOW_MS), ...FREE_RESET }
         });
         if (done.count !== 1) throw new Refuse("That casino no longer exists.");
         // Chips left by the previous owner go back to them as cash.
-        if (before?.ownerId && before.chips > 0) {
-          await prisma.player.update({ where: { id: before.ownerId }, data: { money: { increment: before.chips } } });
+        if (before?.ownerId && before.chips + before.freePool > 0) {
+          await prisma.player.update({ where: { id: before.ownerId }, data: { money: { increment: before.chips + before.freePool } } });
         }
       } else if (body.kind === "factory") {
         const done = await prisma.bulletFactory.updateMany({ where: { id }, data: { ownerId: target.id } });
@@ -900,13 +901,13 @@ export async function POST(req: Request) {
     } else if (action === "removeproperty") {
       const id = String(body.propertyId ?? "");
       if (body.kind === "casino") {
-        const held = await prisma.casino.findUnique({ where: { id }, select: { chips: true, ownerId: true } });
+        const held = await prisma.casino.findUnique({ where: { id }, select: { chips: true, freePool: true, ownerId: true } });
         const freed = await prisma.casino.updateMany({
           where: { id, ownerId: target.id },
-          data: { ownerId: null, ownedSince: null, chips: 0, openAt: null }
+          data: { ownerId: null, ownedSince: null, chips: 0, openAt: null, ...FREE_RESET }
         });
-        if (freed.count === 1 && held && held.chips > 0) {
-          await prisma.player.update({ where: { id: target.id }, data: { money: { increment: held.chips } } });
+        if (freed.count === 1 && held && held.chips + held.freePool > 0) {
+          await prisma.player.update({ where: { id: target.id }, data: { money: { increment: held.chips + held.freePool } } });
         }
       } else if (body.kind === "factory") {
         await prisma.bulletFactory.updateMany({ where: { id, ownerId: target.id }, data: { ownerId: null } });
