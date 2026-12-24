@@ -228,7 +228,7 @@ model Player {
   pollVotes PollVote[]
   mailBlocksMade     MailBlock[] @relation("MailBlocker")
   mailBlocksReceived MailBlock[] @relation("MailBlocked")
-  chatMessages       ChatMessage[]
+    chatMessages       ChatMessage[]
   // Every chat line this player has ever sent. Deleted or cleared-out lines still count, so the profile's Messages total never drops.
   chatSent           Int      @default(0)
   stockHoldings      StockHolding[]
@@ -397,6 +397,14 @@ model Casino {
   // Set while the casino is held by the Escrow agent: nobody can gamble at it or change it.
   escrowId   String?
 
+  // Free chips the owner offers players at this casino (see src/lib/freechips.ts).
+  freeOn      Boolean @default(false)
+  freePool    Float   @default(0)
+  freeAmount  Float   @default(0)
+  freeClaims  Int     @default(0)
+  freeClaimed Float   @default(0)
+  freeRound   Int     @default(1)
+
   owner Player? @relation("CasinoOwner", fields: [ownerId], references: [id], onDelete: SetNull)
 
   @@unique([city, game])
@@ -423,6 +431,7 @@ model BulletFactory {
 
   @@index([ownerId])
 }
+
 model InventoryItem {
   id       String @id @default(cuid())
   playerId String
@@ -459,8 +468,7 @@ model CasinoLog {
   outcome   Json
   createdAt DateTime @default(now())
     player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
-
-  @@index([playerId, createdAt])
+      @@index([playerId, createdAt])
 }
 
 model ForumTopic {
@@ -709,8 +717,7 @@ model ChatReport {
 
   message  ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
   reporter Player      @relation(fields: [reporterId], references: [id], onDelete: Cascade)
-
-  @@unique([messageId, reporterId])
+    @@unique([messageId, reporterId])
 }
 
 // A blackjack hand in progress. The bet is held here until the hand ends.
@@ -958,7 +965,6 @@ model EscrowItem {
 
   @@index([escrowId])
 }
-
 // A help ticket. status: open (waiting for staff), answered (staff replied), closed.
 model Ticket {
   id        String   @id @default(cuid())
@@ -1090,7 +1096,7 @@ model PlayerRacket {
 
 // When each Brothel hostess can next be booked by a player. key points into src/lib/brothel.ts.
 model BrothelVisit {
-  id       String @id @default(cuid())
+  id       String   @id @default(cuid())
   playerId String
   key      String
     readyAt  DateTime
@@ -1209,7 +1215,7 @@ model AuctionLot {
   startsAt   DateTime?
   endsAt     DateTime?
   finishedAt DateTime?
-  createdAt  DateTime  @default(now())
+    createdAt  DateTime  @default(now())
   @@index([status, createdAt])
   @@index([sellerId, status])
   @@index([finishedAt])
@@ -1429,7 +1435,6 @@ model MissionRun {
   ending String? // how mission 13 ended: custody or revenge
   updatedAt DateTime  @updatedAt
 }
-
 // The Racket Pass: one row per player per season. A new season starts with every game reset, so the old row is
 // simply left behind. Stars come from banked points (contracts, streaks, past days' play) plus today's play.
 model PassProgress {
@@ -1625,5 +1630,19 @@ model HeistSeat {
   joinedAt  DateTime  @default(now())
 
   @@unique([gameId, playerId])
+  @@index([playerId])
+}
+
+// A player's free chips at one casino. They are bet before the player's own cash and only work at that casino.
+// round is the claim round the player last claimed in (the casino's freeRound), so each player claims once per round.
+model CasinoFreeChip {
+  id        String   @id @default(cuid())
+  casinoId  String
+  playerId  String
+  balance   Float    @default(0)
+  round     Int      @default(0)
+  claimedAt DateTime @default(now())
+
+  @@unique([casinoId, playerId])
   @@index([playerId])
 }
