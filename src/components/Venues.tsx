@@ -13,6 +13,7 @@ import { RaidBannerView, raidClock, useRaid } from "@/components/RaidBanner";
 import { useIsApp } from "@/lib/useIsApp";
 import { AppCityCard, CityCarousel, type AppTile } from "@/components/CityApp";
 import CasinoManageApp from "@/components/CasinoManageApp";
+import { FreeChipsBanner, FreeChipsOwnerPanel, useFreeChips } from "@/components/FreeChips";
 import PlayingNow from "@/components/PlayingNow";
 import { useCasinoHere } from "@/lib/useCasinoHere";
 
@@ -197,7 +198,7 @@ function TakeoverIntro({
       role="dialog"
       aria-label="Casino taken over"
       style={{
-        position: "fixed",
+                position: "fixed",
         inset: 0,
         zIndex: 300,
         display: "flex",
@@ -267,6 +268,15 @@ export function CasinoSection({
     (c) => c.city === data.currentCity && c.game === game
   );
   const isApp = useIsApp();
+
+  // Free chips the owner offers at this casino. They are bet before cash, so the games are shown cash plus free chips.
+  const freeOn = Boolean(casino && casino.ownerId && !casino.isMine && !isHouseOnly(casino.game));
+  const { info: free, refresh: refreshFree } = useFreeChips(casino?.city ?? "", casino?.game ?? "", freeOn);
+  const spendable = cash + (freeOn ? free?.balance ?? 0 : 0);
+  const gameOnCash = (c: number) => {
+    onCash(c);
+    refreshFree();
+  };
 
   // How many players are at this casino right now. A player looking at the game counts; the owner looking at the panel does not.
   const hereMap = useCasinoHere(casino && !casino.isMine && (casino.ownerId || isHouseOnly(casino.game)) ? { city: casino.city, game: casino.game } : null);
@@ -371,7 +381,7 @@ export function CasinoSection({
     return (
       <>
         {takeoverPopup}
-        <CasinoManageApp casino={casino} game={game} cash={cash} here={hereNow} busy={busy} msg={msg} openLeft={openLeft} act={act} />
+        <CasinoManageApp casino={casino} game={game} cash={cash} here={hereNow} busy={busy} msg={msg} openLeft={openLeft} act={act} onCash={onCash} />
       </>
     );
   }
@@ -408,7 +418,7 @@ export function CasinoSection({
       boxSizing: "border-box",
       height: 30,
       padding: "0 8px",
-      border: 0,
+            border: 0,
       borderRadius: 8,
       background: "#f1e8d3",
             color: "#1b1b18",
@@ -467,6 +477,10 @@ export function CasinoSection({
               <MRow label="Paid into pots:">{gbp(casino.jackpots.fed)}</MRow>
             </>
           )}
+          <div style={subBar}>Free chips</div>
+          <div style={{ padding: 8 }}>
+            <FreeChipsOwnerPanel city={casino.city} game={game} cash={cash} onCash={onCash} />
+          </div>
           <MRow label="Update chip supply:">
             <div style={{ display: "flex", alignItems: "center", gap: 4, marginBottom: 6 }}>
               <span>£</span>
@@ -624,7 +638,7 @@ export function CasinoSection({
       return;
     }
     setBanner(null);
-    reload();
+        reload();
   };
   const inEscrow = Boolean(casino.ownerId && casino.inEscrow);
   const closed = Boolean(casino.ownerId && (openLeft > 0 || inEscrow));
@@ -672,6 +686,8 @@ export function CasinoSection({
         </div>
       )}
 
+      <FreeChipsBanner city={casino.city} game={game} info={free} refresh={refreshFree} onCash={onCash} />
+
       <div style={{ display: "flex", justifyContent: "flex-end", margin: "0 0 6px" }}>
         <PlayingNow n={hereNow} />
       </div>
@@ -682,8 +698,8 @@ export function CasinoSection({
           {game === "Slots" ? (
         <SlotsMachine
           key={gameKey}
-          cash={cash}
-          onCash={onCash}
+          cash={spendable}
+          onCash={gameOnCash}
           ownerName={casino.ownerName}
           ownerCrewColor={casino.ownerCrewColor}
           wealth={casino.ownerName ? casino.ownerWealth ?? "Bankrupt" : null}
@@ -693,8 +709,8 @@ export function CasinoSection({
       ) : game === "Keno" ? (
         <KenoGame
           key={gameKey}
-          cash={cash}
-          onCash={onCash}
+          cash={spendable}
+          onCash={gameOnCash}
           ownerName={casino.ownerName}
           ownerCrewColor={casino.ownerCrewColor}
           wealth={casino.ownerName ? casino.ownerWealth ?? "Bankrupt" : null}
@@ -704,8 +720,8 @@ export function CasinoSection({
       ) : game === "Racetrack" ? (
         <RaceGame
           key={gameKey}
-          cash={cash}
-          onCash={onCash}
+          cash={spendable}
+          onCash={gameOnCash}
           ownerName={casino.ownerName}
           ownerCrewColor={casino.ownerCrewColor}
           wealth={casino.ownerName ? casino.ownerWealth ?? "Bankrupt" : null}
@@ -716,8 +732,8 @@ export function CasinoSection({
         <TableGames
           key={gameKey}
           game={game}
-          cash={cash}
-          onCash={onCash}
+          cash={spendable}
+          onCash={gameOnCash}
           ownerName={casino.ownerName}
           ownerCrewColor={casino.ownerCrewColor}
           wealth={casino.ownerName ? casino.ownerWealth ?? "Bankrupt" : null}
@@ -842,7 +858,7 @@ function TitleRow({ label, name, tone }: { label: string; name: string | null; t
     tone === "gold"
       ? { bg: "linear-gradient(180deg, #8a7038, #4d3d1c)", line: "#b0904a", text: "#f7efdb", empty: "#d8c48a" }
       : { bg: "linear-gradient(180deg, #7d7f7a, #43453f)", line: "#a3a59c", text: "#f1f1ec", empty: "#c3c5bc" };
-  return (
+    return (
     <div
       style={{
         padding: "1px 6px",
@@ -1062,7 +1078,7 @@ export function CitiesSection() {
             <span>NATION DON ·</span>
             {data.boss ? (
               <Link href={`/profile/${encodeURIComponent(data.boss)}`} style={{ color: "#f0dca0", textDecoration: "none", textTransform: "uppercase" }}>
-                {data.boss}
+                                {data.boss}
               </Link>
             ) : (
               <span style={{ fontStyle: "italic" }}>NOBODY YET</span>
@@ -1282,7 +1298,7 @@ export function BulletFactorySection({
     background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
     color: "#f7efdb",
     fontFamily: "Georgia, serif",
-    fontSize: 12,
+        fontSize: 12,
     cursor: "pointer",
   };
   const pillOff: CSSProperties = {
@@ -1427,8 +1443,7 @@ export function BulletFactorySection({
                       </div>
         </>
       )}
-
-      {hasOwner && tab === "buy" && !mine && (
+            {hasOwner && tab === "buy" && !mine && (
         <div style={card}>
           {canBuy ? (
             <>
