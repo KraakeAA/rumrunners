@@ -15,6 +15,16 @@ export async function register() {
     }, 5000);
   }
 
+  // The Heist Vault clock: works out any round that is due, and starts the next one, every 5 seconds.
+  const hv = globalThis as unknown as { __rrHeistClock?: boolean };
+  if (!hv.__rrHeistClock) {
+    hv.__rrHeistClock = true;
+    const { advanceAll: advanceHeists } = await import("@/lib/heistvault");
+    setInterval(() => {
+      advanceHeists().catch((error) => console.error("Heist Vault clock failed:", error));
+    }, 5000);
+  }
+
   // Never start two clocks (the dev server can load this file more than once).
   const flag = globalThis as unknown as { __rrStatsClock?: boolean };
   if (flag.__rrStatsClock) return;
