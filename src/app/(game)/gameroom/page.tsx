@@ -1,10 +1,10 @@
 "use client";
 
 import { useGame } from "@/components/GameContext";
-import { RussianRouletteApp } from "@/components/RussianRouletteApp";
+import { GameRoomApp } from "@/components/GameRoomApp";
 
-// The Game Room: Russian roulette hosted by an admin.
+// The Game Room: games hosted by an admin (the Heist Vault and Russian roulette).
 export default function Page() {
   const g = useGame();
-  return <RussianRouletteApp onBack={() => g.go("Forums")} />;
+  return <GameRoomApp onBack={() => g.go("Forums")} />;
 }
