@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAppFit } from "@/lib/useAppFit";
 import { useIsApp } from "@/lib/useIsApp";
 import { RussianRouletteApp } from "@/components/RussianRouletteApp";
 import { HeistVaultApp } from "@/components/HeistVaultApp";
+import { readGameUrl, setGameUrl } from "@/lib/gameurl";
 
 // The Game Room: pick a game. Each game has its own list of events hosted by admins.
 
@@ -32,9 +33,27 @@ export function GameRoomApp({ onBack }: { onBack: () => void }) {
   const { ref, h } = useAppFit();
   const [game, setGame] = useState<"" | "roulette" | "heist">("");
   const [how, setHow] = useState<"" | "roulette" | "heist">("");
+  // A refresh or a shared link comes back to the same game (see src/lib/gameurl.ts).
+  const [startId, setStartId] = useState("");
+  useEffect(() => {
+    const r = readGameUrl();
+    if (r.game) {
+      setStartId(r.id);
+      setGame(r.game);
+    }
+  }, []);
+  const enter = (g: "roulette" | "heist") => {
+    setStartId("");
+    setGameUrl(g);
+    setGame(g);
+  };
+  const leave = () => {
+    setGameUrl("");
+    setGame("");
+  };
 
-  if (game === "roulette") return <RussianRouletteApp onBack={() => setGame("")} />;
-  if (game === "heist") return <HeistVaultApp onBack={() => setGame("")} />;
+  if (game === "roulette") return <RussianRouletteApp onBack={leave} initialId={startId} />;
+  if (game === "heist") return <HeistVaultApp onBack={leave} initialId={startId} />;
 
   return (
     <div ref={ref} className="gm" style={{ height: isApp ? h ?? undefined : 700, opacity: isApp ? (h ? 1 : 0) : 1 }}>
@@ -50,7 +69,7 @@ export function GameRoomApp({ onBack }: { onBack: () => void }) {
           <span className="ic">🔐</span>
           <div className="ti">The Heist Vault</div>
           <div className="sub">Nine safes. Everyone picks one in secret. Pick one nobody else picks, or the police catch you. Clear every round and share the vault.</div>
-          <button type="button" className="go" style={{ width: "100%", border: 0, cursor: "pointer" }} onClick={() => setGame("heist")}>
+          <button type="button" className="go" style={{ width: "100%", border: 0, cursor: "pointer" }} onClick={() => enter("heist")}>
             Enter
           </button>
           <button type="button" className="gm-how" onClick={() => setHow(how === "heist" ? "" : "heist")}>
@@ -75,7 +94,7 @@ export function GameRoomApp({ onBack }: { onBack: () => void }) {
           <span className="ic">🎲</span>
           <div className="ti">Russian Roulette</div>
           <div className="sub">Up to six players, one gun, one pull a minute. Whoever is hit dies for real. The last one alive wins the prize.</div>
-          <button type="button" className="go" style={{ width: "100%", border: 0, cursor: "pointer" }} onClick={() => setGame("roulette")}>
+          <button type="button" className="go" style={{ width: "100%", border: 0, cursor: "pointer" }} onClick={() => enter("roulette")}>
             Enter
           </button>
           <button type="button" className="gm-how" onClick={() => setHow(how === "roulette" ? "" : "roulette")}>
