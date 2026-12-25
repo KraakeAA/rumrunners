@@ -75,6 +75,7 @@ model Player {
   // Which round of picking they last picked in (see CHARACTER_ROUND in src/lib/character.ts). 0 = never.
   characterRound    Int       @default(0)
   rankLevel    Int      @default(1)
+  peakRankLevel Int     @default(1)
   money        Float      @default(500)
   bank         Float      @default(0)
   // When the bank balance last changed; interest is paid 24 hours after this.
