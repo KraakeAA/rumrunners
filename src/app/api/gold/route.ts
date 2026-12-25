@@ -29,7 +29,11 @@ export async function GET(req: Request) {
 
     const head = await header(me.id);
     if (new URL(req.url).searchParams.get("tab") !== "transactions") {
-      return NextResponse.json(head);
+      // How long is left on the organised crime wait, so the shop can show what the reset costs right now.
+      const mine = await prisma.player.findUnique({ where: { id: me.id }, select: { ocResetAt: true } });
+      const lastOc = await prisma.ocRecord.findFirst({ where: { playerId: me.id }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
+      const ocWait = ocWaitLeft(lastOc?.createdAt, mine?.ocResetAt, new Date(), await ocShaveMs(prisma, me.id, lastOc?.createdAt));
+      return NextResponse.json({ ...head, ocWait });
     }
 
     const [bought, listed, spent] = await Promise.all([
@@ -71,7 +75,12 @@ export async function POST(req: Request) {
       await lockPlayer(tx, userId);
       const me = await tx.player.findUnique({ where: { userId } });
       if (!me) throw new Refuse("Player not found.");
-      const cost = goldCost(item, FREE_OC_RESET, FREE_TRAVEL_RESET) * qty;
+      let ocWait = 0;
+      if (item.key === "oc") {
+        const lastOc = await tx.ocRecord.findFirst({ where: { playerId: me.id }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
+        ocWait = ocWaitLeft(lastOc?.createdAt, me.ocResetAt, new Date(), await ocShaveMs(tx, me.id, lastOc?.createdAt));
+      }
+      const cost = goldCost(item, FREE_OC_RESET, FREE_TRAVEL_RESET, ocWait) * qty;
       if (me.gold < cost) throw new Refuse("You can't afford this.");
 
       const data: Prisma.PlayerUpdateInput = { gold: { decrement: cost } };
@@ -85,8 +94,7 @@ export async function POST(req: Request) {
         data.bullets = { increment: 50 * qty };
         text = `${(50 * qty).toLocaleString("en-GB")} bullets added to your stock.`;
       } else if (item.key === "oc") {
-        const last = await tx.ocRecord.findFirst({ where: { playerId: me.id }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
-        const wait = ocWaitLeft(last?.createdAt, me.ocResetAt, new Date(), await ocShaveMs(tx, me.id, last?.createdAt));
+        const wait = ocWait;
         if (wait <= 0) throw new Refuse("You have no organised crime wait to clear.");
         if (!FREE_OC_RESET && wait > OC_RESET_WITHIN_HOURS * 3600) {
           throw new Refuse(`You can only clear the wait once ${OC_RESET_WITHIN_HOURS} hours or fewer are left.`);
