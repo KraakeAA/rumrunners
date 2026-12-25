@@ -5,6 +5,7 @@ import { useGame } from "@/components/GameContext";
 import { BONDS, bondOf } from "@/lib/bonds";
 import { PURCHASE_TERMS, PURCHASE_TERMS_INTRO, PURCHASE_TERMS_UPDATED } from "@/lib/purchaseTerms";
 import { bar, GOLD_MUTED, panel } from "@/components/goldStyles";
+import { useAppFit } from "@/lib/useAppFit";
 
 type Data = { gold: number; owned: Record<string, number>; resets: string };
 
@@ -32,15 +33,15 @@ function Paper({ big }: { big?: boolean }) {
 function Art({ tier, height }: { tier: number; height: number }) {
   const [ok, setOk] = useState(true);
   return (
-    <div style={{ position: "relative", height, background: "#1a2a22" }}>
-      <Paper big={tier > 4} />
+    <div style={{ position: "relative", height, background: "radial-gradient(ellipse at 50% 55%, #3a3220 0%, #1d2a22 55%, #14211b 100%)" }}>
+      {!ok && <Paper big={tier > 4} />}
       {ok && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={`/images/bonds/bond-${tier}.webp`}
           alt=""
           onError={() => setOk(false)}
-          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
+          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", padding: 3, boxSizing: "border-box", filter: "drop-shadow(0 3px 4px rgba(0,0,0,0.6))" }}
         />
       )}
     </div>
@@ -49,6 +50,13 @@ function Art({ tier, height }: { tier: number; height: number }) {
 
 export default function BondsPanel() {
   const { setGold } = useGame();
+  const { ref, h } = useAppFit();
+  const [inApp, setInApp] = useState(false);
+  useEffect(() => {
+    setInApp(document.documentElement.getAttribute("data-app") === "1");
+  }, []);
+  // In a normal phone browser the toolbar floats over the bottom of the page, so leave room for it.
+  const fitH = h ? (inApp ? h : h - 70) : undefined;
   const [data, setData] = useState<Data | null>(null);
   const [message, setMessage] = useState("");
   const [good, setGood] = useState(false);
@@ -138,13 +146,12 @@ export default function BondsPanel() {
       setConfirm(null);
     }
   }
-
-  const resets = data?.resets ?? "";
+    const resets = data?.resets ?? "";
   const mine = BONDS.filter((b) => (data?.owned[String(b.tier)] ?? 0) > 0);
   const asking = confirm !== null ? bondOf(confirm) : undefined;
 
   return (
-    <div style={{ fontFamily: "Georgia, serif" }}>
+    <div ref={ref} style={{ fontFamily: "Georgia, serif", display: "flex", flexDirection: "column", minHeight: 0, ...(fitH ? { height: fitH } : {}) }}>
       {message && (
         <p className="notice" style={{ color: good ? "#7fe08f" : "#f09a8c", margin: "0 0 8px" }}>
           {message}
@@ -152,26 +159,8 @@ export default function BondsPanel() {
       )}
 
       <div style={bar}>Bonds</div>
-      <div style={panel}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12 }}>
-          <span>
-            <b style={{ fontWeight: 400, color: "#ffe08a", fontSize: 14 }}>{n(data?.gold ?? 0)}</b> gold
-          </span>
-          {resets && <span style={{ color: "#c9bfa6", fontSize: 11 }}>Gold resets {resets}</span>}
-        </div>
-
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 5, marginTop: 6 }}>
-          <div style={{ border: "1px solid #3d4a41", borderRadius: 5, background: "#101c16", padding: "5px 7px", fontSize: 11, lineHeight: 1.35, color: "#c9bfa6" }}>
-            <b style={{ display: "block", fontWeight: 400, color: "#ffe08a", fontSize: 12 }}>Keep a bond</b>
-            It never expires. Unused bonds carry over every round.
-          </div>
-          <div style={{ border: "1px solid #8c5a2a", borderRadius: 5, background: "#101c16", padding: "5px 7px", fontSize: 11, lineHeight: 1.35, color: "#c9bfa6" }}>
-            <b style={{ display: "block", fontWeight: 400, color: "#ffe08a", fontSize: 12 }}>Use a bond</b>
-            One use only. The gold is for this round and resets.
-          </div>
-        </div>
-
-        <div style={head}>
+      <div style={{ ...panel, flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+        <div style={{ ...head, marginTop: 0 }}>
           BUY A BOND<span style={rule} />
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 5 }}>
@@ -180,7 +169,7 @@ export default function BondsPanel() {
               {b.tier === 9 && (
                 <span style={{ position: "absolute", top: 0, left: 0, zIndex: 1, background: "#e4c04d", color: "#1a1408", fontSize: 11, padding: "0 5px", borderRadius: "0 0 4px 0" }}>Best value</span>
               )}
-              <Art tier={b.tier} height={52} />
+              <Art tier={b.tier} height={fitH && fitH < 560 ? 58 : 74} />
               <b style={{ display: "block", fontWeight: 400, fontSize: 13, color: "#ffe08a", padding: "3px 0 2px" }}>{n(b.gold)} gold</b>
               <button type="button" disabled={busy} onClick={() => buy(b.tier)} style={{ ...goldBtn, display: "block", width: "calc(100% - 12px)", margin: "0 6px 5px", padding: "2px 0", opacity: busy ? 0.6 : 1 }}>
                 {b.price}
@@ -189,7 +178,7 @@ export default function BondsPanel() {
           ))}
         </div>
 
-        <label style={{ display: "flex", alignItems: "flex-start", gap: 8, margin: "10px 0 0", fontSize: 12, color: GOLD_MUTED, cursor: "pointer" }}>
+        <label style={{ display: "flex", alignItems: "flex-start", gap: 8, margin: "6px 0 0", fontSize: 11, color: GOLD_MUTED, cursor: "pointer" }}>
           <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 18, height: 18, flexShrink: 0, marginTop: 1 }} />
           <span>I agree to the Purchase Terms. I want my bond delivered straight away, and I understand that once it is delivered I lose my right to cancel.</span>
         </label>
@@ -200,6 +189,7 @@ export default function BondsPanel() {
         <div style={head}>
           MY BONDS<span style={rule} />
         </div>
+        <div style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch" }}>
         {mine.length === 0 ? (
           <div style={{ fontSize: 12, color: GOLD_MUTED, fontStyle: "italic", padding: "2px 0 4px" }}>{data ? "You have no bonds yet." : "Loading..."}</div>
         ) : (
@@ -219,6 +209,7 @@ export default function BondsPanel() {
             </div>
           ))
         )}
+        </div>
         <div style={{ fontSize: 11, color: "#9a937d", marginTop: 5, lineHeight: 1.4, textAlign: "center" }}>
           Unused bonds are yours for good. A used bond is gone, and so is any gold it gave once the round resets.
         </div>
