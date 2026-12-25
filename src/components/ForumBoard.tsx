@@ -182,7 +182,7 @@ export function GiftCard({ gift, busy, onClaim }: { gift: GiftView; busy: boolea
           // eslint-disable-next-line @next/next/no-img-element
           <img src={gift.image} alt="" onError={() => setBad(true)} style={{ width: "100%", height: "100%", objectFit: isTile ? "cover" : "contain", display: "block" }} />
         ) : (
-          <span style={{ fontSize: 30 }}>🎁</span>
+            <span style={{ fontSize: 30 }}>{gift.kind === "ornament" ? "🎄" : "🎁"}</span>
         )}
       </div>
       <div style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
