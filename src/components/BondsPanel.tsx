@@ -5,6 +5,7 @@ import { useGame } from "@/components/GameContext";
 import { BONDS, bondOf } from "@/lib/bonds";
 import { PURCHASE_TERMS, PURCHASE_TERMS_INTRO, PURCHASE_TERMS_UPDATED } from "@/lib/purchaseTerms";
 import { bar, GOLD_MUTED, panel } from "@/components/goldStyles";
+import { AppNav } from "@/components/GoldApp";
 import { useAppFit } from "@/lib/useAppFit";
 import { useIsApp } from "@/lib/useIsApp";
 import { useStore } from "@/lib/useStore";
@@ -301,6 +302,7 @@ export default function BondsPanel() {
             {total > 0 && <span style={{ display: "inline-block", background: "#8c2f2a", color: "#fff", borderRadius: 9, minWidth: 17, height: 17, lineHeight: "17px", textAlign: "center", marginLeft: 5, fontSize: 11 }}>{total}</span>}
           </button>
         </div>
+        <AppNav active="Bonds" />
         {message && (
           <p className="notice" style={{ color: good ? "#7fe08f" : "#f09a8c", margin: "0 0 6px", fontSize: 12 }}>
             {message}
