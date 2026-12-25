@@ -41,7 +41,13 @@ export async function claimDrop(userId: string, where: { id: string } | { topicI
     if (!me) return NextResponse.json({ error: "Player not found." }, { status: 404 });
     if (me.health <= 0) return NextResponse.json({ error: "You're dead. You can't claim anything." }, { status: 403 });
     // Someone who has been a Thug before and was killed starts again as Scum, but can still claim.
-    if (Math.max(me.rankLevel, me.peakRankLevel) < MIN_CLAIM_RANK) {
+        let best = Math.max(me.rankLevel, me.peakRankLevel);
+    if (best < MIN_CLAIM_RANK) {
+      // Past lives are kept in the Graveyard with the rank each one died at, so earlier deaths count too.
+      const past = await prisma.pastLife.aggregate({ where: { userId }, _max: { rankLevel: true } });
+      best = Math.max(best, past._max.rankLevel ?? 1);
+    }
+    if (best < MIN_CLAIM_RANK) {
       return NextResponse.json(
         { error: `You need to reach ${RANKS[MIN_CLAIM_RANK - 1]} (rank ${MIN_CLAIM_RANK}) before you can claim drops. Keep at it and come back.` },
         { status: 403 }
