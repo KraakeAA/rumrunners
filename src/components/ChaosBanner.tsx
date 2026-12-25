@@ -14,8 +14,7 @@ export default function ChaosBanner() {
         const r = await fetch("/api/chaos", { cache: "no-store" });
         const d = await r.json();
         if (!alive || !d.on) return;
-        // Only for a round that started in the last 30 minutes (so a phone that was asleep still gets it), and only once per round.
-        if (Number(d.age) > 30 * 60_000) return;
+        // Once per round on each device, whenever they next have the game open while chaos is on.
         let seen = "";
         try {
           seen = window.localStorage.getItem("chaosSeen") ?? "";
