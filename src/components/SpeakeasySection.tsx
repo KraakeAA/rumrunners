@@ -308,12 +308,12 @@ export default function SpeakeasySection() {
                 height: "52%",
                 transform: "translate(-50%, -50%)",
                 padding: 0,
-                border: atBar ? "none" : "1px solid rgba(228,192,77,0.6)",
+                border: "none",
                 borderRadius: 16,
                 background: "transparent",
                 outline: "none",
                 WebkitTapHighlightColor: "transparent",
-                animation: atBar ? undefined : "rrEddieGlow 1.6s ease-in-out infinite",
+                animation: undefined,
                 cursor: "pointer"
               }}
             />
