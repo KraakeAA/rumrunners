@@ -9,6 +9,7 @@ import { GOLD_SHOP, goldCost, type GoldShopItem } from "@/lib/goldshop";
 import { FREE_OC_RESET, FREE_TRAVEL_RESET } from "@/lib/testing";
 import { ReferralClaim } from "@/components/ReferralTab";
 import BondsPanel from "@/components/BondsPanel";
+import { useIsApp } from "@/lib/useIsApp";
 import { bar, cell, GOLD_MUTED, panel, radio, rowBg, table, tabStyle, th } from "@/components/goldStyles";
 
 type Tx = { at: string; who: string; amount: number };
@@ -48,6 +49,7 @@ export function GoldTabs({ active }: { active: GoldTab }) {
 
 export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
   const g = useGame();
+  const isApp = useIsApp();
   const [info, setInfo] = useState<Info | null>(null);
   const [pick, setPick] = useState("");
   const [qty, setQty] = useState(1);
@@ -112,7 +114,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' }}>
-      <GoldTabs active={tab} />
+      {!(isApp && tab === "Bonds") && <GoldTabs active={tab} />}
 
       {tab !== "Bonds" && (
       <div style={{ margin: "6px 2px", fontSize: 12, color: GOLD_MUTED, display: "flex", alignItems: "center", flexWrap: "wrap", gap: 4 }}>
