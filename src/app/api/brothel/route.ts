@@ -4,9 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { lockPlayer } from "@/lib/lock";
 import { denyIfDead } from "@/lib/alive";
-import { BUFF_MS, GYM_HALF_KEY, HALF_TIMERS_KEY, HOSTESSES, OC_SHAVE_KEY, OC_SHAVE_MS } from "@/lib/brothel";
-import { ocShaveMs } from "@/lib/brothel-server";
-import { OC_COOLDOWN_MS, ocWaitLeft } from "@/lib/oc";
+import { BUFF_MS, GYM_HALF_KEY, HALF_TIMERS_KEY, HOSTESSES, JAIL_HALF_KEY } from "@/lib/brothel";
 import { maxEnergyFor } from "@/lib/game";
 
 class Refuse extends Error {}
@@ -17,10 +15,12 @@ async function view(playerId: string) {
   const now = Date.now();
   const half = rows.find((r) => r.key === HALF_TIMERS_KEY);
   const gym = rows.find((r) => r.key === GYM_HALF_KEY);
+  const jail = rows.find((r) => r.key === JAIL_HALF_KEY);
   return {
     gold: me?.gold ?? 0,
     halfMs: half ? Math.max(0, half.readyAt.getTime() - now) : 0,
     gymMs: gym ? Math.max(0, gym.readyAt.getTime() - now) : 0,
+    jailMs: jail ? Math.max(0, jail.readyAt.getTime() - now) : 0,
     hostesses: HOSTESSES.map((h) => {
       const row = rows.find((r) => r.key === h.key);
       const left = row ? Math.max(0, row.readyAt.getTime() - now) : 0;
@@ -83,17 +83,13 @@ export async function POST(req: Request) {
         });
         text = "Maisie gets you back on your feet. Gym sessions cost half the energy for the next hour.";
       } else if (girl.key === "vera") {
-        const last = await tx.ocRecord.findFirst({ where: { playerId: me.id }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
-        const shaved = await ocShaveMs(tx, me.id, last?.createdAt);
-        const wait = ocWaitLeft(last?.createdAt, me.ocResetAt, now, shaved);
-        if (!last || wait <= 0) throw new Refuse("You have no organised crime wait to cut down.");
-        const total = Math.min(OC_COOLDOWN_MS, shaved + OC_SHAVE_MS);
+        const until = new Date(now.getTime() + BUFF_MS);
         await tx.brothelVisit.upsert({
-          where: { playerId_key: { playerId: me.id, key: OC_SHAVE_KEY } },
-          create: { playerId: me.id, key: OC_SHAVE_KEY, readyAt: last.createdAt, amount: total },
-          update: { readyAt: last.createdAt, amount: total }
+          where: { playerId_key: { playerId: me.id, key: JAIL_HALF_KEY } },
+          create: { playerId: me.id, key: JAIL_HALF_KEY, readyAt: until },
+          update: { readyAt: until }
         });
-        text = "Vera has a word with the right people. Two hours come off your organised crime wait.";
+        text = "Vera has a word with the men at the station. Sentences from crimes and auto theft are half length for the next hour.";
       } else if (girl.key === "dolly") {
         const until = new Date(now.getTime() + BUFF_MS);
         await tx.brothelVisit.upsert({
