@@ -1,6 +1,7 @@
 import { levelOf } from "@/lib/training";
 import { isAdminUser, strengthFor } from "@/lib/admin-bypass";
 import { TESTER_GEAR } from "@/lib/testing";
+import { chaosOn } from "@/lib/chaos";
 import { denyIfDead } from "@/lib/alive";
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
@@ -35,7 +36,7 @@ async function view(playerId: string) {
   const rideCar = await equippedCar(prisma, player.id, player.equippedCarId);
   const rideModel = rideCar ? carModel(rideCar.model) : undefined;
   const ownedKeys = new Set(owned.filter((o) => o.quantity > 0).map((o) => o.itemType));
-  const adminView = await isAdminUser(player.userId);
+  const adminView = (await isAdminUser(player.userId)) || (await chaosOn());
   const strength = strengthFor(adminView, player.strengthPts);
   let equipped: Equipped = cleanEquipped(player.equipped);
 
@@ -197,7 +198,7 @@ export async function POST(req: Request) {
           if (regen.energy >= max) throw new Error("ENERGY_FULL");
           const energy = Math.min(max, regen.energy + e.amount);
           data.energy = energy;
-          data.maxEnergy = max;
+                    data.maxEnergy = max;
           // A full tank has no running clock; otherwise the clock keeps running from where it was.
           data.lastEnergyAt = energy >= max ? now : regen.lastEnergyAt;
           energyNow = energy;
@@ -362,7 +363,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "You don't own that." }, { status: 400 });
       }
       const adminUser = await isAdminUser(userId);
-      if (!adminUser && !TESTER_GEAR && !canWield(item, levelOf(me.strengthPts))) {
+      if (!adminUser && !TESTER_GEAR && !(await chaosOn()) && !canWield(item, levelOf(me.strengthPts))) {
         return NextResponse.json(
           { error: `You need Strength ${item.strength} to hold that. Train at the Gymnasium.` },
           { status: 400 }
@@ -377,7 +378,7 @@ export async function POST(req: Request) {
 
     await prisma.player.update({
       where: { id: me.id },
-      data: { equipped: JSON.parse(JSON.stringify(equipped)), protection: equipmentStats(equipped, strengthFor(await isAdminUser(userId), me.strengthPts)).protection }
+      data: { equipped: JSON.parse(JSON.stringify(equipped)), protection: equipmentStats(equipped, strengthFor((await isAdminUser(userId)) || (await chaosOn()), me.strengthPts)).protection }
     });
 
     return NextResponse.json({
