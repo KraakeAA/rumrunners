@@ -77,8 +77,8 @@ export const field: CSSProperties = {
 };
 
 export const tabStyle = (active: boolean): CSSProperties => ({
-  padding: "5px 6px",
-  fontSize: 10.5,
+  padding: "6px 8px",
+  fontSize: 11,
   fontFamily: "Georgia, serif",
   whiteSpace: "nowrap",
   flex: "1 1 auto",
