@@ -3,6 +3,7 @@
 // Running effects are stored as BrothelVisit rows with these keys; readyAt is when the effect ends.
 export const HALF_TIMERS_KEY = "buff-halftimers"; // crimes and auto theft waits at half length
 export const GYM_HALF_KEY = "buff-gymhalf"; // gym sessions cost half the energy
+export const JAIL_HALF_KEY = "buff-jailhalf"; // sentences from crimes and auto theft at half length
 export const BUFF_MS = 60 * 60 * 1000; // each of those lasts an hour
 // Time taken off the organised crime wait each time. The "ocshave" row remembers the total for the latest job.
 export const OC_SHAVE_KEY = "ocshave";
@@ -49,11 +50,11 @@ export const HOSTESSES: Hostess[] = [
     key: "vera",
     name: "Vera",
     title: "The Clever One",
-    blurb: "Sharp-witted and well connected. She knows people who can bring the next big job forward.",
-    line: "Sit down, darling. I know people who make things happen sooner.",
-    perk: "-2 hours off your organised crime wait",
+    blurb: "Sharp-witted and well connected. She knows a few officers who owe her a favour.",
+    line: "Sit down, darling. I know men at the station who look the other way.",
+    perk: "Jail time from crimes and auto theft at half length for 1 hour",
     gold: 20,
-    cooldownMin: 120,
+    cooldownMin: 720,
     button: "Make a date"
   },
   {
