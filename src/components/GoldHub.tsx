@@ -9,6 +9,7 @@ import { GOLD_SHOP, goldCost, type GoldShopItem } from "@/lib/goldshop";
 import { FREE_OC_RESET, FREE_TRAVEL_RESET } from "@/lib/testing";
 import { ReferralClaim } from "@/components/ReferralTab";
 import BondsPanel from "@/components/BondsPanel";
+import { AppFrame, APP_BTN, ShopGrid, HistoryList, Stepper } from "@/components/GoldApp";
 import { useIsApp } from "@/lib/useIsApp";
 import { bar, cell, GOLD_MUTED, radio, rowBg, table, tabStyle, th } from "@/components/goldStyles";
 
@@ -115,9 +116,62 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
   const totalCost = chosen ? goldCost(chosen, FREE_OC_RESET, FREE_TRAVEL_RESET, info?.ocWait) * lots : 0;
   const gold = info?.gold ?? g.gold;
 
-  return (
+  function purchase() {
+    if (!chosen) {
+      setGood(false);
+      setMessage("Choose an item first.");
+      return;
+    }
+    if (gold < totalCost) {
+      setGood(false);
+      setMessage("You can't afford this.");
+      return;
+    }
+    buy(chosen);
+  }
+
+  // The phone app gets its own look for everything except Bonds (that one is built inside BondsPanel).
+  if (isApp && tab !== "Bonds") {
+    const costs = GOLD_SHOP.map((i) => goldCost(i, FREE_OC_RESET, FREE_TRAVEL_RESET, info?.ocWait));
+    const shop = tab === "Gold Shop";
+    return (
+      <AppFrame
+        active={shop ? "Shop" : tab === "Transactions" ? "History" : "Referral"}
+        gold={gold}
+        sub={shop ? "Spend it on shortcuts" : tab === "Transactions" ? "Your gold history" : "Earn gold from friends"}
+        message={message}
+        good={good}
+        bar={
+          shop ? (
+            <>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ fontSize: 12, color: "#a8a08a", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {chosen ? (chosen.key === "bullets" ? `${n(50 * lots)} Bullets` : chosen.name) : "Choose an item"}
+                </div>
+                {chosen && (
+                  <div style={{ fontSize: 15, color: "#ffe08a", display: "flex", alignItems: "center", gap: 5 }}>
+                    <GoldIcon size={14} />
+                    {n(totalCost)}
+                  </div>
+                )}
+              </div>
+              {chosen?.key === "bullets" && <Stepper value={lots} max={100} width={96} onChange={(v) => setQty(Math.max(1, v))} />}
+              <button type="button" disabled={busy} onClick={purchase} style={{ ...APP_BTN, flexShrink: 0, opacity: busy ? 0.55 : 1 }}>
+                Purchase
+              </button>
+            </>
+          ) : undefined
+        }
+      >
+        {shop && <ShopGrid items={GOLD_SHOP} costs={costs} pick={pick} onPick={setPick} gold={gold} />}
+        {tab === "Transactions" && <HistoryList incoming={info?.incoming} outgoing={info?.outgoing} loaded={!!info} />}
+        {tab === "Reclaim" && <ReferralClaim app onGold={refresh} />}
+      </AppFrame>
+    );
+  }
+    return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' }}>
-      {!(isApp && tab === "Bonds") && <GoldTabs active={tab} />}
+      {!isApp && <GoldTabs active={tab} />}
 
       {tab !== "Bonds" && (
       <div style={{ margin: "6px 2px", fontSize: 12, color: GOLD_MUTED, display: "flex", alignItems: "center", flexWrap: "wrap", gap: 4 }}>
@@ -134,7 +188,8 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
           {message}
         </p>
       )}
-            {tab === "Gold Shop" && (
+
+      {tab === "Gold Shop" && (
         <div style={round}>
           <div style={bar}>Gold Shop</div>
           <table style={{ ...table, border: 0 }}>
@@ -205,19 +260,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
             <button
               type="button"
               disabled={busy}
-              onClick={() => {
-                if (!chosen) {
-                  setGood(false);
-                  setMessage("Choose an item first.");
-                  return;
-                }
-                if (gold < totalCost) {
-                  setGood(false);
-                  setMessage("You can't afford this.");
-                  return;
-                }
-                buy(chosen);
-              }}
+              onClick={purchase}
               style={{
                 flexShrink: 0,
                 padding: "6px 20px",
@@ -232,12 +275,11 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
               }}
             >
               Purchase!
-            </button>
+                          </button>
           </div>
         </div>
       )}
-
-      {tab === "Bonds" && <BondsPanel />}
+            {tab === "Bonds" && <BondsPanel />}
 
       {tab === "Transactions" && (
         <>
