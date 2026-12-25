@@ -76,10 +76,12 @@ export async function claimDrop(userId: string, where: { id: string } | { topicI
       let cash = 0;
       let bullets = 0;
       let gold = 0;
+      let ornaments = 0;
       for (const i of items) {
         if (i.kind === "cash") cash += i.amount;
         else if (i.kind === "bullets") bullets += i.amount;
         else if (i.kind === "gold") gold += i.amount;
+        else if (i.kind === "ornament") ornaments += i.amount;
         else {
           const s = supplyOf(i.key as string)!;
           // A packet of cigarettes holds 20 smokes, so each one adds 20 uses.
@@ -90,6 +92,14 @@ export async function claimDrop(userId: string, where: { id: string } | { topicI
             update: { quantity: { increment: uses } }
           });
         }
+      }
+      if (ornaments) {
+        // Ornaments are kept for next year, so they are paid even when the Christmas event is not on.
+        await tx.ornament.upsert({
+          where: { playerId: me.id },
+          create: { playerId: me.id, count: ornaments, ever: ornaments },
+          update: { count: { increment: ornaments }, ever: { increment: ornaments } }
+        });
       }
       if (cash || bullets || gold) {
         await tx.player.update({
@@ -103,7 +113,7 @@ export async function claimDrop(userId: string, where: { id: string } | { topicI
       }
     });
 
-    const where2 = items.some((i) => i.kind === "supply") ? " Items are in your Items." : "";
+    const where2 = items.some((i) => i.kind === "supply") ? " Items are in your Items." : items.some((i) => i.kind === "ornament") ? " Ornaments are in the Ornament Store." : "";
     return NextResponse.json({ ok: true, message: `You claimed ${dropLabel(items)}.${where2}` });
   } catch (err) {
     const m = err instanceof Error ? err.message : "";
