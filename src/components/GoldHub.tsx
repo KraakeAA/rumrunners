@@ -5,10 +5,10 @@ import { useRouter } from "next/navigation";
 import { useGame } from "@/components/GameContext";
 import { GoldIcon } from "@/components/CurrencyIcons";
 import { GoldItemIcon } from "@/components/GoldItemIcons";
-import { GOLD_PACKS, GOLD_SHOP, goldCost, type GoldShopItem } from "@/lib/goldshop";
+import { GOLD_SHOP, goldCost, type GoldShopItem } from "@/lib/goldshop";
 import { FREE_OC_RESET, FREE_TRAVEL_RESET } from "@/lib/testing";
-import { PURCHASE_TERMS, PURCHASE_TERMS_INTRO, PURCHASE_TERMS_UPDATED } from "@/lib/purchaseTerms";
 import { ReferralClaim } from "@/components/ReferralTab";
+import BondsPanel from "@/components/BondsPanel";
 import { bar, cell, GOLD_MUTED, panel, radio, rowBg, table, tabStyle, th } from "@/components/goldStyles";
 
 type Tx = { at: string; who: string; amount: number };
@@ -16,7 +16,7 @@ type Info = { ocWait?: number; gold: number; money: number; bullets: number; rec
 
 const TABS = [
   { name: "Gold Shop", href: "/gold" },
-  { name: "Purchase Gold", href: "/gold/purchase" },
+  { name: "Bonds", href: "/gold/purchase" },
   { name: "Transactions", href: "/gold/transactions" },
   { name: "Reclaim", href: "/gold/reclaim" },
   { name: "Marketplace", href: "/marketplace" }
@@ -54,9 +54,6 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [good, setGood] = useState(false);
-  const [pack, setPack] = useState<number | null>(null);
-  const [terms, setTerms] = useState(false);
-  const [agree, setAgree] = useState(false);
   const { setGold, setMoney, setBullets, refresh } = g;
 
   const load = useCallback(
@@ -79,55 +76,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
   useEffect(() => {
     setMessage("");
     load(tab);
-    // Coming back from the Stripe payment page.
-    if (tab === "Purchase Gold") {
-      const q = new URLSearchParams(window.location.search);
-      if (q.get("paid") === "1") {
-        setGood(true);
-        setMessage("Thank you! Your payment went through. Your gold will be in your account in a moment, and a letter will confirm it.");
-        // The gold is added by Stripe's message to the server, which can take a few seconds.
-        window.setTimeout(() => load(tab), 4000);
-        window.setTimeout(() => load(tab), 12000);
-      } else if (q.get("cancelled") === "1") {
-        setGood(false);
-        setMessage("Payment cancelled. You have not been charged.");
-      }
-    }
   }, [tab, load]);
-
-  async function checkout() {
-    if (pack === null) {
-      setGood(false);
-      setMessage("Choose a gold package first.");
-      return;
-    }
-    if (!agree) {
-      setGood(false);
-      setMessage("Tick the box to agree to the Purchase Terms first.");
-      return;
-    }
-    setBusy(true);
-    setMessage("");
-    try {
-      const r = await fetch("/api/gold/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pack, agree: true })
-      });
-      const j = await r.json().catch(() => ({}));
-      if (r.ok && typeof j.url === "string") {
-        // Off to Stripe's secure payment page.
-        window.location.href = j.url;
-        return;
-      }
-      setGood(false);
-      setMessage(String(j.error ?? "The payment page could not be opened."));
-    } catch {
-      setGood(false);
-      setMessage("Could not reach the server.");
-    }
-    setBusy(false);
-  }
 
   async function buy(item: GoldShopItem) {
     setBusy(true);
@@ -169,7 +118,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
         <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
           <GoldIcon size={11} />
           <strong style={{ color: "#e4c04d" }}>{n(gold)}</strong>
-        </span>
+                  </span>
         <span>&nbsp; Recent Value: {info?.recentValue ? `£${n(info.recentValue)} per gold` : "no sales yet"}</span>
       </div>
 
@@ -205,7 +154,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
                   <td style={{ ...cell, padding: "8px 10px 8px 6px" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                       <GoldItemIcon k={i.key} />
-                                            <div style={{ minWidth: 0 }}>
+                      <div style={{ minWidth: 0 }}>
                         <div style={{ fontFamily: "Georgia, serif", fontSize: 15, color: "#f7efdb", letterSpacing: 0.2 }}>{i.name}</div>
                         <div style={{ fontSize: 12, lineHeight: 1.45, color: GOLD_MUTED, marginTop: 2 }}>{i.note}</div>
                       </div>
@@ -283,173 +232,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
           </div>
         </>
       )}
-            {tab === "Purchase Gold" && (
-        <>
-          <div style={bar}>Purchase Gold</div>
-          <div style={panel}>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
-              {GOLD_PACKS.map((p, i) => {
-                const on = pack === i;
-                return (
-                  <div
-                    key={p.gold}
-                    onClick={() => setPack(i)}
-                    style={{
-                      position: "relative",
-                      aspectRatio: "600 / 560",
-                      display: "flex",
-                      alignItems: "flex-end",
-                      cursor: "pointer",
-                      background: `#0e1411 url(/images/gold/gold-${i + 1}.webp) center / cover no-repeat`,
-                      border: on ? "2px solid #f4d77a" : "1px solid #6b5d3a",
-                      borderRadius: 4,
-                      overflow: "hidden",
-                      boxShadow: on ? "0 0 10px rgba(244, 215, 122, 0.75), inset 0 0 14px rgba(244, 215, 122, 0.35)" : "none",
-                      filter: pack !== null && !on ? "brightness(0.65)" : "none"
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: "100%",
-                        padding: "5px 2px 6px",
-                        textAlign: "center",
-                        background: on ? "rgba(90, 70, 10, 0.55)" : "rgba(0, 0, 0, 0.3)",
-                        textShadow: "0 1px 3px #000, 0 0 6px #000"
-                      }}
-                    >
-                      <div style={{ fontWeight: 700, fontSize: 13 }}>{n(p.gold)} gold</div>
-                      <div style={{ fontWeight: 700, fontSize: 12, marginTop: 3 }}>{p.price}</div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            <div style={{ textAlign: "center", marginTop: 12 }}>
-              <button
-                type="button"
-                onClick={checkout}
-                disabled={busy}
-                style={{
-                  padding: "7px 28px",
-                  fontSize: 14,
-                  fontWeight: 700,
-                  borderRadius: 6,
-                  cursor: "pointer",
-                  color: pack === null ? "#8d8a7c" : "#3a2a00",
-                  background:
-                    pack === null
-                      ? "linear-gradient(180deg, #3a3d3b, #2a2d2b)"
-                      : "linear-gradient(180deg, #fbe58a 0%, #e4b93c 45%, #b98a16 100%)",
-                  border: pack === null ? "1px solid #4a4d4a" : "1px solid #f4d77a",
-                  boxShadow: pack === null ? "none" : "0 0 12px rgba(244, 215, 122, 0.6), inset 0 1px 0 rgba(255,255,255,0.55)",
-                  textShadow: pack === null ? "none" : "0 1px 0 rgba(255,255,255,0.45)"
-                }}
-              >
-                {busy ? "Opening…" : "Purchase"}
-              </button>
-              <label style={{ display: "flex", alignItems: "flex-start", gap: 8, maxWidth: 420, margin: "10px auto 0", textAlign: "left", fontSize: 12, color: GOLD_MUTED, cursor: "pointer" }}>
-                <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 18, height: 18, flexShrink: 0, marginTop: 1 }} />
-                <span>
-                  I agree to the Purchase Terms. I want my gold delivered straight away, and I understand that once it is delivered I lose my right to cancel.
-                </span>
-              </label>
-              <p style={{ fontSize: 12, color: GOLD_MUTED, margin: "8px 0 0" }}>
-                Payments are handled securely by Stripe. Gold can also be bought from other players on the Marketplace.
-              </p>
-              <button
-                type="button"
-                onClick={() => setTerms(true)}
-                style={{
-                  marginTop: 8,
-                  background: "none",
-                  border: 0,
-                  padding: 4,
-                  fontSize: 12,
-                  color: "#e4c04d",
-                  textDecoration: "underline",
-                  cursor: "pointer"
-                }}
-              >
-                Purchase Terms
-              </button>
-            </div>
-          </div>
-
-          {terms && (
-            <div
-              onClick={() => setTerms(false)}
-              style={{
-                position: "fixed",
-                inset: 0,
-                zIndex: 1000,
-                background: "rgba(0, 0, 0, 0.75)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                padding: 12
-              }}
-            >
-              <div
-                onClick={(e) => e.stopPropagation()}
-                style={{ width: "100%", maxWidth: 520, border: "1px solid #6b5d3a", borderRadius: 8, background: "#17201c", overflow: "hidden" }}
-              >
-                <div style={{ ...bar, position: "relative", borderRadius: 0, fontSize: 16, padding: "8px 40px" }}>
-                  Purchase Terms
-                  <button
-                    type="button"
-                    aria-label="Close"
-                    onClick={() => setTerms(false)}
-                    style={{
-                      position: "absolute",
-                      right: 6,
-                      top: "50%",
-                      transform: "translateY(-50%)",
-                      width: 28,
-                      height: 28,
-                      border: "1px solid #b0904a",
-                      borderRadius: 3,
-                      background: "#1f2a25",
-                      color: "#f7efdb",
-                      fontSize: 16,
-                      cursor: "pointer",
-                      lineHeight: 1
-                    }}
-                  >
-                    ×
-                  </button>
-                </div>
-                <div
-                  style={{
-                    maxHeight: "68vh",
-                    overflowY: "auto",
-                    WebkitOverflowScrolling: "touch",
-                    padding: "12px 16px 16px",
-                                        margin: 8,
-                    background: "#1c2621",
-                    border: "1px solid #2a3a30",
-                    fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
-                    color: "#f1e8d3"
-                  }}
-                >
-                  <h2 style={{ fontSize: 22, margin: "0 0 10px", color: "#f7efdb" }}>Purchase Terms</h2>
-                  <p style={{ fontSize: 13, fontWeight: 700, margin: "0 0 10px" }}>Last Updated: {PURCHASE_TERMS_UPDATED}</p>
-                  <p style={{ fontSize: 14, lineHeight: 1.5, margin: "0 0 12px" }}>{PURCHASE_TERMS_INTRO}</p>
-                  {PURCHASE_TERMS.map((s) => (
-                    <section key={s.title}>
-                      <h3 style={{ fontSize: 17, margin: "16px 0 8px", color: "#f7efdb" }}>{s.title}</h3>
-                      {s.body.map((para, i) => (
-                        <p key={i} style={{ fontSize: 14, lineHeight: 1.5, margin: "0 0 10px" }}>
-                          {para}
-                        </p>
-                      ))}
-                    </section>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-        </>
-      )}
+            {tab === "Bonds" && <BondsPanel />}
 
       {tab === "Transactions" && (
         <>
