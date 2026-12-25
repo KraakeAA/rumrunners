@@ -12,7 +12,7 @@ import { ReferralClaim } from "@/components/ReferralTab";
 import { bar, cell, GOLD_MUTED, panel, radio, rowBg, table, tabStyle, th } from "@/components/goldStyles";
 
 type Tx = { at: string; who: string; amount: number };
-type Info = { gold: number; money: number; bullets: number; recentValue: number | null; incoming?: Tx[]; outgoing?: Tx[] };
+type Info = { ocWait?: number; gold: number; money: number; bullets: number; recentValue: number | null; incoming?: Tx[]; outgoing?: Tx[] };
 
 const TABS = [
   { name: "Gold Shop", href: "/gold" },
@@ -158,7 +158,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
 
   const chosen = GOLD_SHOP.find((i) => i.key === pick);
   const lots = chosen?.key === "bullets" ? Math.max(1, Math.min(100, qty)) : 1;
-  const totalCost = chosen ? goldCost(chosen, FREE_OC_RESET, FREE_TRAVEL_RESET) * lots : 0;
+  const totalCost = chosen ? goldCost(chosen, FREE_OC_RESET, FREE_TRAVEL_RESET, info?.ocWait) * lots : 0;
   const gold = info?.gold ?? g.gold;
 
   return (
@@ -199,13 +199,13 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
                   <td style={{ ...cell, textAlign: "center", padding: "8px 4px" }}>
                     <div style={{ display: "grid", justifyItems: "center", gap: 2 }}>
                       <GoldIcon size={13} />
-                      <span style={{ fontSize: 14, fontWeight: 600, color: "#e4c04d" }}>{goldCost(i, FREE_OC_RESET, FREE_TRAVEL_RESET)}</span>
+                      <span style={{ fontSize: 14, fontWeight: 600, color: "#e4c04d" }}>{goldCost(i, FREE_OC_RESET, FREE_TRAVEL_RESET, info?.ocWait)}</span>
                     </div>
                   </td>
                   <td style={{ ...cell, padding: "8px 10px 8px 6px" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                       <GoldItemIcon k={i.key} />
-                      <div style={{ minWidth: 0 }}>
+                                            <div style={{ minWidth: 0 }}>
                         <div style={{ fontFamily: "Georgia, serif", fontSize: 15, color: "#f7efdb", letterSpacing: 0.2 }}>{i.name}</div>
                         <div style={{ fontSize: 12, lineHeight: 1.45, color: GOLD_MUTED, marginTop: 2 }}>{i.note}</div>
                       </div>
@@ -424,7 +424,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
                     overflowY: "auto",
                     WebkitOverflowScrolling: "touch",
                     padding: "12px 16px 16px",
-                    margin: 8,
+                                        margin: 8,
                     background: "#1c2621",
                     border: "1px solid #2a3a30",
                     fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
