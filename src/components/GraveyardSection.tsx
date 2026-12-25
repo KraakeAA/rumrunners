@@ -71,6 +71,7 @@ function Crest({ name, color, size = 34 }: { name: string; color: string; size?:
   );
 }
 
+const PER_PAGE = 20;
 const CREW_W = 34;
 const PIC_W = 48;
 const nameLink: CSSProperties = {
@@ -88,6 +89,7 @@ export default function GraveyardSection() {
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
 
   const load = useCallback(async (term: string) => {
     setBusy(true);
@@ -99,6 +101,7 @@ export default function GraveyardSection() {
       else {
         setGraves(d.graves ?? []);
         setSearch(term);
+        setPage(0);
       }
     } catch {
       setError("Unable to connect. Please try again.");
@@ -117,6 +120,24 @@ export default function GraveyardSection() {
     if (search) return graves;
     return graves.filter((g) => dayKey(new Date(g.diedAt)) === days[day].key);
   }, [graves, day, days, search]);
+
+  const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
+  const current = Math.min(page, pages - 1);
+  const pageItems = shown.slice(current * PER_PAGE, (current + 1) * PER_PAGE);
+  const pager =
+    pages > 1 ? (
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 6, fontFamily: "Georgia, serif", fontSize: 12, color: "#d4cab2" }}>
+        <button type="button" className="button" disabled={current === 0} onClick={() => setPage(current - 1)} style={{ padding: "3px 12px", fontSize: 12, opacity: current === 0 ? 0.4 : 1 }}>
+          « Newer
+        </button>
+        <span>
+          Page {current + 1} of {pages}
+        </span>
+        <button type="button" className="button" disabled={current >= pages - 1} onClick={() => setPage(current + 1)} style={{ padding: "3px 12px", fontSize: 12, opacity: current >= pages - 1 ? 0.4 : 1 }}>
+          Older »
+        </button>
+      </div>
+    ) : null;
 
   if (open) return <GravePage id={open} onBack={() => setOpen(null)} />;
 
@@ -137,7 +158,7 @@ export default function GraveyardSection() {
           }}
           style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "center", marginTop: 6 }}
         >
-          <label htmlFor="grave-search" style={{ fontSize: 12 }}>
+                    <label htmlFor="grave-search" style={{ fontSize: 12 }}>
             Search records:
           </label>
           <input
@@ -172,7 +193,10 @@ export default function GraveyardSection() {
             <button
               key={d.key}
               type="button"
-              onClick={() => setDay(i)}
+              onClick={() => {
+                setDay(i);
+                setPage(0);
+              }}
               style={{
                 flex: "1 1 0",
                 minWidth: 0,
@@ -200,7 +224,8 @@ export default function GraveyardSection() {
         </div>
       )}
 
-      {shown.map((g) => {
+      {pager}
+      {pageItems.map((g) => {
         const when = new Date(g.diedAt);
         const date = when.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: LONDON });
         const time = when.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: LONDON });
@@ -291,6 +316,7 @@ export default function GraveyardSection() {
           </div>
         );
       })}
+      {pager}
     </div>
   );
 }
