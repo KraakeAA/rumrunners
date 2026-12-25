@@ -114,15 +114,16 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' }}>
       <GoldTabs active={tab} />
 
+      {tab !== "Bonds" && (
       <div style={{ margin: "6px 2px", fontSize: 12, color: GOLD_MUTED, display: "flex", alignItems: "center", flexWrap: "wrap", gap: 4 }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
           <GoldIcon size={11} />
           <strong style={{ color: "#e4c04d" }}>{n(gold)}</strong>
-                  </span>
+        </span>
         <span>&nbsp; Recent Value: {info?.recentValue ? `£${n(info.recentValue)} per gold` : "no sales yet"}</span>
       </div>
-
-      {message && (
+      )}
+            {message && (
         <p className="notice" style={{ color: good ? "#7fe08f" : "#f09a8c", margin: "0 0 8px" }}>
           {message}
         </p>
@@ -228,11 +229,12 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
               }}
             >
               Purchase!
-                          </button>
+            </button>
           </div>
         </>
       )}
-            {tab === "Bonds" && <BondsPanel />}
+
+      {tab === "Bonds" && <BondsPanel />}
 
       {tab === "Transactions" && (
         <>
