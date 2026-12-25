@@ -175,6 +175,7 @@ export async function POST(req: Request) {
             : { crewId: null, crewRole: "member", crewRevivedAt: null }),
           rank: "Scum",
           rankLevel: 1,
+          peakRankLevel: Math.max(me.peakRankLevel ?? 1, me.rankLevel),
           money: 500,
           bank: 0,
           bankSince: null,
