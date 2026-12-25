@@ -1411,6 +1411,8 @@ model GoldPurchase {
   // "gold" for a gold pack, "pass" or "passplus" for the Racket Pass (then gold is 0 and season says which season).
   kind      String    @default("gold")
   season    Int       @default(0)
+  // For kind "bond": which bond tier was bought (src/lib/bonds.ts).
+  tier      Int       @default(0)
   status    String    @default("pending")
   createdAt DateTime  @default(now())
   paidAt    DateTime?
@@ -1419,6 +1421,23 @@ model GoldPurchase {
   @@index([status, createdAt])
 }
 
+// A bond bought with real money. It belongs to the e-mail account (userId), not to a character, so it survives
+// death, a new username and every reset. It can't be traded. Using it (once) turns it into round gold on the
+// character being played. "owned" until used; "refunded" if the money is given back.
+model Bond {
+  id             String    @id @default(cuid())
+  userId         String
+  tier           Int
+  gold           Int
+  pence          Int
+  purchaseId     String    @unique
+  status         String    @default("owned")
+  createdAt      DateTime  @default(now())
+  usedAt         DateTime?
+  usedByPlayerId String?
+
+  @@index([userId, status, tier])
+}
 // A player's place in the 13 missions (src/lib/missions.ts). One row per player, made when they open Missions.
 // mission is the number being played or next up (1 to 13, 14 once all are done). While active, startedAt is when it
 // was taken and base holds the player's counters at that moment; state holds progress on special steps
