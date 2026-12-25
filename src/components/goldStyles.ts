@@ -88,7 +88,7 @@ export const tabStyle = (active: boolean): CSSProperties => ({
     ? "linear-gradient(180deg, rgba(255,255,255,0.1), rgba(0,0,0,0.2)), #35503f"
     : "linear-gradient(180deg, rgba(255,255,255,0.05), rgba(0,0,0,0.3)), #25382e",
   border: `1px solid ${active ? "#d2b27a" : BRASS}`,
-  borderRadius: 3,
+  borderRadius: 16,
   cursor: "pointer",
   textShadow: "0 1px 2px #000"
 });
