@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { GoldIcon } from "@/components/CurrencyIcons";
 import { GoldItemIcon } from "@/components/GoldItemIcons";
@@ -85,96 +85,109 @@ export function AppNav({ active }: { active: AppGoldTab }) {
   );
 }
 
-// Swipe left or right to move to the next or previous Gold tab. The body follows your finger, slides away, and the next page slides in.
+// Swipe left or right to move to the next or previous Gold tab. The body follows your finger one for one, and the next page
+// slides in from the side it was swiped from. Moves are written straight to the element so nothing re-renders while you drag.
 export function SwipeBody({ active, style, children }: { active: AppGoldTab; style?: CSSProperties; children: ReactNode }) {
   const router = useRouter();
   const idx = NAV.findIndex((t) => t.name === active);
-  const start = useRef<{ x: number; y: number; lock: boolean | null } | null>(null);
-  const [x, setX] = useState(0);
-  const [drag, setDrag] = useState(false);
-  const [settling, setSettling] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const start = useRef<{ x: number; y: number; t: number; lock: boolean | null } | null>(null);
+  const dx = useRef(0);
+
+  const move = (px: number, ms = 0) => {
+    const el = box.current;
+    if (!el) return;
+    el.style.transition = ms ? `transform ${ms}ms ease-out, opacity ${ms}ms ease-out` : "none";
+    el.style.transform = px ? `translate3d(${px}px, 0, 0)` : "none";
+    el.style.opacity = px ? String(Math.max(0.6, 1 - Math.abs(px) / 500)) : "1";
+  };
+
+  // Get the neighbours ready so the swipe lands straight away.
+  useEffect(() => {
+    for (const k of [-1, 1]) {
+      const t = NAV[idx + k];
+      if (t) router.prefetch(t.href);
+    }
+  }, [idx, router]);
 
   // A page that was opened by a swipe slides in from the side it was swiped from.
   useLayoutEffect(() => {
+    let d = 0;
     try {
-      const d = Number(sessionStorage.getItem("rr-gold-swipe") || 0);
+      d = Number(sessionStorage.getItem("rr-gold-swipe") || 0);
       sessionStorage.removeItem("rr-gold-swipe");
-      if (d) {
-        setX(d * 40);
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => {
-            setSettling(true);
-            setX(0);
-            window.setTimeout(() => setSettling(false), 260);
-          })
-        );
-      }
     } catch {
       /* no storage, no slide */
     }
+    if (!d) return;
+    move(d * 34);
+    const a = requestAnimationFrame(() => requestAnimationFrame(() => move(0, 200)));
+    const b = window.setTimeout(() => {
+      const el = box.current;
+      if (el) el.style.transition = "none";
+    }, 260);
+    return () => {
+      cancelAnimationFrame(a);
+      window.clearTimeout(b);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  function go(step: number) {
-    const next = NAV[idx + step];
-    if (!next) return;
-    setSettling(true);
-    setDrag(false);
-    setX(step > 0 ? -90 : 90);
-    window.setTimeout(() => {
-      try {
-        sessionStorage.setItem("rr-gold-swipe", String(step));
-      } catch {
-        /* fine */
-      }
-      router.push(next.href);
-    }, 150);
-  }
 
   return (
     <div
+      ref={box}
       onTouchStart={(e) => {
         const el = e.target as HTMLElement;
         const t = e.touches[0];
-        if (el.closest("[data-noswipe], input, textarea, select") || t.clientX < 24) return;
-        start.current = { x: t.clientX, y: t.clientY, lock: null };
+        if (el.closest("[data-noswipe], input, textarea, select") || t.clientX < 24) {
+          start.current = null;
+          return;
+        }
+        start.current = { x: t.clientX, y: t.clientY, t: Date.now(), lock: null };
+        dx.current = 0;
       }}
       onTouchMove={(e) => {
         const s = start.current;
-        if (!s) return;
-        const dx = e.touches[0].clientX - s.x;
-        const dy = e.touches[0].clientY - s.y;
-        if (s.lock === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) s.lock = Math.abs(dx) > Math.abs(dy) * 1.4;
-        if (!s.lock) return;
-        setDrag(true);
-        const has = !!NAV[idx + (dx < 0 ? 1 : -1)];
-        setX(dx * (has ? 0.6 : 0.2));
+        if (!s || s.lock === false) return;
+        const x = e.touches[0].clientX - s.x;
+        const y = e.touches[0].clientY - s.y;
+        if (s.lock === null) {
+          if (Math.abs(x) < 10 && Math.abs(y) < 10) return;
+          s.lock = Math.abs(x) > Math.abs(y) * 1.2;
+          if (!s.lock) return;
+        }
+        const has = !!NAV[idx + (x < 0 ? 1 : -1)];
+        dx.current = has ? x : x * 0.25;
+        move(dx.current);
       }}
       onTouchEnd={() => {
         const s = start.current;
         start.current = null;
         if (!s || !s.lock) return;
-        const step = x < -45 ? 1 : x > 45 ? -1 : 0;
-        if (step && NAV[idx + step]) go(step);
-        else {
-          setDrag(false);
-          setSettling(true);
-          setX(0);
-          window.setTimeout(() => setSettling(false), 260);
+        const x = dx.current;
+        const v = Math.abs(x) / Math.max(1, Date.now() - s.t);
+        const step = x < 0 ? 1 : -1;
+        const next = NAV[idx + step];
+        if (next && (Math.abs(x) > 60 || (Math.abs(x) > 25 && v > 0.45))) {
+          try {
+            sessionStorage.setItem("rr-gold-swipe", String(step));
+          } catch {
+            /* fine */
+          }
+          router.push(next.href);
+        } else {
+          move(0, 180);
+          window.setTimeout(() => {
+            const el = box.current;
+            if (el) el.style.transition = "none";
+          }, 220);
         }
       }}
       onTouchCancel={() => {
         start.current = null;
-        setDrag(false);
-        setX(0);
+        move(0, 180);
       }}
-      style={{
-        ...style,
-        touchAction: "pan-y",
-        // No transform at rest: a transform would trap fixed pop-ups inside this box.
-        transform: x !== 0 ? `translateX(${x}px)` : settling ? "translateX(0)" : "none",
-        opacity: x !== 0 ? Math.max(0.35, 1 - Math.abs(x) / 160) : 1,
-        transition: drag ? "none" : "transform 0.2s ease, opacity 0.2s ease"
-      }}
+      style={{ ...style, touchAction: "pan-y" }}
     >
       {children}
     </div>
