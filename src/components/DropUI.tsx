@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import OrnamentArt from "@/christmas/OrnamentArt";
 import { GIFT_MAX, GIFT_SUPPLIES, MAX_ITEMS, giftImage, giftLabel, type GiftInput, type GiftKind, type GiftView } from "@/lib/forumgift";
 
 // The drop an admin puts on a topic or reply (DropComposer) and the card a player claims it from (DropCard).
@@ -47,11 +48,12 @@ const CSS = `
 
 function Tile({ kind, keyName }: { kind: string; keyName: string | null }) {
   const [bad, setBad] = useState(false);
+  if (kind === "ornament") return <span className="dr-im"><OrnamentArt kind="red" size={22} /></span>;
   const src = giftImage(kind, keyName);
   return <span className="dr-im">{src && !bad ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={src} alt="" onError={() => setBad(true)} /> : "🎁"}</span>;
 }
 
-const KIND_NOTE: Record<string, string> = { cash: "Cash", bullets: "Bullets", gold: "Gold", supply: "Item" };
+const KIND_NOTE: Record<string, string> = { cash: "Cash", bullets: "Bullets", gold: "Gold", supply: "Item", ornament: "Christmas" };
 
 // What a player sees: everything in the drop, and one button to claim it all.
 export function DropCard({ gift, busy, onClaim, title = "DROP" }: { gift: GiftView; busy: boolean; onClaim: () => void; title?: string }) {
@@ -116,7 +118,7 @@ export function DropComposer({
     else setItems([...items, { kind, key: k, amount: n }]);
     setAmount("");
     setAdding(false);
-      }
+  }
 
   function toggle() {
     const v = !on;
@@ -151,7 +153,8 @@ export function DropComposer({
                     ["cash", "Cash"],
                     ["bullets", "Bullets"],
                     ["gold", "Gold"],
-                    ["supply", "Item"]
+                    ["supply", "Item"],
+                    ["ornament", "Ornament"]
                   ] as [GiftKind, string][]
                 ).map(([k, label]) => (
                   <button key={k} type="button" className={kind === k ? "on" : ""} onClick={() => setKind(k)}>
@@ -168,7 +171,7 @@ export function DropComposer({
                   ))}
                 </select>
               )}
-              <input className="dr-in" inputMode="numeric" placeholder={kind === "supply" ? "How many" : "Amount"} value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, "").slice(0, 13))} />
+              <input className="dr-in" inputMode="numeric" placeholder={kind === "supply" || kind === "ornament" ? "How many" : "Amount"} value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, "").slice(0, 13))} />
               {preview ? <div className="dr-pv">{preview}</div> : null}
               {kind === "gold" ? <div className="dr-pv">Only the head administrator can give gold.</div> : null}
               <div className="dr-two">
