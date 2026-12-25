@@ -5,7 +5,7 @@ import { useGame } from "@/components/GameContext";
 import { BONDS, bondOf } from "@/lib/bonds";
 import { PURCHASE_TERMS, PURCHASE_TERMS_INTRO, PURCHASE_TERMS_UPDATED } from "@/lib/purchaseTerms";
 import { bar, GOLD_MUTED, panel } from "@/components/goldStyles";
-import { AppNav } from "@/components/GoldApp";
+import { AppNav, SwipeBody } from "@/components/GoldApp";
 import { useAppFit } from "@/lib/useAppFit";
 import { useIsApp } from "@/lib/useIsApp";
 import { useStore } from "@/lib/useStore";
@@ -163,7 +163,8 @@ export default function BondsPanel() {
     }
     setBusy(false);
   }
-    async function use(tier: number) {
+
+  async function use(tier: number) {
     setBusy(true);
     setMessage("");
     try {
@@ -187,8 +188,7 @@ export default function BondsPanel() {
       setConfirm(null);
     }
   }
-
-  const resets = data?.resets ?? "";
+    const resets = data?.resets ?? "";
   const mine = BONDS.filter((b) => (data?.owned[String(b.tier)] ?? 0) > 0);
   const asking = confirm !== null ? bondOf(confirm) : undefined;
 
@@ -249,8 +249,7 @@ export default function BondsPanel() {
           </div>
         </div>
       )}
-
-      {sheet && (
+            {sheet && (
         <div onClick={() => setSheet(false)} style={{ position: "fixed", inset: 0, zIndex: 900, background: "rgba(0,0,0,0.7)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
           <div onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 560, maxHeight: "70vh", display: "flex", flexDirection: "column", background: "#101a14", border: "1px solid #b0904a", borderBottom: 0, borderRadius: "14px 14px 0 0", padding: "12px 12px 18px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
@@ -288,7 +287,8 @@ export default function BondsPanel() {
       )}
     </>
   );
-    if (isApp) {
+
+  if (isApp) {
     const total = mine.reduce((a, b) => a + (data?.owned[String(b.tier)] ?? 0), 0);
     return (
       <div ref={ref} style={{ fontFamily: "Georgia, serif", display: "flex", flexDirection: "column", minHeight: 0, ...(fitH ? { height: fitH } : {}) }}>
@@ -308,11 +308,13 @@ export default function BondsPanel() {
             {message}
           </p>
         )}
-        <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gridTemplateRows: "repeat(3, minmax(0, 1fr))", gap: 7 }}>
-          {BONDS.map((b) => (
-            <Tile key={b.tier} b={b} busy={busy} fill onBuy={() => buy(b.tier)} />
-          ))}
-        </div>
+        <SwipeBody active="Bonds" style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+          <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gridTemplateRows: "repeat(3, minmax(0, 1fr))", gap: 7 }}>
+            {BONDS.map((b) => (
+              <Tile key={b.tier} b={b} busy={busy} fill onBuy={() => buy(b.tier)} />
+            ))}
+          </div>
+        </SwipeBody>
         <label style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 8, fontSize: 10, lineHeight: 1.25, color: "#b9b19a", cursor: "pointer" }}>
           <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 20, height: 20, flexShrink: 0 }} />
           <span>
