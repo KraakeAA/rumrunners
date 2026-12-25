@@ -1,5 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import { BUFF_MS, GYM_HALF_KEY, HALF_TIMERS_KEY, OC_SHAVE_KEY } from "@/lib/brothel";
+import { BUFF_MS, GYM_HALF_KEY, HALF_TIMERS_KEY, JAIL_HALF_KEY, OC_SHAVE_KEY } from "@/lib/brothel";
 import { chaosOn, CHAOS_WAIT_FACTOR } from "@/lib/chaos";
 
 type Db = { brothelVisit: Prisma.TransactionClient["brothelVisit"] };
@@ -40,7 +40,12 @@ export async function gymFactor(db: Db, playerId: string, nowMs: number = Date.n
   return (await active(db, playerId, GYM_HALF_KEY, nowMs)) ? 0.5 : 1;
 }
 
-// Milliseconds Vera has taken off the wait for the player's latest organised crime (which finished at lastOcAt).
+// 0.5 while Vera's favour is running, otherwise 1. Multiply a sentence from a crime or auto theft by this.
+export async function jailFactor(db: Db, playerId: string, nowMs: number = Date.now()): Promise<number> {
+  return (await active(db, playerId, JAIL_HALF_KEY, nowMs)) ? 0.5 : 1;
+}
+
+// Milliseconds the old Vera perk took off the wait for the player's latest organised crime (which finished at lastOcAt).
 export async function ocShaveMs(db: Db, playerId: string, lastOcAt: Date | null | undefined): Promise<number> {
   if (!lastOcAt) return 0;
   const row = await db.brothelVisit.findUnique({ where: { playerId_key: { playerId, key: OC_SHAVE_KEY } } });
