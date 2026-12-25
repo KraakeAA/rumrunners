@@ -334,8 +334,9 @@ export default function BondsPanel() {
         </p>
       )}
 
+      <div style={{ borderRadius: 14, overflow: "hidden", border: "1px solid #6b5d3a" }}>
       <div style={bar}>Bonds</div>
-      <div style={panel}>
+      <div style={{ ...panel, border: 0 }}>
         <div style={{ ...head, marginTop: 0 }}>
           BUY A BOND<span style={rule} />
         </div>
@@ -380,6 +381,7 @@ export default function BondsPanel() {
         <div style={{ fontSize: 11, color: "#9a937d", marginTop: 5, lineHeight: 1.4, textAlign: "center" }}>
           Unused bonds are yours for good. A used bond is gone, and so is any gold it gave once the round resets.
         </div>
+      </div>
       </div>
 
       {modals}
