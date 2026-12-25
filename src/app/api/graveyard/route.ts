@@ -41,7 +41,7 @@ export async function GET(req: Request) {
       : { health: { lte: 0 }, OR: [{ diedAt: { gte: since } }, { diedAt: null }], NOT: { username: { startsWith: "Test_" } } };
 
     const [lives, dead] = await Promise.all([
-      prisma.pastLife.findMany({ where: lifeWhere, orderBy: { diedAt: "desc" }, take: q ? 40 : 300 }),
+      prisma.pastLife.findMany({ where: lifeWhere, orderBy: { diedAt: "desc" }, take: q ? 100 : 300 }),
       // Players who have just died and not yet seen their dead screen.
       prisma.player.findMany({
         where: deadWhere,
@@ -57,7 +57,7 @@ export async function GET(req: Request) {
           profilePictureUrl: true,
           crew: { select: { id: true, name: true, color: true } }
         },
-        take: q ? 40 : 300
+        take: q ? 100 : 300
       })
     ]);
 
@@ -78,7 +78,7 @@ export async function GET(req: Request) {
         id: l.id,
         name: l.username,
         rank: l.rank,
-        diedAt: l.diedAt.toISOString(),
+                diedAt: l.diedAt.toISOString(),
         killedBy: cause(l.killedBy),
         city: l.diedCity,
         picture: showPictures ? l.pictureUrl : null,
@@ -145,7 +145,7 @@ export async function GET(req: Request) {
       return b.diedAt.localeCompare(a.diedAt);
     });
 
-    return NextResponse.json({ graves: list.slice(0, q ? 40 : 300) });
+    return NextResponse.json({ graves: list.slice(0, q ? 100 : 300) });
   } catch (error) {
     console.error("Graveyard load failed:", error);
     return NextResponse.json({ error: "The graveyard could not be reached." }, { status: 500 });
