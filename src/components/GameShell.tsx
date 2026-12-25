@@ -2208,8 +2208,16 @@ export default function GameShell({
           <button
             type="button"
             onClick={() => {
+              const g = gameLive;
               setGameLive(null);
-              navigate("Game Room");
+              // Straight to that game: the address carries the game and its id (src/lib/gameurl.ts).
+              setNotice("");
+              setOutcome(null);
+              setMenuOpen(false);
+              setSelectedGroup("");
+              setMenuGroup("");
+              setSection("Game Room");
+              router.push(`/gameroom?game=${g.kind}&id=${encodeURIComponent(g.id)}`);
             }}
             style={{
               display: "block",
