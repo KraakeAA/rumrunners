@@ -151,6 +151,7 @@ export async function wipeEverything(opts: { wipeGold: boolean }): Promise<WipeC
         data: {
           rank: rankForLevel(1),
           rankLevel: 1,
+          peakRankLevel: 1,
           experience: 0,
           money: 0,
           bank: 0,
