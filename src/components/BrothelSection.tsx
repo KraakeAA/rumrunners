@@ -16,7 +16,7 @@ type Girl = {
   button: string;
   readyInMs: number;
 };
-type Data = { gold: number; halfMs?: number; gymMs?: number; hostesses: Girl[] };
+type Data = { gold: number; halfMs?: number; gymMs?: number; jailMs?: number; hostesses: Girl[] };
 
 const bar: CSSProperties = {
   padding: "3px 8px",
@@ -186,7 +186,7 @@ export default function BrothelSection() {
         setScene({ name: who, text: body.message || "" });
         setSel(null);
         fetchedAt.current = Date.now();
-        setData({ gold: body.gold, halfMs: body.halfMs, gymMs: body.gymMs, hostesses: body.hostesses });
+        setData({ gold: body.gold, halfMs: body.halfMs, gymMs: body.gymMs, jailMs: body.jailMs, hostesses: body.hostesses });
         if (typeof body.gold === "number") setGold(body.gold);
       } else {
         setMsg(body.error || "That could not be completed.");
@@ -208,7 +208,7 @@ export default function BrothelSection() {
     return [Math.max(0, (-x / t) * 100), Math.min(100, ((-x + w) / t) * 100)] as const;
   };
   const place = (spotX: number, width: number) => {
-    const [lo, hi] = seen();
+        const [lo, hi] = seen();
     const half = width / 2;
     const centre = Math.max(lo + half + 1, Math.min(hi - half - 1, spotX));
     const arrow = Math.max(12, Math.min(88, ((spotX - (centre - half)) / width) * 100));
@@ -216,6 +216,7 @@ export default function BrothelSection() {
   };
   const halfLeft = (data?.halfMs ?? 0) - (Date.now() - fetchedAt.current);
   const gymLeft = (data?.gymMs ?? 0) - (Date.now() - fetchedAt.current);
+  const jailLeft = (data?.jailMs ?? 0) - (Date.now() - fetchedAt.current);
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
@@ -346,7 +347,7 @@ export default function BrothelSection() {
               <span style={{ color: "#c9bfa6", fontSize: 11 }}>Madame Rose&apos;s parlour. All paid in gold.</span>
               <strong style={{ color: "#ffe08a", whiteSpace: "nowrap", fontSize: 12 }}>{data.gold.toLocaleString("en-GB")} gold</strong>
             </div>
-            {(halfLeft > 0 || gymLeft > 0) && (
+            {(halfLeft > 0 || gymLeft > 0 || jailLeft > 0) && (
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
                 {halfLeft > 0 && (
                   <span style={chip}>
@@ -356,6 +357,11 @@ export default function BrothelSection() {
                 {gymLeft > 0 && (
                   <span style={chip}>
                     Gym energy halved <b style={{ color: "#ffe08a", fontWeight: 400 }}>{mmss(gymLeft)}</b>
+                  </span>
+                )}
+                {jailLeft > 0 && (
+                  <span style={chip}>
+                    Crime &amp; theft jail time halved <b style={{ color: "#ffe08a", fontWeight: 400 }}>{mmss(jailLeft)}</b>
                   </span>
                 )}
               </div>
