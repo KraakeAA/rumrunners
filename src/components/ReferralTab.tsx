@@ -175,14 +175,14 @@ export function ReferralClaim({ onGold }: { onGold?: () => void }) {
   if (!d) return null;
   const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { timeZone: "Europe/London", dateStyle: "long", timeStyle: "short" });
   return (
-    <>
-      <div style={{ borderRadius: 9, overflow: "hidden" }}>
-      <div style={bar}>Referral Gold</div>
+    <div style={{ background: "#17201c", padding: 12, textAlign: "center" }}>
       {note && (
         <div
           style={{
-            ...cell,
-            textAlign: "center",
+            borderRadius: 12,
+            padding: "8px 10px",
+            marginBottom: 10,
+            fontSize: 13,
             background: bad ? "#5a2a24" : "#2f6b34",
             border: bad ? "1px solid #f09a8c" : "1px solid #7fe08f",
             color: "#f7efdb"
@@ -191,32 +191,33 @@ export function ReferralClaim({ onGold }: { onGold?: () => void }) {
           {note}
         </div>
       )}
-      <div style={{ ...cell, textAlign: "center", display: "grid", gap: 6 }}>
-        <div style={{ fontSize: 13 }}>
-          If a friend you invited has done everything required, their referral gold can be reclaimed here once claims are open. You
+      <div style={{ display: "grid", gap: 10 }}>
+        <div style={{ fontSize: 13, lineHeight: 1.45, color: "#d9cfae" }}>
+          If a friend you invited has done everything required, their referral gold can be claimed here once claims are open. You
           must use the same email you invited them with.
         </div>
         {!d.claimsOpen && <div style={{ color: "#b9ad8c", fontSize: 12 }}>Claims are not open yet.</div>}
-        {d.claimable.length === 0 && <div style={{ color: "#b9ad8c" }}>No eligible referrals found.</div>}
+        {d.claimable.length === 0 && (
+          <div style={{ borderRadius: 14, background: "#0e1411", border: "1px solid #2a3a30", padding: "26px 8px", color: "#9a937d", fontSize: 13 }}>No eligible referrals found.</div>
+        )}
         {d.claimable.map((c) => (
-          <div key={c.id} style={{ background: "#0e1411", border: "1px solid #2a3a30", padding: 8, textAlign: "left" }}>
-            <b>Referral: {c.friend}</b>
+          <div key={c.id} style={{ borderRadius: 14, background: "#0e1411", border: "1px solid #2a3a30", padding: "10px 12px", textAlign: "left" }}>
+            <b style={{ fontWeight: 400, color: "#f7efdb" }}>Referral: {c.friend}</b>
             <div style={{ fontSize: 12, color: "#b9ad8c" }}>Joined {when(c.at)}</div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 6 }}>
-              <span>{d.rules.gold} gold</span>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
+              <span style={{ color: "#ffe08a" }}>{d.rules.gold} gold</span>
               <button
-                className="button"
+                type="button"
                 disabled={busy || !d.claimsOpen}
                 onClick={() => claim(c.id)}
-                style={{ padding: "4px 14px" }}
+                style={{ border: 0, cursor: "pointer", background: "linear-gradient(#d9b862, #a58640)", color: "#1a1408", borderRadius: 14, fontFamily: "Georgia, serif", fontSize: 13, fontWeight: 700, padding: "6px 16px", opacity: busy || !d.claimsOpen ? 0.55 : 1 }}
               >
-                Reclaim
+                Claim
               </button>
             </div>
           </div>
         ))}
       </div>
-      </div>
-    </>
+    </div>
   );
 }
