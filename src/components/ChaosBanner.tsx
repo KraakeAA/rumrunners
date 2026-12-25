@@ -14,8 +14,8 @@ export default function ChaosBanner() {
         const r = await fetch("/api/chaos", { cache: "no-store" });
         const d = await r.json();
         if (!alive || !d.on) return;
-        // Only for a round that has just started (not for someone who signs in later), and only once.
-        if (Number(d.age) > 2 * 60_000) return;
+        // Only for a round that started in the last 30 minutes (so a phone that was asleep still gets it), and only once per round.
+        if (Number(d.age) > 30 * 60_000) return;
         let seen = "";
         try {
           seen = window.localStorage.getItem("chaosSeen") ?? "";
@@ -29,9 +29,14 @@ export default function ChaosBanner() {
     }
     check();
     const t = window.setInterval(check, 10_000);
+    const wake = () => {
+      if (document.visibilityState === "visible") check();
+    };
+    document.addEventListener("visibilitychange", wake);
     return () => {
       alive = false;
       window.clearInterval(t);
+      document.removeEventListener("visibilitychange", wake);
     };
   }, []);
 
