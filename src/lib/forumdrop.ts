@@ -37,10 +37,11 @@ export async function dropView(g: StoredGift, mineId: string | null): Promise<Gi
 // A player claims a drop: every item in it is paid at once, once each.
 export async function claimDrop(userId: string, where: { id: string } | { topicId: string } | { postId: string }): Promise<NextResponse> {
   try {
-    const me = await prisma.player.findUnique({ where: { userId }, select: { id: true, crewId: true, health: true, rankLevel: true } });
+    const me = await prisma.player.findUnique({ where: { userId }, select: { id: true, crewId: true, health: true, rankLevel: true, peakRankLevel: true } });
     if (!me) return NextResponse.json({ error: "Player not found." }, { status: 404 });
     if (me.health <= 0) return NextResponse.json({ error: "You're dead. You can't claim anything." }, { status: 403 });
-    if (me.rankLevel < MIN_CLAIM_RANK) {
+    // Someone who has been a Thug before and was killed starts again as Scum, but can still claim.
+    if (Math.max(me.rankLevel, me.peakRankLevel) < MIN_CLAIM_RANK) {
       return NextResponse.json(
         { error: `You need to reach ${RANKS[MIN_CLAIM_RANK - 1]} (rank ${MIN_CLAIM_RANK}) before you can claim drops. Keep at it and come back.` },
         { status: 403 }
