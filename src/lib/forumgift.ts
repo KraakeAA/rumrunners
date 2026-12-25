@@ -2,7 +2,7 @@
 // A drop holds up to MAX_ITEMS things: cash, bullets, gold or supplies (a loot box, coffee and so on).
 import { SUPPLIES, supplyImage, supplyOf, type SupplyKey } from "@/lib/supplies";
 
-export type GiftKind = "cash" | "bullets" | "gold" | "supply";
+export type GiftKind = "cash" | "bullets" | "gold" | "supply" | "ornament";
 
 export type GiftInput = { kind: GiftKind; key?: string | null; amount: number };
 
@@ -23,7 +23,7 @@ export type GiftView = {
 };
 
 // The most an admin can put on one item, to stop a slip of the finger.
-export const GIFT_MAX = { cash: 100_000_000_000, bullets: 1_000_000, gold: 10_000, supply: 100 };
+export const GIFT_MAX = { cash: 100_000_000_000, bullets: 1_000_000, gold: 10_000, supply: 100, ornament: 10_000 };
 
 // The most different things in one drop.
 export const MAX_ITEMS = 8;
@@ -34,6 +34,7 @@ export function giftLabel(kind: string, key: string | null, amount: number): str
   if (kind === "cash") return `£${amount.toLocaleString("en-GB")}`;
   if (kind === "bullets") return `${amount.toLocaleString("en-GB")} bullets`;
   if (kind === "gold") return `${amount.toLocaleString("en-GB")} gold`;
+  if (kind === "ornament") return `${amount.toLocaleString("en-GB")} ${amount === 1 ? "ornament" : "ornaments"}`;
   const s = key ? supplyOf(key) : undefined;
   const name = s?.name ?? "Item";
   return amount > 1 ? `${amount} × ${name}` : name;
@@ -43,6 +44,7 @@ export function giftImage(kind: string, key: string | null): string | null {
   if (kind === "cash") return "/icons/cash-256.webp";
   if (kind === "bullets") return "/icons/bullets-256.webp";
   if (kind === "gold") return "/icons/gold-256.webp";
+  if (kind === "ornament") return null;
   const s = key ? supplyOf(key) : undefined;
   return s ? supplyImage(s) : null;
 }
@@ -52,7 +54,7 @@ export function cleanGift(raw: unknown): { gift: GiftInput } | { error: string }
   if (!raw || typeof raw !== "object") return { error: "Choose what to give." };
   const g = raw as Record<string, unknown>;
   const kind = g.kind;
-  if (kind !== "cash" && kind !== "bullets" && kind !== "gold" && kind !== "supply") return { error: "Choose what to give." };
+  if (kind !== "cash" && kind !== "bullets" && kind !== "gold" && kind !== "supply" && kind !== "ornament") return { error: "Choose what to give." };
   const amount = Math.floor(Number(g.amount));
   if (!Number.isFinite(amount) || amount < 1 || amount > GIFT_MAX[kind]) {
     return { error: `The amount must be between 1 and ${GIFT_MAX[kind].toLocaleString("en-GB")}.` };
@@ -93,7 +95,7 @@ export function itemsOf(g: { kind: string; key: string | null; amount: number; i
     const out: GiftInput[] = [];
     for (const x of g.items as Record<string, unknown>[]) {
       const kind = x?.kind;
-      if (kind !== "cash" && kind !== "bullets" && kind !== "gold" && kind !== "supply") continue;
+      if (kind !== "cash" && kind !== "bullets" && kind !== "gold" && kind !== "supply" && kind !== "ornament") continue;
       out.push({ kind, key: typeof x.key === "string" ? x.key : null, amount: Number(x.amount) || 0 });
     }
     if (out.length) return out;
