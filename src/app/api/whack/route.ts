@@ -57,7 +57,7 @@ async function view(playerId: string) {
   });
 
   const now = new Date();
-  const stats = equipmentStats(cleanEquipped(me.equipped), strengthFor(await isAdminUser(me.userId), me.strengthPts));
+  const stats = equipmentStats(cleanEquipped(me.equipped), strengthFor((await isAdminUser(me.userId)) || (await chaosOn()), me.strengthPts));
 
   // For a man who has been found: the bullets it would take to kill him as he is right now.
   const huntRows = [];
@@ -188,12 +188,13 @@ export async function POST(req: Request) {
     // A shootout that has run out plays out now, before anything else is decided.
     await settleShootouts(first.id);
     if (action === "shoot") {
-      const h0 = await prisma.hunt.findUnique({ where: { id: String(body.id ?? "") }, select: { targetId: true } });
+            const h0 = await prisma.hunt.findUnique({ where: { id: String(body.id ?? "") }, select: { targetId: true } });
       if (h0) await settleShootouts(h0.targetId);
     }
 
     let message = "";
-        await prisma.$transaction(async (tx) => {
+
+    await prisma.$transaction(async (tx) => {
       await lockPlayerId(tx, first.id);
       const me = await tx.player.findUnique({ where: { id: first.id } });
       if (!me) throw new Refuse("Player not found.");
@@ -358,7 +359,7 @@ export async function POST(req: Request) {
           throw new Refuse("The trail has gone cold. You will need to hire again.");
         }
 
-        const stats = equipmentStats(cleanEquipped(me.equipped), strengthFor(admin, me.strengthPts));
+        const stats = equipmentStats(cleanEquipped(me.equipped), strengthFor(admin || (await chaosOn()), me.strengthPts));
         if (!admin && stats.firepower <= 0) throw new Refuse("You need a gun in your hand. Equip one from your Character.");
 
         // Lock the target so two shooters can't both "kill" him and both collect the bounties.
@@ -377,13 +378,13 @@ export async function POST(req: Request) {
         if (isHiddenStaff(shotUser)) throw new Refuse("The trail has gone cold.");
         if (!admin && (await sharesConnection(userId, target.userId))) throw new Refuse(SAME_CONNECTION_MESSAGE);
         if (!admin && isShielded(target, now)) throw new Refuse("That player is under protection.");
-        if (!admin && me.crewId && target.crewId === me.crewId) throw new Refuse("He is in your own crew. You can't shoot your own. If you want him dead, betray him from the Crew page.");
+                if (!admin && me.crewId && target.crewId === me.crewId) throw new Refuse("He is in your own crew. You can't shoot your own. If you want him dead, betray him from the Crew page.");
         // Holed up in a safe house: nobody can get to him in there.
         if (!admin && inSafeHouse(target, now.getTime())) throw new Refuse(`${target.username} is lying low in a safe house. Nobody can get to him in there.`);
 
         // Layers: if his crew's walls are still standing he can't be shot, and trying kills the shooter instead. This is
         // returned, not thrown, so the death isn't rolled back. (Admins can always shoot.)
-                if (!admin) {
+        if (!admin) {
           const wall = await layerBlock(tx, target, now);
           if (wall) {
             await tx.player.update({
