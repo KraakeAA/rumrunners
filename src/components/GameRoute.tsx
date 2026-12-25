@@ -134,7 +134,7 @@ export default function GameRoute({ page, tab }: { page: GamePage; tab?: GoldTab
   if (page === "Marketplace") {
     return (
       <>
-        <GoldTabs active="Marketplace" />
+        {!isApp && <GoldTabs active="Marketplace" />}
         <GoldMarketplace onCash={g.setMoney} onGold={g.setGold} />
       </>
     );
