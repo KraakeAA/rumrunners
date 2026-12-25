@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { GoldIcon } from "@/components/CurrencyIcons";
 import { GoldItemIcon } from "@/components/GoldItemIcons";
@@ -85,6 +85,101 @@ export function AppNav({ active }: { active: AppGoldTab }) {
   );
 }
 
+// Swipe left or right to move to the next or previous Gold tab. The body follows your finger, slides away, and the next page slides in.
+export function SwipeBody({ active, style, children }: { active: AppGoldTab; style?: CSSProperties; children: ReactNode }) {
+  const router = useRouter();
+  const idx = NAV.findIndex((t) => t.name === active);
+  const start = useRef<{ x: number; y: number; lock: boolean | null } | null>(null);
+  const [x, setX] = useState(0);
+  const [drag, setDrag] = useState(false);
+  const [settling, setSettling] = useState(false);
+
+  // A page that was opened by a swipe slides in from the side it was swiped from.
+  useLayoutEffect(() => {
+    try {
+      const d = Number(sessionStorage.getItem("rr-gold-swipe") || 0);
+      sessionStorage.removeItem("rr-gold-swipe");
+      if (d) {
+        setX(d * 40);
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            setSettling(true);
+            setX(0);
+            window.setTimeout(() => setSettling(false), 260);
+          })
+        );
+      }
+    } catch {
+      /* no storage, no slide */
+    }
+  }, []);
+
+  function go(step: number) {
+    const next = NAV[idx + step];
+    if (!next) return;
+    setSettling(true);
+    setDrag(false);
+    setX(step > 0 ? -90 : 90);
+    window.setTimeout(() => {
+      try {
+        sessionStorage.setItem("rr-gold-swipe", String(step));
+      } catch {
+        /* fine */
+      }
+      router.push(next.href);
+    }, 150);
+  }
+
+  return (
+    <div
+      onTouchStart={(e) => {
+        const el = e.target as HTMLElement;
+        const t = e.touches[0];
+        if (el.closest("[data-noswipe], input, textarea, select") || t.clientX < 24) return;
+        start.current = { x: t.clientX, y: t.clientY, lock: null };
+      }}
+      onTouchMove={(e) => {
+        const s = start.current;
+        if (!s) return;
+        const dx = e.touches[0].clientX - s.x;
+        const dy = e.touches[0].clientY - s.y;
+        if (s.lock === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) s.lock = Math.abs(dx) > Math.abs(dy) * 1.4;
+        if (!s.lock) return;
+        setDrag(true);
+        const has = !!NAV[idx + (dx < 0 ? 1 : -1)];
+        setX(dx * (has ? 0.6 : 0.2));
+      }}
+      onTouchEnd={() => {
+        const s = start.current;
+        start.current = null;
+        if (!s || !s.lock) return;
+        const step = x < -45 ? 1 : x > 45 ? -1 : 0;
+        if (step && NAV[idx + step]) go(step);
+        else {
+          setDrag(false);
+          setSettling(true);
+          setX(0);
+          window.setTimeout(() => setSettling(false), 260);
+        }
+      }}
+      onTouchCancel={() => {
+        start.current = null;
+        setDrag(false);
+        setX(0);
+      }}
+      style={{
+        ...style,
+        touchAction: "pan-y",
+        // No transform at rest: a transform would trap fixed pop-ups inside this box.
+        transform: x !== 0 ? `translateX(${x}px)` : settling ? "translateX(0)" : "none",
+        opacity: x !== 0 ? Math.max(0.35, 1 - Math.abs(x) / 160) : 1,
+        transition: drag ? "none" : "transform 0.2s ease, opacity 0.2s ease"
+      }}
+    >
+      {children}
+    </div>
+  );
+}
 // The whole screen: banner, tabs, body. `bar` floats over the bottom of the body.
 export function AppFrame({
   active,
@@ -134,7 +229,9 @@ export function AppFrame({
           {message}
         </p>
       )}
-      <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", paddingBottom: bar ? 62 : 0 }}>{children}</div>
+      <SwipeBody active={active} style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", paddingBottom: bar ? 62 : 0 }}>
+        {children}
+      </SwipeBody>
       {bar && (
         <div
           style={{
@@ -330,7 +427,7 @@ export function HistoryList({ incoming, outgoing, loaded }: { incoming?: Tx[]; o
 // The shared bottom sheet (Sell gold uses it).
 export function AppSheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   return (
-    <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 900, background: "rgba(0, 0, 0, 0.7)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+    <div data-noswipe="1" onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 900, background: "rgba(0, 0, 0, 0.7)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
       <div onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 560, maxHeight: "80vh", overflowY: "auto", background: "#101a14", border: "1px solid #b0904a", borderBottom: 0, borderRadius: "20px 20px 0 0", padding: "14px 14px 22px", fontFamily: "Georgia, serif" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
           <span style={{ fontSize: 17, letterSpacing: 2, color: "#ffe08a" }}>{title}</span>
