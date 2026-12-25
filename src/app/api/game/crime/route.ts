@@ -198,8 +198,8 @@ export async function POST(req: Request) {
         player.lastEnergyAt,
         now,
         levelOf(player.staminaPts)
-      );
-                  // Testing switch: with FREE_ENERGY on, jobs cost nothing.
+              );
+            // Testing switch: with FREE_ENERGY on, jobs cost nothing.
       const energyCost = FREE_ENERGY
         ? 0
         : energyCostFor(crimeEnergy(crime), levelOf(player.staminaPts));
@@ -292,7 +292,8 @@ export async function POST(req: Request) {
           sentence.seconds,
           sentence.security,
           `Caught during ${crime.name}`,
-          now
+          now,
+          true
         );
       }
 
