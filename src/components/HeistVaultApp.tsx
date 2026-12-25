@@ -45,6 +45,7 @@ const CSS = `
 .hv-hd .t{font-size:14px;letter-spacing:3px;color:#e9dcb4;text-transform:uppercase;max-width:54%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hv-hd .b{position:absolute;left:2px;top:50%;transform:translateY(-50%);background:none;border:0;padding:6px 2px;font-size:14px;color:#c9a959;cursor:pointer}
 .hv-sc{flex:1 1 0px;height:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:10px;padding-bottom:6px}
+.hv.web{height:auto !important;overflow:visible}.hv.web .hv-sc{flex:none;height:auto;overflow:visible}
 .hv .hv-l{font:10px Arial;letter-spacing:1.8px;color:#8a8f80;text-transform:uppercase;padding:0 6px;margin-bottom:-4px;flex:0 0 auto}
 .hv-evt{border:1.5px solid #a08340;border-radius:18px;background:radial-gradient(ellipse at 100% 0,rgba(176,144,74,.2),transparent 60%),#0c130f;padding:14px;flex:0 0 auto;cursor:pointer;text-align:left;color:inherit;width:100%;display:block;box-sizing:border-box}
 .hv-evt .hv-ti{font-size:21px;color:#f3e6bd;margin:10px 0 3px;overflow-wrap:anywhere}
@@ -217,7 +218,7 @@ export function HeistVaultApp({ onBack, initialId = "" }: { onBack: () => void; 
   const back = view === "list" ? onBack : () => setView("list");
 
   return (
-    <div ref={ref} className="hv" style={{ height: isApp ? h ?? undefined : 700, opacity: isApp ? (h ? 1 : 0) : 1 }}>
+    <div ref={ref} className={isApp ? "hv" : "hv web"} style={{ height: isApp ? h ?? undefined : 700, opacity: isApp ? (h ? 1 : 0) : 1 }}>
       <style>{CSS}</style>
       <div className="hv-hd">
         <button type="button" className="b" onClick={back}>
