@@ -32,7 +32,7 @@ function Paper({ big }: { big?: boolean }) {
   );
 }
 
-function Art({ tier, height }: { tier: number; height: number | string }) {
+function Art({ tier, height, room = 3 }: { tier: number; height: number | string; room?: number }) {
   const [ok, setOk] = useState(true);
   return (
     <div style={{ position: "relative", height, background: "radial-gradient(ellipse at 50% 55%, #3a3220 0%, #1d2a22 55%, #14211b 100%)" }}>
@@ -43,9 +43,43 @@ function Art({ tier, height }: { tier: number; height: number | string }) {
           src={`/images/bonds/bond-${tier}.webp`}
           alt=""
           onError={() => setOk(false)}
-          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", padding: 3, boxSizing: "border-box", filter: "drop-shadow(0 3px 4px rgba(0,0,0,0.6))" }}
+          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", padding: `3px 3px ${room}px`, boxSizing: "border-box", filter: "drop-shadow(0 3px 4px rgba(0,0,0,0.6))" }}
         />
       )}
+    </div>
+  );
+}
+
+// One bond to buy: the picture fills the whole card, and the amount and price sit over the bottom of it.
+function Tile({ b, busy, fill, onBuy }: { b: (typeof BONDS)[number]; busy: boolean; fill: boolean; onBuy: () => void }) {
+  const best = b.tier === 9;
+  return (
+    <div
+      style={{
+        position: "relative",
+        overflow: "hidden",
+        minHeight: 0,
+        borderRadius: 12,
+        border: best ? "1.5px solid #f0cf5f" : "1px solid #7d6a38",
+        boxShadow: best ? "0 0 14px rgba(228,192,77,0.45)" : "0 2px 8px rgba(0,0,0,0.6)",
+        ...(fill ? {} : { aspectRatio: "1 / 1.12" })
+      }}
+    >
+      <div style={{ position: "absolute", inset: 0 }}>
+        <Art tier={b.tier} height="100%" room={44} />
+      </div>
+      {best && (
+        <span style={{ position: "absolute", top: 0, left: 0, zIndex: 2, background: "linear-gradient(#e8c85a, #b8952f)", color: "#2a1d04", fontSize: 9, letterSpacing: 1, fontWeight: 700, padding: "2px 8px", borderRadius: "11px 0 9px 0" }}>BEST VALUE</span>
+      )}
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 1, padding: "16px 6px 6px", textAlign: "center", background: "linear-gradient(to top, rgba(8,12,10,0.94) 0%, rgba(8,12,10,0.72) 55%, rgba(8,12,10,0) 100%)" }}>
+        <div style={{ fontSize: 16, color: "#ffe08a", lineHeight: 1, textShadow: "0 1px 2px #000" }}>
+          {n(b.gold)}
+          <small style={{ fontSize: 8, letterSpacing: 2, color: "#d9cfae", marginLeft: 3 }}>GOLD</small>
+        </div>
+        <button type="button" disabled={busy} onClick={onBuy} style={{ marginTop: 4, width: "100%", border: 0, cursor: "pointer", background: "linear-gradient(#d9b862, #a58640)", color: "#1a1408", borderRadius: 12, fontFamily: "Georgia, serif", fontSize: 13, fontWeight: 700, padding: "4px 0", boxShadow: "0 2px 5px rgba(0,0,0,0.6)", opacity: busy ? 0.6 : 1 }}>
+          {b.price}
+        </button>
+      </div>
     </div>
   );
 }
@@ -56,8 +90,8 @@ export default function BondsPanel() {
   const isApp = useIsApp();
   const store = useStore();
   const [sheet, setSheet] = useState(false);
-  // In a normal phone browser the toolbar floats over the bottom of the page, so leave room for it.
-  const fitH = h ? (isApp ? h : h - 70) : undefined;
+  // Only the app screen is fitted to the phone; the website page just scrolls as normal.
+  const fitH = isApp && h ? h : undefined;
   const [data, setData] = useState<Data | null>(null);
   const [message, setMessage] = useState("");
   const [good, setGood] = useState(false);
@@ -274,21 +308,7 @@ export default function BondsPanel() {
         )}
         <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gridTemplateRows: "repeat(3, minmax(0, 1fr))", gap: 7 }}>
           {BONDS.map((b) => (
-            <div key={b.tier} style={{ position: "relative", minHeight: 0, display: "flex", flexDirection: "column", alignItems: "center", padding: "3px 4px 5px", borderRadius: 9, background: "linear-gradient(#1b2a21, #0f1813)", border: b.tier === 9 ? "1.5px solid #f0cf5f" : "1px solid #7d6a38", boxShadow: b.tier === 9 ? "0 0 12px rgba(228,192,77,0.4), inset 0 0 18px rgba(0,0,0,0.6)" : "inset 0 0 18px rgba(0,0,0,0.6), 0 2px 6px rgba(0,0,0,0.6)" }}>
-              {b.tier === 9 && (
-                <span style={{ position: "absolute", top: -1, left: -1, zIndex: 2, background: "linear-gradient(#e8c85a, #b8952f)", color: "#2a1d04", fontSize: 8, letterSpacing: 1, fontWeight: 700, padding: "2px 6px", borderRadius: "9px 0 8px 0" }}>BEST VALUE</span>
-              )}
-              <div style={{ flex: 1, minHeight: 0, width: "100%", position: "relative" }}>
-                <Art tier={b.tier} height="100%" />
-              </div>
-              <div style={{ fontSize: 17, color: "#ffe08a", lineHeight: 1, marginTop: 2 }}>
-                {n(b.gold)}
-                <small style={{ fontSize: 8, letterSpacing: 2, color: "#c9bfa6", marginLeft: 3 }}>GOLD</small>
-              </div>
-              <button type="button" disabled={busy} onClick={() => buy(b.tier)} style={{ marginTop: 4, width: "100%", border: 0, cursor: "pointer", background: "linear-gradient(#d0ad5a, #a58640)", color: "#1a1408", borderRadius: 11, fontFamily: "Georgia, serif", fontSize: 13, fontWeight: 700, padding: "3px 0", boxShadow: "0 2px 4px rgba(0,0,0,0.6)", opacity: busy ? 0.6 : 1 }}>
-                {b.price}
-              </button>
-            </div>
+            <Tile key={b.tier} b={b} busy={busy} fill onBuy={() => buy(b.tier)} />
           ))}
         </div>
         <label style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 8, fontSize: 10, lineHeight: 1.25, color: "#b9b19a", cursor: "pointer" }}>
@@ -315,22 +335,13 @@ export default function BondsPanel() {
       )}
 
       <div style={bar}>Bonds</div>
-      <div style={{ ...panel, flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+      <div style={panel}>
         <div style={{ ...head, marginTop: 0 }}>
           BUY A BOND<span style={rule} />
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 5 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 7 }}>
           {BONDS.map((b) => (
-            <div key={b.tier} style={{ position: "relative", border: `1px solid ${b.tier === 9 ? "#e4c04d" : "#6b5d3a"}`, borderRadius: 5, background: "#14211b", textAlign: "center", overflow: "hidden" }}>
-              {b.tier === 9 && (
-                <span style={{ position: "absolute", top: 0, left: 0, zIndex: 1, background: "#e4c04d", color: "#1a1408", fontSize: 11, padding: "0 5px", borderRadius: "0 0 4px 0" }}>Best value</span>
-              )}
-              <Art tier={b.tier} height={fitH && fitH < 560 ? 58 : 74} />
-              <b style={{ display: "block", fontWeight: 400, fontSize: 13, color: "#ffe08a", padding: "3px 0 2px" }}>{n(b.gold)} gold</b>
-              <button type="button" disabled={busy} onClick={() => buy(b.tier)} style={{ ...goldBtn, display: "block", width: "calc(100% - 12px)", margin: "0 6px 5px", padding: "2px 0", opacity: busy ? 0.6 : 1 }}>
-                {b.price}
-              </button>
-            </div>
+            <Tile key={b.tier} b={b} busy={busy} fill={false} onBuy={() => buy(b.tier)} />
           ))}
         </div>
 
@@ -345,7 +356,7 @@ export default function BondsPanel() {
         <div style={head}>
           MY BONDS<span style={rule} />
         </div>
-        <div style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch" }}>
+        <div>
         {mine.length === 0 ? (
           <div style={{ fontSize: 12, color: GOLD_MUTED, fontStyle: "italic", padding: "2px 0 4px" }}>{data ? "You have no bonds yet." : "Loading..."}</div>
         ) : (
