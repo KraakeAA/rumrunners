@@ -195,7 +195,8 @@ export async function POST(req: Request) {
           sentence.seconds,
           sentence.security,
           `Caught stealing a car (${level.name})`,
-          now
+          now,
+          true
         );
         // The wait for this job starts when you come out, not when you were caught.
         if (jailSeconds > 0) {
