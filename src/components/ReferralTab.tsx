@@ -137,7 +137,7 @@ export default function ReferralTab() {
 }
 
 // Shown on the Reclaim page of the Gold Market: one row per friend who has done everything.
-export function ReferralClaim({ onGold }: { onGold?: () => void }) {
+export function ReferralClaim({ onGold, app }: { onGold?: () => void; app?: boolean }) {
   const [d, setD] = useState<Data | null>(null);
   const [note, setNote] = useState("");
   const [bad, setBad] = useState(false);
@@ -172,8 +172,65 @@ export function ReferralClaim({ onGold }: { onGold?: () => void }) {
     }
   }
 
+  async function share() {
+    if (!d) return;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "Rumrunners", text: "Join me in Rumrunners", url: d.link });
+        return;
+      }
+      await navigator.clipboard.writeText(d.link);
+      setBad(false);
+      setNote("Invite link copied.");
+    } catch {
+      /* cancelled */
+    }
+  }
+
   if (!d) return null;
   const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { timeZone: "Europe/London", dateStyle: "long", timeStyle: "short" });
+  if (app) {
+    const card = { borderRadius: 16, background: "#0b110e", border: "1px dashed #4a5a4e", padding: "10px 12px", textAlign: "left" as const };
+    return (
+      <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: 8 }}>
+        <div style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", borderRadius: 24, padding: "18px 16px 16px", textAlign: "center", background: "linear-gradient(160deg, #3a2f12, #1b2a20 60%, #12201a)", border: "1px solid #b0904a", boxShadow: "inset 0 1px 0 rgba(255, 224, 138, 0.27)" }}>
+          <div style={{ width: 80, height: 80, margin: "0 auto 8px", borderRadius: "50%", display: "grid", placeItems: "center", background: "radial-gradient(circle, #5a4a22, #1b261e 75%)", border: "1px solid #a08340", boxShadow: "0 0 30px rgba(228, 185, 63, 0.33)" }}>
+            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#ffe08a" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 8h18v4H3zM12 8v13M5 12v9h14v-9M8 8a2.5 2.5 0 1 1 4-2c0 1-1 2-4 2zM16 8a2.5 2.5 0 1 0-4-2c0 1 1 2 4 2z" />
+            </svg>
+          </div>
+          <div style={{ fontSize: 21, letterSpacing: 2, color: "#ffe9a8" }}>Invite a friend</div>
+          <p style={{ fontSize: 13, lineHeight: 1.5, color: "#d2c8aa", margin: "8px 0 12px" }}>
+            Earn {d.rules.gold} gold for every friend who joins with your link and does everything required. Claim it here once claims are open, using the same email you invited them with.
+          </p>
+          {note && (
+            <div style={{ borderRadius: 12, padding: "8px 10px", marginBottom: 10, fontSize: 13, background: bad ? "#5a2a24" : "#2f6b34", border: bad ? "1px solid #f09a8c" : "1px solid #7fe08f", color: "#f7efdb" }}>{note}</div>
+          )}
+          {!d.claimsOpen && <div style={{ color: "#b9ad8c", fontSize: 12, marginBottom: 8 }}>Claims are not open yet.</div>}
+          {d.claimable.length === 0 && <div style={{ ...card, textAlign: "center", padding: "20px 8px", color: "#9a937d", fontSize: 13 }}>No eligible referrals yet</div>}
+          {d.claimable.map((c) => (
+            <div key={c.id} style={{ ...card, marginBottom: 8 }}>
+              <div style={{ color: "#f7efdb" }}>{c.friend}</div>
+              <div style={{ fontSize: 11, color: "#b9ad8c" }}>Joined {when(c.at)}</div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 6 }}>
+                <span style={{ color: "#ffe08a" }}>{d.rules.gold} gold</span>
+                <button type="button" disabled={busy || !d.claimsOpen} onClick={() => claim(c.id)} style={{ border: 0, cursor: "pointer", background: "linear-gradient(#e6c56f, #a98a3f)", color: "#1a1408", borderRadius: 14, fontFamily: "Georgia, serif", fontSize: 13, fontWeight: 700, padding: "6px 18px", opacity: busy || !d.claimsOpen ? 0.55 : 1 }}>
+                  Claim
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, background: "rgba(9, 14, 11, 0.95)", border: "1px solid #b0904a", borderRadius: 24, padding: "7px 7px 7px 16px", flexShrink: 0, marginBottom: 4 }}>
+          <span style={{ fontSize: 13, color: "#d9cfae" }}>Your invite link</span>
+          <button type="button" onClick={share} style={{ border: 0, cursor: "pointer", background: "linear-gradient(#e6c56f, #a98a3f)", color: "#1a1408", borderRadius: 16, fontFamily: "Georgia, serif", fontWeight: 700, fontSize: 14, padding: "9px 24px" }}>
+            Share
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div style={{ background: "#17201c", padding: 12, textAlign: "center" }}>
       {note && (
