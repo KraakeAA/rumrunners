@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { useGame } from "@/components/GameContext";
 import { GoldIcon } from "@/components/CurrencyIcons";
@@ -10,18 +10,21 @@ import { FREE_OC_RESET, FREE_TRAVEL_RESET } from "@/lib/testing";
 import { ReferralClaim } from "@/components/ReferralTab";
 import BondsPanel from "@/components/BondsPanel";
 import { useIsApp } from "@/lib/useIsApp";
-import { bar, cell, GOLD_MUTED, panel, radio, rowBg, table, tabStyle, th } from "@/components/goldStyles";
+import { bar, cell, GOLD_MUTED, radio, rowBg, table, tabStyle, th } from "@/components/goldStyles";
 
 type Tx = { at: string; who: string; amount: number };
 type Info = { ocWait?: number; gold: number; money: number; bullets: number; recentValue: number | null; incoming?: Tx[]; outgoing?: Tx[] };
 
 const TABS = [
-  { name: "Gold Shop", href: "/gold" },
-  { name: "Bonds", href: "/gold/purchase" },
-  { name: "Transactions", href: "/gold/transactions" },
-  { name: "Reclaim", href: "/gold/reclaim" },
-  { name: "Marketplace", href: "/marketplace" }
+  { name: "Gold Shop", label: "Shop", href: "/gold" },
+  { name: "Bonds", label: "Bonds", href: "/gold/purchase" },
+  { name: "Transactions", label: "History", href: "/gold/transactions" },
+  { name: "Reclaim", label: "Referral", href: "/gold/reclaim" },
+  { name: "Marketplace", label: "Market", href: "/marketplace" }
 ] as const;
+
+// A header bar with its table or panel under it, all in one rounded box.
+const round: CSSProperties = { borderRadius: 14, overflow: "hidden", border: "1px solid #6b5d3a", marginBottom: 12 };
 export type GoldTab = (typeof TABS)[number]["name"];
 type Tab = Exclude<GoldTab, "Marketplace">;
 
@@ -32,7 +35,7 @@ const stamp = (iso: string) => new Date(iso).toLocaleString("sv-SE", { timeZone:
 export function GoldTabs({ active }: { active: GoldTab }) {
   const router = useRouter();
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 3, marginBottom: 6 }}>
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginBottom: 8 }}>
       {TABS.map((t) => (
         <button
           key={t.name}
@@ -40,7 +43,7 @@ export function GoldTabs({ active }: { active: GoldTab }) {
           onClick={() => router.push(t.href)}
           style={tabStyle(t.name === active)}
         >
-          {t.name}
+          {t.label}
         </button>
       ))}
     </div>
@@ -125,16 +128,16 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
         <span>&nbsp; Recent Value: {info?.recentValue ? `£${n(info.recentValue)} per gold` : "no sales yet"}</span>
       </div>
       )}
-            {message && (
+
+      {message && (
         <p className="notice" style={{ color: good ? "#7fe08f" : "#f09a8c", margin: "0 0 8px" }}>
           {message}
         </p>
       )}
-
-      {tab === "Gold Shop" && (
-        <>
+            {tab === "Gold Shop" && (
+        <div style={round}>
           <div style={bar}>Gold Shop</div>
-          <table style={table}>
+          <table style={{ ...table, border: 0 }}>
             <thead>
               <tr>
                 <th style={{ ...th, width: 30 }} />
@@ -175,9 +178,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
               gap: 8,
               padding: "10px 10px",
               background: "#17201c",
-              border: "1px solid #6b5d3a",
-              borderTop: 0,
-              borderRadius: "0 0 3px 3px"
+              borderTop: "1px solid #6b5d3a"
             }}
           >
             <span style={{ fontSize: 12, color: GOLD_MUTED, minWidth: 0 }}>
@@ -233,7 +234,7 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
               Purchase!
             </button>
           </div>
-        </>
+        </div>
       )}
 
       {tab === "Bonds" && <BondsPanel />}
@@ -243,9 +244,9 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
           {(["Incoming", "Outgoing"] as const).map((dir) => {
             const rows = (dir === "Incoming" ? info?.incoming : info?.outgoing) ?? [];
             return (
-              <div key={dir} style={{ marginBottom: 14 }}>
+              <div key={dir} style={round}>
                 <div style={bar}>{dir} transactions</div>
-                <table style={table}>
+                <table style={{ ...table, border: 0 }}>
                   <thead>
                     <tr>
                       <th style={th}>Date</th>
@@ -278,18 +279,10 @@ export default function GoldHub({ tab = "Gold Shop" }: { tab?: Tab }) {
       )}
 
       {tab === "Reclaim" && (
-        <>
-          <div style={bar}>Reclaim Gold</div>
-          <div style={{ ...panel, textAlign: "center" }}>
-            <p style={{ fontSize: 13, margin: "0 0 10px" }}>
-              If you purchased gold in a previous round it may be eligible to be reclaimed.
-            </p>
-            <div style={{ background: "#0e1411", border: "1px solid #2a3a30", borderRadius: 8, padding: "26px 8px", color: GOLD_MUTED }}>
-              No eligible purchases found.
-            </div>
-          </div>
+        <div style={round}>
+          <div style={bar}>Referral Gold</div>
           <ReferralClaim onGold={refresh} />
-        </>
+        </div>
       )}
 
     </div>
