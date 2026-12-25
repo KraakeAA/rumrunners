@@ -39,6 +39,7 @@ const CSS = `
 .gr-hd .t{font-size:14px;letter-spacing:3px;color:#e9dcb4;text-transform:uppercase;max-width:54%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gr-hd .b{position:absolute;left:2px;top:50%;transform:translateY(-50%);background:none;border:0;padding:6px 2px;font-size:14px;color:#c9a959;cursor:pointer}
 .gr-sc{flex:1 1 0px;height:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:10px;padding-bottom:6px}
+.gr.web{height:auto !important;overflow:visible}.gr.web .gr-sc{flex:none;height:auto;overflow:visible}
 .gr .gr-l{font:10px Arial;letter-spacing:1.8px;color:#8a8f80;text-transform:uppercase;padding:0 6px;margin-bottom:-4px;flex:0 0 auto}
 .gr-evt{border:1.5px solid #a08340;border-radius:18px;background:radial-gradient(ellipse at 100% 0,rgba(176,144,74,.2),transparent 60%),#0c130f;padding:14px;flex:0 0 auto;cursor:pointer;text-align:left;color:inherit;width:100%;display:block;box-sizing:border-box}
 .gr-evt .gr-ti{font-size:22px;color:#f3e6bd;margin:10px 0 3px}
@@ -236,8 +237,8 @@ export function RussianRouletteApp({ onBack, initialId = "" }: { onBack: () => v
   const back = view === "list" ? onBack : () => setView("list");
 
   return (
-    <div ref={ref} className="gr" style={{ height: isApp ? h ?? undefined : 700, opacity: isApp ? (h ? 1 : 0) : 1 }}>
-      <style>{CSS}</style>
+    <div ref={ref} className={isApp ? "gr" : "gr web"} style={{ height: isApp ? h ?? undefined : 700, opacity: isApp ? (h ? 1 : 0) : 1 }}>
+            <style>{CSS}</style>
       <div className="gr-hd">
         <button type="button" className="b" onClick={back}>
           ‹ Back
@@ -269,6 +270,7 @@ export function RussianRouletteApp({ onBack, initialId = "" }: { onBack: () => v
     </div>
   );
 }
+
 function Badge({ g }: { g: Game }) {
   if (g.status === "live") return <span className="gr-bd live">● LIVE</span>;
   if (g.status === "lobby") return <span className="gr-bd ok">OPEN {g.taken}/{g.seatCount}</span>;
@@ -402,6 +404,7 @@ function NewGame({ busy, onCreate }: { busy: boolean; onCreate: (p: Record<strin
     </div>
   );
 }
+
 function GameScreen({
   g,
   isAdmin,
@@ -429,8 +432,7 @@ function GameScreen({
     const t = window.setTimeout(() => setSure(false), 4000);
     return () => window.clearTimeout(t);
   }, [sure]);
-
-  const last = [...log].reverse().find((e) => e.k === "click" || e.k === "bang");
+    const last = [...log].reverse().find((e) => e.k === "click" || e.k === "bang");
   const lastAge = last ? now - new Date(last.t).getTime() : Infinity;
   const showResult = live && !!last && lastAge < 22000;
   const left = g.nextPullAt ? new Date(g.nextPullAt).getTime() - now : 0;
