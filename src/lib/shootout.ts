@@ -19,7 +19,7 @@ import { cleanEquipped, equipmentStats } from "@/lib/store";
 import { levelOf } from "@/lib/training";
 import { TESTER_GEAR } from "@/lib/testing";
 import { bulletsToKill, regenHealth, rollLuck } from "@/lib/whack";
-import { chaosXp } from "@/lib/chaos";
+import { chaosXp, chaosOn } from "@/lib/chaos";
 
 type Tx = Prisma.TransactionClient;
 type Db = Tx | typeof prisma;
@@ -114,7 +114,7 @@ export async function inShootoutNow(db: Db, playerId: string, now = Date.now()):
 // Strength and gun if he fires back. Then ONE random roll decides everything, against odds built from both powers.
 export type Fighter = { rank: number; strength: number; agility: number; stamina: number; firepower: number; protection: number };
 
-export function fighterOf(p: Player, armourNow: number): Fighter {
+export function fighterOf(p: Player, armourNow: number, anyGun = false): Fighter {
   const strength = levelOf(p.strengthPts);
   return {
     rank: p.rankLevel,
@@ -122,12 +122,12 @@ export function fighterOf(p: Player, armourNow: number): Fighter {
     agility: levelOf(p.agilityPts),
     stamina: levelOf(p.staminaPts),
     // With the tester switch on, any gun can be held whatever the Strength (as in the Store and the Character page).
-    firepower: equipmentStats(cleanEquipped(p.equipped), TESTER_GEAR ? Number.POSITIVE_INFINITY : strength).firepower,
+    firepower: equipmentStats(cleanEquipped(p.equipped), TESTER_GEAR || anyGun ? Number.POSITIVE_INFINITY : strength).firepower,
     protection: armourNow
   };
 }
 
-// How strong a man is in this fight. Rough sizes at the top: rank 32, each stat 30-36, gun 30, protection 21.
+// How strong a man is in this fight. Rough sizes at the top: rank 32, each stat 30-36, gun 30, protection 70.
 export function powerOf(f: Fighter, role: "shooter" | "runner" | "fighter"): number {
   const base = 10 + f.rank * 2.5 + f.stamina * 0.6 + f.protection * 0.3;
   if (role === "runner") return base + f.agility * 2.2; // he is not shooting: it is all legs
@@ -188,7 +188,7 @@ export async function openShootout(
     endsAt: now.getTime() + ms
   };
   const value = JSON.stringify(so);
-  await tx.setting.upsert({ where: { key: soKey(defender.id) }, create: { key: soKey(defender.id), value }, update: { value } });
+    await tx.setting.upsert({ where: { key: soKey(defender.id) }, create: { key: soKey(defender.id), value }, update: { value } });
   await tx.setting.upsert({ where: { key: byKey(shooter.id) }, create: { key: byKey(shooter.id), value: defender.id }, update: { value: defender.id } });
   await tx.message.create({
     data: {
@@ -295,8 +295,9 @@ export async function resolveShootout(defenderId: string, why: "timeout" | "now"
     const ks = Math.min(95, so.pct) / 100;
     const sName = userTag(S.username);
     const dName = userTag(D.username);
-    const sF = fighterOf(S, (await armourOf(tx, S)).now);
-    const dF = fighterOf(D, (await armourOf(tx, D)).now);
+    const chaosGuns = await chaosOn();
+    const sF = fighterOf(S, (await armourOf(tx, S)).now, chaosGuns);
+    const dF = fighterOf(D, (await armourOf(tx, D)).now, chaosGuns);
     const u = Math.random(); // the one roll that decides it
 
     // The man shot at: run, or return fire. Return fire needs a gun and the bullets, or he runs instead.
