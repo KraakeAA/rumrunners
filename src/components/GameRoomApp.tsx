@@ -17,6 +17,7 @@ const CSS = `
 .gm-hd .t{font-size:14px;letter-spacing:3px;color:#e9dcb4;text-transform:uppercase}
 .gm-hd .b{position:absolute;left:2px;top:50%;transform:translateY(-50%);background:none;border:0;padding:6px 2px;font-size:14px;color:#c9a959;cursor:pointer}
 .gm-sc{flex:1 1 0px;height:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:12px;padding-bottom:6px}
+.gm.web{height:auto !important;overflow:visible}.gm.web .gm-sc{flex:none;height:auto;overflow:visible}
 .gm-card{border:1.5px solid #a08340;border-radius:18px;background:radial-gradient(ellipse at 100% 0,rgba(176,144,74,.2),transparent 60%),#0c130f;padding:16px;text-align:left;color:inherit;width:100%;display:block;box-sizing:border-box;flex:0 0 auto}
 .gm-card .ic{font-size:30px;display:block}
 .gm-card .ti{font-size:22px;color:#f3e6bd;margin:8px 0 3px}
@@ -56,7 +57,7 @@ export function GameRoomApp({ onBack }: { onBack: () => void }) {
   if (game === "heist") return <HeistVaultApp onBack={leave} initialId={startId} />;
 
   return (
-    <div ref={ref} className="gm" style={{ height: isApp ? h ?? undefined : 700, opacity: isApp ? (h ? 1 : 0) : 1 }}>
+    <div ref={ref} className={isApp ? "gm" : "gm web"} style={{ height: isApp ? h ?? undefined : 700, opacity: isApp ? (h ? 1 : 0) : 1 }}>
       <style>{CSS}</style>
       <div className="gm-hd">
         <button type="button" className="b" onClick={onBack}>
