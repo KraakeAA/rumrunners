@@ -2,6 +2,7 @@ import { hasPerk } from "@/lib/crew-perks";
 import { memberLevel, perksOf } from "@/lib/bank-member";
 import type { Prisma } from "@prisma/client";
 import { jailShareNow } from "@/lib/supplies";
+import { jailFactor } from "@/lib/brothel-server";
 
 type Db = Prisma.TransactionClient;
 
@@ -36,12 +37,15 @@ export async function sendToJail(
   seconds: number,
   security: number,
   reason: string,
-  now = new Date()
+  now = new Date(),
+  viaCrime = false
 ): Promise<number> {
   // A joint smoked in the last 10 minutes cuts the sentence in half.
   const p = await tx.player.findUnique({ where: { id: playerId }, select: { suppliesUsedAt: true, crewId: true } });
   const share = jailShareNow(p?.suppliesUsedAt, now.getTime());
   if (share < 1) seconds = Math.max(1, Math.ceil(seconds * share));
+  // Vera's favour: sentences from crimes and auto theft (and only those) are half length for an hour.
+  if (viaCrime) seconds = Math.max(1, Math.ceil(seconds * (await jailFactor(tx, playerId, now.getTime()))));
   // The Short stretch crew perk: a quarter off every sentence.
   if (await hasPerk(tx, p?.crewId, "stretch", now.getTime())) seconds = Math.max(1, Math.ceil(seconds * 0.75));
   // Bank membership: Bronze to Diamond take 5 to 25 percent off every sentence.
