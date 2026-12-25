@@ -61,6 +61,22 @@ export async function POST(req: Request) {
         return;
       }
 
+      // A bond: kept on the e-mail account until the player uses it. No gold is given yet.
+      if (buy.kind === "bond") {
+        const who = await tx.player.findUnique({ where: { id: buy.playerId }, select: { userId: true } });
+        if (!who) throw new Error("UNKNOWN_SESSION");
+        await tx.bond.create({ data: { userId: who.userId, tier: buy.tier, gold: buy.gold, pence: buy.pence, purchaseId: buy.id } });
+        await tx.message.create({
+          data: {
+            toId: buy.playerId,
+            fromName: "Rumrunners",
+            subject: "Your bond has arrived",
+            body: `Thank you for your purchase. A bond worth ${buy.gold.toLocaleString("en-GB")} gold is in your account. Open the Bonds page to use it. Unused bonds never expire.`
+          }
+        });
+        return;
+      }
+
       await tx.player.update({ where: { id: buy.playerId }, data: { gold: { increment: buy.gold } } });
       await tx.message.create({
         data: {
