@@ -13,6 +13,12 @@ export async function POST(req: Request) {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
 
+  // Inside the App Store or Google Play app, digital goods must be bought with the store's own in-app purchase,
+  // so card checkout is refused there whatever the screen says.
+  if (/RumrunnersApp/.test(req.headers.get("user-agent") ?? "")) {
+    return NextResponse.json({ error: "Bonds are bought through the app store in the app." }, { status: 403 });
+  }
+
   if (!stripeReady()) {
     return NextResponse.json({ error: "Buying bonds with real money is not open yet." }, { status: 503 });
   }
