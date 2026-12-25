@@ -10,7 +10,7 @@ function Tile({ size, children }: { size: number; children: React.ReactNode }) {
         placeItems: "center",
         width: size,
         height: size,
-        borderRadius: 5,
+        borderRadius: Math.round(size * 0.3),
         border: "1px solid #a08340",
         background: "linear-gradient(180deg, #2b4136, #16221b)",
         boxShadow: "inset 0 1px 0 rgba(255,255,255,0.08)"
