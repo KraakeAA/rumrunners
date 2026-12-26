@@ -34,6 +34,12 @@ export async function safeBlock(
 ): Promise<string | null> {
   if (me.jailUntil && me.jailUntil.getTime() > now) return "You can't reach your safe house from a prison cell.";
   if (await inShootoutNow(db, me.id, now)) return "You are in a shootout. There's no hiding until it is over.";
+  // Anyone who owns a casino or a bullet factory can't use it: the safe house was being used to sit on property.
+  const [casinos, factories] = await Promise.all([
+    db.casino.count({ where: { ownerId: me.id } }),
+    db.bulletFactory.count({ where: { ownerId: me.id } })
+  ]);
+  if (casinos + factories > 0) return "You own a casino or a bullet factory. Property owners can't use the safe house.";
   // Travel is instant: travelArrivesAt and driveArrivesAt are only the wait before the next trip, so they don't block.
   if (me.lastFiredAt && now - me.lastFiredAt.getTime() < SAFE_FIRED_LOCK_MS) {
     const m = Math.ceil((SAFE_FIRED_LOCK_MS - (now - me.lastFiredAt.getTime())) / 60_000);
