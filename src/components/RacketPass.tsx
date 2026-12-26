@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { UNLOCKS, type UnlockKey } from "@/lib/racketpass";
-import Trailer from "@/components/Trailer";
 
 // The Racket Pass page: the season's 50 tiers on one sliding track (Free on top, Gold underneath), the Stars bar,
 // the daily and weekly contracts, and the Gold Pass offer. The rules and rewards are in lib/racketpass.ts.
@@ -189,7 +188,7 @@ function Reveal({ cards, big, onClose }: { cards: Card[]; big: boolean; onClose:
 
 // ---------- One reward card on the track ----------
 function TierCard({
-  cards,
+    cards,
   state,
   gold,
   mile,
@@ -399,7 +398,7 @@ export default function RacketPass() {
         return;
       }
       window.location.href = d.url;
-    } catch {
+          } catch {
       setError("Unable to connect. Please try again.");
     } finally {
       setBusy(false);
@@ -500,8 +499,6 @@ export default function RacketPass() {
         )}
       </div>
 
-      <Trailer variant="card" />
-
       {data.freeGold && (
         <div className="rp-ready" style={{ marginTop: 12, padding: "10px 12px", borderRadius: 12, border: "2px solid #ffe39a", background: "linear-gradient(180deg, #4a3a12, #1f180a)", textAlign: "center", boxShadow: "0 0 18px rgba(255,214,100,0.45)" }}>
           <div style={{ fontFamily: "Georgia, serif", fontSize: 17, color: GOLD }}>🎉 The Gold Pass is FREE right now</div>
@@ -591,7 +588,7 @@ export default function RacketPass() {
                   );
                 })}
               </div>
-            </div>
+                          </div>
           </div>
         </div>
         {data.tier < data.tiers && (
