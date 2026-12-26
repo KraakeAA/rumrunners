@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import GuideApp from "@/components/GuideApp";
+import { useGame } from "@/components/GameContext";
+import { useIsApp } from "@/lib/useIsApp";
 
 // The Rumrunners Guide. Plain data: each chapter is a list of blocks.
 //   p      a paragraph
@@ -708,6 +711,12 @@ function BlockView({ b }: { b: Block }) {
   );
 }
 export default function Guide() {
+  const { go } = useGame();
+  const isApp = useIsApp();
+  return isApp ? <GuideApp chapters={CHAPTERS} onBack={() => go("Home")} /> : <GuidePage />;
+}
+
+function GuidePage() {
   const [open, setOpen] = useState<string | null>(null);
   const jump = useRef<string | null>(null);
 
