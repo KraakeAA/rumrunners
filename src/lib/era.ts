@@ -14,6 +14,7 @@ export type CarModel = {
   scrap: number; // bullets from melting it down (worked out from its price)
   event?: boolean; // event car: never stolen, only handed out by an admin
   police?: boolean; // the police car: never in the normal theft pool, turns up very rarely
+  bound?: boolean; // a Racket Pass car: tied to the account, always starred, never traded, comes back after a death or reset
   birthday?: boolean; // the birthday car: one guaranteed organised crime, then it's gone (see lib/cars.ts)
   note: string;
 };
@@ -49,8 +50,8 @@ const CAR_DATA: (Omit<CarModel, "scrap"> & { scrapPct?: number; finalPrice?: num
   // The reward for finishing all 13 missions.
   { key: "dons_lincoln", name: "The Don's Lincoln", maker: "Lincoln", year: "1932-34", speed: 125, boot: 250, price: 35_000, finalPrice: 120_000, tier: 5, scrapPct: 6.5, event: true, note: "Arthur Blackwood's black Lincoln V12, with armoured doors and bulletproof glass. Only given to those who finish every mission." },
   // Racket Pass cars (Gold track, tiers 20 and 50). Never stolen. They come back after every reset.
-  { key: "racket_packard", name: "Packard Twelve 'The Racket'", maker: "Packard", year: "1933-39", speed: 100, boot: 400, price: 40_000, finalPrice: 90_000, tier: 5, scrapPct: 6.5, event: true, note: "A Racket Pass car. Black, long and quiet, with a boot built for business. It comes back to you after every reset." },
-  { key: "racket_golden_sj", name: "Golden Duesenberg SJ", maker: "Duesenberg", year: "1935", speed: 135, boot: 200, price: 60_000, finalPrice: 100_000, tier: 5, scrapPct: 6.5, event: true, note: "The Racket Pass's top prize: a supercharged Duesenberg finished in gold leaf. The fastest car in the game. It comes back to you after every reset." },
+  { key: "racket_packard", name: "Packard Twelve 'The Racket'", maker: "Packard", year: "1933-39", speed: 100, boot: 400, price: 40_000, finalPrice: 90_000, tier: 5, scrapPct: 6.5, event: true, bound: true, note: "A Racket Pass car. Black, long and quiet, with a boot built for business. It comes back to you after every reset." },
+  { key: "racket_golden_sj", name: "Golden Duesenberg SJ", maker: "Duesenberg", year: "1935", speed: 135, boot: 200, price: 60_000, finalPrice: 100_000, tier: 5, scrapPct: 6.5, event: true, bound: true, note: "The Racket Pass's top prize: a supercharged Duesenberg finished in gold leaf. The fastest car in the game. It comes back to you after every reset." },
   // The birthday car, from the boss's birthday present. One organised crime that can't fail and pays a set vault,
   // then the car is gone. It can't be sold, traded, melted, dropped or found by the police.
   { key: "birthday_bentley", name: "Lawyer's Birthday Bentley", maker: "Bentley", year: "1933", speed: 105, boot: 300, price: 50_000, finalPrice: 50_000, tier: 5, scrapPct: 6.5, event: true, birthday: true, note: "Lawyer's birthday present to the city, with his name painted down the side. Drive it on one organised crime: the job can't fail and the vault holds £3,000,000. The car is gone after the job. It can't be sold, traded or melted." },
@@ -171,7 +172,6 @@ export const THEFT_LEVELS: TheftLevel[] = [
   { level: 3, name: "Garage Break-In", minRank: 7, blurb: "Break into lock-ups and private garages after dark.", energy: 40, weights: [15, 40, 42, 3, 0], xp: 364, fine: 20, heat: [35, 45, 60, 75, 85] },
   { level: 4, name: "Special Cars", minRank: 9, blurb: "The grandest motors in Britain, from outside the finest houses and hotels.", energy: 50, weights: [0, 35, 50, 14, 1], xp: 1023, fine: 50, heat: [40, 50, 65, 80, 90] }
 ];
-
 // Number plates: two letters and up to four digits, in the style of the 1930s.
 const PLATE_CODES: Record<string, string[]> = {
   London: ["LC", "LD", "LF", "YX"],
