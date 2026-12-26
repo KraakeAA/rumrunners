@@ -188,7 +188,7 @@ export default async function PlayerProfile({
   const shownRank = level >= 2 ? staffTitle : donRank || player.rank;
   // An admin who is incognito looks offline to everyone but other admins (and themselves).
   const hidden = player.incognito && !isMe && staffLevel(viewer?.user) < 3;
-  const status = hidden ? "offline" : presenceState(player.updatedAt, player.lastActive);
+  const status = hidden ? "idle" : presenceState(player.updatedAt, player.lastActive, Date.now(), true);
   const online = status === "online";
   const jailed = player.jailUntil ? player.jailUntil.getTime() > Date.now() : false;
   const alive = player.health > 0;
