@@ -4,14 +4,16 @@
 // - While inside, detectives can't find you and nobody can shoot you. Doing anything in the game (a crime, travel,
 //   a trade...) wakes you up and you leave.
 // - Going in costs £2,000 for every rank level (half that with the tier 10 upgrade).
-// - You can't go in if a detective has already found you, for 30 minutes after you shoot someone, or (in a crew)
-//   while anyone in your crew was shot in the last 2 hours.
+// - You can't go in while a detective you hired is still hunting someone, for 30 minutes after you shoot someone, for
+//   30 minutes after you last came out, while you are the boss, council or an enforcer of a crew whose layers are up,
+//   or (in a crew) while anyone in your crew was shot in the last 2 hours.
 import { ukDay } from "@/lib/racketpass";
 
 export const SAFE_DAILY_MS = 12 * 60 * 60 * 1000;
 export const SAFE_FEE_PER_RANK = 2_000;
 export const SAFE_CREW_LOCK_MS = 2 * 60 * 60 * 1000;
 export const SAFE_FIRED_LOCK_MS = 30 * 60 * 1000;
+export const SAFE_REENTRY_MS = 30 * 60 * 1000; // the wait after coming out before you can go back in
 export const SAFE_MIN_MS = 60 * 1000; // less than a minute left in the bank: not worth going in
 
 export type SafeFields = {
