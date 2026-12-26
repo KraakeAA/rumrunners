@@ -215,10 +215,6 @@ function Inner(p: ProfileAppProps) {
             <small>Views</small>
           </div>
         )}
-        <div>
-          <b className="sm">{p.lastSeen}</b>
-          <small>Last seen</small>
-        </div>
       </div>
 
           <div className="pa-bds">
