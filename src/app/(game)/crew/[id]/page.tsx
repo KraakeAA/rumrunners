@@ -223,7 +223,7 @@ export default async function CrewProfile({
                   </Link>
                   <div style={{ fontSize: 11 }}>
                     {role && <span style={gold}>{role} &middot; </span>}
-                    <span style={{ color: dead || !online ? "#e5483b" : "#4cd964" }}>{dead ? "Dead" : online ? "Online" : "Offline"}</span>
+                     <span style={{ color: dead ? "#e5483b" : online ? "#4cd964" : "#e4c04d" }}>{dead ? "Dead" : online ? "Online" : "Idle"}</span>
                   </div>
                 </div>
               );
