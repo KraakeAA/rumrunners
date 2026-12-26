@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { casinoDef, isHouseOnly, type CasinoView, type VenueData } from "@/lib/venues";
+import { useCasinoHere } from "@/lib/useCasinoHere";
 
 // App only. The Casino front door: one picture card per game, showing what the casino in the city you are in is doing.
 // Pictures: public/images/casino/casino-<name>.webp. Until they are uploaded each card shows a glowing icon instead.
@@ -72,25 +73,37 @@ const TILES: Tile[] = [
   { item: "Jacks or Better", name: "Jacks or Better", sub: "", pic: "jacks", key: "Poker", kind: "city", colour: "#5a2a7a", icon: ICON.jacks },
   { item: "Keno", name: "Keno", sub: "", pic: "keno", key: "Keno", kind: "city", colour: "#7a4a1a", icon: ICON.keno },
   { item: "Racetrack", name: "Racetrack", sub: "", pic: "racetrack", key: "Racetrack", kind: "city", colour: "#2a6a6a", icon: ICON.racetrack },
-  { item: "Plinko", name: "Plinko", sub: "Run by the house", pic: "plinko", kind: "house", colour: "#8a2a5a", icon: ICON.plinko },
+  { item: "Plinko", name: "Plinko", sub: "Run by the house", pic: "plinko", key: "Plinko", kind: "house", colour: "#8a2a5a", icon: ICON.plinko },
   { item: "Sportsbook", name: "Sportsbook", sub: "Always open", pic: "sportsbook", kind: "always", colour: "#3a6a2a", icon: ICON.sportsbook }
 ];
 
 type Look = { chip: string; bg: string; fg: string; sub: string; shut: boolean; sale?: CasinoView };
+// Live numbers for the cards: who is playing in each casino here, the poker rooms, and the football on offer.
+type Extra = { here: Record<string, number>; poker: { tables: number; seated: number } | null; sports: number | null };
 
 // What one card says, from the casino in the player's current city.
-function lookOf(t: Tile, casinos: CasinoView[], city: string, now: number): Look {
+function lookOf(t: Tile, casinos: CasinoView[], city: string, now: number, x: Extra): Look {
   const green = { bg: "#1d3a2a", fg: "#7fe08f" };
   const red = { bg: "#3a1a1a", fg: "#f09a8c" };
   const gold = { bg: "#3a2a10", fg: "#ffe08a" };
-  if (t.kind === "house") return { chip: "HOUSE", ...green, sub: t.sub, shut: false };
-  if (t.kind === "always") return { chip: "OPEN", ...green, sub: t.sub, shut: false };
+  const playing = t.key ? x.here[`${city}|${t.key}`] ?? 0 : 0;
+  const crowd = playing > 0 ? `${playing} playing` : "";
+  if (t.kind === "house") return { chip: "HOUSE", ...green, sub: crowd || t.sub, shut: false };
+  if (t.kind === "always") {
+    let sub = t.sub;
+    if (t.item === "Poker Rooms" && x.poker) {
+      const { tables, seated } = x.poker;
+      sub = tables === 0 ? "No tables open" : seated > 0 ? `${tables} open · ${seated} seated` : `${tables} table${tables === 1 ? "" : "s"} open`;
+    }
+    if (t.item === "Sportsbook" && x.sports !== null) sub = x.sports === 0 ? "No matches open" : `${x.sports} match${x.sports === 1 ? "" : "es"} open`;
+    return { chip: "OPEN", ...green, sub, shut: false };
+  }
   const c = casinos.find((x) => x.city === city && x.game === t.key);
   if (!c || (!c.ownerId && !isHouseOnly(c.game))) return { chip: "SHUT", ...red, sub: c ? `Buy it · £${c.price.toLocaleString("en-GB")}` : "Not available", shut: true, sale: c };
   if (c.inEscrow) return { chip: "SHUT", ...red, sub: "In escrow", shut: true };
   if (c.openAt && new Date(c.openAt).getTime() > now) return { chip: "SOON", ...gold, sub: "Opening soon", shut: true };
-  if (c.isMine) return { chip: "YOURS", ...gold, sub: "Your casino", shut: false };
-  return { chip: "OWNED", ...gold, sub: `Run by ${c.ownerName ?? "someone"}`, shut: false };
+  if (c.isMine) return { chip: "YOURS", ...gold, sub: crowd || "Your casino", shut: false };
+  return { chip: "OWNED", ...gold, sub: crowd || `Run by ${c.ownerName ?? "someone"}`, shut: false };
 }
 
 const sheetWrap: CSSProperties = { position: "fixed", inset: 0, zIndex: 900, background: "rgba(0, 0, 0, 0.7)", display: "flex", alignItems: "flex-end", justifyContent: "center" };
@@ -117,6 +130,30 @@ export default function CasinoLobby<C extends { city: string; game: string; prof
   const [manage, setManage] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const here = useCasinoHere();
+  const [poker, setPoker] = useState<{ tables: number; seated: number } | null>(null);
+  const [sports, setSports] = useState<number | null>(null);
+
+  // How many poker tables are open and how many football matches can be bet on. Refreshed every 30 seconds.
+  useEffect(() => {
+    let stop = false;
+    const pull = async () => {
+      if (document.visibilityState !== "visible") return;
+      const get = (url: string) => fetch(url, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      const [p, s] = await Promise.all([get("/api/poker"), get("/api/sportsbook")]);
+      if (stop) return;
+      if (p && Array.isArray(p.rooms)) {
+        setPoker({ tables: p.rooms.length, seated: p.rooms.reduce((n: number, r: { seated?: number }) => n + (r.seated ?? 0), 0) });
+      }
+      if (s && Array.isArray(s.matches) && s.configured !== false) setSports(s.matches.filter((m: { open?: boolean }) => m.open).length);
+    };
+    pull();
+    const id = window.setInterval(pull, 30000);
+    return () => {
+      stop = true;
+      window.clearInterval(id);
+    };
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -202,7 +239,7 @@ export default function CasinoLobby<C extends { city: string; game: string; prof
 
       <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gridTemplateRows: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
         {TILES.map((t) => {
-          const look = data ? lookOf(t, data.casinos, city, now) : { chip: "", bg: "", fg: "", sub: "", shut: false };
+          const look = data ? lookOf(t, data.casinos, city, now, { here, poker, sports }) : { chip: "", bg: "", fg: "", sub: "", shut: false };
           return (
             <button
               key={t.item}
