@@ -537,7 +537,7 @@ export default function EscrowApp({ onBack }: { onBack?: () => void }) {
               {initial(data.meName)}
             </div>
             <div className="n">You</div>
-                        <small style={{ color: mineStatus ? "#9fe29b" : "#e4c482" }}>{mineStatus ? (bothAccepted ? "Agreed" : "Locked in") : bothAccepted ? "Not agreed" : "Not locked"}</small>
+                          <small style={{ color: mineStatus ? "#9fe29b" : "#e4c482" }}>{mineStatus ? (bothAccepted ? "Agreed" : "Locked in") : bothAccepted ? "Not agreed" : "Not locked"}</small>
           </div>
           <div className="ea-mid">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#e4c482" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
