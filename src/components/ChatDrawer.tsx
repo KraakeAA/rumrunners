@@ -166,7 +166,16 @@ export default function ChatDrawer() {
     setOpen(false);
   }, [pathname]);
 
-  // Swipe in from the right edge of the screen to open it, on a phone.
+  // The installed app's Chat tab asks for the chat to open over the page the player is on.
+  useEffect(() => {
+    const openIt = () => {
+      openedAt.current = Date.now();
+      setOpen(true);
+    };
+    window.addEventListener("rr-open-chat", openIt);
+    return () => window.removeEventListener("rr-open-chat", openIt);
+  }, []);
+    // Swipe in from the right edge of the screen to open it, on a phone.
   useEffect(() => {
     if (!signedIn || NO_TAB.test(pathname)) return;
     let sx = -1;
@@ -197,7 +206,7 @@ export default function ChatDrawer() {
   if (!signedIn || NO_TAB.test(pathname)) return null;
 
   const onDown = (e: React.PointerEvent<HTMLButtonElement>) => {
-        drag.current = { startY: e.clientY, startTop: e.currentTarget.getBoundingClientRect().top, moved: false };
+    drag.current = { startY: e.clientY, startTop: e.currentTarget.getBoundingClientRect().top, moved: false };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
   const onMove = (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -316,10 +325,7 @@ export default function ChatDrawer() {
           }
           .rr-chat-panel.open { transform: translateY(0); }
         }
-        @media (display-mode: standalone) and (max-width: 900px) {
-          .rr-chat-tab { display: none !important; }
-        }
-      `}</style>
+              `}</style>
 
       {!open && (
         <button
