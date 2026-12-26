@@ -173,7 +173,7 @@ export default function SafeHouse() {
         return;
       }
       if (action === "enter") {
-        await wait(Math.max(0, WALK_MS - (Date.now() - started)));
+                await wait(Math.max(0, WALK_MS - (Date.now() - started)));
         setPhase("dark");
       }
       await Promise.all([load(), wait(FADE_MS)]);
@@ -311,7 +311,9 @@ export default function SafeHouse() {
           <li>12 hours a day. The clock only runs while you&apos;re inside, and the bank refills at midnight.</li>
           <li>Inside, detectives can&apos;t find you and nobody can shoot you.</li>
           <li>Do anything in the game (a crime, travel, a trade) and you wake up and leave.</li>
-          <li>No hiding once a detective has found you, or for 30 minutes after you shoot someone.</li>
+          <li>No hiding while you have a detective out hunting someone, or for 30 minutes after you shoot someone.</li>
+          <li>Once you come out, the door stays shut for 30 minutes.</li>
+          <li>Bosses, council and enforcers can&apos;t use it while their crew&apos;s layers are up.</li>
           <li>If anyone in your crew was shot in the last 2 hours, the door stays shut.</li>
           <li>Going in costs £2,000 for every rank level{data.half ? " (half for you)" : ""}.</li>
         </ul>
