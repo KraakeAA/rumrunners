@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { casinoDef, isHouseOnly, type CasinoView, type VenueData } from "@/lib/venues";
 import { useCasinoHere } from "@/lib/useCasinoHere";
 
@@ -111,6 +111,44 @@ const sheetBox: CSSProperties = { width: "100%", maxWidth: 560, background: "#10
 const goldBtn: CSSProperties = { border: 0, cursor: "pointer", background: "linear-gradient(#e6c56f, #a98a3f)", color: "#1a1408", borderRadius: 18, fontFamily: "Georgia, serif", fontWeight: 700, fontSize: 14, padding: "11px 0", flex: 1 };
 const ghostBtn: CSSProperties = { border: "1px solid #3f5044", cursor: "pointer", background: "transparent", color: "#c9bfa6", borderRadius: 18, fontFamily: "Georgia, serif", fontSize: 14, padding: "11px 0", flex: 1 };
 
+// The card picture. While it loads, the card is plain dark, so the stand-in icon never shows through. The icon only appears
+// if the picture is missing.
+function TilePic({ t, shut }: { t: Tile; shut: boolean }) {
+  const [state, setState] = useState<"loading" | "ok" | "fail">("loading");
+  const img = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const el = img.current;
+    if (el && el.complete) setState(el.naturalWidth > 0 ? "ok" : "fail");
+  }, []);
+  return (
+    <span
+      style={{
+        position: "absolute",
+        inset: 0,
+        display: "flex",
+        justifyContent: "center",
+        paddingTop: "18%",
+        background: state === "fail" ? `radial-gradient(circle at 50% 38%, ${t.colour} 0%, ${t.colour} 28%, #0c120e 85%)` : "#10160f",
+        filter: shut ? "grayscale(0.85) brightness(0.6)" : undefined
+      }}
+    >
+      {state === "fail" && (
+        <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#ffe9a8" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" style={{ filter: "drop-shadow(0 0 10px rgba(255, 224, 138, 0.5))" }} aria-hidden="true">
+          {t.icon}
+        </svg>
+      )}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        ref={img}
+        src={`/images/casino/casino-${t.pic}.webp`}
+        alt=""
+        onLoad={() => setState("ok")}
+        onError={() => setState("fail")}
+        style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: state === "ok" ? 1 : 0, transition: "opacity .2s ease-out" }}
+      />
+    </span>
+  );
+}
 export default function CasinoLobby<C extends { city: string; game: string; profit: number }>({
   onGo,
   onBack,
@@ -200,7 +238,7 @@ export default function CasinoLobby<C extends { city: string; game: string; prof
   }
 
   const city = data?.currentCity ?? "";
-    const slug = city.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const slug = city.toLowerCase().replace(/[^a-z0-9]+/g, "-");
   const cash = data?.me?.money;
   const cashShort = cash === undefined ? "" : cash >= 1e9 ? `£${(cash / 1e9).toFixed(1)}bn` : cash >= 1e6 ? `£${(cash / 1e6).toFixed(1)}m` : `£${cash.toLocaleString("en-GB")}`;
 
@@ -236,8 +274,7 @@ export default function CasinoLobby<C extends { city: string; game: string; prof
           </div>
         </div>
       </div>
-
-      <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gridTemplateRows: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
+            <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gridTemplateRows: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
         {TILES.map((t) => {
           const look = data ? lookOf(t, data.casinos, city, now, { here, poker, sports }) : { chip: "", bg: "", fg: "", sub: "", shut: false };
           return (
@@ -259,28 +296,7 @@ export default function CasinoLobby<C extends { city: string; game: string; prof
                 background: "#10160f"
               }}
             >
-              <span
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  display: "flex",
-                  justifyContent: "center",
-                  paddingTop: "18%",
-                  background: `radial-gradient(circle at 50% 38%, ${t.colour} 0%, ${t.colour} 28%, #0c120e 85%)`,
-                  filter: look.shut ? "grayscale(0.85) brightness(0.6)" : undefined
-                }}
-              >
-                <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#ffe9a8" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" style={{ filter: "drop-shadow(0 0 10px rgba(255, 224, 138, 0.5))" }} aria-hidden="true">
-                  {t.icon}
-                </svg>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={`/images/casino/casino-${t.pic}.webp`}
-                  alt=""
-                  onError={(e) => (e.currentTarget.style.display = "none")}
-                  style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
-                />
-              </span>
+              <TilePic t={t} shut={look.shut} />
               {look.chip && (
                 <span style={{ position: "absolute", top: 6, right: 6, fontSize: 8, letterSpacing: 1, fontWeight: 700, borderRadius: 9, padding: "2px 7px", background: look.bg, color: look.fg, border: "1px solid rgba(0, 0, 0, 0.4)" }}>{look.chip}</span>
               )}
