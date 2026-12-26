@@ -126,7 +126,7 @@ export default function FindPlayerSection() {
                 <span style={{ fontSize: 11, color: "#b7ad93", flexShrink: 0 }}>
                   {h.rank} ·{" "}
                   <span style={{ color: h.alive ? (h.online ? "#00ff00" : "#b7ad93") : "#e08f7f" }}>
-                    {h.alive ? (h.online ? "Online" : "Offline") : "Dead"}
+                   {h.alive ? (h.online ? "Online" : "Idle") : "Dead"}
                   </span>
                 </span>
               </a>
