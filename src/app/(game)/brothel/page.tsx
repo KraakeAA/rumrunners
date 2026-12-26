@@ -1,5 +1,5 @@
-import BrothelSection from "@/components/BrothelSection";
+import BrothelRoute from "@/components/BrothelRoute";
 
 export default function Page() {
-  return <BrothelSection />;
+  return <BrothelRoute />;
 }
