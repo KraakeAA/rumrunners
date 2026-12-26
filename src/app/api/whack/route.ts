@@ -64,10 +64,12 @@ async function view(playerId: string) {
   for (const h of hunts) {
     let bulletsNeeded: number | null = null;
     let targetCity: string | null = null;
+    let targetGender: string | null = null;
     if (h.status === "found") {
       const t = await prisma.player.findUnique({ where: { id: h.targetId } });
       if (t && t.health > 0) {
         targetCity = t.currentCity;
+        targetGender = t.gender;
         const key = cleanEquipped(t.equipped).protection;
         const row = key
           ? await prisma.inventoryItem.findUnique({ where: { playerId_itemType: { playerId: t.id, itemType: key } } })
@@ -78,7 +80,7 @@ async function view(playerId: string) {
         bulletsNeeded = bulletsToKill(me.rankLevel, t.rankLevel, stats.firepower, armourNow, healedNow.health);
       }
     }
-    huntRows.push({ ...h, bulletsNeeded, targetCity });
+    huntRows.push({ ...h, bulletsNeeded, targetCity, targetGender });
   }
 
   // Crew Investigators: waiting for the report, or reported with the report still open (worked out fresh each time).
@@ -146,9 +148,10 @@ async function view(playerId: string) {
       status: h.status,
       foundAt: h.foundAt.toISOString(),
       foundCity: h.foundCity,
-      windowEndsAt: h.windowEndsAt ? h.windowEndsAt.toISOString() : null,
+            windowEndsAt: h.windowEndsAt ? h.windowEndsAt.toISOString() : null,
       shots: h.shots,
       targetCity: h.targetCity,
+      targetGender: h.targetGender,
       bulletsNeeded: h.bulletsNeeded
     }))
   };
@@ -188,7 +191,7 @@ export async function POST(req: Request) {
     // A shootout that has run out plays out now, before anything else is decided.
     await settleShootouts(first.id);
     if (action === "shoot") {
-            const h0 = await prisma.hunt.findUnique({ where: { id: String(body.id ?? "") }, select: { targetId: true } });
+      const h0 = await prisma.hunt.findUnique({ where: { id: String(body.id ?? "") }, select: { targetId: true } });
       if (h0) await settleShootouts(h0.targetId);
     }
 
@@ -295,7 +298,7 @@ export async function POST(req: Request) {
           where: { hunterId: me.id, targetId: target.id, status: { in: ["searching", "found"] } },
           select: { tier: true }
         });
-        const busy = new Set(open.map((h) => h.tier));
+                const busy = new Set(open.map((h) => h.tier));
         const toHire = chosen.filter((d) => !busy.has(d.key));
         if (toHire.length === 0) {
           throw new Refuse(chosen.length === 1 ? "You already have that detective on that man." : "You already have all three detectives on that man.");
@@ -378,7 +381,7 @@ export async function POST(req: Request) {
         if (isHiddenStaff(shotUser)) throw new Refuse("The trail has gone cold.");
         if (!admin && (await sharesConnection(userId, target.userId))) throw new Refuse(SAME_CONNECTION_MESSAGE);
         if (!admin && isShielded(target, now)) throw new Refuse("That player is under protection.");
-                if (!admin && me.crewId && target.crewId === me.crewId) throw new Refuse("He is in your own crew. You can't shoot your own. If you want him dead, betray him from the Crew page.");
+        if (!admin && me.crewId && target.crewId === me.crewId) throw new Refuse("He is in your own crew. You can't shoot your own. If you want him dead, betray him from the Crew page.");
         // Holed up in a safe house: nobody can get to him in there.
         if (!admin && inSafeHouse(target, now.getTime())) throw new Refuse(`${target.username} is lying low in a safe house. Nobody can get to him in there.`);
 
@@ -435,7 +438,7 @@ export async function POST(req: Request) {
           if (me.bullets < cost) throw new Refuse(`You need ${cost.toLocaleString("en-GB")} bullets for that and only have ${me.bullets.toLocaleString("en-GB")}.`);
           // Spent whether he dies or not.
           const spent = await tx.player.updateMany({
-            where: { id: me.id, bullets: { gte: cost } },
+                        where: { id: me.id, bullets: { gte: cost } },
             data: { bullets: { decrement: cost } }
           });
           if (spent.count !== 1) throw new Refuse("You do not have that many bullets.");
