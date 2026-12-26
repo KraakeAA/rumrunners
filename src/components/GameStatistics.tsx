@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import StatisticsApp from "@/components/StatisticsApp";
+import { useGame } from "@/components/GameContext";
+import { useIsApp } from "@/lib/useIsApp";
 
 type Stats = {
   takenAt: string;
@@ -72,6 +75,12 @@ function Row({ label, value, sub }: { label: string; value: ReactNode; sub?: boo
 }
 
 export default function GameStatistics() {
+  const { go } = useGame();
+  const isApp = useIsApp();
+  return isApp ? <StatisticsApp onBack={() => go("Home")} /> : <StatisticsPage />;
+}
+
+function StatisticsPage() {
   const [s, setS] = useState<Stats | null>(null);
   const [error, setError] = useState("");
 
