@@ -630,19 +630,6 @@ export default function EscrowApp({ onBack }: { onBack?: () => void }) {
       <style>{CSS}</style>
       {header("Escrow", "Safe trades between players", onBack)}
 
-      <div className="ea-hero">
-        <div className="em">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#e4c482" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z" />
-            <path d="M8.5 12l2.5 2.5L16 9.5" strokeLinecap="round" />
-          </svg>
-        </div>
-        <div>
-          <h2>Trade with a trusted agent</h2>
-          <p>The agent holds both offers and hands over only when you both agree. {data.feePercent}% transfer fee on cash.</p>
-        </div>
-      </div>
-
       <div className="ea-body">
         {invites.length > 0 && (
           <>
