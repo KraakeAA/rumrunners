@@ -1,5 +1,5 @@
-import SafeHouse from "@/components/SafeHouse";
+import SafeHouseRoute from "@/components/SafeHouseRoute";
 
 export default function Page() {
-  return <SafeHouse />;
+  return <SafeHouseRoute />;
 }
