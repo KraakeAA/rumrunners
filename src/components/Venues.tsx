@@ -14,6 +14,7 @@ import { RaidBannerView, raidClock, useRaid } from "@/components/RaidBanner";
 import { useIsApp } from "@/lib/useIsApp";
 import { AppCityCard, CityCarousel, type AppTile } from "@/components/CityApp";
 import CasinoManageApp from "@/components/CasinoManageApp";
+import CasinoBuyApp from "@/components/CasinoBuyApp";
 import { FreeChipsBanner, FreeChipsOwnerPanel, useFreeChips } from "@/components/FreeChips";
 import PlayingNow from "@/components/PlayingNow";
 import { useCasinoHere } from "@/lib/useCasinoHere";
