@@ -6,6 +6,7 @@ import { useGame } from "@/components/GameContext";
 
 import AdminSection from "@/components/AdminSection";
 import ReferralAdmin from "@/components/ReferralAdmin";
+import AnnounceAdmin from "@/components/AnnounceAdmin";
 import BanAppeals from "@/components/BanAppeals";
 import AutoTheftSection from "@/components/AutoTheft";
 import BankSection from "@/components/BankSection";
@@ -27,6 +28,7 @@ import { useIsApp } from "@/lib/useIsApp";
 import OrganisedCrimeSection from "@/components/OrganisedCrime";
 import SendLetterSection from "@/components/SendLetter";
 import WhackSection from "@/components/WhackSection";
+import WhackApp from "@/components/WhackApp";
 import { TravelSection } from "@/components/Travel";
 import TravelApp from "@/components/TravelApp";
 import { BulletFactorySection } from "@/components/Venues";
@@ -88,6 +90,7 @@ export default function GameRoute({ page, tab }: { page: GamePage; tab?: GoldTab
         <AdminSection staff={g.staffLevel} />
         <BanAppeals />
         {g.staffLevel >= 3 && <ReferralAdmin />}
+        {g.staffLevel >= 3 && <AnnounceAdmin />}
       </>
     );
   }
@@ -145,6 +148,7 @@ export default function GameRoute({ page, tab }: { page: GamePage; tab?: GoldTab
     if (isApp) return <TravelApp onArrive={g.setCurrentCity} isAdmin={g.isAdmin} onChanged={g.refresh} />;
     return <TravelSection onArrive={g.setCurrentCity} isAdmin={g.isAdmin} onChanged={g.refresh} />;
   }
+  if (isApp) return <WhackApp onCash={g.setMoney} isAdmin={g.isAdmin} onBack={() => g.go("Home")} onTravel={() => g.go("Travel")} />;
   return (
     <>
       <TesterKit />
