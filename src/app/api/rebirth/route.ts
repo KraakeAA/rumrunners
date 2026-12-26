@@ -202,6 +202,13 @@ export async function POST(req: Request) {
           jailReason: sewerKeep ? me.jailReason : null,
           jailSecurity: sewerKeep ? me.jailSecurity : 1,
           selfBustUsed: sewerKeep,
+          // Safe House time starts fresh with the new life.
+          safeEnteredAt: null,
+          safeUntil: null,
+          safeDay: null,
+          safeUsedMs: 0,
+          safeLastIn: null,
+          safeLastOut: null,
           bustWins: 0,
           bustFails: 0,
           bustStreak: 0,
