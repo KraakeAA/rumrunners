@@ -74,6 +74,7 @@ async function refundOne(tx: Tx, playerId: string, stake: number, city: string, 
 
 const kindLabel = (kind: string) =>
   kind === "cash" ? "Cash" : kind === "gold" ? "Gold" : kind === "casino" ? "Casino" : kind === "statement" ? "Statement" : "Car";
+
 // ---------- reading ----------
 
 export async function GET() {
@@ -110,7 +111,7 @@ export async function GET() {
         .flatMap((c) => {
           const m = carModel(c.model);
           // The birthday car is a present and can't be traded, so it isn't offered here.
-          return m && !m.birthday ? [{ id: c.id, name: m.name, plate: c.plate, city: c.city }] : [];
+          return m && !m.birthday && !m.bound ? [{ id: c.id, name: m.name, plate: c.plate, city: c.city }] : [];
         }),
       casinos: casinoRows.map((c) => ({ id: c.id, name: `${casinoDef(c.game).label} in ${c.city}` })),
       statements: statementRows.map((x) => ({ id: x.id, name: `Witness statement (${x.opened ? "opened" : "closed"}): ${x.victimName}, ${x.city}` })),
@@ -147,8 +148,7 @@ export async function GET() {
 async function complete(tx: Tx, escrowId: string) {
   const e = await tx.escrow.findUnique({ where: { id: escrowId }, include: { items: true } });
   if (!e) throw new Refuse("That escrow has gone.");
-
-  const a = await tx.player.findUnique({ where: { id: e.aId } });
+    const a = await tx.player.findUnique({ where: { id: e.aId } });
   const b = await tx.player.findUnique({ where: { id: e.bId } });
   if (!a || !b) throw new Refuse("One of you can no longer be found.");
   if (a.health <= 0 || b.health <= 0) throw new Refuse("Both of you need to be alive to finish the trade.");
@@ -297,7 +297,7 @@ export async function POST(req: Request) {
       if (e.expiresAt && e.expiresAt.getTime() <= Date.now()) {
         await cancelEscrow(tx, id);
         return "That escrow ran out of time and was cancelled. Everything has gone back to its owner.";
-      }
+              }
 
       const mineIsA = e.aId === me.id;
       const otherName = mineIsA ? e.bName : e.aName;
@@ -357,6 +357,7 @@ export async function POST(req: Request) {
           const model = car ? carModel(car.model) : undefined;
           if (!car || !model) throw new Refuse("Choose one of your cars.");
           if (model.birthday) throw new Refuse("The birthday car is a present. It can't be traded.");
+          if (model.bound) throw new Refuse("A Racket Pass car belongs to your account. It can't be traded.");
           if (car.shipArrivesAt && car.shipArrivesAt.getTime() > Date.now()) {
             throw new Refuse("That car is still on a train. Wait for it to arrive.");
           }
