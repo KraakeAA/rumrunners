@@ -38,6 +38,11 @@ export async function ensureVenues() {
     where: { ownerId: { not: null }, maxBet: { lt: MIN_OWNER_MAX_BET } },
     data: { maxBet: MIN_OWNER_MAX_BET }
   });
+  // A factory still held by a dead player goes back on the market (one held for an escrow trade is left alone).
+  await prisma.bulletFactory.updateMany({
+    where: { ownerId: { not: null }, escrowId: null, owner: { is: { health: { lte: 0 } } } },
+    data: { ownerId: null, stock: 0, pricePerBullet: FACTORY.defaultPrice, totalProduced: 0, revenue: 0, meltEarned: 0, lastProducedAt: new Date() }
+  });
   // An unowned factory holds no bullets.
   await prisma.bulletFactory.updateMany({ where: { ownerId: null, stock: { gt: 0 } }, data: { stock: 0 } });
   await prisma.bulletFactory.createMany({
@@ -103,7 +108,7 @@ export async function loadVenueData(playerId: string): Promise<VenueData | null>
   }
 
   const me = await prisma.player.findUnique({
-    where: { id: playerId },
+        where: { id: playerId },
     select: { money: true, bullets: true, currentCity: true }
   });
   if (!me) return null;
