@@ -134,6 +134,7 @@ export async function GET() {
         rankLevel: true,
         updatedAt: true,
         onlineSince: true,
+        bornAt: true,
         isNpc: true,
         incognito: true,
         user: { select: { isAdmin: true, staffRole: true } }
@@ -147,7 +148,8 @@ export async function GET() {
     // online (since they last signed in) comes first, so the order stays put instead of shuffling as people play.
     const pin = (p: (typeof players)[number]) =>
       p.user.isAdmin && p.user.staffRole === "HEAD_ADMIN" ? 0 : p.user.isAdmin ? 1 : p.user.staffRole === "MODERATOR" ? 2 : 3;
-    const since = (p: (typeof players)[number]) => (p.onlineSince ?? p.updatedAt).getTime();
+    // A revived name starts again at the bottom: its new life counts from when it was reborn.
+    const since = (p: (typeof players)[number]) => Math.max((p.onlineSince ?? p.updatedAt).getTime(), p.bornAt.getTime());
     players.sort(
       (a, b) => pin(a) - pin(b) || since(a) - since(b) || a.username.localeCompare(b.username)
     );
