@@ -10,7 +10,7 @@ import { maxEnergyFor } from "@/lib/game";
 class Refuse extends Error {}
 
 async function view(playerId: string) {
-  const me = await prisma.player.findUnique({ where: { id: playerId }, select: { gold: true, rankLevel: true } });
+  const me = await prisma.player.findUnique({ where: { id: playerId }, select: { gold: true, rankLevel: true, energy: true } });
   const rows = await prisma.brothelVisit.findMany({ where: { playerId } });
   const now = Date.now();
   const half = rows.find((r) => r.key === HALF_TIMERS_KEY);
@@ -18,6 +18,7 @@ async function view(playerId: string) {
   const jail = rows.find((r) => r.key === JAIL_HALF_KEY);
   return {
     gold: me?.gold ?? 0,
+    energyFull: (me?.energy ?? 0) >= maxEnergyFor(me?.rankLevel ?? 1),
     halfMs: half ? Math.max(0, half.readyAt.getTime() - now) : 0,
     gymMs: gym ? Math.max(0, gym.readyAt.getTime() - now) : 0,
     jailMs: jail ? Math.max(0, jail.readyAt.getTime() - now) : 0,
