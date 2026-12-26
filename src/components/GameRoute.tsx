@@ -11,6 +11,7 @@ import AutoTheftSection from "@/components/AutoTheft";
 import BankSection from "@/components/BankSection";
 import BankApp from "@/components/BankApp";
 import CrewSection from "@/components/CrewSection";
+import EscrowApp from "@/components/EscrowApp";
 import EscrowSection from "@/components/EscrowSection";
 import GoldHub, { GoldTabs, type GoldTab } from "@/components/GoldHub";
 import GoldMarketplace from "@/components/GoldMarketplace";
@@ -84,7 +85,7 @@ export default function GameRoute({ page, tab }: { page: GamePage; tab?: GoldTab
   if (page === "Bullet Factory") {
     return <BulletFactorySection onCash={g.setMoney} onBullets={g.setBullets} />;
   }
-    if (page === "Admin") {
+  if (page === "Admin") {
     if (g.staffLevel < 2) return null;
     return (
       <>
@@ -112,7 +113,7 @@ export default function GameRoute({ page, tab }: { page: GamePage; tab?: GoldTab
   if (page === "Send Letter") {
     return <SendLetterSection key={g.letterTo} initialTo={g.letterTo} quote={g.letterQuote} />;
   }
-  if (page === "Escrow") return <EscrowSection onCash={g.setMoney} onGold={g.setGold} />;
+  if (page === "Escrow") return isApp ? <EscrowApp onBack={() => g.go("Home")} /> : <EscrowSection onCash={g.setMoney} onGold={g.setGold} />;
   if (page === "Gymnasium") {
     if (isApp) return <GymApp onEnergy={g.setEnergy} onLevels={g.onTrainingLevels} />;
     return <GymnasiumSection onEnergy={g.setEnergy} onLevels={g.onTrainingLevels} />;
