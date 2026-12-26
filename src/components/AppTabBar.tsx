@@ -147,13 +147,18 @@ export default function AppTabBar() {
       pressMenuButton();
       return;
     }
+    // Chat opens over the page you are on, like the tab in the phone browser, so you can keep playing underneath.
+    if (key === "chat" && pathname !== "/chat") {
+      window.dispatchEvent(new Event("rr-open-chat"));
+      return;
+    }
     if (menuIsOpen()) pressMenuButton();
     if (key === "chat") setChatOpen(true); // clear the glow straight away
     // Tapping the mailbox tab while already in the mailbox (say, writing a reply) takes you back to the list.
     if (key === "mailbox") window.dispatchEvent(new Event("rr-mailbox-home"));
     if (href !== pathname) router.push(href);
   }
-    return (
+      return (
     <>
       <style>{`
         .rr-app-bar { display: none; }
