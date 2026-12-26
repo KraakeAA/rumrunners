@@ -91,6 +91,9 @@ export async function wipeEverything(opts: { wipeGold: boolean }): Promise<WipeC
 
       // 3. Players' belongings and progress. Admins' are left alone.
       const cars = await tx.car.deleteMany({ where: { ownerId: player } });
+      // Garages kept on old names are gone too (admins' are left alone).
+      const adminUserIds = (await tx.user.findMany({ where: { isAdmin: true }, select: { id: true } })).map((u) => u.id);
+      await tx.pastLife.updateMany({ where: { userId: { notIn: adminUserIds } }, data: { garageSlots: 0, garageCars: Prisma.DbNull } });
       await tx.inventoryItem.deleteMany({ where: { playerId: player } }); // guns, protection, found items and anything else from the Store
       await tx.statement.deleteMany({ where: { ownerId: player } });
       await tx.playerRacket.deleteMany({ where: { playerId: player } });
