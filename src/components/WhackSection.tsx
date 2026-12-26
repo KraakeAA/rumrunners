@@ -102,7 +102,7 @@ const label: CSSProperties = { fontSize: 9, letterSpacing: 1.2, textTransform: "
 const value: CSSProperties = { fontFamily: "Georgia, serif", fontSize: 13, color: "#f7efdb", marginTop: 1 };
 
 // If someone with no crew behind him is shot at, it is a two minute shootout. This is the answer he has ready if he is not around.
-function ShootoutPref() {
+export function ShootoutPref() {
   const [pref, setPref] = useState<{ mode: "run" | "fire"; pct: number } | null>(null);
   useEffect(() => {
     fetch("/api/shootout", { cache: "no-store" })
@@ -168,7 +168,7 @@ export default function WhackSection({
       if (!res.ok) {
         setError(String(d.error ?? "The detectives could not be reached."));
         return;
-      }
+              }
       setData(d);
     } catch {
       setError("Unable to connect. Please try again.");
@@ -338,7 +338,7 @@ export default function WhackSection({
               key={t}
               type="button"
               onClick={() => setTab(t)}
-              style={{
+                            style={{
                 flex: 1,
                 padding: "6px 4px",
                 fontFamily: "Georgia, serif",
