@@ -2,12 +2,16 @@
 
 import { Fragment, useCallback, useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
+import UsersOnlineApp from "@/components/UsersOnlineApp";
+import { useGame } from "@/components/GameContext";
+import { useIsApp } from "@/lib/useIsApp";
 
 type OnlinePlayer = {
   username: string;
   rank: string;
   rankLevel: number;
   updatedAt: string;
+  idle?: boolean; // not on right now, but still on the list
   isAdmin?: boolean;
   staffRole?: string;
   isNpc?: boolean;
@@ -56,7 +60,13 @@ const box: CSSProperties = {
   lineHeight: 1.5
 };
 
-export default function UsersOnlinePage() {
+export default function UsersOnlineRoute() {
+  const { go } = useGame();
+  const isApp = useIsApp();
+  return isApp ? <UsersOnlineApp onBack={() => go("Home")} /> : <UsersOnlinePage />;
+}
+
+function UsersOnlinePage() {
   const [players, setPlayers] = useState<OnlinePlayer[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -116,8 +126,9 @@ export default function UsersOnlinePage() {
                   {index > 0 && <span style={{ color: "#8a8470" }}> - </span>}
                   <Link
                     href={`/profile/${encodeURIComponent(player.username)}`}
-                    title={roleOf(player) !== "user" ? ROLE_TITLE[roleOf(player)] : `${player.rank} (${player.rankLevel})`}
+                    title={`${roleOf(player) !== "user" ? ROLE_TITLE[roleOf(player)] : `${player.rank} (${player.rankLevel})`}${player.idle ? " (idle)" : ""}`}
                     style={{
+                      opacity: player.idle ? 0.55 : 1,
                       color: player.friend && roleOf(player) === "user" ? FRIEND_COLOUR : player.glow && roleOf(player) === "user" ? GLOW_COLOUR : ROLE_COLOUR[roleOf(player)],
                       fontWeight: (roleOf(player) !== "user" && roleOf(player) !== "npc") || player.friend || (player.glow && roleOf(player) === "user") ? 700 : 400,
                       textShadow: player.glow && roleOf(player) === "user" ? GLOW_SHADOW : undefined,
@@ -135,7 +146,7 @@ export default function UsersOnlinePage() {
         </div>
 
         <div style={{ ...box, textAlign: "center", padding: "5px 10px" }}>
-          <strong>Total:</strong> {players.length}
+          <strong>Total:</strong> {players.length}{players.some((p) => p.idle) ? ` (${players.filter((p) => p.idle).length} idle)` : ""}
         </div>
 
         <div
@@ -157,6 +168,7 @@ export default function UsersOnlinePage() {
           <span style={{ color: FRIEND_COLOUR, fontWeight: 700 }}>Friend</span>
           <span style={{ color: GLOW_COLOUR, fontWeight: 700, textShadow: GLOW_SHADOW }}>Racket Pass</span>
           <span style={{ color: ROLE_COLOUR.user }}>Player</span>
+          <span style={{ color: ROLE_COLOUR.user, opacity: 0.55 }}>Idle</span>
           {showNpc && <span style={{ color: ROLE_COLOUR.npc, fontStyle: "italic" }}>NPC</span>}
         </div>
 
