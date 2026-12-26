@@ -163,7 +163,7 @@ export async function passView(playerId: string, rankLevel: number, opts: { noti
 // When a player reaches a new tier, one message goes to their inbox listing what is waiting for them.
 // Only the request that moves "notified" on sends it, so two at once can't send it twice.
 async function tellNewTier(playerId: string, row: { id: string; notified: number; gold: boolean }, tier: number) {
-  if (tier <= row.notified) return;
+    if (tier <= row.notified) return;
   const moved = await prisma.passProgress.updateMany({ where: { id: row.id, notified: row.notified }, data: { notified: tier } });
   if (moved.count !== 1) return;
   const from = row.notified + 1;
@@ -274,6 +274,15 @@ export async function regrantAfterWipe(tx: Prisma.TransactionClient, keep: strin
     select: { playerId: true, key: true }
   });
   for (const r of rows) await handOver(tx, r.playerId, r.key as UnlockKey, "London");
+}
+
+// A new life after dying: this one player's permanent cars and protection are handed back.
+export async function regrantFor(tx: Prisma.TransactionClient, playerId: string, city = "London") {
+  const rows = await tx.passUnlock.findMany({
+    where: { playerId, key: { in: (Object.keys(UNLOCKS) as UnlockKey[]).filter((k) => UNLOCKS[k].car || UNLOCKS[k].protection) } },
+    select: { key: true }
+  });
+  for (const r of rows) await handOver(tx, playerId, r.key as UnlockKey, city);
 }
 
 export async function hasUnlock(db: Db, playerId: string, key: UnlockKey): Promise<boolean> {
