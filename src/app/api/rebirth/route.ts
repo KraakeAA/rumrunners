@@ -81,6 +81,9 @@ export async function POST(req: Request) {
         throw new Refuse("Choose a new name or revive an old one.");
       }
 
+      // Reviving the same name that just died keeps the garage: its cars and its space. A new name starts with none.
+      const keepGarage = mode === "revive" && newName.toLowerCase() === me.username.toLowerCase();
+
       // Any trade in progress is called off and the other side gets their goods back.
       await cancelEscrowsFor(tx, me.id);
 
@@ -124,7 +127,7 @@ export async function POST(req: Request) {
 
       // Wipe everything the old life owned.
       await tx.inventoryItem.deleteMany({ where: { playerId: me.id } });
-      await tx.car.deleteMany({ where: { ownerId: me.id } });
+      await tx.car.deleteMany({ where: { ownerId: me.id, ...(keepGarage ? { garaged: false } : {}) } });
       await tx.playerRacket.deleteMany({ where: { playerId: me.id } });
       await tx.crimeLog.deleteMany({ where: { playerId: me.id } });
       await tx.casinoLog.deleteMany({ where: { playerId: me.id } });
@@ -214,7 +217,7 @@ export async function POST(req: Request) {
           bustStreak: 0,
           bustBest: 0,
           bustWorst: 0,
-          garageSlots: 0,
+          garageSlots: keepGarage ? me.garageSlots : 0,
           cargo: Prisma.DbNull,
           cargoFrom: Prisma.DbNull,
           boozeStock: Prisma.DbNull,
