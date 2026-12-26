@@ -11,6 +11,7 @@ import SearchSection from "@/components/SearchSection";
 import StoreApp from "@/components/StoreApp";
 import StoreSection from "@/components/Store";
 import SmuggleSection from "@/components/Smuggling";
+import SmugglingApp from "@/components/SmugglingApp";
 import CarsPage from "@/components/CarsPage";
 import { useGame } from "@/components/GameContext";
 import { useIsApp } from "@/lib/useIsApp";
@@ -35,6 +36,6 @@ export default function CashRoute({ page }: { page: CashPage }) {
   if (page === "Hospital") return isApp ? <HospitalApp onCash={setMoney} /> : <HospitalSection onCash={setMoney} />;
   if (page === "Rackets") return isApp ? <RacketsApp onCash={setMoney} onBack={() => go("Home")} /> : <RacketsSection onCash={setMoney} />;
   if (page === "Search") return <SearchSection onCash={setMoney} />;
-  if (page === "Smuggling") return <SmuggleSection onCash={setMoney} />;
+  if (page === "Smuggling") return isApp ? <SmugglingApp onCash={setMoney} onBack={() => go("Home")} /> : <SmuggleSection onCash={setMoney} />;
   return isApp ? <StoreApp onCash={setMoney} /> : <StoreSection onCash={setMoney} />;
 }
