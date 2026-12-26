@@ -425,10 +425,6 @@ export default async function PlayerProfile({
             <div style={value}>{shownRank}</div>
           </div>
           <div style={row}>
-            <div style={label}>Last Seen:</div>
-            <div style={value}>{hidden ? "Some time ago" : lastSeen(status === "idle" ? (player.lastActive ?? player.updatedAt) : player.updatedAt, online)}</div>
-          </div>
-          <div style={row}>
             <div style={label}>Messages:</div>
             <div style={value}>{messages.toLocaleString("en-GB")}</div>
           </div>
