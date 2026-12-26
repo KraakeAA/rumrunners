@@ -1219,7 +1219,7 @@ export default function ChatSection({ height, onClose, glass = false }: { height
                   <button key={f.username} type="button" onClick={() => switchTo("friends", f.username)}>
                     <span style={{ width: 8, height: 8, borderRadius: "50%", flexShrink: 0, background: f.dead ? "#8b4a4a" : f.online ? "#5fd37a" : "#6b7068" }} />
                     <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", color: "#f0903a", fontWeight: 700 }}>{f.username}</span>
-                    <span style={{ fontSize: 10, color: "#a89a6d" }}>{f.dead ? "dead" : f.online ? "online" : "offline"}</span>
+                    <span style={{ fontSize: 10, color: "#a89a6d" }}>{f.dead ? "dead" : f.online ? "online" : "idle"}</span>
                     {unread && <span className="rr-cv-badge friend">new</span>}
                   </button>
                 );
