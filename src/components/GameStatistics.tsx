@@ -145,14 +145,12 @@ export default function GameStatistics() {
           <Row sub label="Alive:" value={`${n(s.players.alive)} (${pc(s.players.alive, s.players.total)} of players)`} />
           <Row sub label="Dead:" value={`${n(s.players.dead)} (${pc(s.players.dead, s.players.total)} of players)`} />
           <Row label="Most players online this round:" value={n(s.site.peakOnline)} />
-          <Row label="Players online in the past 24 hours:" value={n(s.site.online24h)} />
           <Row label="Registrations in the past 24 hours:" value={n(s.site.registered24h)} />
           <Row label="Deaths in the past 24 hours:" value={n(s.site.deaths24h)} />
         </tbody>
       </table>
       </div>
-
-      <Block title="Staff">
+            <Block title="Staff">
         <div style={{ border: "1px solid #6b5d3a", borderTop: 0, background: "#1f2a25", padding: 8 }}>
           <div style={{ textAlign: "center", fontSize: 14, marginBottom: 8 }}>
             <strong>Staff</strong> ({staffCrews.length}/{MAX_STAFF_CREWS} total)
