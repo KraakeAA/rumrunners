@@ -276,10 +276,10 @@ export async function regrantAfterWipe(tx: Prisma.TransactionClient, keep: strin
   for (const r of rows) await handOver(tx, r.playerId, r.key as UnlockKey, "London");
 }
 
-// A new life after dying: this one player's permanent cars and protection are handed back.
+// A new life after dying: this one player's permanent cars are handed back. The Armoured Limousine is a one-off and is not.
 export async function regrantFor(tx: Prisma.TransactionClient, playerId: string, city = "London") {
   const rows = await tx.passUnlock.findMany({
-    where: { playerId, key: { in: (Object.keys(UNLOCKS) as UnlockKey[]).filter((k) => UNLOCKS[k].car || UNLOCKS[k].protection) } },
+      where: { playerId, key: { in: (Object.keys(UNLOCKS) as UnlockKey[]).filter((k) => UNLOCKS[k].car) } },
     select: { key: true }
   });
   for (const r of rows) await handOver(tx, playerId, r.key as UnlockKey, city);
