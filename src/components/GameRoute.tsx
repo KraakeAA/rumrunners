@@ -33,6 +33,7 @@ import { TravelSection } from "@/components/Travel";
 import TravelApp from "@/components/TravelApp";
 import { BulletFactorySection } from "@/components/Venues";
 import StockMarketSection from "@/components/StockMarket";
+import StockMarketApp from "@/components/StockMarketApp";
 
 export type GamePage =
   | "Admin"
@@ -79,11 +80,11 @@ export default function GameRoute({ page, tab }: { page: GamePage; tab?: GoldTab
       />
     );
   }
-  if (page === "Stock Market") return <StockMarketSection onCash={g.setMoney} />;
+  if (page === "Stock Market") return isApp ? <StockMarketApp onCash={g.setMoney} /> : <StockMarketSection onCash={g.setMoney} />;
   if (page === "Bullet Factory") {
     return <BulletFactorySection onCash={g.setMoney} onBullets={g.setBullets} />;
   }
-  if (page === "Admin") {
+    if (page === "Admin") {
     if (g.staffLevel < 2) return null;
     return (
       <>
