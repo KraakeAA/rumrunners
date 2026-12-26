@@ -255,7 +255,7 @@ export function FriendsApp() {
               <div className="pt-n">{f.username}</div>
               <div className="pt-s">Tap for options</div>
             </div>
-            <span className={`pt-st ${f.dead ? "r" : f.online ? "g" : "o"}`}>{f.dead ? "DEAD" : f.online ? "ONLINE" : "OFFLINE"}</span>
+            <span className={`pt-st ${f.dead ? "r" : f.online ? "g" : "o"}`}>{f.dead ? "DEAD" : f.online ? "ONLINE" : "IDLE"}</span>
           </button>
         ))}
         {sent.map((f) => (
