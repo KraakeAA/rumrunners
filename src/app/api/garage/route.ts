@@ -288,3 +288,135 @@ export async function POST(req: Request) {
             nextCargo = cargoOf(player.cargo);
             nextFrom = cargoFromOf(player.cargoFrom);
           }
+                    await tx.car.update({ where: { id: car.id }, data: { cargo: {} } });
+          await tx.player.update({
+            where: { id: player.id },
+            data: { equippedCarId: car.id, cargo: nextCargo, cargoFrom: nextFrom },
+          });
+        }
+        return { message: `Your ${model.name} [${car.plate}] is equipped. It is the car you drive, smuggle in and take on jobs.` };
+      }
+
+      if (action === "sell") {
+        if (inTransit) throw new Error("IN_TRANSIT");
+        const price = sellValue(model, car.damage, currentHeat(car.heat, car.heatAt, now.getTime()));
+        const gone = await tx.car.deleteMany({ where: { id: car.id, ownerId: player.id, escrowId: null } });
+        if (gone.count !== 1) throw new Error("NO_CAR");
+        await tx.player.update({
+          where: { id: player.id },
+          data: {
+            money: { increment: price },
+            ...(player.equippedCarId === car.id ? { equippedCarId: null } : {}),
+          },
+        });
+        return { sold: price, message: `You sold the ${model.name} [${car.plate}] for £${price.toLocaleString("en-GB")}.` };
+      }
+            if (action === "drop") {
+        // Abandon the car for good. It can't be dropped while it is being used in a trade.
+        await tx.car.delete({ where: { id: car.id } });
+        if (player.equippedCarId === car.id) await tx.player.update({ where: { id: player.id }, data: { equippedCarId: null } });
+        return { message: `You dumped the ${model.name} [${car.plate}] and walked away.` };
+      }
+
+      if (action === "plate") {
+        if (block) throw new Error(block);
+                const paid = await tx.player.updateMany({
+          where: { id: player.id, money: { gte: PLATE_COST } },
+          data: { money: { decrement: PLATE_COST } },
+        });
+        if (paid.count !== 1) throw new Error("INSUFFICIENT_FUNDS");
+
+        // A false plate never shows the city the car was stolen in, and the car goes green.
+        const plate = makeFalsePlate(car.originCity, car.plate);
+        await tx.car.update({
+          where: { id: car.id },
+          data: { plate, heat: 0, heatAt: now, plateChanged: true },
+        });
+        return { plate, message: `Your ${model.name} now carries the plate ${plate}. It is off the radar.` };
+      }
+
+      if (action === "ship") {
+        if (inTransit) throw new Error("IN_TRANSIT");
+        if (!SHIP_CITIES.includes(destination)) throw new Error("BAD_CITY");
+        if (destination === car.city) throw new Error("ALREADY_THERE");
+        // A car with booze in its boot can't go by rail freight: sell the crates first (or drive it there yourself).
+        const aboard = player.equippedCarId === car.id ? cargoOf(player.cargo) : stashOf(car.cargo).cargo;
+        if (cargoTotal(aboard) > 0) throw new Error("LOADED_SHIP");
+        const fee = shipCost(model.price);
+        const paid = await tx.player.updateMany({
+          where: { id: player.id, money: { gte: fee } },
+          data: { money: { decrement: fee } },
+        });
+        if (paid.count !== 1) throw new Error("INSUFFICIENT_FUNDS");
+        await tx.car.update({
+          where: { id: car.id },
+          data: {
+            city: destination,
+            // Back to where it was stolen: red at once. First trip away on stolen plates: amber.
+            // A plated car otherwise keeps the heat it has.
+            ...(car.plateChanged
+              ? {}
+              : destination === car.originCity
+                ? { heat: MAX_HEAT, heatAt: now }
+                : { heat: AMBER_HEAT, heatAt: now }),
+            hasShipped: true,
+            shipArrivesAt: new Date(now.getTime() + SHIP_MINUTES * 60_000),
+          },
+        });
+        return {
+          message: `Your ${model.name} [${car.plate}] is on its way to ${destination} for £${fee.toLocaleString("en-GB")}. It arrives in ${SHIP_MINUTES} minutes.`,
+        };
+      }
+
+      if (car.damage <= 0) throw new Error("NOT_DAMAGED");
+      if (block) throw new Error(block);
+      const cost = repairCost(car.damage, model.tier);
+      const paid = await tx.player.updateMany({
+        where: { id: player.id, money: { gte: cost } },
+        data: { money: { decrement: cost } },
+      });
+      if (paid.count !== 1) throw new Error("INSUFFICIENT_FUNDS");
+
+      await tx.car.update({ where: { id: car.id }, data: { damage: 0 } });
+      return { message: `Your ${model.name} is as good as new. Repairs cost £${cost.toLocaleString("en-GB")}.` };
+    });
+
+    const player = await prisma.player.findUnique({
+      where: { userId },
+      select: { money: true },
+    });
+
+    return NextResponse.json({ ok: true, money: player?.money ?? 0, ...result, notices });
+  } catch (error) {
+    const m = error instanceof Error ? error.message : "";
+    const map: Record<string, [string, number]> = {
+      NO_CAR: ["You do not own that car.", 400],
+      INSUFFICIENT_FUNDS: ["You do not have enough cash.", 400],
+      NOT_DAMAGED: ["That car is not damaged.", 400],
+      BAD_CITY: ["Choose a city to ship it to.", 400],
+      IN_TRANSIT: ["That car is still on its way. Wait for it to arrive.", 400],
+      NOT_SHIPPED: ["Ship the car out of the city it was stolen in first. Only then can it go in the garage.", 400],
+      ALREADY_GARAGED: ["That car is already in the garage.", 400],
+      NOT_GARAGED: ["That car is not in the garage.", 400],
+      GARAGED: ["That car is in the garage. Take it out first.", 400],
+      EQUIPPED: ["Put that car away first. You can't garage the car you are driving.", 400],
+      NO_GARAGE: ["You don't have a garage yet. Buy garage space in the Store.", 400],
+      GARAGE_FULL: ["You have no more space in your garage. Buy more garage space in the Store, or take a car out first.", 400],
+      HOLD_FULL: [`You have no more space on your car list (${MAX_HELD_CARS} cars). Sell, drop or garage a car to make room before you take one out of the garage.`, 400],
+      NOT_SHIPPED_SELL: ["This car needs shipping first. You can only sell a car once it has been shipped out of the city it was stolen in.", 400],
+      FAVOURITE: ["That car is starred. Take the star off first.", 400],
+      LOADED: ["That car has booze in its boot. Sell the crates first.", 400],
+      LOADED_SHIP: ["That car has booze in its boot, and the railway won't carry it. Sell the crates first, or drive it there yourself.", 400],
+      IN_JOB: ["That car is lined up for an organised crime job. Leave the job first.", 400],
+      AT_ORIGIN: ["You can't do that in the city the car was stolen in. Ship it to another city first.", 400],
+      NOT_HERE: ["You need to be in the same city as the car. Travel there first.", 400],
+      ALREADY_THERE: ["That car is already in that city.", 400],
+      PLAYER_NOT_FOUND: ["Player not found.", 404],
+    };
+    if (map[m]) {
+      return NextResponse.json({ error: map[m][0] }, { status: map[m][1] });
+    }
+    console.error("Garage job failed:", error);
+    return NextResponse.json({ error: "That could not be completed." }, { status: 500 });
+  }
+}
