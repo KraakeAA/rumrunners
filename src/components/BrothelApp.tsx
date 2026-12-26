@@ -23,7 +23,7 @@ type Girl = {
   button: string;
   readyInMs: number;
 };
-type Data = { gold: number; halfMs?: number; gymMs?: number; jailMs?: number; hostesses: Girl[] };
+type Data = { gold: number; energyFull?: boolean; halfMs?: number; gymMs?: number; jailMs?: number; hostesses: Girl[] };
 
 // Where each lady sits in the room picture: the middle of her head, as a percentage across and down the picture.
 const SPOTS: Record<string, { x: number; y: number }> = {
@@ -213,7 +213,7 @@ export default function BrothelApp({ onBack }: { onBack?: () => void }) {
         const who = data?.hostesses.find((g) => g.key === key)?.name ?? "";
         setScene({ name: who, text: body.message || "" });
         fetchedAt.current = Date.now();
-        setData({ gold: body.gold, halfMs: body.halfMs, gymMs: body.gymMs, jailMs: body.jailMs, hostesses: body.hostesses });
+        setData({ gold: body.gold, energyFull: body.energyFull, halfMs: body.halfMs, gymMs: body.gymMs, jailMs: body.jailMs, hostesses: body.hostesses });
         if (typeof body.gold === "number") setGold(body.gold);
       } else {
         setToast(body.error || "That could not be completed.");
@@ -224,6 +224,35 @@ export default function BrothelApp({ onBack }: { onBack?: () => void }) {
       setToast("Unable to connect. Please try again.");
     }
     setBusy(false);
+  }
+
+  // Purchase: look again first, and only start the talk if she can actually be booked. Nobody sits through her lines and is
+  // then turned away. (The server checks again when the gold is taken.)
+  async function start(g: Girl) {
+    if (busy) return;
+    setBusy(true);
+    let d: Data | null = data;
+    try {
+      const res = await fetch("/api/brothel", { cache: "no-store" });
+      const b = await res.json();
+      if (res.ok) {
+        fetchedAt.current = Date.now();
+        setData(b as Data);
+        if (typeof b.gold === "number") setGold(b.gold);
+        d = b as Data;
+      }
+    } catch {
+      // keep what we had; the server still checks at the end
+    }
+    setBusy(false);
+    const fresh = d?.hostesses.find((x) => x.key === g.key) ?? g;
+    if (fresh.readyInMs > 0) setToast(`${g.name} is resting. Come back later.`);
+    else if (d && d.gold < fresh.gold) setToast("You don't have enough gold.");
+    else if (g.key === "violet" && d?.energyFull) setToast("Your energy is already full.");
+    else {
+      setSel(null);
+      setTalk({ key: g.key, i: 0 });
+    }
   }
 
   // Each tap on the dialogue moves on a line. After her last line the gold is taken and the cut scene starts.
@@ -325,10 +354,7 @@ export default function BrothelApp({ onBack }: { onBack?: () => void }) {
                     type="button"
                     className="bra-buy"
                     disabled={busy}
-                    onClick={() => {
-                      setSel(null);
-                      setTalk({ key: girl.key, i: 0 });
-                    }}
+                    onClick={() => start(girl)}
                   >
                     Purchase · {girl.gold}
                     <GoldIcon size={13} />
