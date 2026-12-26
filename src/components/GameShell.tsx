@@ -2560,7 +2560,7 @@ export default function GameShell({
             )
           ) : (
           <>
-            {BANNER_PAGES.has(section) && !(isApp && (section === "Hospital" || section === "Store" || section === "Marketplace")) && (
+            {BANNER_PAGES.has(section) && !(isApp && (section === "Hospital" || section === "Store" || section === "Marketplace" || section === "Escrow")) && (
             <Banner slot={`banners/${slugify(section)}`} />
           )}
           {section === "Home" &&
