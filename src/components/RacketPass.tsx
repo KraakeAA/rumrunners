@@ -279,9 +279,9 @@ function ContractRow({ k, busy, onHandIn }: { k: Contract; busy: boolean; onHand
         </div>
       </div>
       {k.claimed ? (
-        <span style={{ color: "#8fdf9a", fontSize: 18, width: 62, textAlign: "center" }}>✓</span>
+         <span style={{ color: "#8fdf9a", fontSize: 18, width: 74, textAlign: "center" }}>✓</span>
       ) : (
-        <button type="button" disabled={!done || busy} onClick={onHandIn} className={done ? "rp-ready" : undefined} style={{ ...pillButton(done), padding: "5px 10px", fontSize: 12, width: 62 }}>
+        <button type="button" disabled={!done || busy} onClick={onHandIn} className={done ? "rp-ready" : undefined} style={{ ...pillButton(done), padding: "5px 0", fontSize: 12, width: 74, textAlign: "center" }}>
           {done ? "Collect" : "…"}
         </button>
       )}
