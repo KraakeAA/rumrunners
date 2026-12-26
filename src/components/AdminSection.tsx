@@ -766,7 +766,7 @@ export default function AdminSection({ staff = 3 }: { staff?: number }) {
         <div style={{ ...box, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
           <span style={{ minWidth: 0 }}>
             Incognito:{" "}
-            {incognito === null ? "..." : incognito ? "ON (hidden from Users Online, profile shows offline)" : "off"}
+            {incognito === null ? "..." : incognito ? "ON (hidden from Users Online, profile shows idle)" : "off"}
           </span>
           <button type="button" className="button" disabled={incognito === null} onClick={toggleIncognito} style={{ ...btn, flexShrink: 0 }}>
             {incognito ? "Turn off" : "Turn on"}
