@@ -158,12 +158,11 @@ export async function passView(playerId: string, rankLevel: number, opts: { noti
     unlocks: unlocks.map((u) => u.key)
   };
 }
-
 // ---------- Tier-up mail ----------
 // When a player reaches a new tier, one message goes to their inbox listing what is waiting for them.
 // Only the request that moves "notified" on sends it, so two at once can't send it twice.
 async function tellNewTier(playerId: string, row: { id: string; notified: number; gold: boolean }, tier: number) {
-    if (tier <= row.notified) return;
+  if (tier <= row.notified) return;
   const moved = await prisma.passProgress.updateMany({ where: { id: row.id, notified: row.notified }, data: { notified: tier } });
   if (moved.count !== 1) return;
   const from = row.notified + 1;
@@ -267,10 +266,10 @@ async function handOver(tx: Prisma.TransactionClient, playerId: string, key: Unl
   }
 }
 
-// After a game reset: every permanent car and protection is handed back. Players being kept (admins) are skipped.
+// After a game reset: every permanent car is handed back. The Armoured Limousine is one life only, so it is not. Players being kept (admins) are skipped.
 export async function regrantAfterWipe(tx: Prisma.TransactionClient, keep: string[]) {
   const rows = await tx.passUnlock.findMany({
-    where: { key: { in: (Object.keys(UNLOCKS) as UnlockKey[]).filter((k) => UNLOCKS[k].car || UNLOCKS[k].protection) }, playerId: { notIn: keep } },
+    where: { key: { in: (Object.keys(UNLOCKS) as UnlockKey[]).filter((k) => UNLOCKS[k].car) }, playerId: { notIn: keep } },
     select: { playerId: true, key: true }
   });
   for (const r of rows) await handOver(tx, r.playerId, r.key as UnlockKey, "London");
@@ -279,7 +278,7 @@ export async function regrantAfterWipe(tx: Prisma.TransactionClient, keep: strin
 // A new life after dying: this one player's permanent cars are handed back. The Armoured Limousine is a one-off and is not.
 export async function regrantFor(tx: Prisma.TransactionClient, playerId: string, city = "London") {
   const rows = await tx.passUnlock.findMany({
-      where: { playerId, key: { in: (Object.keys(UNLOCKS) as UnlockKey[]).filter((k) => UNLOCKS[k].car) } },
+    where: { playerId, key: { in: (Object.keys(UNLOCKS) as UnlockKey[]).filter((k) => UNLOCKS[k].car) } },
     select: { key: true }
   });
   for (const r of rows) await handOver(tx, playerId, r.key as UnlockKey, city);
