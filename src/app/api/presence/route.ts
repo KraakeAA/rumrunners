@@ -117,6 +117,8 @@ export async function GET() {
 
     const players = await prisma.player.findMany({
       where: {
+        // The dead are not online.
+        health: { gt: 0 },
         // Admins are always listed, even when idle.
         OR: [{ updatedAt: { gte: cutoff } }, { user: { is: { isAdmin: true } } }],
         // The mission characters are never listed, not even for admins. Any change to them (a boss being hit,
