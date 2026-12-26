@@ -30,7 +30,7 @@ type Bet = {
   score: string | null;
 };
 
-type Feed = { configured?: boolean; matches?: Match[]; bets?: Bet[]; error?: string };
+type Feed = { configured?: boolean; max?: number; matches?: Match[]; bets?: Bet[]; error?: string };
 
 const GOLD = "#b9a36a";
 const SANS = "system-ui, -apple-system, Arial, sans-serif";
@@ -69,6 +69,8 @@ const chip = (on: boolean, off = false): CSSProperties => ({
 export default function SportsbookGame() {
   const { money, setMoney } = useGame();
   const [feed, setFeed] = useState<Feed | null>(null);
+  // The biggest bet follows the money in the game, so the server says what it is right now.
+  const maxBet = feed?.max ?? SPORTS_MAX_BET;
   const [sel, setSel] = useState<{ m: Match; pick: SportsPick } | null>(null);
   const [stake, setStake] = useState("");
   const [message, setMessage] = useState("");
@@ -105,8 +107,8 @@ export default function SportsbookGame() {
       setMessage(`The minimum bet is £${SPORTS_MIN_BET}.`);
       return;
     }
-    if (stakeNum > SPORTS_MAX_BET) {
-      setMessage(`The maximum bet is ${gbp(SPORTS_MAX_BET)}.`);
+    if (stakeNum > maxBet) {
+      setMessage(`The maximum bet is ${gbp(maxBet)}.`);
       return;
     }
     if (stakeNum > money) {
@@ -141,7 +143,7 @@ export default function SportsbookGame() {
   const openBets = bets.filter((b) => b.status === "open").length;
 
   // League, then day, then matches.
-  const groups: { comp: string; days: { key: string; label: string; list: Match[] }[] }[] = [];
+    const groups: { comp: string; days: { key: string; label: string; list: Match[] }[] }[] = [];
   for (const m of matches) {
     let g = groups.find((x) => x.comp === m.comp);
     if (!g) {
@@ -286,7 +288,7 @@ export default function SportsbookGame() {
           {!feed && <div style={{ margin: "0 auto 10px", textAlign: "center", fontSize: 12, color: "#d4cab2" }}>Loading...</div>}
 
           {groups.map((g) => {
-            const isOpen = (openComp ?? groups[0]?.comp) === g.comp;
+                      const isOpen = (openComp ?? groups[0]?.comp) === g.comp;
             const all = g.days.flatMap((d) => d.list);
             const shown = showAll[g.comp] ? all : all.slice(0, 6);
             return (
@@ -363,7 +365,7 @@ export default function SportsbookGame() {
       )}
 
       <div style={{ textAlign: "center", fontFamily: SANS, fontSize: 11, lineHeight: 1.4, color: "#bdb294", padding: "4px 8px 10px" }}>
-        Maximum bet {gbp(SPORTS_MAX_BET)} · Minimum {gbp(SPORTS_MIN_BET)}
+        Maximum bet {gbp(maxBet)} · Minimum {gbp(SPORTS_MIN_BET)}
       </div>
 
       {sel && (
@@ -392,13 +394,13 @@ export default function SportsbookGame() {
               aria-label="Stake"
               style={{ flex: 1, minWidth: 0, height: 30, padding: "0 8px", background: "#f1e8d3", color: "#1b1b18", border: 0, borderRadius: 4, fontSize: 16, boxSizing: "border-box" }}
             />
-            <button type="button" style={chip(false)} onClick={() => setStake(String(Math.min(SPORTS_MAX_BET, Math.max(SPORTS_MIN_BET, Math.floor((stakeNum || 200) / 2)))))}>
+            <button type="button" style={chip(false)} onClick={() => setStake(String(Math.min(maxBet, Math.max(SPORTS_MIN_BET, Math.floor((stakeNum || 200) / 2)))))}>
               ½
             </button>
-            <button type="button" style={chip(false)} onClick={() => setStake(String(Math.min(SPORTS_MAX_BET, Math.max(SPORTS_MIN_BET, (stakeNum || 50) * 2))))}>
+            <button type="button" style={chip(false)} onClick={() => setStake(String(Math.min(maxBet, Math.max(SPORTS_MIN_BET, (stakeNum || 50) * 2))))}>
               2x
             </button>
-            <button type="button" style={chip(false)} onClick={() => setStake(String(Math.min(SPORTS_MAX_BET, Math.max(SPORTS_MIN_BET, Math.floor(money)))))}>
+            <button type="button" style={chip(false)} onClick={() => setStake(String(Math.min(maxBet, Math.max(SPORTS_MIN_BET, Math.floor(money)))))}>
               Max
             </button>
           </div>
