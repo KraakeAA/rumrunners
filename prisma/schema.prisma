@@ -797,6 +797,9 @@ model PastLife {
   revealedHow    String?
   // For a witness reveal: the witness who named them.
   revealedBy     String?
+  // The garage this name had when it died: the space it bought and the cars inside it. Back when the name is revived.
+  garageSlots Int   @default(0)
+  garageCars  Json?
   comments  GraveComment[]
 
   @@index([userId])
