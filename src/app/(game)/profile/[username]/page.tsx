@@ -108,7 +108,33 @@ export default async function PlayerProfile({
     }
   });
 
-  if (!player) notFound();
+    if (!player) {
+    // A name that is gone (the man died and the name was changed, or the account was wiped) keeps a short page saying so.
+    const past = await prisma.pastLife.findFirst({
+      where: { username: { equals: username, mode: "insensitive" } },
+      orderBy: { diedAt: "desc" },
+      select: { username: true, rank: true, diedAt: true, diedCity: true, killedBy: true, crewName: true }
+    });
+    if (!past) notFound();
+    return (
+      <main style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0 }}>
+        <div style={bar}>{past.username}</div>
+        <div style={{ ...row, justifyContent: "center", padding: "14px 10px", textAlign: "center", fontFamily: "Georgia, serif", color: "#f1e8d3", flexDirection: "column", gap: 6 }}>
+          <div style={{ fontSize: 20, letterSpacing: 4, color: "#e4c04d" }}>DEAD</div>
+          <div style={{ fontStyle: "italic" }}>{past.rank}</div>
+          <div style={{ fontSize: 12, color: "#c9bfa6" }}>
+            Died {past.diedAt.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" })}
+            {past.diedCity ? ` in ${past.diedCity}` : ""}
+            {past.crewName ? `, of ${past.crewName}` : ""}.
+          </div>
+          <div style={{ fontSize: 12, color: "#c9bfa6" }}>This man is no longer with us. You can find his grave in the Graveyard.</div>
+          <Link href="/graveyard" className="button" style={{ alignSelf: "center", marginTop: 6 }}>
+            Graveyard
+          </Link>
+        </div>
+      </main>
+    );
+  }
 
   const viewer = await prisma.player.findUnique({
     where: { userId },
