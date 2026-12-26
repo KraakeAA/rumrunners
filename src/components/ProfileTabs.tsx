@@ -128,7 +128,7 @@ export function FriendsTab() {
                 borderLeft: "1px solid #6b5d3a"
               }}
             >
-              {f.dead ? "DEAD" : f.online ? "ONLINE" : "OFFLINE"}
+              {f.dead ? "DEAD" : f.online ? "ONLINE" : "IDLE"}
             </div>
           </div>
         ))}
