@@ -6,7 +6,6 @@ import { useGame } from "@/components/GameContext";
 
 import AdminSection from "@/components/AdminSection";
 import ReferralAdmin from "@/components/ReferralAdmin";
-import AnnounceAdmin from "@/components/AnnounceAdmin";
 import BanAppeals from "@/components/BanAppeals";
 import AutoTheftSection from "@/components/AutoTheft";
 import BankSection from "@/components/BankSection";
@@ -90,7 +89,6 @@ export default function GameRoute({ page, tab }: { page: GamePage; tab?: GoldTab
         <AdminSection staff={g.staffLevel} />
         <BanAppeals />
         {g.staffLevel >= 3 && <ReferralAdmin />}
-        {g.staffLevel >= 3 && <AnnounceAdmin />}
       </>
     );
   }
