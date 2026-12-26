@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Reac
 import Link from "next/link";
 import KenoGame from "@/components/KenoGame";
 import { GameImage } from "@/components/GameImage";
+import RaceApp from "@/components/RaceApp";
 import RaceGame from "@/components/RaceGame";
 import TableGames from "@/components/TableGames";
 import SlotsMachine from "@/components/SlotsMachine";
@@ -157,7 +158,7 @@ const TAKEOVER_MS = 6500;
 function TakeoverIntro({
   city,
   label,
-  win,
+    win,
   previousOwner,
   onClose
 }: {
@@ -198,7 +199,7 @@ function TakeoverIntro({
       role="dialog"
       aria-label="Casino taken over"
       style={{
-                position: "fixed",
+        position: "fixed",
         inset: 0,
         zIndex: 300,
         display: "flex",
@@ -327,7 +328,7 @@ export function CasinoSection({
     const { ok, body } = await post("/api/venues/casino", payload);
     setMsg(body.error || body.message || "");
     setBusy(false);
-    if (ok) {
+        if (ok) {
       reload();
       // Cash changed when buying: refresh from the venue data.
       try {
@@ -418,7 +419,7 @@ export function CasinoSection({
       boxSizing: "border-box",
       height: 30,
       padding: "0 8px",
-            border: 0,
+      border: 0,
       borderRadius: 8,
       background: "#f1e8d3",
             color: "#1b1b18",
@@ -497,7 +498,7 @@ export function CasinoSection({
                 style={mBtn}
                 disabled={busy}
                 onClick={async () => {
-                  await act({ action: "deposit", city: casino.city, game, amount: Number(chipInput) });
+                                    await act({ action: "deposit", city: casino.city, game, amount: Number(chipInput) });
                   setChipInput("");
                 }}
               >
@@ -638,7 +639,7 @@ export function CasinoSection({
       return;
     }
     setBanner(null);
-        reload();
+    reload();
   };
   const inEscrow = Boolean(casino.ownerId && casino.inEscrow);
   const closed = Boolean(casino.ownerId && (openLeft > 0 || inEscrow));
@@ -666,6 +667,25 @@ export function CasinoSection({
           </div>
         </div>
       </div>
+    );
+      }
+
+  // App: the Racetrack is a full-screen screen of its own. A shut casino still shows the page below.
+  if (isApp && game === "Racetrack" && !closed) {
+    return (
+      <>
+        {takeoverPopup}
+        <RaceApp
+          key={gameKey}
+          cash={spendable}
+          onCash={gameOnCash}
+          ownerName={casino.ownerName}
+          ownerCrewColor={casino.ownerCrewColor}
+          wealth={casino.ownerName ? casino.ownerWealth ?? "Bankrupt" : null}
+          maxBet={casino.maxBet}
+          onPlayed={onPlayed}
+        />
+      </>
     );
   }
 
@@ -818,7 +838,7 @@ function OwnerLine({
         )}
       </div>
       <div style={best ? { fontSize: 10, color: "#a6f09c" } : { fontSize: 10, color: "#b7ad93" }}>
-        {figure}
+                {figure}
         {figureNote ? <em> {figureNote}</em> : null}
       </div>
       {wealth && <div style={{ fontSize: 9, color: "#8f8a76" }}>{wealth}</div>}
@@ -858,7 +878,7 @@ function TitleRow({ label, name, tone }: { label: string; name: string | null; t
     tone === "gold"
       ? { bg: "linear-gradient(180deg, #8a7038, #4d3d1c)", line: "#b0904a", text: "#f7efdb", empty: "#d8c48a" }
       : { bg: "linear-gradient(180deg, #7d7f7a, #43453f)", line: "#a3a59c", text: "#f1f1ec", empty: "#c3c5bc" };
-    return (
+  return (
     <div
       style={{
         padding: "1px 6px",
@@ -988,7 +1008,7 @@ export function CitiesSection() {
                 };
                 return (
                   <>
-                    {casinoRow("Slots")}
+                                        {casinoRow("Slots")}
                     {casinoRow("Roulette")}
                     {factory && (
                       <CityRow label="Bullet Factory Owner">
@@ -1078,7 +1098,7 @@ export function CitiesSection() {
             <span>NATION DON ·</span>
             {data.boss ? (
               <Link href={`/profile/${encodeURIComponent(data.boss)}`} style={{ color: "#f0dca0", textDecoration: "none", textTransform: "uppercase" }}>
-                                {data.boss}
+                {data.boss}
               </Link>
             ) : (
               <span style={{ fontStyle: "italic" }}>NOBODY YET</span>
@@ -1158,7 +1178,7 @@ export function BulletFactorySection({
   const [qty, setQty] = useState("100");
   const [priceInput, setPriceInput] = useState("");
   const [busy, setBusy] = useState(false);
-    const [confirmDrop, setConfirmDrop] = useState(false);
+      const [confirmDrop, setConfirmDrop] = useState(false);
   const [tab, setTab] = useState<"buy" | "melt">("buy");
   const [now, setNow] = useState(() => Date.now());
   // Where this player stands in the 30 second buying window: bullets still allowed, and when it resets.
@@ -1298,7 +1318,7 @@ export function BulletFactorySection({
     background: "linear-gradient(180deg, #8a7038, #4d3d1c)",
     color: "#f7efdb",
     fontFamily: "Georgia, serif",
-        fontSize: 12,
+    fontSize: 12,
     cursor: "pointer",
   };
   const pillOff: CSSProperties = {
@@ -1337,8 +1357,7 @@ export function BulletFactorySection({
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, color: "#f1e8d3" }}>
-      <div
-        style={{
+              style={{
           padding: "3px 8px",
           textAlign: "center",
           fontFamily: "Georgia, serif",
@@ -1443,11 +1462,12 @@ export function BulletFactorySection({
                       </div>
         </>
       )}
-            {hasOwner && tab === "buy" && !mine && (
+
+      {hasOwner && tab === "buy" && !mine && (
         <div style={card}>
           {canBuy ? (
             <>
-              <div style={{ marginBottom: 6, color: "#c9bfa6" }}>You carry {data.me.bullets.toLocaleString("en-GB")} bullets</div>
+                            <div style={{ marginBottom: 6, color: "#c9bfa6" }}>You carry {data.me.bullets.toLocaleString("en-GB")} bullets</div>
               <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
                 <input style={small} inputMode="numeric" value={qty} onChange={(e) => setQty(e.target.value.replace(/[^0-9]/g, ""))} />
                 <button type="button" style={busy || waitSecs > 0 ? pillOff : pill} disabled={busy || waitSecs > 0} onClick={buyBullets}>
