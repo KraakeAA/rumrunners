@@ -25,6 +25,7 @@ import MailboxSection from "@/components/Mailbox";
 import MailApp from "@/components/MailApp";
 import { useIsApp } from "@/lib/useIsApp";
 import OrganisedCrimeSection from "@/components/OrganisedCrime";
+import OrganisedCrimeApp from "@/components/OrganisedCrimeApp";
 import SendLetterSection from "@/components/SendLetter";
 import WhackSection from "@/components/WhackSection";
 import WhackApp from "@/components/WhackApp";
@@ -141,7 +142,7 @@ export default function GameRoute({ page, tab }: { page: GamePage; tab?: GoldTab
     );
   }
   if (page === "Auction House") return isApp ? <AuctionApp onCash={g.setMoney} /> : <AuctionHouse onCash={g.setMoney} />;
-  if (page === "Organised Crime") return <OrganisedCrimeSection />;
+  if (page === "Organised Crime") return isApp ? <OrganisedCrimeApp onBack={() => g.go("Home")} onChanged={g.refresh} /> : <OrganisedCrimeSection />;
   if (page === "Travel") {
     if (isApp) return <TravelApp onArrive={g.setCurrentCity} isAdmin={g.isAdmin} onChanged={g.refresh} />;
     return <TravelSection onArrive={g.setCurrentCity} isAdmin={g.isAdmin} onChanged={g.refresh} />;
