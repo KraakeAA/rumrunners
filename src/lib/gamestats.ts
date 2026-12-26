@@ -120,8 +120,7 @@ async function compute(saved: Partial<GameStats> | null): Promise<GameStats> {
   );
   const staffPlayerIds = staffPlayers.map((p) => p.id);
   const notStaffPlayer = staffPlayerIds.length ? { playerId: { notIn: staffPlayerIds } } : {};
-
-  const [
+    const [
     total,
     alive,
     onlineNow,
@@ -141,7 +140,7 @@ async function compute(saved: Partial<GameStats> | null): Promise<GameStats> {
   ] = await Promise.all([
     safe("players", prisma.player.count({ where: notStaff }), 0),
     safe("alive", prisma.player.count({ where: { ...notStaff, health: { gt: 0 } } }), 0),
-    safe("online now", prisma.player.count({ where: { ...notStaff, updatedAt: { gte: new Date(now - ONLINE_MS) } } }), 0),
+    safe("online now", prisma.player.count({ where: { ...notStaff, health: { gt: 0 }, updatedAt: { gte: new Date(now - ONLINE_MS) } } }), 0),
     safe("online 24h", prisma.player.count({ where: { ...notStaff, updatedAt: { gte: since } } }), 0),
     safe("registered 24h", prisma.player.count({ where: { ...notStaff, createdAt: { gte: since } } }), 0),
     safe(
