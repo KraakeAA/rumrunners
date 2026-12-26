@@ -138,7 +138,7 @@ export async function POST(req: Request) {
         data: { playerId: null, state: "empty", percent: null, choice: null, carId: null }
       });
       await tx.message.updateMany({ where: { toId: me.id, receiverHidden: false }, data: { receiverHidden: true } });
-            // Witness statements are part of the old life's belongings.
+      // Witness statements are part of the old life's belongings.
       await tx.statement.deleteMany({ where: { ownerId: me.id } });
       // A crew leader's crew ends with them (it normally ended the moment they were shot). A member keeps their place.
       await tx.crewApplication.deleteMany({ where: { playerId: me.id } });
@@ -148,7 +148,7 @@ export async function POST(req: Request) {
       await tx.hunt.deleteMany({ where: { OR: [{ hunterId: me.id }, { targetId: me.id }] } });
       await tx.crewSpy.deleteMany({ where: { hunterId: me.id } });
       await tx.bounty.updateMany({
-        where: { targetId: me.id, status: "active" },
+                where: { targetId: me.id, status: "active" },
         data: { status: "expired", resolvedAt: new Date() }
       });
       await tx.casino.updateMany({ where: { ownerId: me.id }, data: { ownerId: null, escrowId: null, ownedSince: null, openAt: null, chips: 0, profit: 0, plays: 0, wagered: 0, ...FREE_RESET } });
@@ -255,8 +255,13 @@ export async function POST(req: Request) {
       });
       // Chaos mode: the new life starts with the chaos kit (rank, cash, bullets, best gun and protection, no shield).
       if (await chaosOn()) await giveChaosKit(tx, me.id);
-      // The Racket Pass cars and protection are permanent: they come back with the new life.
+      // The Racket Pass cars are permanent: they come back with the new life. (The Armoured Limousine is one life only.)
       await regrantFor(tx, me.id, "London");
+      // A new life starts the missions again from mission 1.
+      await tx.missionRun.updateMany({
+        where: { playerId: me.id },
+        data: { mission: 1, active: false, startedAt: null, readyAt: null, base: Prisma.DbNull, state: Prisma.DbNull, filmsSeenAt: null, ending: null }
+      });
     });
 
     return NextResponse.json({ ok: true });
