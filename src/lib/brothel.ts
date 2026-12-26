@@ -9,6 +9,18 @@ export const BUFF_MS = 60 * 60 * 1000; // each of those lasts an hour
 export const OC_SHAVE_KEY = "ocshave";
 export const OC_SHAVE_MS = 2 * 60 * 60 * 1000;
 
+// Violet refills the energy tank, so her price follows the size of the tank, which grows with rank.
+// Index 0 is Rank 1; every rank from 13 up pays the top price.
+const VIOLET_PRICES = [5, 5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 85, 100];
+export function violetPrice(rankLevel: number): number {
+  return VIOLET_PRICES[Math.min(VIOLET_PRICES.length, Math.max(1, Math.floor(rankLevel || 1))) - 1];
+}
+
+// What a hostess costs this player right now.
+export function hostessPrice(h: { key: string; gold: number }, rankLevel: number): number {
+  return h.key === "violet" ? violetPrice(rankLevel) : h.gold;
+}
+
 export type HostessKey = "violet" | "maisie" | "dolly" | "vera";
 
 export type Hostess = {
