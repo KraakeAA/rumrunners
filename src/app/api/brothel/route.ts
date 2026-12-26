@@ -4,13 +4,13 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { lockPlayer } from "@/lib/lock";
 import { denyIfDead } from "@/lib/alive";
-import { BUFF_MS, GYM_HALF_KEY, HALF_TIMERS_KEY, HOSTESSES, JAIL_HALF_KEY } from "@/lib/brothel";
+import { BUFF_MS, GYM_HALF_KEY, HALF_TIMERS_KEY, HOSTESSES, JAIL_HALF_KEY, hostessPrice } from "@/lib/brothel";
 import { maxEnergyFor } from "@/lib/game";
 
 class Refuse extends Error {}
 
 async function view(playerId: string) {
-  const me = await prisma.player.findUnique({ where: { id: playerId }, select: { gold: true } });
+  const me = await prisma.player.findUnique({ where: { id: playerId }, select: { gold: true, rankLevel: true } });
   const rows = await prisma.brothelVisit.findMany({ where: { playerId } });
   const now = Date.now();
   const half = rows.find((r) => r.key === HALF_TIMERS_KEY);
@@ -24,7 +24,7 @@ async function view(playerId: string) {
     hostesses: HOSTESSES.map((h) => {
       const row = rows.find((r) => r.key === h.key);
       const left = row ? Math.max(0, row.readyAt.getTime() - now) : 0;
-      return { ...h, readyInMs: left };
+      return { ...h, gold: hostessPrice(h, me?.rankLevel ?? 1), readyInMs: left };
     })
   };
 }
@@ -63,9 +63,10 @@ export async function POST(req: Request) {
       if (visit && visit.readyAt.getTime() > now.getTime()) {
         throw new Refuse(`${girl.name} is resting. Come back later.`);
       }
-      if (me.gold < girl.gold) throw new Refuse("You don't have enough gold.");
+      const price = hostessPrice(girl, me.rankLevel);
+      if (me.gold < price) throw new Refuse("You don't have enough gold.");
 
-      const data: Prisma.PlayerUpdateInput = { gold: { decrement: girl.gold } };
+      const data: Prisma.PlayerUpdateInput = { gold: { decrement: price } };
       let text = "";
 
       if (girl.key === "violet") {
@@ -107,7 +108,7 @@ export async function POST(req: Request) {
         create: { playerId: me.id, key: girl.key, readyAt },
         update: { readyAt }
       });
-      await tx.goldSpend.create({ data: { playerId: me.id, item: `Brothel: ${girl.name}`, amount: girl.gold } });
+      await tx.goldSpend.create({ data: { playerId: me.id, item: `Brothel: ${girl.name}`, amount: price } });
       return text;
     });
 
