@@ -3,7 +3,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { lockPlayer } from "@/lib/lock";
-import { SPORTS_MAX_BET, SPORTS_MAX_OPEN, SPORTS_MIN_BET, SPORTS_PICKS, type SportsPick } from "@/lib/sportsbook";
+import { getEconomyMaxBet } from "@/lib/economy-bet";
+import { SPORTS_MAX_OPEN, SPORTS_MIN_BET, SPORTS_PICKS, type SportsPick } from "@/lib/sportsbook";
 import { syncSports } from "@/lib/sports-sync";
 
 // The sportsbook is run by Rumrunners itself. Matches and results come from football-data.org.
@@ -38,7 +39,7 @@ export async function GET() {
     configured,
     money: me.money,
     min: SPORTS_MIN_BET,
-    max: SPORTS_MAX_BET,
+    max: await getEconomyMaxBet(),
     matches: matches.map((m) => ({
       id: m.id,
       comp: m.compName,
@@ -77,7 +78,8 @@ export async function POST(req: Request) {
   const stake = Number(body?.stake);
   if (!matchId || !SPORTS_PICKS.includes(pick)) return NextResponse.json({ error: "Pick a match and a result." }, { status: 400 });
   if (!Number.isSafeInteger(stake) || stake < SPORTS_MIN_BET) return NextResponse.json({ error: `The minimum bet is £${SPORTS_MIN_BET}.` }, { status: 400 });
-  if (stake > SPORTS_MAX_BET) return NextResponse.json({ error: `The maximum bet is £${SPORTS_MAX_BET.toLocaleString("en-GB")}.` }, { status: 400 });
+  const maxBet = await getEconomyMaxBet();
+  if (stake > maxBet) return NextResponse.json({ error: `The maximum bet is £${maxBet.toLocaleString("en-GB")}.` }, { status: 400 });
 
   try {
     const result = await prisma.$transaction(async (tx) => {
