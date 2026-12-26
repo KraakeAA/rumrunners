@@ -77,7 +77,7 @@ export const HOSTESSES: Hostess[] = [
     line: "A gentleman of taste, I see. Do come and sit with me.",
     perk: "Energy filled to the top",
     gold: 20,
-    cooldownMin: 3,
+    cooldownMin: 720,
     button: "Enjoy her company"
   }
 ];
