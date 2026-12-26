@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from "react";
 import { useAppFit } from "@/lib/useAppFit";
 
 // App only. The Site Statistics page as an app screen: players and the alive/dead split at the top, then four tabs
@@ -115,6 +115,25 @@ export default function StatisticsApp({ onBack }: { onBack?: () => void }) {
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [tab, setTab] = useState<(typeof TABS)[number]>("Site");
+  // Swipe left or right on the list to move to the next or previous tab.
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const swipe = {
+    onTouchStart: (e: TouchEvent) => {
+      const t = e.touches[0];
+      touch.current = { x: t.clientX, y: t.clientY };
+    },
+    onTouchEnd: (e: TouchEvent) => {
+      const from = touch.current;
+      touch.current = null;
+      if (!from) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - from.x;
+      const dy = t.clientY - from.y;
+      if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      const next = TABS[TABS.indexOf(tab) + (dx < 0 ? 1 : -1)];
+      if (next) setTab(next);
+    }
+  };
 
   // Gives up after 20 seconds instead of showing "Loading…" for ever, and can be tried again.
   useEffect(() => {
@@ -249,7 +268,7 @@ export default function StatisticsApp({ onBack }: { onBack?: () => void }) {
         ))}
       </div>
 
-      <div className="sa-list">
+      <div className="sa-list" {...swipe}>
         {tab === "Site" && (
           <>
             <Card title="Right now">
