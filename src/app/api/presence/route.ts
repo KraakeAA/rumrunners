@@ -96,7 +96,6 @@ export async function POST(req: Request) {
     );
   }
 }
-
 export async function GET() {
   try {
     const userId = await getSessionUserId();
@@ -114,17 +113,26 @@ export async function GET() {
     // Admins who have gone incognito are only shown to other admins.
 
     const cutoff = new Date(Date.now() - 5 * 60 * 1000);
+    // Real players who are not on right now stay on the list as "idle" instead of dropping off, for this many days since they
+    // were last seen. Computer-run players are never added this way. Set IDLE_DAYS to 0 to switch it off.
+    const IDLE_DAYS = 7;
+    const idleCutoff = new Date(Date.now() - IDLE_DAYS * 24 * 60 * 60 * 1000);
 
     const players = await prisma.player.findMany({
       where: {
         // The dead are not online.
         health: { gt: 0 },
         // Admins are always listed, even when idle.
-        OR: [{ updatedAt: { gte: cutoff } }, { user: { is: { isAdmin: true } } }],
+        OR: [
+          { updatedAt: { gte: cutoff } },
+          ...(IDLE_DAYS > 0 ? [{ updatedAt: { gte: idleCutoff }, isNpc: false }] : []),
+          { user: { is: { isAdmin: true } } }
+        ],
         // The mission characters are never listed, not even for admins. Any change to them (a boss being hit,
         // a server restart) touches updatedAt, which would otherwise make them look online for 5 minutes.
         username: { notIn: STORY_NAMES },
-        user: { is: { email: { not: { endsWith: "@dummy.invalid" } } } },
+        // Banned accounts are not listed.
+        user: { is: { banned: false, email: { not: { endsWith: "@dummy.invalid" } } } },
         ...(seeNpc ? {} : { incognito: false })
       },
       select: {
@@ -150,8 +158,10 @@ export async function GET() {
       p.user.isAdmin && p.user.staffRole === "HEAD_ADMIN" ? 0 : p.user.isAdmin ? 1 : p.user.staffRole === "MODERATOR" ? 2 : 3;
     // A revived name starts again at the bottom: its new life counts from when it was reborn.
     const since = (p: (typeof players)[number]) => Math.max((p.onlineSince ?? p.updatedAt).getTime(), p.bornAt.getTime());
+    const idle = (p: (typeof players)[number]) => p.updatedAt.getTime() < cutoff.getTime();
+    // Staff stay on top. After that, everyone who is on now comes before anyone who is idle.
     players.sort(
-      (a, b) => pin(a) - pin(b) || since(a) - since(b) || a.username.localeCompare(b.username)
+      (a, b) => pin(a) - pin(b) || Number(idle(a)) - Number(idle(b)) || since(a) - since(b) || a.username.localeCompare(b.username)
     );
 
     // The viewer's accepted friends, so the list can show them in orange.
@@ -178,12 +188,14 @@ export async function GET() {
         rank: p.rank,
         rankLevel: p.rankLevel,
         updatedAt: p.updatedAt,
+        idle: idle(p),
         isAdmin: p.user.isAdmin,
         staffRole: p.user.staffRole ?? "",
         ...(seeNpc ? { isNpc: p.isNpc, incognito: p.incognito } : {})
       })),
       showNpc: seeNpc,
-      count: players.length
+      count: players.length,
+      idleCount: players.filter(idle).length
     });
   } catch (error) {
     console.error("Online players error:", error);
