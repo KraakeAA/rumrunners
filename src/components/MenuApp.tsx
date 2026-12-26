@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import CasinoLobby from "@/components/CasinoLobby";
 
 // App only. The phone menu drawn as picture cards and medallion tiles. GameShell.tsx still owns which group is open,
 // where each page goes, the timers and the casinos: this only draws them.
@@ -167,7 +168,7 @@ function Medal({ name, size, icon, style }: { name: IconName; size: number; icon
   return (
     <span
       className="rr-mn-med"
-      style={{ width: size, height: size, flex: `0 0 ${size}px`, ...style }}
+            style={{ width: size, height: size, flex: `0 0 ${size}px`, ...style }}
     >
       <Icon name={name} size={icon ?? Math.round(size * 0.46)} />
     </span>
@@ -342,146 +343,3 @@ export default function MenuApp<C extends CasinoRow>({
     }
     setSlot(null);
   };
-    // The class name menu-screen is what the bottom bar looks for to know the menu is showing.
-  return (
-    <div ref={rootRef} className="menu-screen rr-mn" style={{ position: "relative", height: fitH ?? undefined, opacity: fitH ? 1 : 0, transition: "opacity 0.15s ease-out" }}>
-      <style>{CSS}</style>
-
-      {slot !== null && (
-        <div className="rr-mn-pick">
-          <div className="rr-mn-hd">
-            <span className="o" aria-hidden="true">◆</span>
-            <span className="t">Pick a shortcut</span>
-            <span className="o" aria-hidden="true">◆</span>
-          </div>
-          <button type="button" className="rr-mn-back" onClick={() => setSlot(null)}>
-            « Cancel
-          </button>
-          <div className="rr-mn-pickgrid">
-            {allItems.map((item) => (
-              <button key={item} type="button" className={favs[slot] === item ? "rr-mn-tile on" : "rr-mn-tile"} onClick={() => setFav(slot, item)}>
-                <Medal name={iconOf(item)} size={34} />
-                {shortName(item)}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {open ? (
-        <>
-          <div className="rr-mn-hd">
-            <span className="o" aria-hidden="true">◆</span>
-            <span className="t">{open.title}</span>
-            <span className="o" aria-hidden="true">◆</span>
-          </div>
-          <button type="button" className="rr-mn-back" onClick={() => onGroup("")}>
-            « Menu
-          </button>
-          <div className="rr-mn-grow">
-            <div className="rr-mn-grid rr-mn-fill" style={{ gridTemplateColumns: `repeat(${open.items.length > 8 ? 3 : 2}, minmax(0, 1fr))` }}>
-              {open.items.map((item) => tile(item, open.title, item, open.items.length > 8))}
-            </div>
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="rr-mn-hd">
-            <span className="o" aria-hidden="true">◆</span>
-            <span className="t">The Menu</span>
-            <span className="o" aria-hidden="true">◆</span>
-          </div>
-
-              <div className="rr-mn-sec rr-mn-favhd">
-                Favourites
-                <button type="button" className="rr-mn-edit" onClick={() => { setEditing((e) => !e); setSlot(null); }}>
-                  {editing ? "Done" : "Edit"}
-                </button>
-              </div>
-              <div className="rr-mn-fav">
-                {favs.map((f, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    className={editing ? "editing" : undefined}
-                    onClick={() => (editing ? setSlot(i) : onGo(f, ""))}
-                  >
-                    <Medal name={iconOf(f)} size={46} icon={21} />
-                    {shortName(f)}
-                  </button>
-                ))}
-              </div>
-
-              {timers}
-
-              <div className="rr-mn-sec">Browse</div>
-              <div className="rr-mn-grow">
-              <div className="rr-mn-grid rr-mn-fill">
-                {groups.map((g, i) => {
-                  const last = i === groups.length - 1 && groups.length % 2 === 1;
-                  const pic = GROUP_PIC[g.title];
-                  const note =
-                    g.title === "Casino"
-                      ? "Tables and slots"
-                      : `${g.items.length} pages`;
-                  return (
-                    <button
-                      key={g.title}
-                      type="button"
-                      className={last ? "rr-mn-cat wide" : "rr-mn-cat"}
-                      onClick={() => onGroup(g.title)}
-                      style={pic ? { backgroundImage: `url(${pic})` } : undefined}
-                    >
-                      {g.title === "Messaging" && mail > 0 && <span className="rr-mn-badge">{mail > 99 ? "99+" : mail}</span>}
-                      <Medal name={GROUP_ICON[g.title] ?? "diamond"} size={32} icon={15} />
-                      <span className="in">
-                        <span className="n" style={{ display: "block" }}>{g.title}</span>
-                        <span className="s" style={{ display: "block" }}>{note}</span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-              </div>
-
-              {casinos.length > 0 && <div className="rr-mn-sec">Casinos</div>}
-              {casinos.length > 0 && (
-                <div
-                  className="rr-mn-scroll"
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: casinos.length >= 5 ? "repeat(2, minmax(0, 1fr))" : "minmax(0, 1fr)",
-                    gap: casinos.length >= 3 ? 3 : 5,
-                    maxHeight: 104,
-                    alignContent: "start"
-                  }}
-                >
-                  {casinos.map((c) => (
-                    <div
-                      key={`${c.city}-${c.game}`}
-                      className="rr-mn-gold"
-                      style={{
-                        padding: casinos.length >= 5 ? "3px 8px" : casinos.length >= 3 ? "3px 12px" : "6px 14px",
-                        fontSize: casinos.length >= 5 ? 11.5 : casinos.length >= 3 ? 13 : 14
-                      }}
-                    >
-                      <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        <span aria-hidden="true" style={{ color: "#4aa8ff", marginRight: 8, fontSize: 11, textShadow: "0 0 6px rgba(74,168,255,0.7)" }}>◆</span>
-                        {c.city} {c.game}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => onManage(c)}
-                        style={{ background: "none", border: 0, padding: 0, fontFamily: "inherit", fontSize: "inherit", fontStyle: "italic", textDecoration: "underline", cursor: "pointer", flexShrink: 0, color: c.profit < 0 ? "#e0584f" : "#6fcf6f" }}
-                      >
-                        {c.profit < 0 ? "-" : "+"}£{Math.abs(Math.round(c.profit)).toLocaleString("en-GB")}
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-        </>
-      )}
-    </div>
-  );
-}
