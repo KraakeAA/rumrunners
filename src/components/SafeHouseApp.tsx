@@ -87,6 +87,7 @@ const CSS = `
 .sha-rain{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(104deg,transparent 0 9px,rgba(170,190,210,.12) 9px 10px);background-size:60px 60px;animation:shaRain .9s linear infinite;opacity:.7}
 @keyframes shaRain{from{background-position:0 0}to{background-position:-12px 60px}}
 .sha-tap{position:absolute;display:block;padding:0;margin:0;border:0;background:transparent;cursor:pointer}
+.sha-lab{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:2px 8px;border-radius:999px;background:rgba(10,14,11,.82);border:1px solid #a08340;font:11px/1.3 Georgia,serif;color:#f3e6bd;white-space:nowrap;pointer-events:none}
 .sha-name{position:absolute;left:0;right:0;bottom:0;padding:30px 12px 12px;text-align:center;background:linear-gradient(180deg,transparent,rgba(9,13,10,.92) 55%);pointer-events:none}
 .sha-name small{display:block;font-size:11px;letter-spacing:5px;color:#b0904a;text-transform:uppercase}
 .sha-name b{display:block;font-weight:400;font-size:22px;color:#e4c04d;text-shadow:0 0 12px rgba(228,192,77,.35)}
@@ -356,18 +357,20 @@ export default function SafeHouseApp({ onBack, onChanged }: { onBack?: () => voi
                 <img src={INSIDE} alt="Inside the safe house" draggable={false} />
                 <ClockFace left={left} total={data.dailyMs} />
                 <div className={`sha-dark${dark ? " on" : ""}`} aria-hidden="true" />
-                <button type="button" className="sha-tap" aria-label="Window" style={spot("window")} onClick={() => chat("window")} />
-                <button type="button" className="sha-tap" aria-label="Bed" style={spot("bed")} onClick={() => chat("bed")} />
+                <button type="button" className="sha-tap" aria-label="Window" style={spot("window")} onClick={() => chat("window")}><span className="sha-lab">Window</span></button>
+                <button type="button" className="sha-tap" aria-label="Bed" style={spot("bed")} onClick={() => chat("bed")}><span className="sha-lab">Bed</span></button>
                 <button
                   type="button"
                   className="sha-tap"
                   aria-label="Clock"
                   style={{ left: `${CLOCK.x - CLOCK.r}%`, top: `${CLOCK.y - CLOCK.r * (800 / 600)}%`, width: `${CLOCK.r * 2}%`, height: `${CLOCK.r * 2 * (800 / 600)}%`, borderRadius: "50%" }}
                   onClick={() => speak(<>Bank refills at midnight<br /><b>in {hm(untilMidnight(now))}</b></>)}
-                />
-                <button type="button" className="sha-tap" aria-label="Decanter" style={spot("decanter")} onClick={() => chat("decanter")} />
-                <button type="button" className="sha-tap" aria-label={dark ? "Lamp: lights on" : "Lamp: lights out"} style={{ ...spot("lamp"), zIndex: 2 }} onClick={() => setDark((d) => !d)} />
-                <button type="button" className="sha-tap" aria-label="Door: step outside" style={spot("door")} disabled={busy} onClick={() => act("leave")} />
+                >
+                  <span className="sha-lab" style={{ top: "112%" }}>Clock</span>
+                </button>
+                <button type="button" className="sha-tap" aria-label="Decanter" style={spot("decanter")} onClick={() => chat("decanter")}><span className="sha-lab" style={{ top: "125%" }}>Drink</span></button>
+                <button type="button" className="sha-tap" aria-label={dark ? "Lamp: lights on" : "Lamp: lights out"} style={{ ...spot("lamp"), zIndex: 2 }} onClick={() => setDark((d) => !d)}><span className="sha-lab" style={{ top: "20%" }}>{dark ? "Lights on" : "Lights out"}</span></button>
+                <button type="button" className="sha-tap" aria-label="Door: step outside" style={spot("door")} disabled={busy} onClick={() => act("leave")}><span className="sha-lab">Leave</span></button>
               </div>
             </div>
             <div className="sha-arrow l" aria-hidden="true">‹</div>
@@ -390,7 +393,9 @@ export default function SafeHouseApp({ onBack, onChanged }: { onBack?: () => voi
                 disabled={busy}
                 style={{ left: `${DOOR.x - 10}%`, top: `${DOOR.y - 18}%`, width: "20%", height: "34%" }}
                 onClick={() => (canEnter ? act("enter") : setToast({ t: whyNot || "The door won't open.", good: false }))}
-              />
+              >
+                <span className="sha-lab">Knock</span>
+              </button>
             </div>
             <div className="sha-rain" aria-hidden="true" />
             <div className="sha-name">
