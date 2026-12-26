@@ -41,7 +41,7 @@ export async function POST(req: Request) {
       const deathCrew = me.crewId
         ? await tx.crew.findUnique({ where: { id: me.crewId }, select: { name: true, color: true } })
         : null;
-      await fileGrave(tx, {
+      const graveId = await fileGrave(tx, {
         userId,
         username: me.username,
         rank: me.rank,
@@ -53,6 +53,30 @@ export async function POST(req: Request) {
         bornAt: me.bornAt,
         crewName: deathCrew?.name ?? null,
         crewColor: deathCrew?.color ?? null
+      });
+
+      // Each name has its own garage. The one this name had is kept on its grave: the space, and the cars inside it.
+      const garagedNow = await tx.car.findMany({ where: { ownerId: me.id, garaged: true, escrowId: null } });
+      await tx.pastLife.update({
+        where: { id: graveId },
+        data: {
+          garageSlots: me.garageSlots,
+          garageCars: JSON.parse(
+            JSON.stringify(
+              garagedNow.map((c) => ({
+                model: c.model,
+                originCity: c.originCity,
+                city: c.city,
+                plate: c.plate,
+                damage: c.damage,
+                plateChanged: c.plateChanged,
+                hasShipped: c.hasShipped,
+                favourite: c.favourite,
+                createdAt: c.createdAt
+              }))
+            )
+          ) as Prisma.InputJsonValue
+        }
       });
 
       let newName = "";
@@ -81,10 +105,24 @@ export async function POST(req: Request) {
         throw new Refuse("Choose a new name or revive an old one.");
       }
 
-      // Reviving the same name that just died keeps the garage: its cars and its space. A new name starts with none.
-      const keepGarage = mode === "revive" && newName.toLowerCase() === me.username.toLowerCase();
-
-      // Any trade in progress is called off and the other side gets their goods back.
+      // Reviving a name brings back the garage it had when it died (even if other names have lived since).
+      // A brand new name starts with no garage.
+      type KeptCar = { model: string; originCity: string; city: string; plate: string; damage: number; plateChanged: boolean; hasShipped: boolean; favourite: boolean; createdAt: string };
+      let restoredSlots = 0;
+      let restoredCars: KeptCar[] = [];
+      if (mode === "revive") {
+        const stashes = await tx.pastLife.findMany({
+          where: { userId, username: { equals: newName, mode: "insensitive" } },
+          select: { id: true, garageSlots: true, garageCars: true }
+        });
+        restoredSlots = stashes.reduce((m, x) => Math.max(m, x.garageSlots), 0);
+        restoredCars = stashes.flatMap((x) => (Array.isArray(x.garageCars) ? (x.garageCars as unknown as KeptCar[]) : []));
+        await tx.pastLife.updateMany({
+          where: { id: { in: stashes.map((x) => x.id) } },
+          data: { garageSlots: 0, garageCars: Prisma.DbNull }
+        });
+      }
+            // Any trade in progress is called off and the other side gets their goods back.
       await cancelEscrowsFor(tx, me.id);
 
       // Keep this life's totals in the game-wide statistics before they are wiped.
@@ -127,7 +165,7 @@ export async function POST(req: Request) {
 
       // Wipe everything the old life owned.
       await tx.inventoryItem.deleteMany({ where: { playerId: me.id } });
-      await tx.car.deleteMany({ where: { ownerId: me.id, ...(keepGarage ? { garaged: false } : {}) } });
+      await tx.car.deleteMany({ where: { ownerId: me.id } });
       await tx.playerRacket.deleteMany({ where: { playerId: me.id } });
       await tx.crimeLog.deleteMany({ where: { playerId: me.id } });
       await tx.casinoLog.deleteMany({ where: { playerId: me.id } });
@@ -151,13 +189,12 @@ export async function POST(req: Request) {
       await tx.hunt.deleteMany({ where: { OR: [{ hunterId: me.id }, { targetId: me.id }] } });
       await tx.crewSpy.deleteMany({ where: { hunterId: me.id } });
       await tx.bounty.updateMany({
-                where: { targetId: me.id, status: "active" },
+        where: { targetId: me.id, status: "active" },
         data: { status: "expired", resolvedAt: new Date() }
       });
       await tx.casino.updateMany({ where: { ownerId: me.id }, data: { ownerId: null, escrowId: null, ownedSince: null, openAt: null, chips: 0, profit: 0, plays: 0, wagered: 0, ...FREE_RESET } });
       await tx.bulletFactory.updateMany({ where: { ownerId: me.id }, data: { ownerId: null, escrowId: null, stock: 0, pricePerBullet: 3 } });
-
-      // Gold held in Marketplace listings goes back to the player; gold is the one thing that survives.
+            // Gold held in Marketplace listings goes back to the player; gold is the one thing that survives.
       const listed = await tx.goldListing.findMany({
         where: { sellerId: me.id, status: "active" },
         select: { remaining: true }
@@ -217,7 +254,7 @@ export async function POST(req: Request) {
           bustStreak: 0,
           bustBest: 0,
           bustWorst: 0,
-          garageSlots: keepGarage ? me.garageSlots : 0,
+          garageSlots: restoredSlots,
           cargo: Prisma.DbNull,
           cargoFrom: Prisma.DbNull,
           boozeStock: Prisma.DbNull,
@@ -258,6 +295,27 @@ export async function POST(req: Request) {
       });
       // Chaos mode: the new life starts with the chaos kit (rank, cash, bullets, best gun and protection, no shield).
       if (await chaosOn()) await giveChaosKit(tx, me.id);
+      // The garage this name had comes back: its cars go straight in, safe and green.
+      for (const c of restoredCars) {
+        await tx.car.create({
+          data: {
+            ownerId: me.id,
+            model: c.model,
+            originCity: c.originCity,
+            city: c.city,
+            plate: c.plate,
+            damage: c.damage,
+            plateChanged: c.plateChanged,
+            hasShipped: c.hasShipped,
+            favourite: c.favourite,
+            garaged: true,
+            heat: 0,
+            heatAt: new Date(),
+            sweptAt: new Date(),
+            createdAt: new Date(c.createdAt)
+          }
+        });
+      }
       // The Racket Pass cars are permanent: they come back with the new life. (The Armoured Limousine is one life only.)
       await regrantFor(tx, me.id, "London");
       // A new life starts the missions again from mission 1.
