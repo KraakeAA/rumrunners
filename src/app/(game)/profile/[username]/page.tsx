@@ -186,7 +186,7 @@ export default async function PlayerProfile({
   const seat = await prisma.title.findFirst({ where: { holderId: player.id }, orderBy: { kind: "desc" }, select: { kind: true } });
   const donRank = seat ? (seat.kind === "nation" ? "Nation Don" : "City Don") : "";
   const shownRank = level >= 2 ? staffTitle : donRank || player.rank;
-  // An admin who is incognito looks offline to everyone but other admins (and themselves).
+  // An admin who is incognito looks idle to everyone but other admins (and themselves). Nobody ever shows as offline.
   const hidden = player.incognito && !isMe && staffLevel(viewer?.user) < 3;
   const status = hidden ? "idle" : presenceState(player.updatedAt, player.lastActive, Date.now(), true);
   const online = status === "online";
