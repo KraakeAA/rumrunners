@@ -25,6 +25,17 @@ export async function dropCasinosOf(tx: Db, playerId: string) {
     if (released.count === 1) chips += c.chips + c.freePool;
   }
   if (chips > 0) await tx.player.update({ where: { id: playerId }, data: { money: { increment: chips } } });
+  // A bullet factory goes back on the market too. Its bullets go to the dead player, the same as dropping it by hand.
+  const plants = await tx.bulletFactory.findMany({ where: { ownerId: playerId, escrowId: null } });
+  for (const f of plants) {
+    const dropped = await tx.bulletFactory.updateMany({
+      where: { id: f.id, ownerId: playerId },
+      data: { ownerId: null, stock: 0, pricePerBullet: FACTORY.defaultPrice, totalProduced: 0, revenue: 0, meltEarned: 0, lastProducedAt: new Date() }
+    });
+    if (dropped.count === 1 && f.stock > 0) {
+      await tx.player.update({ where: { id: playerId }, data: { bullets: { increment: Math.floor(f.stock) } } });
+    }
+  }
 }
 
 // Sent to players who were in the city, and online, when someone was shot dead. Two to four of them,
