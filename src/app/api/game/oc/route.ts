@@ -64,7 +64,7 @@ async function driverCarOf(
 async function findMyOc(playerId: string) {
   const led = await prisma.organisedCrime.findUnique({
     where: { leaderId: playerId },
-    include: { slots: { include: { player: { select: { id: true, username: true } } } }, leader: { select: { username: true } } }
+    include: { slots: { include: { player: { select: { id: true, username: true, gender: true } } } }, leader: { select: { username: true, gender: true } } }
   });
   if (led) return led;
 
@@ -76,7 +76,7 @@ async function findMyOc(playerId: string) {
 
   return prisma.organisedCrime.findUnique({
     where: { id: slot.ocId },
-    include: { slots: { include: { player: { select: { id: true, username: true } } } }, leader: { select: { username: true } } }
+    include: { slots: { include: { player: { select: { id: true, username: true, gender: true } } } }, leader: { select: { username: true, gender: true } } }
   });
 }
 
@@ -163,6 +163,7 @@ export async function GET() {
           roleName: roleName(pos),
           state: s?.state ?? "empty",
           username: s?.player?.username ?? null,
+          gender: s?.player?.gender ?? null,
           percent: s?.percent ?? null,
           choice,
           choiceLabel: ride
@@ -187,7 +188,7 @@ export async function GET() {
       for (const x of slotViews) if (!x.police) x.odds = policeBackedOdds(x.odds);
     }
     // With the birthday car driving, nobody can slip.
-    if (slotViews.some((x) => x.birthday)) {
+        if (slotViews.some((x) => x.birthday)) {
       for (const x of slotViews) x.odds = 100;
     }
 
@@ -198,8 +199,9 @@ export async function GET() {
       sharesSet,
       // Exactly one weapons expert, one explosive expert and one driver, or the job fails.
       comboOk: OC_ROLES.every((r) => oc.slots.filter((x) => x.state !== "empty" && posOf(x) === r.key).length === 1),
-            city: oc.city,
+      city: oc.city,
       leader: oc.leader.username,
+      leaderGender: oc.leader.gender ?? null,
       isLeader,
       leaderPercent: Math.max(0, 100 - members),
       slots: slotViews
@@ -376,7 +378,7 @@ export async function POST(req: Request) {
         if (joined.choice) throw new Error("CHOICE_LOCKED");
 
         // The driver brings the car they have equipped: no car, no job.
-        if (posOf(joined) === "driver") {
+                if (posOf(joined) === "driver") {
           if (String(body.choice ?? "") !== "car") throw new Error("BAD_CHOICE");
           const ride = await equippedCar(tx, me.id, me.equippedCarId, me.currentCity);
           const rideModel = ride ? carModel(ride.model) : undefined;
@@ -398,7 +400,7 @@ export async function POST(req: Request) {
         if (!OC_CHOICES.includes(choice)) throw new Error("BAD_CHOICE");
 
         const kitCost = ocCost(posOf(joined), choice, me.rankLevel);
-                const paidKit = await tx.player.updateMany({
+        const paidKit = await tx.player.updateMany({
           where: { id: me.id, money: { gte: kitCost } },
           data: { money: { decrement: kitCost } }
         });
@@ -566,7 +568,7 @@ export async function POST(req: Request) {
             await mail(
               tx,
               p.playerId,
-              me.username,
+                            me.username,
               "Organised crime failed",
               [
                 `It all fell apart at the ${led.city} City Bank.`,
@@ -598,7 +600,7 @@ export async function POST(req: Request) {
         ];
 
         // Rank comes from experience: each person earns XP by their own rank (see ocXp), one job per rank at Scum, two at Mug, and so on.
-                const chance = jobChanceFromOdds(members.map(oddsOf));
+        const chance = jobChanceFromOdds(members.map(oddsOf));
         let leaderTax = 0;
         for (const p of payouts) {
           // Each person's crew takes its tax off their share, into that crew's bank.
@@ -756,7 +758,7 @@ export async function POST(req: Request) {
 
         const wasInvite = slot.state === "invited";
         await tx.ocSlot.update({
-          where: { id: slot.id },
+                    where: { id: slot.id },
           data: { state: "empty", playerId: null, choice: null, carId: null }
         });
         await mail(
@@ -778,7 +780,7 @@ export async function POST(req: Request) {
 
         // The leader picks the part. The box only holds the place.
         const position = String(body.position ?? role);
-                if (!ROLE_KEYS.includes(position)) throw new Error("BAD_ROLE");
+        if (!ROLE_KEYS.includes(position)) throw new Error("BAD_ROLE");
 
         const name = String(body.username ?? "").trim();
         if (!name) throw new Error("NO_NAME");
