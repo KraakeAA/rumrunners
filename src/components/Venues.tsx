@@ -644,7 +644,24 @@ export function CasinoSection({
   const inEscrow = Boolean(casino.ownerId && casino.inEscrow);
   const closed = Boolean(casino.ownerId && (openLeft > 0 || inEscrow));
   // Nobody owns it: only the buy screen, no game.
-  if (!casino.ownerId && !isHouseOnly(casino.game)) {
+    if (!casino.ownerId && !isHouseOnly(casino.game)) {
+    if (isApp) {
+      return (
+        <>
+          {takeoverPopup}
+          <CasinoBuyApp
+            label={casino.label}
+            city={casino.city}
+            priceText={gbp(casino.price)}
+            price={casino.price}
+            cash={cash}
+            busy={busy}
+            msg={msg}
+            onBuy={() => act({ action: "buy", city: casino.city, game })}
+          />
+        </>
+      );
+    }
     return (
       <div>
         {takeoverPopup}
