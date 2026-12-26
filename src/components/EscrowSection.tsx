@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { commas } from "@/lib/commas";
+import { GameImage } from "@/components/GameImage";
 
 type Item = { id: string; mine: boolean; kind: string; amount: number; carName: string };
 type Escrow = {
@@ -177,7 +178,7 @@ export default function EscrowSection({
       onCash(d.money);
       onGold(d.gold);
     } catch {
-      /* keep what is on screen */
+            /* keep what is on screen */
     }
   }, [onCash, onGold]);
 
@@ -354,6 +355,7 @@ export default function EscrowSection({
       <div style={wrap}>
         <div style={panel}>
           <div style={bar}>Escrow Trade</div>
+          <GameImage slot="banners/escrow" width="100%" ratio={1150 / 300} bare />
 
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "6px 8px", borderBottom: `1px solid ${LINE}`, background: "#171d1a" }}>
             <span style={{ fontSize: 13 }}>
@@ -376,7 +378,7 @@ export default function EscrowSection({
                 ? "Both offers are locked in. Check the trade, then agree. When you have both agreed the agent hands everything over."
                 : current.myLocked
                   ? `Your offer is locked in. Waiting for ${current.other} to accept.`
-                  : "Add what you want to trade, then press Accept to lock your offer in."}
+                                  : "Add what you want to trade, then press Accept to lock your offer in."}
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
               {side(data.meName, mine, mineStatus, "you")}
@@ -440,7 +442,7 @@ export default function EscrowSection({
                 </div>
 
                 {data.casinos.map((c) => (
-                  <div key={c.id} style={{ display: "grid", gridTemplateColumns: "44px 1fr auto", gap: 6, alignItems: "center" }}>
+                                <div key={c.id} style={{ display: "grid", gridTemplateColumns: "44px 1fr auto", gap: 6, alignItems: "center" }}>
                     <span style={{ color: "#e4dac3", fontSize: 12 }}>Casino</span>
                     <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{c.name}</span>
                     <button
@@ -500,6 +502,7 @@ export default function EscrowSection({
     <div style={wrap}>
       <div style={panel}>
         <div style={bar}>Escrow Services</div>
+        <GameImage slot="banners/escrow" width="100%" ratio={1150 / 300} bare />
         <div style={{ padding: "8px 10px", color: "#c9bfa6", fontSize: 12, lineHeight: 1.5, borderBottom: `1px solid ${LINE}` }}>
           Trade safely with another player. Once they accept your invitation, an agent holds what each of you adds.
           When you have both agreed, the agent hands everything over. Cash, gold, cars, casinos and witness
