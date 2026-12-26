@@ -11,6 +11,7 @@ import { SCRIPT_JAIL_REASON } from "@/lib/scripters";
 import { cancelEscrowsFor } from "@/lib/escrow";
 import { dropPokerSeatsForRebirth } from "@/lib/holdem/server";
 import { chaosOn, giveChaosKit } from "@/lib/chaos";
+import { regrantFor } from "@/lib/racketpass-server";
 
 const SHIELD_MS = 7 * 24 * 60 * 60 * 1000;
 const NAME = /^[a-zA-Z0-9_]{3,18}$/;
@@ -126,7 +127,7 @@ export async function POST(req: Request) {
       await tx.car.deleteMany({ where: { ownerId: me.id } });
       await tx.playerRacket.deleteMany({ where: { playerId: me.id } });
       await tx.crimeLog.deleteMany({ where: { playerId: me.id } });
-            await tx.casinoLog.deleteMany({ where: { playerId: me.id } });
+      await tx.casinoLog.deleteMany({ where: { playerId: me.id } });
       await tx.bustMilestone.deleteMany({ where: { playerId: me.id } });
       await tx.lotteryTicket.deleteMany({ where: { playerId: me.id } });
       await tx.blackjackHand.deleteMany({ where: { playerId: me.id } });
@@ -137,7 +138,7 @@ export async function POST(req: Request) {
         data: { playerId: null, state: "empty", percent: null, choice: null, carId: null }
       });
       await tx.message.updateMany({ where: { toId: me.id, receiverHidden: false }, data: { receiverHidden: true } });
-      // Witness statements are part of the old life's belongings.
+            // Witness statements are part of the old life's belongings.
       await tx.statement.deleteMany({ where: { ownerId: me.id } });
       // A crew leader's crew ends with them (it normally ended the moment they were shot). A member keeps their place.
       await tx.crewApplication.deleteMany({ where: { playerId: me.id } });
@@ -247,6 +248,8 @@ export async function POST(req: Request) {
       });
       // Chaos mode: the new life starts with the chaos kit (rank, cash, bullets, best gun and protection, no shield).
       if (await chaosOn()) await giveChaosKit(tx, me.id);
+      // The Racket Pass cars and protection are permanent: they come back with the new life.
+      await regrantFor(tx, me.id, "London");
     });
 
     return NextResponse.json({ ok: true });
