@@ -14,19 +14,6 @@ import { SCRIPT_JAIL_REASON } from "@/lib/scripters";
 // but nobody can sign in to them: their password is random and thrown away.
 // They are created and kept ticking over by maybeRunNpcs(), which the presence ping calls, so there is
 // nothing extra to host. Set NPCS_OFF=true on the server to stop them being created or moved.
-
-export const NPC_NAMES = [
-  "Harlow", "Vexton", "mr_dunn", "Kestrel9", "BlueMarlin",
-  "Tobz", "Ravenscar", "Dukes", "ZeroCool_", "Fenwick",
-  "oakley88", "Marnie", "Skylark", "Brixton_Boy", "Quill",
-  "Hartley", "NoodleKing", "Coldwater", "dazza_k", "Ironside",
-  "Pelham", "Wrenn", "S1lverfox", "Tamsin", "Boyce",
-  "Gravel", "MoonDog", "Callum_R", "Ashgrove", "Yorkie",
-  "Lemmy2", "Drover", "Sable", "Thorne_", "bigmikey",
-  "Juno", "Crispin", "Ratchet", "Wolfie", "Elm_Street",
-  "Bramble", "Saxby", "kipper_j", "Holloway", "Ezzo",
-  "Lockjaw", "Tilly_B", "Grimshaw", "RedLion7", "Mortlake"
-];
 // Taking a name off this list removes that account from the game on the next update (see npcTick).
 
 // How each one looks to other players: the flag by their name, the quote and status bar on their profile, a picture
