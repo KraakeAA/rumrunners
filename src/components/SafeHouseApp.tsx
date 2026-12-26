@@ -40,8 +40,10 @@ const RULES = [
   "12 hours a day. The clock only runs while you're inside, and the bank refills at midnight.",
   "Inside, detectives can't find you and nobody can shoot you.",
   "Do anything in the game (a crime, travel, a trade) and you wake up and leave.",
-  "No hiding once a detective has found you, or for 30 minutes after you shoot someone.",
+  "No hiding while you have a detective out hunting someone, or for 30 minutes after you shoot someone.",
   "If anyone in your crew was shot in the last 2 hours, the door stays shut.",
+  "Once you come out, the door stays shut for 30 minutes.",
+  "Bosses, council and enforcers can't use it while their crew's layers are up.",
   "Going in costs £2,000 for every rank level."
 ];
 
