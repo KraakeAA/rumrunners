@@ -1357,6 +1357,7 @@ export function BulletFactorySection({
 
   return (
     <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", minWidth: 0, color: "#f1e8d3" }}>
+            <div
               style={{
           padding: "3px 8px",
           textAlign: "center",
