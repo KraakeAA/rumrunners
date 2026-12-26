@@ -36,7 +36,7 @@ type Data = {
 type Sel = { k: "hunt"; id: string } | { k: "boss" } | null;
 type Tab = "found" | "hunting" | "witness";
 const TABS: Tab[] = ["found", "hunting", "witness"];
-const SCENES = ["street", "docks", "alley"];
+const SCENES = ["01-london-street", "02-dockside", "03-back-alley"];
 
 const INFO = [
   "Hire a detective on the Search page. When he finds your man, he shows up under Found.",
